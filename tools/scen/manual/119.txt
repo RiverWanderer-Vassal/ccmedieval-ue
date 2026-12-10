@@ -1,0 +1,3 @@
+# 2 banners when the ordered relic unit starts its turn on the Ayyubid baseline and exits.
+exit: BOTTOM start relic banners=2
+resolves: 1

@@ -1,0 +1,2 @@
+# The lake shoreline (river hexes) and everything beyond it is off the map's playable area here: the river hexes are already impassable.
+resolves: 1

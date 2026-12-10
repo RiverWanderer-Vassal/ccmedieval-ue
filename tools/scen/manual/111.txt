@@ -1,0 +1,3 @@
+# Fatimid light cavalry may not feign retreat, but the Turkish light bow cavalry may. The Fatimid sheet is used for the whole army (already).
+option: FEIGN_LBC:TOP
+resolves: 3 4

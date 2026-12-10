@@ -1,0 +1,3 @@
+# Crusader leaders: eliminated = 2 banners; evading off the battlefield = 1 banner.
+option: LEADER_BANNERS2:BOTTOM LEADER_OFF_BANNER:BOTTOM
+resolves: 1 2

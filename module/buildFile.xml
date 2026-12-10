@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<VASSAL.build.GameModule ModuleOther1="" aboutImage="ue_tile.png" ModuleOther2="" VassalVersion="3.8.0" description="Ultimate Edition - taking Medieval fun to another level!" name="Commands &amp; Colors: Medieval UE" nextPieceSlotId="1" version="@VERSION@">
+  <VASSAL.build.module.BasicCommandEncoder/>
+  <VASSAL.build.module.Documentation>
+    <VASSAL.build.module.documentation.AboutScreen fileName="ue_tile.png" title="About Commands &amp; Colors: Medieval Ultimate Edition"/>
+    <VASSAL.build.module.documentation.BrowserHelpFile startingPage="https://www.commandsandcolors.net/medieval" title="commandsandcolors.net"/>
+    <VASSAL.build.module.documentation.BrowserHelpFile startingPage="https://boardgamegeek.com/boardgame/209003/commands-colors-medieval" title="BGG Game Page"/>
+  </VASSAL.build.module.Documentation>
+  <VASSAL.build.module.PlayerRoster buttonKeyStroke="" buttonText="Retire" buttonToolTip="Switch sides, become observer, or release faction" sides="Top,Bottom,Solo"/>
+  <VASSAL.build.module.GlobalOptions autoReport="Always" centerOnMove="Use Preferences Setting" chatterHTMLSupport="Always" hotKeysOnClosedWindows="Never" inventoryForAll="Always" nonOwnerUnmaskable="Use Preferences Setting" playerIdFormat="$PlayerName$" promptString="Opponents can unmask pieces" sendToLocationMoveTrails="Never" storeLeadingZeroIntegersAsStrings="false"/>
+  <VASSAL.build.module.Chatter/>
+  <ccmue.vassal.CCMUEModule/>
+</VASSAL.build.GameModule>

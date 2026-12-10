@@ -1,0 +1,3 @@
+# Once a turn the Crusaders may use one order to pitch a camp on a medium or heavy infantry unit's hex; each camp is worth a banner until a Turkish unit takes it.
+option: CAMP_PLACE:BOTTOM
+resolves: 1 2

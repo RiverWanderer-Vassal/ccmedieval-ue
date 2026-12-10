@@ -1,0 +1,1525 @@
+package ccmue.ui;
+import ccue.ui.LosThread;
+import ccue.engine.Side;
+
+import ccmue.engine.*;
+import ccmue.engine.Action;
+import ccmue.engine.Board.*;
+import ccmue.engine.Decision.Kind;
+import ccmue.engine.Types.*;
+import ccmue.ui.ViewOptions.Opt;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.geom.*;
+import java.awt.image.BufferedImage;
+import java.util.*;
+import java.util.List;
+import javax.swing.*;
+
+/** The battlefield: the GMT board, terrain tiles, the blocks, highlights, arrows, dice and combat animation. */
+public final class BoardCanvas extends JComponent {
+  static final double R = 75, SQ3 = Math.sqrt(3);
+  /** The CCMedieval 2.2.0 module's board (1800 × 1450, 13 × 11): hex centres x = 96 + 133.5 (c−1) on odd rows,
+   *  162.75 + 133.5 (c−1) on even rows, y = 145 + 115.5 (r−1). In doubled x: x0 + x·xstep. */
+  static final String BOARD_ART = "ccn_map_hq.jpg";
+  static final double ART_W = 1800, ART_H = 1450, X0 = 29.25, XSTEP = 66.75, Y1 = 145, YSTEP = 115.5, S = R / (YSTEP / 1.5);
+  /** Side-colour bands above and below the board art, with the army names. */
+  static final double BAND = 28;
+  /** Board units per art pixel for the blocks: foot 90 px, cavalry 100, elephants and chariots 110, leaders 57. */
+  static final double BLOCK = 0.70;
+  static final Color FRAME = new Color(0x2b2a33);
+
+  /** A side's block colour (the scenario's colour=), toned for bands and text. */
+  public static Color colour(String name) {
+    if (name == null) return new Color(0x6f6f6f);
+    switch (name) {
+      case "gray": return new Color(0x77777a); case "brown": return new Color(0x7a4f33); case "blue": return new Color(0x3d64c4);
+      case "tan": return new Color(0xa0804f); case "purple": return new Color(0x6a3f8f); case "green": return new Color(0x3f7a38);
+      case "red": return new Color(0xa3282a); case "orange": return new Color(0xc0661a); default: return new Color(0x6f6f6f);
+    }
+  }
+  /** The Victory Banner block of a side's army (its art prefix). */
+  public static BufferedImage bannerImage(Game gm, Side s) {
+    if (gm == null) return Art.get("byz_victory_banner.png");
+    String sh = gm.scenario.sheet.get(s), col = gm.scenario.colour.get(s);
+    String f;
+    switch (sh == null ? "" : sh) {
+      case "CRUSADER": f = "crus_banner.png"; break;
+      case "TURK": case "FATIMID": case "AYYUBID": f = "mide_banner.png"; break;
+      case "VIKING": f = "Viking banner.png"; break;
+      case "SAXON": f = "Saxon banner.png"; break;
+      default: f = "tan".equals(col) || (col == null && s == Side.TOP) ? "hun_victory_banner.png" : "byz_victory_banner.png";
+    }
+    BufferedImage im = Art.get(f);
+    return im != null ? im : Art.get("byz_victory_banner.png");
+  }
+
+  final GamePanel panel;
+  final Controller c;
+  boolean flipped;
+  public void setFlipped(boolean f) { flipped = f; repaint(); }
+  Integer selected;            // piece selected to move or battle
+  Hex hover;
+  double scale = 1, ox, oy;
+  final Map<Integer, Hex> turnStart = new HashMap<>();
+  int turnSeen = -1;
+  String overrideMovePiece;    // piece id awaiting an override destination click
+  final Set<Integer> aids = new LinkedHashSet<>();   // units with a pinned aid
+  Point lastMouse = new Point();
+  final List<CombatAnim> anims = new ArrayList<>();
+  final javax.swing.Timer animTimer = new javax.swing.Timer(33, e -> { anims.removeIf(CombatAnim::done); if (anims.isEmpty()) ((javax.swing.Timer) e.getSource()).stop(); repaint(); });
+  private int rollsSeen = -1; private Game rollsGame;
+
+  // ---------------------------------------------------------------- move animation (hex by hex)
+
+  final Map<Integer, Hex> lastPos = new HashMap<>();
+  int lastPosHistory = -1;
+  /** pieceId -> {path of hex centres, start time} */
+  final Map<Integer, Object[]> moving = new HashMap<>();
+  static final int HEX_MS = 230;
+  final javax.swing.Timer moveTimer = new javax.swing.Timer(30, e -> {
+    long now = System.currentTimeMillis();
+    moving.values().removeIf(m -> now - (Long) m[1] > (long) HEX_MS * (((List<?>) m[0]).size() - 1));
+    if (moving.isEmpty()) ((javax.swing.Timer) e.getSource()).stop();
+    repaint();
+  });
+  // ---------------------------------------------------------------- lost blocks lift away and fade
+
+  final Map<Integer, Integer> lastBlocks = new HashMap<>();
+  /** {image, x, y, start ms, scale} */
+  final List<Object[]> losses = new ArrayList<>();
+  static final int LOSS_MS = 1100;
+  final javax.swing.Timer lossTimer = new javax.swing.Timer(30, e -> {
+    long now = System.currentTimeMillis();
+    losses.removeIf(o -> now - (Long) o[3] > LOSS_MS + 400);
+    if (losses.isEmpty()) ((javax.swing.Timer) e.getSource()).stop();
+    repaint();
+  });
+  void noteLosses(Game gm, boolean animate) {
+    for (Piece p : gm.pieces()) {
+      if (p.isLeader()) continue;
+      int now = p.gone ? 0 : p.blocks; Integer was = lastBlocks.get(p.id);
+      Hex at = p.hex != null ? p.hex : lastPos.get(p.id);
+      if (animate && was != null && now < was && at != null && ViewOptions.on(Opt.ANIMATION)) {
+        BufferedImage im = Art.get(p.art + ".png");
+        if (im != null) {
+          Point2D c = centre(at);
+          for (int k = 0; k < was - now; k++) {
+            double ox = (k - (was - now - 1) / 2.0) * R * 0.35;
+            losses.add(new Object[] { im, c.getX() + ox, c.getY() + R * 0.1, System.currentTimeMillis() + k * 180L, BLOCK });
+          }
+          lossTimer.start();
+        }
+      }
+      lastBlocks.put(p.id, now);
+    }
+  }
+  void paintLosses(Graphics2D g0) {
+    long now = System.currentTimeMillis();
+    for (Object[] o : losses) {
+      double t = (now - (Long) o[3]) / (double) LOSS_MS; if (t < 0) continue;
+      t = Math.min(1, t);
+      BufferedImage im = (BufferedImage) o[0]; double sc = (Double) o[4];
+      double w = im.getWidth() * sc, h = im.getHeight() * sc, x = (Double) o[1], y = (Double) o[2];
+      Graphics2D g = (Graphics2D) g0.create();
+      g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, 1 - Math.max(0, t - 0.35) / 0.65)));
+      g.translate(x, y - 40 * t); double z = 1 + 0.25 * t;
+      g.drawImage(im, (int) (-w * z / 2), (int) (-h * z / 2), (int) (w * z), (int) (h * z), null);
+      g.dispose();
+    }
+  }
+
+  // a forced retreat is announced (core standard, 1 Dec 2026): the unit ringed, its one way drawn, its end lit, and
+  // "one way open. Retreating…" under NO CHOICE for about 1.5 s; then it moves hex by hex
+  static final int NOTICE_MS = 1500;
+  int noticeUnit = -1; List<Hex> noticeWay = Collections.emptyList(); long noticeUntil; int logSeen = -1;
+  final javax.swing.Timer noticeTimer = new javax.swing.Timer(NOTICE_MS + 50, e -> noticeDone());
+  void noticeDone() { repaint(); if (panel != null) panel.refresh(); }
+  { noticeTimer.setRepeats(false); }
+  boolean noticeOn() { return noticeUnit >= 0 && System.currentTimeMillis() < noticeUntil; }
+  void noteForcedRetreat(Game gm, boolean small) {
+    List<ccue.engine.Msg> lm = gm.logMsgs();
+    int from = logSeen; logSeen = lm.size();
+    if (!small || from < 0 || from >= lm.size()) return;
+    Set<Integer> forced = new LinkedHashSet<>(), chosen = new HashSet<>();
+    for (int i = from; i < lm.size(); i++) {
+      ccue.engine.Msg m = lm.get(i);
+      if (m.args.length == 0 || !(m.args[0] instanceof ccue.engine.Msg.P)) continue;
+      int id = ((ccue.engine.Msg.P) m.args[0]).id;
+      if ("log.retreatsOnlyWay".equals(m.key)) forced.add(id); else if ("log.retreats".equals(m.key)) chosen.add(id);
+    }
+    forced.removeAll(chosen);
+    if (forced.isEmpty()) return;
+    int id = forced.iterator().next(); Hex was = lastPos.get(id);
+    if (was == null) return;
+    List<Hex> way = new ArrayList<>(); way.add(was); way.addAll(gm.lastRetreatPath());
+    noticeUnit = id; noticeWay = way; noticeUntil = System.currentTimeMillis() + NOTICE_MS; noticeTimer.restart();
+  }
+  /** The forced retreat's notice on the board: the unit's start ringed, the way drawn, the end lit. */
+  void paintForcedNotice(Graphics2D g) {
+    if (!noticeOn() || noticeWay.size() < 2) return;
+    g.setColor(new Color(255, 230, 90, 230)); g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 12, 7 }, 0)); g.draw(hexPath(centre(noticeWay.get(0)), R - 6));
+    Hex end = noticeWay.get(noticeWay.size() - 1);
+    g.setColor(new Color(255, 160, 40, 110)); g.fill(hexPath(centre(end), R - 3));
+    g.setColor(new Color(200, 110, 20, 230)); g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+    for (int i = 1; i < noticeWay.size(); i++) drawArrow(g, centre(noticeWay.get(i - 1)), centre(noticeWay.get(i)), new Color(200, 110, 20, 230), 6f);
+  }
+  /** Called on refresh: pieces that changed hex since the last refresh slide there hex by hex. */
+  void animateMoves() {
+    Game gm = g(); if (gm == null) return;
+    int hs = gm.historySize();
+    boolean small = lastPosHistory >= 0 && hs > lastPosHistory && hs - lastPosHistory <= 3;
+    noteForcedRetreat(gm, small);
+    noteLosses(gm, small);
+    if (small && ViewOptions.on(Opt.MOVE_ANIM)) {
+      for (Piece p : gm.pieces()) {
+        Hex was = lastPos.get(p.id);
+        if (p.gone || p.hex == null || was == null || was.equals(p.hex)) continue;
+        List<Point2D> pts = new ArrayList<>(); for (Hex h : hexPath(gm, was, p.hex, p)) pts.add(centre(h));
+        List<Hex> route = p.id == noticeUnit && noticeOn() && noticeWay.get(noticeWay.size() - 1).equals(p.hex) ? noticeWay : null;
+        if (route != null) { pts.clear(); for (Hex h : route) pts.add(centre(h)); }
+        moving.put(p.id, new Object[] { pts, System.currentTimeMillis() + (route != null ? NOTICE_MS : 0) });   // a forced retreat moves after its notice
+      }
+      if (!moving.isEmpty()) moveTimer.start();
+    }
+    lastPos.clear(); for (Piece p : gm.pieces()) if (!p.gone && p.hex != null) lastPos.put(p.id, p.hex);
+    lastPosHistory = hs;
+  }
+  /** A plausible route for the animation: shortest path over passable hexes not held by other units. */
+  static List<Hex> hexPath(Game gm, Hex from, Hex to, Piece p) {
+    Map<Hex, Hex> prev = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>(); prev.put(from, from); q.add(from);
+    while (!q.isEmpty()) {
+      Hex h = q.poll(); if (h.equals(to)) break;
+      for (Hex n : gm.board.neighbours(h)) {
+        if (prev.containsKey(n)) continue;
+        if (!n.equals(to) && (gm.board.terrain(n).impassable() || (gm.unitAt(n) != null && gm.unitAt(n) != p))) continue;
+        prev.put(n, h); q.add(n);
+      }
+    }
+    LinkedList<Hex> path = new LinkedList<>();
+    if (!prev.containsKey(to)) { path.add(from); path.add(to); return path; }
+    for (Hex h = to; ; h = prev.get(h)) { path.addFirst(h); if (h.equals(from)) break; }
+    return path;
+  }
+  /** Where a moving piece is drawn now (null when it is not animating). */
+  Point2D movingAt(int id) {
+    Object[] m = moving.get(id); if (m == null) return null;
+    @SuppressWarnings("unchecked") List<Point2D> pts = (List<Point2D>) m[0];
+    if (pts.size() < 2) return null;
+    double t = (System.currentTimeMillis() - (Long) m[1]) / (double) HEX_MS;
+    if (t <= 0) return pts.get(0);   // not started yet (a forced retreat waits for its notice)
+    int i = Math.min(pts.size() - 2, (int) t); if (i < 0) return pts.get(0);
+    double f = Math.min(1, t - i);
+    f = f * f * (3 - 2 * f);
+    Point2D a = pts.get(i), b = pts.get(i + 1);
+    return new Point2D.Double(a.getX() + (b.getX() - a.getX()) * f, a.getY() + (b.getY() - a.getY()) * f);
+  }
+
+  /** Delayed combat animations still to start. */
+  int pendingAnims;
+  /** Something is still being animated (moves, combat volleys, lost blocks): the battlefield must not be turned yet. */
+  public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
+
+  void animateNewRolls() {
+    Game gm = g(); if (gm == null) return;
+    int n = gm.rolls.size();
+    if (gm != rollsGame || rollsSeen < 0 || n < rollsSeen || n - rollsSeen > 6 || !ViewOptions.on(Opt.ANIMATION)) { rollsGame = gm; rollsSeen = n; return; }
+    long delay = 0;
+    for (int i = rollsSeen; i < n; i++) {
+      CombatAnim a = CombatAnim.of(gm, gm.rolls.get(i), this::centre);
+      if (a == null) continue;
+      if (delay == 0) anims.add(a);
+      else { pendingAnims++; javax.swing.Timer t = new javax.swing.Timer((int) delay, ev -> { pendingAnims--; anims.add(a.again()); animTimer.start(); }); t.setRepeats(false); t.start(); }
+      delay += 900;
+    }
+    rollsSeen = n;
+    if (!anims.isEmpty()) animTimer.start();
+  }
+  final javax.swing.Timer hoverTimer = new javax.swing.Timer(450, e -> showHover());
+
+  /** Render a scenario's opening position as a picture (scenario browser preview). */
+  public static BufferedImage preview(Game g, int width) {
+    Controller stub = new Controller() {
+      public Game game() { return g; }
+      public boolean canAct(Side s) { return false; }
+      public Side viewSide() { return Side.BOTTOM; }
+      public void act(Action a) { }
+      public void requestUndo() { }
+      public void requestOverride(Action a) { }
+    };
+    BoardCanvas bc = new BoardCanvas(null, stub);
+    int h = (int) Math.round(width * bc.boardH() / bc.boardW());
+    bc.setSize(width, h);
+    BufferedImage im = new BufferedImage(width, h, BufferedImage.TYPE_INT_RGB);
+    Graphics2D gr = im.createGraphics(); bc.paintComponent(gr); gr.dispose();
+    return im;
+  }
+
+  BoardCanvas(GamePanel panel, Controller c) {
+    this.panel = panel; this.c = c;
+    setOpaque(true);
+    MouseAdapter m = new MouseAdapter() {
+      @Override public void mouseMoved(MouseEvent e) {
+        lastMouse = e.getPoint();
+        String tip = panel == null ? null : buttonTip(e.getPoint());
+        if (!Objects.equals(tip, getToolTipText())) setToolTipText(tip);
+        Hex h = hexAt(e.getPoint());
+        if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
+      }
+      @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
+      @Override public void mousePressed(MouseEvent e) {
+        hoverTimer.stop(); Magnifier.hide();
+        cwPress = null;
+        if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && cwHit(e.getPoint())) { cwPress = e.getPoint(); cwMoved = false; pressAt = null; return; }   // the combat window: drag it, or click to close
+        Hex h = hexAt(e.getPoint());
+        if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
+        if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) { contextMenu(e, h); return; }
+        if (SwingUtilities.isLeftMouseButton(e) && zoomClick(e.getPoint())) { pressAt = null; return; }
+        if (losMode && SwingUtilities.isLeftMouseButton(e)) {   // the line of sight thread: from the hex pressed to the hex released on
+          pressAt = null; losDragging = true; los = h == null ? null : new LosThread<>(h); losModifiers(e); repaint(); return;
+        }
+        pressAt = e.getPoint(); dragged = false;   // a left press acts on release, unless the map was dragged meanwhile
+      }
+      @Override public void mouseReleased(MouseEvent e) {
+        if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
+        if (losDragging) { losDragging = false; losReleased(e); return; }
+        if (pressAt == null || !SwingUtilities.isLeftMouseButton(e) || e.isAltDown()) { pressAt = null; return; }
+        boolean was = dragged; pressAt = null; dragged = false;
+        if (was) return;
+        Hex h = hexAt(e.getPoint());
+        if (h != null) click(h, e);
+      }
+    };
+    addMouseListener(m); addMouseMotionListener(m);
+    MouseAdapter zoom = new MouseAdapter() {
+      Point drag;
+      boolean panButton(MouseEvent e) { return SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e)); }
+      @Override public void mouseWheelMoved(MouseWheelEvent e) {
+        if (!ViewOptions.on(Opt.WHEEL_ZOOM) || g() == null) return;
+        // wheel / two-finger scroll moves the map (Shift: sideways); Ctrl or Cmd + wheel zooms about the pointer
+        if (!(e.isControlDown() || e.isMetaDown())) {
+          double d = e.getPreciseWheelRotation() * 36;
+          if (e.isShiftDown()) panX -= d; else panY -= d;
+          layoutView(); Magnifier.hide(); repaint(); return;
+        }
+        double old = scale, z = Math.max(1, Math.min(4, userZoom * Math.pow(1.12, -e.getPreciseWheelRotation())));
+        if (z == userZoom) return;
+        double bx = (e.getX() - ox) / old, by = (e.getY() - oy) / old;
+        userZoom = z; layoutView();
+        panX += e.getX() - (ox + bx * scale); panY += e.getY() - (oy + by * scale);
+        layoutView(); Magnifier.hide(); repaint();
+      }
+      @Override public void mousePressed(MouseEvent e) {
+        if (cwPress != null) return;
+        if (panButton(e) || SwingUtilities.isLeftMouseButton(e)) drag = e.getPoint();
+        if (SwingUtilities.isMiddleMouseButton(e) && e.getClickCount() == 2) { userZoom = 1; panX = panY = 0; repaint(); }
+      }
+      @Override public void mouseDragged(MouseEvent e) {
+        if (cwPress != null && cwBounds != null) {   // move the combat window (it stays where it is put)
+          if (!cwMoved && cwPress.distance(e.getPoint()) < 4) return;
+          cwMoved = true; setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+          cwPos = new Point2D.Double(cwBounds.getX() + (e.getX() - cwPress.x) / scale, cwBounds.getY() + (e.getY() - cwPress.y) / scale);
+          { Game gm2 = g(); if (gm2 != null) cwPosBattle = gm2.battleRollStart + "@" + gm2.turnRollStart; }
+          cwPress = e.getPoint(); repaint(); return;
+        }
+        if (losDragging) { if (los != null) { Hex h = hexAt(e.getPoint()); if (h != null) los.to = h.equals(los.from) ? null : h; losModifiers(e); } repaint(); return; }
+        if (drag == null) return;
+        if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !dragged) {
+          if (pressAt == null || pressAt.distance(e.getPoint()) < 6) return;
+          dragged = true; Magnifier.hide(); setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
+        }
+        panX += e.getX() - drag.x; panY += e.getY() - drag.y; drag = e.getPoint(); layoutView(); repaint();
+      }
+      @Override public void mouseReleased(MouseEvent e) { drag = null; if (!losDragging) setCursor(losMode ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor()); }
+    };
+    addMouseWheelListener(zoom); addMouseListener(zoom); addMouseMotionListener(zoom);
+    for (int mask : new int[] { InputEvent.CTRL_DOWN_MASK, InputEvent.META_DOWN_MASK })
+      getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_0, mask), "ccmuefit");
+    getActionMap().put("ccmuefit", new AbstractAction() {
+      @Override public void actionPerformed(ActionEvent e) { userZoom = 1; panX = panY = 0; layoutView(); repaint(); }
+    });
+    hoverTimer.setRepeats(false);
+  }
+
+  Game g() { return c.game(); }
+
+  /** Wheel zoom (1 = fit the window) and pan offsets in screen pixels. */
+  double userZoom = 1, panX, panY;
+  Point pressAt; boolean dragged;
+  /** Fit the board to the window, apply the wheel zoom and keep the board in view when zoomed. */
+  void layoutView() {
+    if (!ViewOptions.on(Opt.WHEEL_ZOOM)) { userZoom = 1; panX = panY = 0; }
+    double fit = Math.min(getWidth() / boardW(), getHeight() / boardH());
+    scale = fit * userZoom;
+    double w = boardW() * scale, h = boardH() * scale;
+    double cx = (getWidth() - w) / 2, cy = (getHeight() - h) / 2;
+    panX = clampPan(panX, cx, w, getWidth()); panY = clampPan(panY, cy, h, getHeight());
+    ox = cx + panX; oy = cy + panY;
+  }
+  static double clampPan(double pan, double centred, double size, double view) {
+    double keep = Math.min(size, view) / 3;
+    double lo = keep - size - centred, hi = view - keep - centred;
+    return Math.max(lo, Math.min(hi, pan));
+  }
+
+  // ---------------------------------------------------------------- geometry
+
+  double boardW() { return ART_W * S; }
+  double boardH() { return ART_H * S + 2 * BAND; }
+  /** The fraction of the battlefield under a point on this canvas, as the other players' screens can find it whatever
+   *  their zoom, pan or view side (the pointer, Pointer.java); null when no game is shown. */
+  double[] toBoardFraction(Point c) {
+    if (g() == null || scale <= 0) return null;
+    double bx = (c.x - ox) / scale, by = (c.y - oy) / scale, w = boardW(), h = boardH();
+    if (flipped) { bx = w - bx; by = h - by; }
+    return new double[] { bx / w, by / h };
+  }
+  /** The point on this canvas for a fraction of the battlefield (the other players' pointers). */
+  Point fromBoardFraction(double fx, double fy) {
+    if (g() == null || scale <= 0) return null;
+    double w = boardW(), h = boardH(), bx = fx * w, by = fy * h;
+    if (flipped) { bx = w - bx; by = h - by; }
+    return new Point((int) Math.round(ox + bx * scale), (int) Math.round(oy + by * scale));
+  }
+
+  Point2D centre(Hex h) {
+    double x = (X0 + h.x() * XSTEP) * S, y = BAND + (Y1 + (h.r - 1) * YSTEP) * S;
+    if (flipped) { x = boardW() - x; y = boardH() - y; }
+    return new Point2D.Double(x, y);
+  }
+  static Path2D hexPath(Point2D p, double rr) {
+    Path2D path = new Path2D.Double();
+    for (int i = 0; i < 6; i++) {
+      double a = Math.toRadians(60 * i - 30);
+      double x = p.getX() + rr * Math.cos(a), y = p.getY() + rr * Math.sin(a);
+      if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+    }
+    path.closePath();
+    return path;
+  }
+  Hex hexAt(Point pt) {
+    if (g() == null) return null;
+    Hex lh = leaderHexAt(pt); if (lh != null) return lh;   // an attached leader's block may reach over the next hex
+    double x = (pt.x - ox) / scale, y = (pt.y - oy) / scale;
+    Hex best = null; double bd = R * R * 0.85;
+    for (Hex h : g().board.allHexes()) { Point2D p = centre(h); double d = p.distanceSq(x, y); if (d < bd) { bd = d; best = h; } }
+    return best;
+  }
+
+  // ---------------------------------------------------------------- zoom buttons (top right of the battlefield)
+
+  /** The zoom buttons' left edge on screen: hover cards keep clear of them (as CCN UE). */
+  int buttonsLeft() { Point p = new Point(zoomButton(0).x - 6, 0); SwingUtilities.convertPointToScreen(p, this); return p.x; }
+  Rectangle zoomButton(int i) { return ccue.ui.BoardButtons.at(getWidth(), i); }
+  /**
+   * The full set of map buttons (core BoardButtons, as CCN UE and CCA UE; Mark, 30 Nov 2026: "these should be core
+   * already ... get them in!"): zoom in, out, the whole battlefield, the battlefield's own window (or back), the line of
+   * sight thread's eye (lit while it is on), a comment on the last action (once there is one), and a photo of the
+   * battlefield now (once the game has begun; faded once this moment's photo is taken). No report and video button
+   * yet: CCM has no battle film.
+   */
+  ccue.ui.BoardButtons.State buttons() {
+    ccue.ui.BoardButtons.State s = new ccue.ui.BoardButtons.State();
+    s.windowOpen = ccue.ui.BattlefieldWindow.isOpen();
+    s.los = panel != null && g() != null; s.losOn = losMode;
+    s.comment = commentButton();
+    java.io.File pf = photoFile();
+    s.photo = pf == null ? ccue.ui.BoardButtons.PHOTO_NONE : pf.exists() ? ccue.ui.BoardButtons.PHOTO_TAKEN : ccue.ui.BoardButtons.PHOTO_READY;
+    s.photoEnd = pf != null && pf.getName().endsWith(" end.jpg");
+    return s;
+  }
+  java.io.File photoFile() { return panel == null || c == null ? null : c.photoFile(); }
+  /** The comment button shows once the game has an action to comment on. */
+  public boolean commentButton() { return GamePanel.comment != null && panel != null && g() != null && g().historySize() > 0; }
+  void paintZoomButtons(Graphics2D g) { ccue.ui.BoardButtons.paintAll(g, getWidth(), buttons()); }
+  /** A brief explanation of the map button under the point, null for none (core standard "brief tooltips on the map buttons"). */
+  String buttonTip(Point pt) {
+    ccue.ui.BoardButtons.State s = buttons();
+    int i = ccue.ui.BoardButtons.hitAll(getWidth(), pt, s);
+    String k = i < 0 ? null : ccue.ui.BoardButtons.tipKey(i, s);
+    return k == null ? null : I18n.t(k);
+  }
+  boolean zoomClick(Point pt) {
+    ccue.ui.BoardButtons.State s = buttons();
+    int hit = ccue.ui.BoardButtons.hitAll(getWidth(), pt, s);
+    if (hit < 0) return false;
+    Magnifier.hide();
+    switch (hit) {
+      case ccue.ui.BoardButtons.WINDOW: if (panel != null) panel.toggleBattleWindow(); return true;
+      case ccue.ui.BoardButtons.SLOT_LOS: setLosMode(!losMode); return true;
+      case ccue.ui.BoardButtons.SLOT_COMMENT: SwingUtilities.invokeLater(GamePanel.comment); return true;
+      case ccue.ui.BoardButtons.SLOT_PHOTO: { java.io.File f = photoFile(); if (f.exists()) panel.note(I18n.t("ui.photo.taken", f.getName())); else c.takePhoto(); return true; }
+      default:
+    }
+    if (hit == ccue.ui.BoardButtons.FIT) { userZoom = 1; panX = panY = 0; }
+    else {
+      double old = scale, z = Math.max(1, Math.min(4, userZoom * (hit == ccue.ui.BoardButtons.ZOOM_IN ? 1.25 : 0.8)));
+      double cx = getWidth() / 2.0, cy = getHeight() / 2.0, bx = (cx - ox) / old, by = (cy - oy) / old;
+      userZoom = z; layoutView(); panX += cx - (ox + bx * scale); panY += cy - (oy + by * scale);
+    }
+    layoutView(); repaint(); return true;
+  }
+
+  // ---------------------------------------------------------------- the line of sight thread (LosThread; as CCA UE and CCN UE 0.1.214)
+
+  /** The tool is on (the eye under the zoom buttons); the button again turns it off. */
+  public boolean losMode;
+  /** Drawn for a film or report still (GameFilm): no map buttons or hover marks. */
+  public boolean film;
+  /** This player's thread, and while it is being drawn. */
+  LosThread<Hex> los; boolean losDragging;
+  /** Other players' shared threads, by who drew them; each fades after LosThread.SHOWN_MS. */
+  final Map<String, LosThread<Hex>> losShared = new LinkedHashMap<>();
+  final javax.swing.Timer losTimer = new javax.swing.Timer(250, e -> {
+    long now = System.currentTimeMillis(); losShared.values().removeIf(t -> now - t.at > LosThread.SHOWN_MS);
+    if (losShared.isEmpty()) ((javax.swing.Timer) e.getSource()).stop(); repaint();
+  });
+  /** Cmd (Mac) or Ctrl (others) held while drawing: the thread goes to the other players too. */
+  void losModifiers(MouseEvent e) { if (los != null) los.shared = LosThread.shareDown(e); }
+  /** Another player's thread (shared with Cmd / Ctrl): shown with their name for a while, then it fades. */
+  public void losFrom(String who, Hex from, Hex to) {
+    String k = who == null || who.isEmpty() ? "?" : who;
+    losShared.remove(k);
+    if (from != null && to != null) { losShared.put(k, new LosThread<>(from, to, true, k)); losTimer.start(); }
+    repaint();
+  }
+  public void setLosMode(boolean on) {
+    losMode = on; losDragging = false; if (!on) los = null;
+    setCursor(on ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor());
+    if (panel != null) panel.note(I18n.t(on ? "ui.los.on" : "ui.los.off", LosThread.shareKeyName()));
+    repaint();
+  }
+  /** The drag ends: a thread from hex to hex stays shown; a click clears it. */
+  void losReleased(MouseEvent e) {
+    if (los == null) { repaint(); return; }
+    Hex h = hexAt(e.getPoint()); if (h != null) los.to = h.equals(los.from) ? null : h;
+    if (los.to == null) los = null;
+    else if (los.shared && panel != null) panel.c.shareLos(los.from, los.to);
+    repaint();
+  }
+  void paintLosThreads(Graphics2D g) {
+    long now = System.currentTimeMillis();
+    for (LosThread<Hex> t : new ArrayList<>(losShared.values())) paintLosThread(g, t, Math.min(1f, (LosThread.SHOWN_MS - (now - t.at)) / 1500f));
+    if (los != null) paintLosThread(g, los, 1f);
+  }
+  void paintLosThread(Graphics2D g, LosThread<Hex> t, float alpha) {
+    Game gm = g(); if (gm == null || t == null || t.from == null) return;
+    Point2D a = centre(t.from), b = t.to == null ? null : centre(t.to);
+    java.util.Set<Hex> bl = t.to == null ? null : gm.losBlockers(t.from, t.to);
+    List<Shape> shapes = new ArrayList<>(); List<Point2D> crosses = new ArrayList<>();
+    if (bl != null) for (Hex h : bl) {
+      Point2D c0 = centre(h); shapes.add(hexPath(c0, R - 3));
+      double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), u = ((c0.getX() - a.getX()) * dx + (c0.getY() - a.getY()) * dy) / (dx * dx + dy * dy);
+      crosses.add(new Point2D.Double(a.getX() + u * dx, a.getY() + u * dy));   // an x where the line crosses that hex
+    }
+    String label = t.to == null ? null : I18n.t(bl == null ? "ui.los.clear" : "ui.los.blocked", ccmue.engine.Board.distance(t.from, t.to));
+    if (label != null && t.who != null) label = I18n.t("ui.los.from", t.who) + "\n" + label;
+    LosThread.paint(g, a, b, bl != null, shapes, crosses, hexPath(a, R - 4), b == null ? null : hexPath(b, R - 4), false, label, R, alpha);
+  }
+
+  // ---------------------------------------------------------------- painting
+
+  @Override protected void paintComponent(Graphics g0) {
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    g.setColor(FRAME); g.fillRect(0, 0, getWidth(), getHeight());
+    if (g() == null) { g.dispose(); return; }
+    trackTurn();
+    layoutView();
+    g.translate(ox, oy); g.scale(scale, scale);
+    paintBoard(g);
+    paintHoldObjectives(g, false);
+    paintHighlights(g);
+    paintRetreatEnds(g);
+    paintForcedNotice(g);
+    paintHoldObjectives(g, true);   // the pennants over the highlights (standard "Markers stand off highlights")
+    if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
+    paintPieces(g);
+    paintLosses(g);
+    paintLabels(g);
+    if (panel != null) paintLosThreads(g);
+    if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
+    for (CombatAnim a : anims) a.paint(g, R);
+    paintCombatWindow(g);
+    g.dispose();
+    Graphics2D sg = (Graphics2D) g0.create();   // pinned aids at screen scale, always readable
+    sg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    paintAids(sg);
+    if (panel != null && !film) paintZoomButtons(sg);   // not on the scenario browser's preview
+    sg.dispose();
+  }
+
+  // dice the game moved past without this screen's own step stay seen (core standard, 1 Dec 2026): when a turn ends by
+  // itself, or the computer or the other player acts, the last battle's dice hold, then fade
+  int seenFrom, seenSize; long heldUntil; int heldFrom, heldTo;
+  static volatile long ownStepAt;   // when a step was last taken at this screen
+  static final int HOLD_MS = 3500, FADE_MS = 1000;
+  final javax.swing.Timer heldFade = new javax.swing.Timer(80, e -> { repaint(); if (System.currentTimeMillis() > heldUntil) ((javax.swing.Timer) e.getSource()).stop(); });
+  void trackTurn() {
+    Game gm = g();
+    if (gm.turn() != turnSeen) {
+      boolean own = System.currentTimeMillis() - ownStepAt < 1200;
+      if (!own && turnSeen >= 1 && seenSize > seenFrom && seenSize <= gm.rolls.size()) { heldFrom = Math.max(seenFrom, seenSize - 4); heldTo = seenSize; heldUntil = System.currentTimeMillis() + HOLD_MS + FADE_MS; heldFade.restart(); }
+      else heldUntil = 0;
+      turnSeen = gm.turn(); turnStart.clear();
+      for (Piece p : gm.pieces()) if (!p.gone && p.hex != null) turnStart.put(p.id, p.hex);
+      selected = null;
+    }
+  }
+
+  Color sideColor(Side s) {
+    Game gm = g();
+    if (gm == null) return s == Side.BOTTOM ? new Color(0x77777a) : new Color(0x7a4f33);
+    return colour(gm.scenario.colour.get(s));
+  }
+
+  void paintBoard(Graphics2D g) {
+    Game gm = g(); Board b = gm.board;
+    for (Side sd : Side.values()) {   // side bands, named for the army whose baseline they border
+      boolean top = (sd == Side.TOP) != flipped;
+      double y = top ? 0 : boardH() - BAND;
+      g.setColor(sideColor(sd)); g.fill(new Rectangle2D.Double(0, y, boardW(), BAND));
+      g.setFont(new Font("Serif", Font.BOLD, 19)); g.setColor(new Color(255, 255, 255, 235));
+      drawCentred(g, I18n.side(gm, sd).toUpperCase(Locale.ROOT), boardW() / 2, y + BAND / 2 + 7, 0);
+    }
+    BufferedImage art = Art.get(BOARD_ART);
+    if (art != null) {
+      AffineTransform at = new AffineTransform();
+      if (flipped) { at.translate(boardW(), boardH() - BAND); at.rotate(Math.PI); } else at.translate(0, BAND);
+      at.scale(ART_W * S / art.getWidth(), ART_H * S / art.getHeight());
+      g.drawImage(art, at, null);
+    } else {
+      g.setColor(new Color(0xd8c48a)); g.fill(new Rectangle2D.Double(0, BAND, boardW(), ART_H * S));
+      g.setColor(new Color(0x8a7a50)); g.setStroke(new BasicStroke(1.5f));
+      for (Hex h : b.allHexes()) g.draw(hexPath(centre(h), R));
+    }
+    Scenario sc = gm.scenario;
+    for (Hex h : b.allHexes()) {
+      Terrain t = b.terrain(h);
+      String[] rt = sc.riverTiles.get(h);
+      if (rt != null) tile(g, h, rt[0] + ".png", Integer.parseInt(rt[1]));
+      String[] ot = sc.tiles.get(h);
+      String base = t == Terrain.BROKEN && b.blocksSight(h) ? "terrain-hill.png" : tileFor(t);   // rugged hills (117-120) keep their hill art
+      if (base != null && ot == null) tile(g, h, base, 0);
+      if (ot != null) tile(g, h, ot[0] + ".png", Integer.parseInt(ot[1]));
+      else if (b.hasRamparts(h)) paintRampartSides(g, h);
+    }
+  }
+  static { ccue.ui.MarkerContrast.palette = new ccue.ui.MarkerContrast.Palette(new Color(0x2a1d0a), new Color(0, 0, 0, 100)); }   // dark brown on CCM's green and tan
+  /** Each hold objective's pennant hex: the group's top-left hex. */
+  Hex pennantHex(Scenario.Hold hd) {
+    Hex flag = hd.hexes.get(0);
+    for (Hex h : hd.hexes) { Point2D a = centre(h), b = centre(flag); if (a.getY() < b.getY() - 1 || Math.abs(a.getY() - b.getY()) <= 1 && a.getX() < b.getX()) flag = h; }
+    return flag;
+  }
+  Set<Hex> pennantHexes() {
+    Set<Hex> out = new HashSet<>();
+    for (Scenario.Hold hd : g().scenario.holds) if (!hd.hexes.isEmpty()) out.add(pennantHex(hd));
+    return out;
+  }
+  /** Hold objectives (a group of hexes worth banners at the start of a turn): each hex ringed (under the highlights), and
+   *  on the group's top-left hex a pennant in the holder's colour with the banners it is worth, pale while nobody holds
+   *  it, drawn over the highlights with core MarkerContrast's outline and shadow. Before the battle begins the holder is
+   *  the set-up's (core standard "The set-up shows the banners held at the start"). */
+  void paintHoldObjectives(Graphics2D g, boolean pennants) {
+    Game gm = g(); Scenario sc = gm.scenario;
+    if (sc.holds.isEmpty()) return;
+    Map<Integer, Side> held = gm.heldView();
+    for (int i = 0; i < sc.holds.size(); i++) {
+      Scenario.Hold hd = sc.holds.get(i); if (hd.hexes.isEmpty()) continue;
+      Side by = held.get(i);
+      Color col = by == null ? new Color(0xe8dcb0) : sideColor(by);
+      if (!pennants) {
+        g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {14f, 10f}, 0f));
+        for (Hex h : hd.hexes) { g.setColor(new Color(0, 0, 0, 120)); g.draw(hexPath(centre(h), R - 5)); g.setColor(col); g.draw(hexPath(centre(h), R - 7)); }
+        continue;
+      }
+      BufferedImage pen = pennant(col, by == null, hd.banners);
+      Point2D p = centre(pennantHex(hd));
+      double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
+      ccue.ui.MarkerContrast.draw(g, pen, new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
+    }
+  }
+  final Map<String, BufferedImage> pennants = new HashMap<>();
+  /** The pennant (pole and swallow-tailed flag with the banners it is worth), drawn at 2x for sharp scaling. */
+  BufferedImage pennant(Color col, boolean pale, int banners) {
+    return pennants.computeIfAbsent(col.getRGB() + ":" + pale + ":" + banners, key -> {
+      int W = 88, H = 96; double k = 2;
+      BufferedImage im = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+      Graphics2D g = im.createGraphics();
+      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+      double x = 2 * k, y = 2 * k;
+      g.setStroke(new BasicStroke((float) (2.5 * k))); g.setColor(new Color(0x3a2a14)); g.draw(new Line2D.Double(x, y, x, y + 44 * k));
+      Path2D.Double f = new Path2D.Double();
+      f.moveTo(x, y); f.lineTo(x + 40 * k, y + 2 * k); f.lineTo(x + 31 * k, y + 13 * k); f.lineTo(x + 40 * k, y + 24 * k); f.lineTo(x, y + 24 * k); f.closePath();
+      g.setColor(col); g.fill(f); g.setColor(new Color(0, 0, 0, 170)); g.setStroke(new BasicStroke((float) (1.5 * k))); g.draw(f);
+      g.setFont(new Font("SansSerif", Font.BOLD, (int) Math.round(17 * k))); g.setColor(pale ? new Color(0x3a2a14) : Color.WHITE);
+      drawCentred(g, String.valueOf(banners), x + 15 * k, y + 19 * k, 0);
+      g.dispose();
+      return im;
+    });
+  }
+  /** A terrain tile (130 × 150, pointy-topped) on a hex, turned k × 60° clockwise (half a turn more on a turned board). */
+  void tile(Graphics2D g, Hex h, String file, int k) {
+    BufferedImage im = Art.get(file);
+    if (im == null) im = Art.get(file.replace('_', ' '));   // scenario names carry '_' for spaces ("Rampart_Inner")
+    if (im == null) return;
+    Point2D p = centre(h);
+    Graphics2D g2 = (Graphics2D) g.create();
+    int rot = Math.floorMod(k + (flipped ? 3 : 0), 6);
+    if (rot != 0) g2.rotate(rot * Math.PI / 3, p.getX(), p.getY());
+    double w = SQ3 * R * 1.005, hh = 2 * R * 1.005;   // the art's hex is a hair smaller than the board's
+    if (im.getWidth() != 130) { w = im.getWidth() * S; hh = im.getHeight() * S; }   // laager, baggage: a block on the hex
+    g2.drawImage(im, (int) Math.round(p.getX() - w / 2), (int) Math.round(p.getY() - hh / 2), (int) Math.round(w), (int) Math.round(hh), null);
+    g2.dispose();
+  }
+  static String tileFor(Terrain t) {
+    switch (t) {
+      case HILL: return "terrain-hill.png"; case FOREST: return "terrain-forest.png"; case BROKEN: return "terrain-brokenground.png"; case MARSH: return "terrain-marsh.png";
+      case CAMP: return "terrain-camp.png"; case RIVER: return "terrain-river.png"; case FORDABLE_RIVER: return "terrain-river-fordable.png"; case BRIDGE: return "terrain-bridge.png";
+      case CITY_WALL: return "terrain-citywalls.png"; case CITY_GATE: return "terrain-citygate.png";
+      default: return null;
+    }
+  }
+  /** Ramparts without a tile of their own: an earth bank along each fortified hexside. */
+  void paintRampartSides(Graphics2D g, Hex h) {
+    Board b = g().board; Point2D p = centre(h);
+    for (Hex n : b.ramparts(h)) {
+      Point2D q = centre(n);
+      double a = Math.atan2(q.getY() - p.getY(), q.getX() - p.getX()), rr = R - 8;
+      Point2D c1 = new Point2D.Double(p.getX() + rr * Math.cos(a - Math.PI / 6), p.getY() + rr * Math.sin(a - Math.PI / 6));
+      Point2D c2 = new Point2D.Double(p.getX() + rr * Math.cos(a + Math.PI / 6), p.getY() + rr * Math.sin(a + Math.PI / 6));
+      g.setStroke(new BasicStroke(10f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(new Color(110, 60, 30, 230)); g.draw(new Line2D.Double(c1, c2));
+      g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.setColor(new Color(176, 120, 70)); g.draw(new Line2D.Double(c1, c2));
+    }
+  }
+
+  /** Place names, drawn above the pieces along the hex's lower edge. */
+  void paintLabels(Graphics2D g) {
+    if (!ViewOptions.on(Opt.PLACE_LABELS)) return;
+    Game gm = g(); Board b = gm.board;
+    g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, 14)); g.setColor(new Color(0x2a1d0a));
+    for (Hex h : b.allHexes()) {
+      String l = b.label(h); if (l == null || l.isEmpty()) continue;
+      Point2D p = centre(h);
+      drawCentred(g, I18n.text().scenarioText(gm, "label." + h, l), p.getX(), p.getY() + R * 0.92, 3);
+    }
+  }
+
+  void paintHighlights(Graphics2D g) {
+    List<Hex> tour = panel == null ? Collections.emptyList() : panel.tourHexes();
+    if (!tour.isEmpty()) {
+      for (Hex h : tour) {
+        Path2D hp = hexPath(centre(h), R - 3);
+        g.setColor(new Color(255, 215, 60, 95)); g.fill(hp);
+        g.setColor(new Color(255, 200, 30)); g.setStroke(new BasicStroke(5f)); g.draw(hp);
+      }
+      return;
+    }
+    Decision d = g().decision(); if (d == null) return;
+    boolean mine = c.canAct(d.side);
+    Color col = null;
+    List<Hex> hs = new ArrayList<>();
+    if ((d.kind == Kind.MOVE) && selected != null && mine) { hs.addAll(recallMode ? g().recallDestinations(g().piece(selected)).keySet() : g().destinations(g().piece(selected)).keySet()); col = recallMode ? new Color(90, 150, 230, 120) : new Color(80, 200, 90, 110); }
+    else if (d.kind == Kind.END_ACTIONS && selected != null && mine) { hs.addAll(g().leaderMoves(g().piece(selected)).keySet()); col = new Color(80, 200, 90, 110); }
+    else if (d.kind == Kind.COMBAT && selected != null && mine) { hs.addAll(g().targets(g().piece(selected))); col = new Color(230, 60, 40, 120); }
+    else if (!d.hexes.isEmpty() && mine) {
+      hs.addAll(d.hexes);
+      col = d.kind == Kind.RETREAT || d.kind == Kind.EVADE || d.kind == Kind.LEADER_RETREAT ? new Color(255, 160, 40, 130) : d.kind == Kind.BONUS_ATTACK ? new Color(230, 60, 40, 120) : new Color(80, 200, 90, 110);
+    }
+    Set<Hex> marked = pennantHexes();
+    if (col != null) for (Hex h : hs) {
+      Path2D hp = hexPath(centre(h), R - 3);
+      if (marked.contains(h)) { ccue.ui.MarkerContrast.ring(g, hp, new Color(col.getRed(), col.getGreen(), col.getBlue()), 9f); continue; }   // a ring, so the marker reads
+      g.setColor(col); g.fill(hp);
+      g.setColor(col.darker()); g.setStroke(new BasicStroke(3f)); g.draw(hp);
+    }
+    if (d.subject > 0) {   // the unit the decision is about (the retreating unit, the defender…)
+      Piece s = g().piece(d.subject);
+      if (s.hex != null) { g.setColor(new Color(255, 230, 90, 220)); g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 10, 6 }, 0)); g.draw(hexPath(centre(s.hex), R - 5)); }
+    }
+    if (hover != null) { g.setColor(new Color(255, 255, 255, 120)); g.setStroke(new BasicStroke(3f)); g.draw(hexPath(centre(hover), R - 2)); }
+  }
+
+  void paintArrows(Graphics2D g) {
+    Game gm = g();
+    for (Piece p : gm.pieces()) {
+      Hex s = turnStart.get(p.id);
+      if (p.gone || p.hex == null || s == null || s.equals(p.hex) || p.side != gm.active() || moving.containsKey(p.id)) continue;
+      if (p.isLeader() && gm.unitAt(p.hex) != null && s.equals(turnStart.get(gm.unitAt(p.hex).id))) continue;
+      Color sc = sideColor(p.side);
+      drawArrow(g, centre(s), centre(p.hex), new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 90), 5);
+    }
+  }
+  static void drawArrow(Graphics2D g, Point2D a, Point2D b, Color col, float w) {
+    double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    double ux = dx / len, uy = dy / len, end = len - 34;
+    double bx = a.getX() + ux * end, by = a.getY() + uy * end;
+    g.setColor(col); g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+    g.draw(new Line2D.Double(a.getX() + ux * 20, a.getY() + uy * 20, bx - ux * 10, by - uy * 10));
+    Path2D head = new Path2D.Double();
+    double hs = Math.max(6, w * 1.6);
+    head.moveTo(bx + ux * hs, by + uy * hs); head.lineTo(bx - ux * hs - uy * hs, by - uy * hs + ux * hs); head.lineTo(bx - ux * hs + uy * hs, by - uy * hs - ux * hs); head.closePath();
+    g.fill(head);
+  }
+
+  // ---------------------------------------------------------------- blocks
+
+  /** The block picture of a piece (its sticker on a block of its army's colour). */
+  static BufferedImage art(Piece p) { BufferedImage im = Art.get(p.art + ".png"); return im; }
+  /** Blocks drawn for a unit: one, with its strength shown by the 2.2.0 module's number marker (Mark, 18 Nov 2026: the
+   *  VASSAL module's own presentation and tokens). */
+  static int shownBlocks(Piece u) { return 1; }
+  /** Two files side by side: not with one block drawn. */
+  static boolean twoUp(Piece u) { return false; }
+  static final double FILE_DX = 0.27, FILE_DY = 0.21, TWO_UP_GAP = 0.98;
+  /** The size (board units) a unit's blocks are drawn at: the art's own proportions, smaller if the formation would
+   *  not fit the hex. */
+  static double blockScale(Piece u, BufferedImage im) {
+    int n = shownBlocks(u); boolean two = twoUp(u);
+    int deep = two ? (n + 1) / 2 : n;
+    double across = two ? 1 + TWO_UP_GAP : 1;
+    double w = im.getWidth() * (across + (deep - 1) * FILE_DX), max = R * 1.70;
+    return Math.min(1.0, max / w);   // the art at its own size: the board's hexes are the 2.2.0 module's (130 wide)
+  }
+  /** Block centres (board units, from the hex centre), back block first. */
+  static double[][] formation(Piece u, double bw, double bh) {
+    int n = shownBlocks(u);
+    double dx = bw * FILE_DX, dy = bh * FILE_DY;
+    if (twoUp(u)) {
+      int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
+      double cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
+      List<double[]> l = new ArrayList<>();
+      for (int k = deep - 1; k >= 0; k--) for (int col = 0; col < 2; col++) { int idx = k * 2 + col; if (idx >= n) continue; l.add(new double[] { col * gap + k * dx - cx, -k * dy - cy }); }
+      return l.toArray(new double[0][]);
+    }
+    double[][] f = new double[n][];
+    for (int i = 0; i < n; i++) { int j = n - 1 - i; f[i] = new double[] { (j - (n - 1) / 2.0) * dx, -(j - (n - 1) / 2.0) * dy }; }
+    return f;
+  }
+  /** Where an attached leader stands (offset from the hex centre): tucked in behind the unit, its top showing. */
+  Point2D leaderOffset(Piece u) {
+    BufferedImage im = art(u);
+    if (im == null) return new Point2D.Double(-R * 0.45, -R * 0.42);
+    double sc = blockScale(u, im), iw = im.getWidth() * sc, ih = im.getHeight() * sc;
+    int n = shownBlocks(u);
+    double dx = iw * FILE_DX, dy = ih * FILE_DY;
+    if (twoUp(u)) {
+      int deep = (n + 1) / 2; double gap = iw * TWO_UP_GAP, cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
+      return new Point2D.Double(deep * dx - cx - iw * 0.35, -deep * dy - cy - ih * 0.30);
+    }
+    return new Point2D.Double(-(n - 1) / 2.0 * dx - iw * 0.30, -(n - 1) / 2.0 * dy - ih * 0.46);
+  }
+  Point2D leaderSpot(Point2D p, Piece u) {
+    if (u == null) return p;
+    Point2D o = leaderOffset(u);
+    return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
+  }
+  static final double LEADER_ATTACHED = 0.85, LEADER_ALONE = 1.05;
+  /** The hex of an attached leader whose block is under the point, or null. */
+  Hex leaderHexAt(Point pt) {
+    double x = (pt.x - ox) / scale, y = (pt.y - oy) / scale;
+    for (Piece l : g().pieces()) {
+      if (!l.isLeader() || l.gone || l.hex == null) continue;
+      Piece u = g().unitAt(l.hex); if (u == null) continue;
+      Point2D c0 = leaderSpot(centre(l.hex), u);
+      BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2;
+      if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1) return l.hex;   // the leader's visible top only: the rest is the unit
+    }
+    return null;
+  }
+  /** True when a click lands on the attached leader's block rather than the unit. */
+  boolean onLeader(Hex h, MouseEvent e) {
+    Piece u = g().unitAt(h), l = g().leaderAt(h);
+    if (l == null) return false;
+    if (u == null) return true;
+    Point2D c0 = leaderSpot(centre(h), u);
+    BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2 + 3;
+    double x = (e.getX() - ox) / scale, y = (e.getY() - oy) / scale;
+    return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
+  }
+
+  void paintPieces(Graphics2D g) {
+    Game gm = g(); Decision d = gm.decision();
+    List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
+    hexes.sort(Comparator.comparingDouble(h -> centre(h).getY()));
+    for (Hex h : hexes) {
+      Piece u = gm.unitAt(h), l = gm.leaderAt(h);
+      if (u == null && l == null) continue;
+      Point2D p = centre(h);
+      Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
+      if (mv != null) p = mv;
+      if (u != null && l != null) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (u != null) {
+        Point2D pu = p;
+        for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
+        paintUnit(g, u, pu, d);
+      } else paintLeader(g, l, p, false, d);
+    }
+    // the battle markers of the 2.2.0 module (Attacker, Target, Evade, Retreat) on the hexes of the battle under way
+    for (Map.Entry<Hex, String> e : gm.battleMarks().entrySet()) {
+      BufferedImage m = Art.get("marker_" + e.getValue() + ".png");
+      if (m == null) continue;
+      Point2D p = centre(e.getKey());
+      g.drawImage(m, (int) (p.getX() + R * 0.40), (int) (p.getY() - R * 0.75), m.getWidth(), m.getHeight(), null);
+    }
+  }
+
+  /** The base cue: the front half of an elliptical base, outlined by state (ordered, can act, selected). */
+  void base(Graphics2D g, Piece p, Point2D c0, double w, double hgt, Decision d) {
+    Arc2D front = new Arc2D.Double(c0.getX() - w / 2, c0.getY() - hgt / 2, w, hgt, 180, 180, Arc2D.OPEN);
+    boolean cand = d != null && d.pieces.contains(p.id) && c.canAct(d.side) && ViewOptions.on(Opt.ORDER_HINTS);
+    boolean sel = selected != null && selected == p.id;
+    if (p.ordered || p.detached) { g.setColor(new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
+    if (cand && !p.ordered) { g.setColor(new Color(255, 255, 255, 230)); g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 8, 5 }, 0)); g.draw(front); }
+    if (sel) { g.setColor(new Color(255, 250, 120)); g.setStroke(new BasicStroke(6.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
+  }
+
+  void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
+    BufferedImage im = art(u);
+    int n = u.blocks;
+    double sc = im == null ? BLOCK : blockScale(u, im);
+    double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
+    double[][] f = formation(u, iw, ih);
+    double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
+    base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    double frontX = Double.NaN, frontY = 0;
+    for (double[] o : f) {
+      double bx = p.getX() + o[0], by = p.getY() + o[1];
+      g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(bx - iw / 2 + 3, by - ih / 2 + 4, iw, ih));   // shadow on the ground
+      if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
+      else { g.setColor(sideColor(u.side)); g.fill(new Rectangle2D.Double(bx - iw / 2, by - ih / 2, iw, ih)); }
+      if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
+    }
+    g.setComposite(old);
+    // markers on the front block: special unit (gold star), no ranged weapons, bows
+    double mx = frontX - iw / 2 + 2, my = frontY - ih / 2 + 2;
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
+    }
+    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count: the 2.2.0 module's strength number, where it puts it
+      BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;
+      double sc2 = iw / (im == null ? 100 : im.getWidth());
+      if (num != null) { double w2 = num.getWidth() * sc2, h2 = num.getHeight() * sc2; g.drawImage(num, (int) (frontX + 22 * sc2 - w2 / 2), (int) (frontY + 32 * sc2 - h2 / 2), (int) w2, (int) h2, null); }
+      else {
+        double px = frontX + iw / 2 - 8, py = frontY + ih / 2 - 8;
+        g.setFont(new Font("SansSerif", Font.BOLD, 12));
+        g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
+        g.setColor(Color.WHITE); drawCentred(g, String.valueOf(n), px, py + 4, 0);
+      }
+    }
+  }
+  static void star(Graphics2D g, double x, double y, double r) {
+    Path2D s = new Path2D.Double();
+    for (int i = 0; i < 10; i++) { double a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 == 0 ? r : r * 0.45; if (i == 0) s.moveTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); else s.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
+    s.closePath();
+    g.setColor(new Color(255, 205, 50)); g.fill(s); g.setColor(new Color(90, 60, 0)); g.setStroke(new BasicStroke(1.2f)); g.draw(s);
+  }
+
+  void paintLeader(Graphics2D g, Piece l, Point2D p, boolean attached, Decision d) {
+    BufferedImage im = art(l);
+    double sc = attached ? LEADER_ATTACHED : LEADER_ALONE;
+    double iw = (im == null ? 57 : im.getWidth()) * sc, ih = (im == null ? 57 : im.getHeight()) * sc;
+    if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
+    else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
+      base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
+    g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2 + 3, p.getY() - ih / 2 + 3, iw, ih));
+    if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
+    else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
+    if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
+    g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
+    drawCentred(g, I18n.piece(g(), l), p.getX(), attached ? p.getY() - ih / 2 - 3 : p.getY() + ih / 2 + 15, 3);
+  }
+
+  void paintTargetsInfo(Graphics2D g) {
+    Decision d = g().decision();
+    if (d == null || d.kind != Kind.COMBAT || selected == null || !c.canAct(d.side)) return;
+    Piece a = g().piece(selected);
+    for (Hex h : g().targets(a)) {
+      int n = g().previewDice(a, h);
+      Point2D p = centre(h);
+      double x = p.getX() + R * 0.5, y = p.getY() + R * 0.45;
+      g.setColor(new Color(170, 20, 20)); g.fill(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
+      g.setColor(Color.WHITE); g.setStroke(new BasicStroke(2f)); g.draw(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
+      g.setFont(new Font("SansSerif", Font.BOLD, 16)); drawCentred(g, String.valueOf(n), x, y + 6, 0);
+    }
+  }
+
+  // ---------------------------------------------------------------- dice
+
+  /** The die face pictures of the v4 module. */
+  public static BufferedImage face(Face f) {
+    switch (f) {
+      case LIGHT: return Art.get("dice-light.png"); case MEDIUM: return Art.get("dice-medium.png"); case HEAVY: return Art.get("dice-heavy.png");
+      case LEADER: return Art.get("dice-leader.png"); case FLAG: return Art.get("dice-banner.png"); default: return Art.get("dice-sword.png");
+    }
+  }
+  // ---------------------------------------------------------------- dice thrown onto the battlefield (as CCA UE, CCSB UE)
+  /** The thrown dice: core's {@code ccue.ui.Dice3D} drawn as GMT's black dice (17 mm with a 16 mm face, as CCA UE
+   *  0.1.249; Mark, 30 Nov 2026), in opposite pairs as on GMT's dice: light/heavy, medium/flag, leader/swords. */
+  static final ccue.ui.Dice3D<Face> DICE = ccue.ui.Dice3D.gmt(List.of(Face.LIGHT, Face.HEAVY, Face.MEDIUM, Face.FLAG, Face.LEADER, Face.SWORD), BoardCanvas::face);
+  /** When each roll was first shown (roll index -> ms), for the throw; a roll already on show when the game was drawn
+   *  (a load, a replay) lies at rest. */
+  private final Map<Integer, Long> thrownAt = new HashMap<>(); private Game thrownGame;
+  private final javax.swing.Timer diceTimer = new javax.swing.Timer(33, e -> repaint());
+  /**
+   * The battle's dice thrown onto the battlefield instead of the dice tray (Opt.DICE_ON_BOARD; CCN UE #189, CCA UE,
+   * CCSB UE): each roll flies from the unit that rolled it, tumbles and settles beside its target with the rolled faces
+   * up, true to size (17 mm against the 54 mm hex, at every zoom, as the board scales; Mark, 30 Nov 2026: "dice need to scale as the board scale"). The caption says who rolls while they fly
+   * and the result once they have settled. They stay until the next roll; a click clears them, a drag moves them.
+   */
+  void paintBoardDice(Graphics2D g, Game gm, List<Game.Roll> show, int from) {
+    if (show.isEmpty()) return;
+    if (gm != thrownGame) { thrownGame = gm; thrownAt.clear(); for (int i = 0; i < gm.rolls.size(); i++) thrownAt.put(i, 0L); }
+    long now = System.currentTimeMillis();
+    boolean anim = ViewOptions.on(Opt.ANIMATION);
+    double unitsPerMm = ccue.ui.Dice3D.unitsPerMm(R * SQ3, ccue.ui.Dice3D.GMT_HEX_MM);
+    double dieU = DICE.edge(unitsPerMm), gap = dieU * 0.32, jit = 0.6;
+    Rectangle2D all = null; boolean moving = false; long prevEnd = 0;
+    for (int b = 0; b < show.size(); b++) {
+      Game.Roll r = show.get(b); int idx = from + b;
+      Long t0 = thrownAt.get(idx);
+      if (t0 == null) { t0 = anim ? Math.max(now, prevEnd) : 0L; thrownAt.put(idx, t0); }   // rolls of one step land one after another
+      double t = t0 == 0 ? 99 : (now - t0) / 1000.0;
+      if (t < 0) { moving = true; continue; }
+      List<Face> dice = r.faces;
+      Hex th = null;
+      if (r.targetId > 0) { Piece tp = gm.piece(r.targetId); th = tp.hex != null ? tp.hex : lastPos.get(tp.id); }
+      Point2D src = null;
+      if (r.title != null && r.title.args.length > 0 && r.title.args[0] instanceof ccue.engine.Msg.Ref) {
+        try { Piece pc = gm.piece(((ccue.engine.Msg.Ref) r.title.args[0]).id()); Hex sh = pc.hex != null ? pc.hex : lastPos.get(pc.id); if (sh != null) src = centre(sh); } catch (RuntimeException ignored) { }
+      }
+      Point2D land;
+      if (th == null) land = src != null ? src : new Point2D.Double(boardW() / 2, boardH() / 2);
+      else {   // beside the target: the neighbouring hex with fewest pieces, away from the unit that rolled
+        Point2D tc = centre(th); land = tc; double best = Double.MAX_VALUE;
+        for (Hex nb : gm.board.neighbours(th)) {
+          Point2D nc = centre(nb);
+          double score = (gm.unitAt(nb) != null ? 1000 : 0) + (gm.leaderAt(nb) != null ? 400 : 0) - (src != null ? nc.distance(src) : 0);
+          if (score < best) { best = score; land = nc; }
+        }
+      }
+      if (cwPos != null) land = new Point2D.Double(cwPos.getX() + R, cwPos.getY() + R);
+      int n = dice.size(), per = Math.min(3, Math.max(1, n)), rows = (n + per - 1) / per;
+      double rowW = per * dieU + (per - 1) * gap, rowH = dieU * 1.15;
+      double capH = Math.max(11, Math.round(13 / Math.max(scale, 0.35) * 0.9)) * 1.25 + 8;
+      double halfW = Math.max(rowW / 2 + dieU * 0.9, R * 2 + 7), up = (rows - 1) * rowH / 2 + dieU * 0.9, down = (rows - 1) * rowH / 2 + dieU * 0.9 + 4 + capH;
+      land = new Point2D.Double(Math.max(halfW, Math.min(boardW() - halfW, land.getX())), Math.max(up, Math.min(boardH() - down, land.getY())));
+      if (all != null && all.intersects(land.getX() - halfW, land.getY() - up, halfW * 2, up + down))   // under the roll before when they would overlap
+        land = new Point2D.Double(land.getX(), Math.min(boardH() - down, all.getMaxY() + up + 6));
+      double x0 = land.getX() - rowW / 2 + dieU / 2, y0 = land.getY() - (rows - 1) * rowH / 2;
+      if (src == null) src = new Point2D.Double(land.getX() + R * 2, land.getY() - R);
+      src = new Point2D.Double(Math.max(dieU, Math.min(boardW() - dieU, src.getX())), Math.max(dieU * 1.3, Math.min(boardH() - dieU, src.getY())));
+      List<ccue.ui.Dice3D.Throw<Face>> throwsL = new ArrayList<>(); double end = 0;
+      for (int i = 0; i < n; i++) {
+        Random jr = new Random(idx * 7919L + i);
+        double lx = x0 + (i % per) * (dieU + gap) + (jr.nextDouble() - 0.5) * gap * jit, ly = y0 + (i / per) * rowH + (jr.nextDouble() - 0.5) * gap * jit;
+        ccue.ui.Dice3D.Throw<Face> d = DICE.toss(dice.get(i), src.getX(), src.getY(), lx, ly, idx * 104729L + i, i * 0.06);
+        throwsL.add(d); end = Math.max(end, d.end());
+      }
+      if (t0 > 0) prevEnd = t0 + (long) ((end + 0.4) * 1000);
+      List<ccue.ui.Dice3D.Throw<Face>> order = new ArrayList<>(throwsL); final double tt = t; order.sort(Comparator.comparingDouble(d -> d.landed(tt) ? 0 : 1));
+      Graphics2D gd = (Graphics2D) g.create();
+      gd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      boolean settled = t >= end + 0.15;
+      if (!settled) moving = true;
+      for (ccue.ui.Dice3D.Throw<Face> d : order) DICE.paint(gd, d, t, dieU);
+      String cap; try { cap = settled && r.result != null ? I18n.r(gm, r.result) : r.title != null ? I18n.r(gm, r.title) : ""; } catch (RuntimeException e) { cap = ""; }
+      Rectangle2D box = new Rectangle2D.Double(x0 - dieU * 0.9, y0 - dieU * 0.9, rowW + dieU * 0.8, (rows - 1) * rowH + dieU * 1.8);
+      if (n == 0 && (cap == null || cap.isEmpty())) cap = I18n.t("ui.board.noDice");
+      if (cap != null && !cap.isEmpty()) {
+        Font f = new Font("SansSerif", Font.BOLD, (int) Math.max(11, Math.round(13 / Math.max(scale, 0.35) * 0.9))); gd.setFont(f);
+        FontMetrics fm = gd.getFontMetrics(); double maxW = R * 4;
+        // wrap, never truncate (core standard): one line per row of the caption box
+        List<String> lines = new ArrayList<>(); StringBuilder line = new StringBuilder();
+        for (String w : cap.split(" ")) { if (line.length() > 0 && fm.stringWidth(line + " " + w) > maxW) { lines.add(line.toString()); line.setLength(0); } if (line.length() > 0) line.append(' '); line.append(w); }
+        if (line.length() > 0) lines.add(line.toString());
+        double cw = 0; for (String l : lines) cw = Math.max(cw, fm.stringWidth(l)); cw += 14;
+        double lh = fm.getHeight(), chh = lh * lines.size() + 4, cx = land.getX() - cw / 2, cy = box.getMaxY() + 4;
+        gd.setColor(new Color(20, 22, 18, 200)); gd.fill(new RoundRectangle2D.Double(cx, cy, cw, chh, 10, 10));
+        gd.setColor(r.side == null ? Color.DARK_GRAY : sideColor(r.side)); gd.fill(new Rectangle2D.Double(cx + 3, cy + 3, 4, chh - 6));
+        gd.setColor(Color.WHITE);
+        for (int i = 0; i < lines.size(); i++) gd.drawString(lines.get(i), (float) (cx + 10), (float) (cy + fm.getAscent() + 2 + i * lh));
+        box.add(new Rectangle2D.Double(cx, cy, cw, chh));
+      }
+      gd.dispose();
+      if (all == null) all = box; else all.add(box);
+    }
+    cwBounds = all;   // a click clears them (until the next roll), a drag moves them, as the combat window
+    if (moving) { if (!diceTimer.isRunning()) diceTimer.start(); } else diceTimer.stop();
+  }
+  /** The combat window: every roll of the current battle (attack, battle back, leader checks…), stacked beside the target. */
+  /** The combat window's place (board units) while painted, a position the player dragged it to, and the rolls it was closed at. */
+  final Set<Hex> cwOcc = new HashSet<>();
+  Rectangle2D cwBounds; Point2D cwPos; String cwClosedAt, cwPosBattle; Point cwPress; boolean cwMoved;
+  /**
+   * Hexes the window must not cover, weighted: the battle's own hexes (attacker, target, defender, ambusher, vacated hex)
+   * are never covered if any place avoids them; hexes within 2 of them (retreats, evades, advances, Ambush and support)
+   * are avoided where possible; then any other unit or leader. Cost of putting the window at (x, y).
+   */
+  double cwCost(Game gm, Set<Hex> core, double x, double y, double w, double hgt) {
+    Rectangle2D rc = new Rectangle2D.Double(x - 4, y - 4, w + 12, hgt + 14);   // with its shadow and a margin
+    double cost = 0;
+    for (Hex h : gm.board.allHexes()) {
+      Point2D c = centre(h);
+      Rectangle2D hr = new Rectangle2D.Double(c.getX() - R * 0.8, c.getY() - R * 0.8, R * 1.6, R * 1.6);
+      if (!rc.intersects(hr)) continue;
+      int d = 99; for (Hex k : core) d = Math.min(d, Board.distance(h, k));
+      boolean occupied = cwOcc.contains(h);
+      if (d == 0) cost += 1000;
+      else if (d == 1) cost += occupied ? 60 : 25;
+      else if (d == 2) cost += occupied ? 30 : 8;
+      else if (occupied) cost += 4;
+    }
+    // stay on the part of the board in view
+    double vx = -ox / scale, vy = -oy / scale, vw = getWidth() / scale, vh = getHeight() / scale;
+    if (getWidth() > 0 && !new Rectangle2D.Double(vx, vy, vw, vh).contains(new Rectangle2D.Double(x, y, w, hgt))) cost += 300;
+    return cost;
+  }
+  /** The clearest place for the window: candidates around the battle and across the board, cheapest first, then nearest. */
+  double[] cwPlace(Game gm, Set<Hex> core, Point2D at, double w, double hgt) {
+    double bw = boardW(), bh = boardH();
+    double[] best = null; double bestCost = Double.MAX_VALUE;
+    List<double[]> cand = new ArrayList<>();
+    double[] dxs = { R * 2.2, -R * 2.2 - w, R * 3.6, -R * 3.6 - w, -w / 2 };
+    double[] dys = { -hgt / 2, -hgt - R * 1.8, R * 1.8, -hgt - R * 3.2, R * 3.2 };
+    for (double dx : dxs) for (double dy : dys) cand.add(new double[] { at.getX() + dx, at.getY() + dy });
+    for (double fx = 0; fx <= 1.0001; fx += 0.125) for (double fy = 0; fy <= 1.0001; fy += 0.125) cand.add(new double[] { 10 + fx * (bw - w - 20), 10 + fy * (bh - hgt - 20) });
+    for (double[] c : cand) {
+      double x = Math.max(10, Math.min(c[0], bw - w - 10)), y = Math.max(10, Math.min(c[1], bh - hgt - 10));
+      double dist = Math.hypot(x + w / 2 - at.getX(), y + hgt / 2 - at.getY());
+      double cost = cwCost(gm, core, x, y, w, hgt) + dist / 400;   // ties go to the place nearest the battle
+      if (cost < bestCost) { bestCost = cost; best = new double[] { x, y }; }
+    }
+    return best;
+  }
+  /** Identifies what the window shows: closing hides it until another roll is made. */
+  String rollsKey() { Game gm = g(); return gm == null ? "" : gm.historySize() > 0 ? gm.rolls.size() + "@" + gm.turnRollStart : ""; }
+  boolean cwHit(Point p) { return cwBounds != null && cwBounds.contains((p.x - ox) / scale, (p.y - oy) / scale); }
+  void paintCombatWindow(Graphics2D g) {
+    Game gm = g();
+    cwBounds = null;
+    if (!ViewOptions.on(Opt.COMBAT_WINDOW)) return;
+    if (rollsKey().equals(cwClosedAt)) return;   // closed by the player until the next roll
+    int from = Math.max(gm.battleRollStart, gm.turnRollStart);
+    seenFrom = from; seenSize = gm.rolls.size();
+    List<Game.Roll> show;
+    long now = System.currentTimeMillis();
+    if (gm.rolls.size() <= gm.turnRollStart && heldUntil > now && ownStepAt < heldUntil - HOLD_MS - FADE_MS && heldTo <= gm.rolls.size()) {
+      show = gm.rolls.subList(heldFrom, heldTo);   // the last turn's dice, held for both players to see, then faded
+      seenFrom = heldFrom; seenSize = heldTo;
+      float a = (float) Math.min(1.0, (heldUntil - now) / (double) FADE_MS);
+      g = (Graphics2D) g.create(); g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
+    } else {
+    if (from >= gm.rolls.size()) {               // nothing rolled yet in this battle: keep the previous roll of this turn on show
+      if (gm.rolls.size() <= gm.turnRollStart) return;
+      from = gm.rolls.size() - 1;
+    }
+    show = gm.rolls.subList(Math.max(from, gm.rolls.size() - 4), gm.rolls.size());
+    }
+    if (ViewOptions.on(Opt.DICE_ON_BOARD)) { paintBoardDice(g, gm, show, gm.rolls.size() - show.size()); return; }
+    Game.Roll first = show.get(0);
+    Point2D at = new Point2D.Double(boardW() / 2, boardH() / 2);
+    cwOcc.clear(); for (Piece p : gm.pieces()) if (!p.gone && p.hex != null) cwOcc.add(p.hex);
+    Set<Hex> core = new LinkedHashSet<>(gm.battleHexes());
+    for (Game.Roll r : show) if (r.targetId > 0) { Piece t = gm.piece(r.targetId); Hex th = t.hex != null ? t.hex : lastPos.get(t.id); if (th != null) core.add(th); }
+    if (first.targetId > 0) { Piece t = gm.piece(first.targetId); Hex th = t.hex != null ? t.hex : lastPos.get(t.id); if (th != null) at = centre(th); }
+    else if (!core.isEmpty()) at = centre(core.iterator().next());
+    int dw = 46, maxN = 1; for (Game.Roll r : show) maxN = Math.max(maxN, r.faces.size());
+    double w = Math.max(440, maxN * (dw + 6) + 30), h = 124, total = h * show.size() + 6 * (show.size() - 1);
+    String battle = gm.battleRollStart + "@" + gm.turnRollStart;
+    double x, y;
+    if (cwPos != null && (battle.equals(cwPosBattle) || cwCost(gm, core, cwPos.getX(), cwPos.getY(), w, total) < 25)) {
+      // dragged by the player: kept for this battle, and later while it covers nothing in the battle under way
+      x = Math.max(-w + 60, Math.min(cwPos.getX(), boardW() - 60)); y = Math.max(0, Math.min(cwPos.getY(), boardH() - 40));
+    } else {
+      double[] best = cwPlace(gm, core, at, w, total); x = best[0]; y = best[1];
+    }
+    cwBounds = new Rectangle2D.Double(x, y, w, total);
+    double y0 = y;
+    for (Game.Roll r : show) { paintRollBox(g, r, x, y, w, h, dw); y += h + 6; }
+    // close mark (the whole window closes on a click; drag it by any part to move it)
+    g.setColor(Color.WHITE); g.setStroke(new BasicStroke(2.4f));
+    double cx = x + w - 20, cy = y0 + 15;
+    g.draw(new Line2D.Double(cx - 6, cy - 6, cx + 6, cy + 6)); g.draw(new Line2D.Double(cx - 6, cy + 6, cx + 6, cy - 6));
+  }
+  void paintRollBox(Graphics2D g, Game.Roll r, double x, double y, double w, double h, int dw) {
+    RoundRectangle2D box = new RoundRectangle2D.Double(x, y, w, h, 16, 16);
+    g.setColor(new Color(0, 0, 0, 90)); g.fill(new RoundRectangle2D.Double(x + 5, y + 6, w, h, 16, 16));
+    g.setColor(new Color(0xf6f0dc)); g.fill(box);
+    Color sc = r.side == null ? Color.DARK_GRAY : sideColor(r.side);
+    g.setColor(sc); g.fill(new RoundRectangle2D.Double(x, y, w, 30, 16, 16)); g.fill(new Rectangle2D.Double(x, y + 15, w, 15));
+    g.setColor(new Color(0x8c7a52)); g.setStroke(new BasicStroke(2f)); g.draw(box);
+    g.setColor(Color.WHITE); g.setFont(new Font("SansSerif", Font.BOLD, 13));
+    drawClipped(g, I18n.r(g(), r.title), x + 12, y + 20, w - 44);
+    double dx = x + 15;
+    for (Face f : r.faces) {
+      BufferedImage im = face(f);
+      if (im != null) g.drawImage(im, (int) dx, (int) (y + 38), dw, dw, null);
+      else { g.setColor(Color.GRAY); g.fillRect((int) dx, (int) (y + 38), dw, dw); }
+      dx += dw + 6;
+    }
+    if (r.faces.isEmpty()) { g.setColor(Color.DARK_GRAY); g.setFont(new Font("SansSerif", Font.ITALIC, 13)); g.drawString(I18n.t("ui.board.noDice"), (float) x + 15, (float) y + 66); }
+    g.setColor(new Color(0x3a2a10)); g.setFont(new Font("SansSerif", Font.BOLD, 13));
+    drawClipped(g, I18n.r(g(), r.result), x + 15, y + h - 13, w - 30);
+  }
+
+  static void drawClipped(Graphics2D g, String s, double x, double y, double w) {
+    FontMetrics fm = g.getFontMetrics();
+    if (fm.stringWidth(s) > w) { while (s.length() > 2 && fm.stringWidth(s + "…") > w) s = s.substring(0, s.length() - 1); s = s + "…"; }
+    g.drawString(s, (float) x, (float) y);
+  }
+  static void drawCentred(Graphics2D g, String s, double x, double y, int halo) {
+    FontMetrics fm = g.getFontMetrics(); float sx = (float) (x - fm.stringWidth(s) / 2.0);
+    Color c0 = g.getColor();
+    if (halo > 0) {
+      g.setColor(new Color(255, 255, 240, 210));
+      for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) g.drawString(s, sx + dx * 1.6f, (float) y + dy * 1.6f);
+    }
+    g.setColor(c0);
+    g.drawString(s, sx, (float) y);
+  }
+
+  // ---------------------------------------------------------------- pinned aids (right-click › Show the unit's aid)
+
+  void paintAids(Graphics2D g) {
+    Game gm = g();
+    for (Iterator<Integer> it = aids.iterator(); it.hasNext();) {
+      Piece u = gm.piece(it.next());
+      if (u.gone || u.hex == null) { it.remove(); continue; }
+      JLabel lab = new JLabel("<html>" + MiniAid.unit(gm, u) + "<br><font size=2>" + I18n.t("ui.board.aidCloseHint") + "</font></html>");
+      lab.setOpaque(true); lab.setBackground(new Color(0xf6f0dc));
+      lab.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(sideColor(u.side), 3), BorderFactory.createEmptyBorder(2, 4, 2, 4)));
+      BufferedImage sticker = art(u);
+      Dimension d = lab.getPreferredSize();
+      int iw = sticker == null ? 0 : 58;
+      Point2D bp = centre(u.hex);
+      Point2D p = new Point2D.Double(ox + bp.getX() * scale, oy + bp.getY() * scale);
+      double rr = R * scale;
+      double w = d.width + iw, h = Math.max(d.height, iw);
+      double x = p.getX() + rr * 0.9, y = p.getY() - h / 2;
+      if (x + w > getWidth() - 4) x = p.getX() - rr * 0.9 - w;
+      y = Math.max(4, Math.min(y, getHeight() - h - 4));
+      g.setColor(new Color(0, 0, 0, 80)); g.fill(new Rectangle2D.Double(x + 4, y + 5, w, h));
+      g.setColor(new Color(0xf6f0dc)); g.fill(new Rectangle2D.Double(x, y, w, h));
+      if (sticker != null) g.drawImage(sticker, (int) x + 3, (int) (y + (h - 52) / 2), 52, 52 * sticker.getHeight() / sticker.getWidth(), null);
+      lab.setSize(d);
+      Graphics2D lg = (Graphics2D) g.create((int) (x + iw), (int) y, d.width, d.height);
+      lab.paint(lg); lg.dispose();
+    }
+  }
+
+  // ---------------------------------------------------------------- hover
+
+  String hoverHtml(Hex at) {
+    Game gm = g();
+    StringBuilder sb = new StringBuilder("<html>");
+    boolean full = ViewOptions.on(Opt.ACCESSIBLE_TEXT);
+    sb.append("<b>").append(I18n.cap(full ? I18n.describe(gm, at) : I18n.place(gm, at))).append("</b><br>");
+    Piece u = gm.unitAt(at), l = gm.leaderAt(at);
+    if (u != null) {
+      sb.append(MiniAid.unit(gm, u));
+      if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
+        .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
+    } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
+    sb.append("<hr>").append(MiniAid.terrain(gm, at));
+    for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
+      Scenario.Hold hd = gm.scenario.holds.get(i);
+      if (!hd.hexes.contains(at)) continue;
+      Side by = gm.heldView().get(i);
+      sb.append("<br><b>").append(I18n.t("ui.hold.objective", hd.banners)).append("</b><br>")
+        .append(by == null ? I18n.t("ui.hold.notHeld") : I18n.t(gm.alreadyHeld(i) && gm.turn() == 0 ? "ui.hold.heldFromSetUp" : "ui.hold.heldBy", I18n.side(gm, by)));
+    }
+    Decision d = gm.decision();
+    if (d != null && d.kind == Kind.COMBAT && selected != null) {
+      Piece a = gm.piece(selected);
+      if (gm.targets(a).contains(at)) sb.append("<br><font color='#aa1111'><b>").append(I18n.t("ui.dice", gm.previewDice(a, at))).append("</b></font>");
+    }
+    return sb.append("</html>").toString();
+  }
+
+  void showHover() {
+    if (hover == null || g() == null || !ViewOptions.on(Opt.TOOLTIPS) || !isShowing()) return;
+    Game gm = g();
+    Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
+    Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);
+    Magnifier.show(this, hover, Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), hoverHtml(hover)), new Point(sp.x + 22, sp.y + 22), buttonsLeft());
+  }
+
+  // ---------------------------------------------------------------- input
+
+  void click(Hex h, MouseEvent e) {
+    Game gm = g(); Decision d = gm.decision();
+    if (d == null) return;
+    if (overrideMovePiece != null) { String id = overrideMovePiece; overrideMovePiece = null; panel.overrideWithReason("PLACE", id, h.toString()); return; }
+    if (!c.canAct(d.side)) return;
+    if (e.getClickCount() >= 2 && skipToNextPhase(gm, d, h, e)) return;   // double-click: on to the next phase
+    Piece u = gm.unitAt(h), l = gm.leaderAt(h);
+    boolean leaderClick = l != null && onLeader(h, e);
+    switch (d.kind) {
+      case ORDER: {
+        // the hex orders its unit (an attached leader goes with it); a click on the leader's own block orders the leader
+        // separately (to detach)
+        Piece p = leaderClick ? l : u != null ? u : l;
+        if (p == null) return;
+        if (!p.ordered && !p.detached && !d.pieces.contains(p.id)) {
+          if (p == u && l != null && d.pieces.contains(l.id)) p = l;   // only the leader can take an order
+          else return;
+        }
+        toggleOrder(p); return;
+      }
+      case END_ACTIONS: {
+        if (selected != null && gm.leaderMoves(gm.piece(selected)).containsKey(h)) { int id = selected; selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), h.toString())); return; }
+        selected = l != null && d.pieces.contains(l.id) && !Objects.equals(selected, l.id) ? l.id : null;
+        repaint(); panel.refresh(); return;
+      }
+      case AMBUSH: if (u != null && d.pieces.contains(u.id)) act(new Action(Action.Type.SELECT_PIECE, String.valueOf(u.id))); return;
+      case MOVE: {
+        if (recallMode && selected != null && gm.recallDestinations(gm.piece(selected)).containsKey(h)) {
+          int id = selected; selected = null; recallMode = false;
+          act(new Action(Action.Type.MOVE, String.valueOf(id), h.toString(), "RECALL")); repaint(); return;
+        }
+        if (recallMode) { selected = u != null && gm.canRecall(u) ? u.id : null; repaint(); panel.refresh(); return; }
+        if (selected != null && gm.destinations(gm.piece(selected)).containsKey(h)) {
+          int id = selected; selected = null;
+          act(new Action(Action.Type.MOVE, String.valueOf(id), h.toString()));
+          Decision nd = g().decision();   // the unit can move on (Move-Fire-Move, a leader joining…): keep it picked
+          if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(id) && !g().destinations(g().piece(id)).isEmpty()) selected = id;
+          repaint(); return;
+        }
+        Integer pick = null;
+        if (leaderClick && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
+        else if (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u))) pick = u.id;
+        else if (l != null && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
+        selected = Objects.equals(pick, selected) ? null : pick; repaint(); panel.refresh(); return;
+      }
+      case COMBAT: {
+        if (selected != null && gm.targets(gm.piece(selected)).contains(h)) { attack(selected, h); return; }
+        selected = (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u)) && !Objects.equals(selected, u.id)) ? u.id : null;   // an ordered unit may be picked to take its order back
+        repaint(); panel.refresh(); return;
+      }
+      case RESPOND: {
+        if (u == null || u.id != d.subject) return;
+        JPopupMenu m = new JPopupMenu();
+        for (String o : d.options) m.add(item(GamePanel.respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o))));
+        m.show(this, e.getX(), e.getY()); return;
+      }
+      case IGNORE_FLAGS: {   // point-and-click retreat: a lit end hex answers the flags and makes the whole retreat
+        RetreatEnd re = retreatEnds(gm, d).get(h);
+        if (re != null) { for (String[] a : re.acts) { Decision nd = g().decision(); if (nd == null || !c.canAct(nd.side) || ("RETREAT".equals(a[0]) && (nd.kind != Kind.RETREAT || nd.subject != d.subject))) break; act(new Action(Action.Type.valueOf(a[0]), a[1])); } return; }   // a marsh check on the way may end it early
+        if (u != null && u.id == d.subject) ignoreMenu(d, e);
+        return;
+      }
+      case RETREAT: case EVADE: if (d.hexes.contains(h)) act(new Action(Action.Type.RETREAT, h.toString())); return;
+      case LEADER_RETREAT: if (d.hexes.contains(h)) act(new Action(Action.Type.LEADER_RETREAT, h.toString())); return;
+      case ADVANCE: if (d.hexes.contains(h)) act(new Action(Action.Type.ADVANCE, h.toString())); return;
+      case BONUS_ATTACK: if (d.hexes.contains(h)) act(new Action(Action.Type.BONUS_ATTACK, h.toString())); return;
+      case LEADER_CHECK: if (l != null && l.id == d.subject) act(new Action(Action.Type.ROLL)); return;
+      case SELECT_PIECE: {
+        Piece p = u != null && d.pieces.contains(u.id) ? u : l != null && d.pieces.contains(l.id) ? l : null;
+        if (p != null) act(new Action(Action.Type.SELECT_PIECE, String.valueOf(p.id)));
+        return;
+      }
+      default:
+    }
+  }
+
+  /** The unit's menu when it must decide on flags: retreat in full, or ignore 1 or more (as the prompt's buttons). */
+  // ---------------------------------------------------------------- point-and-click retreats (core standard, 1 Dec 2026)
+
+  /** Where a retreat can end, for one number of flags ignored: the actions that make it, its way and its label. */
+  static final class RetreatEnd { int ignore; final List<String[]> acts = new ArrayList<>();   // {type, arg}: a fresh Action each time, never one a copy has rolled on
+    List<Hex> way = new ArrayList<>(); boolean stay, joins; }
+  Map<Hex, RetreatEnd> ends = Collections.emptyMap(); String endsKey = ""; boolean endsBusy;
+  /** The lit end hexes for a flags decision, worked out on copies of the game off the event thread (empty until ready). */
+  Map<Hex, RetreatEnd> retreatEnds(Game gm, Decision d) {
+    if (d == null || d.kind != Kind.IGNORE_FLAGS || !c.canAct(d.side)) return Collections.emptyMap();
+    String key = System.identityHashCode(gm) + ":" + gm.historySize();
+    if (key.equals(endsKey)) return ends;
+    if (endsBusy) return Collections.emptyMap();
+    endsBusy = true;
+    final List<String> hist = gm.encodedHistory(); final ccmue.engine.Scenario sc = gm.scenario; final int unit = d.subject, max = d.max, rolls0 = gm.rolls.size();
+    final Hex start = gm.piece(unit).hex;
+    new Thread(() -> {
+      Map<Hex, RetreatEnd> out = new LinkedHashMap<>();
+      try {
+        for (int n = max; n >= 0; n--) {   // most flags ignored first: one hex reached either way keeps the shorter retreat
+          List<String[]> pre = new ArrayList<>(); pre.add(new String[] { "IGNORE_FLAGS", String.valueOf(n) });
+          walkRetreat(sc, hist, pre, unit, start, rolls0, n, out, 0);
+        }
+      } catch (RuntimeException ex) { out.clear(); }
+      SwingUtilities.invokeLater(() -> { ends = out; endsKey = key; endsBusy = false; repaint(); });
+    }, "ccm-retreat-ends").start();
+    return Collections.emptyMap();
+  }
+  static void walkRetreat(ccmue.engine.Scenario sc, List<String> hist, List<String[]> pre, int unit, Hex start, int rolls0, int n, Map<Hex, RetreatEnd> out, int depth) {
+    if (depth > 12) return;
+    Game cp = Game.replay(sc, hist);
+    int logAt = -1;
+    for (String[] a : pre) {
+      if (logAt < 0) logAt = cp.logMsgs().size();
+      // a marsh check on the way (Mark, 7 Dec 2026: every end the retreat can reach is lit, by the way best for its
+      // player): the copy's dice are flags, so the unit always comes through and the walk goes on past the marsh
+      if ("RETREAT".equals(a[0])) { try { cp.applyRecorded(Action.decode("RETREAT|" + a[1] + "|~4,4,4,4")); continue; } catch (RuntimeException ex) { /* as it comes */ } }
+      cp.apply(new Action(Action.Type.valueOf(a[0]), a[1]));
+    }
+    Decision nd = cp.decision();
+    Piece u = cp.piece(unit);
+    if (nd != null && nd.kind == Kind.RETREAT && nd.subject == unit) {
+      for (Hex h : nd.hexes) { List<String[]> more = new ArrayList<>(pre); more.add(new String[] { "RETREAT", h.toString() }); walkRetreat(sc, hist, more, unit, start, rolls0, n, out, depth + 1); }
+      return;
+    }
+    if (u.gone || u.hex == null) return;
+    List<Hex> way = new ArrayList<>(); if (!u.hex.equals(start)) { way.add(start); way.addAll(cp.lastRetreatPath()); }
+    RetreatEnd had = out.get(u.hex);
+    if (had != null && (had.ignore != n || marshes(cp, had.way) <= marshes(cp, way))) return;   // of two ways to one end, the one through fewer marshes
+    RetreatEnd re = new RetreatEnd(); re.ignore = n; re.acts.addAll(pre);
+    re.stay = u.hex.equals(start);
+    re.way.addAll(way);
+    List<ccue.engine.Msg> lm = cp.logMsgs();
+    for (int i = Math.max(0, logAt); i < lm.size(); i++) if ("log.leaderAttachesStop".equals(lm.get(i).key)) re.joins = true;
+    out.put(u.hex, re);
+  }
+  /** Marsh hexes entered along a retreat's way (its start excluded): each one a check that may cost a block. */
+  static int marshes(Game g, List<Hex> way) { int k = 0; for (int i = 1; i < way.size(); i++) if (g.board.terrain(way.get(i)) == ccmue.engine.Board.Terrain.MARSH) k++; return k; }
+  /** The lit end hexes, each labelled (Stay, the distance, Join Leader), and the way to the one pointed at. */
+  void paintRetreatEnds(Graphics2D g) {
+    Game gm = g(); Decision d = gm.decision();
+    Map<Hex, RetreatEnd> m = retreatEnds(gm, d);
+    if (m.isEmpty()) return;
+    for (Map.Entry<Hex, RetreatEnd> e : m.entrySet()) {
+      RetreatEnd re = e.getValue(); Path2D hp = hexPath(centre(e.getKey()), R - 3);
+      if (re.stay) { g.setColor(new Color(60, 170, 70)); g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 12, 8 }, 0)); g.draw(hexPath(centre(e.getKey()), R - 9)); }
+      else { g.setColor(new Color(255, 160, 40, 120)); g.fill(hp); g.setColor(new Color(200, 110, 20)); g.setStroke(new BasicStroke(3f)); g.draw(hp); }
+      String label = re.stay ? I18n.t("ui.retreat.stay") : re.joins ? I18n.t("ui.retreat.joinLeader") : I18n.t("ui.retreat.hexes", re.way.size() - 1);
+      Point2D p = centre(e.getKey());
+      g.setFont(new Font("SansSerif", Font.BOLD, 17));
+      FontMetrics fm = g.getFontMetrics(); int w = fm.stringWidth(label) + 14;
+      g.setColor(new Color(0x2a1d0a)); g.fill(new java.awt.geom.RoundRectangle2D.Double(p.getX() - w / 2.0, p.getY() + R * 0.42, w, 24, 10, 10));
+      g.setColor(Color.WHITE); drawCentred(g, label, p.getX(), p.getY() + R * 0.42 + 18, 0);
+    }
+    RetreatEnd at = hover == null ? null : m.get(hover);
+    if (at != null && at.way.size() > 1) {
+      g.setColor(new Color(200, 110, 20, 220)); g.setStroke(new BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+      for (int i = 1; i < at.way.size(); i++) g.draw(new Line2D.Double(centre(at.way.get(i - 1)), centre(at.way.get(i))));
+    }
+  }
+
+  void ignoreMenu(Decision d, MouseEvent e) {
+    JPopupMenu m = new JPopupMenu();
+    for (int i = 0; i <= d.max; i++) { final int n = i; m.add(item(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))))); }
+    m.show(this, e.getX(), e.getY());
+  }
+
+  /**
+   * Double-click on a piece (setting "Double-click"): end the current phase where that is legitimate (orders are done,
+   * movement ends), but only if the piece can act in the next phase; then the piece gets its single click there. The
+   * skip is tried on a copy of the game first: if the piece could not act, or (setting "only if it can be undone") the
+   * skip would roll dice or draw cards, nothing happens.
+   */
+  boolean skipToNextPhase(Game gm, Decision d, Hex h, MouseEvent e) {
+    String mode = ViewOptions.doubleClick();
+    if ("NONE".equals(mode)) return false;
+    Piece u = gm.unitAt(h), l = gm.leaderAt(h);
+    Piece p = u != null && !(l != null && onLeader(h, e)) ? u : l;
+    if (p == null || p.side != d.side) return false;
+    List<Action> skip = new ArrayList<>();
+    switch (d.kind) {
+      case ORDER: if (!p.ordered && d.pieces.contains(p.id)) skip.add(new Action(Action.Type.ORDER, String.valueOf(p.id))); skip.add(new Action(Action.Type.ORDERS_DONE)); break;
+      case MOVE: skip.add(new Action(Action.Type.MOVES_DONE)); break;
+      default: return false;
+    }
+    Game copy;
+    try {
+      copy = Game.replay(gm.scenario, gm.encodedHistory());
+      for (Action a : skip) {
+        copy.apply(a);
+        if ("UNDOABLE".equals(mode) && copy.lastStepRevealed()) return true;   // would reveal dice or cards: no action
+      }
+    } catch (RuntimeException ex) { return false; }
+    Decision nd = copy.decision();
+    if (nd == null || !nd.pieces.contains(p.id) || !(nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT)) return true;   // not eligible: no action
+    for (Action a : skip) act(a);
+    Decision now = g().decision();
+    if (now != null && c.canAct(now.side)) { selected = null; click(h, new MouseEvent(this, MouseEvent.MOUSE_CLICKED, e.getWhen(), e.getModifiersEx(), e.getX(), e.getY(), 1, false, e.getButton())); }
+    return true;
+  }
+
+  void toggleOrder(Piece p) {
+    act(new Action(p.ordered || p.detached ? Action.Type.UNORDER : Action.Type.ORDER, String.valueOf(p.id)));
+    if (p.detached) panel.note(I18n.t("ui.panel.detached", I18n.piece(g(), p)));   // make a detach order unmistakable
+  }
+  /** The next attack spends a token: "BB" Battle Bonus (Close Combat), "SHOWER" Shower Shooting (ranged). */
+  String attackBonus;
+  /** Recall (Crusaders): the next move recalls the unit toward its baseline. */
+  boolean recallMode;
+  void attack(int att, Hex h) {
+    selected = null;
+    String b = attackBonus; attackBonus = null;
+    boolean ranged = Board.distance(g().piece(att).hex, h) > 1;
+    if (b != null && (b.equals("BB") == ranged)) b = null;   // the token only goes with the right kind of attack
+    Action a = b == null ? new Action(Action.Type.ATTACK, String.valueOf(att), h.toString()) : new Action(Action.Type.ATTACK, String.valueOf(att), h.toString(), b);
+    final String bonus = b;
+    if (clickToRoll(att, h, () -> act(a), () -> attackBonus = bonus)) return;
+    act(a);
+  }
+  /** The history size when a Click to Roll preview went up (the preview goes if the game moves on). */
+  int previewAt = -1;
+  /** Click to Roll (core RollPreview, v0.82.0): the dice and the symbols that hit, by the target, before the attack is
+   *  sent; Cancel sends nothing and leaves the unit picked. False: not wanted here (the attack goes at once). */
+  boolean clickToRoll(int att, Hex h, Runnable go, Runnable undoPick) {
+    Game gm = g();
+    if (panel == null || gm == null || !ViewOptions.on(Opt.CLICK_TO_ROLL) || GraphicsEnvironment.isHeadless()) return false;
+    Piece a = gm.piece(att), d = gm.unitAt(h); if (d == null) d = gm.leaderAt(h);
+    if (a == null || d == null || a.hex == null) return false;
+    int n = gm.previewDice(a, h), dist = Board.distance(a.hex, h);
+    ccue.ui.RollPreview.Spec s = new ccue.ui.RollPreview.Spec(dist <= 1 ? I18n.t("ui.roll.preview.close", I18n.piece(gm, a), I18n.piece(gm, d)) : I18n.t("ui.roll.preview.ranged", I18n.piece(gm, a), I18n.piece(gm, d), dist), n);
+    for (Face f : gm.previewHits(a, h)) s.hit(new ImageIcon(face(f).getScaledInstance(22, 22, Image.SCALE_SMOOTH)), I18n.t("face." + f.name()));
+    if (d.isLeader()) s.why(I18n.t("ui.roll.preview.leader"));
+    else if (d.kind != null) s.flags(I18n.t("ui.roll.preview.flags", I18n.piece(gm, d), d.kind.retreat));
+    previewAt = gm.historySize();
+    final int stepAt = previewAt, id = att;
+    Point2D c0 = centre(h);
+    Point at = new Point((int) Math.round(ox + c0.getX() * scale), (int) Math.round(oy + c0.getY() * scale));
+    ccue.ui.RollPreview.show(this, at, s, I18n::t, go, () -> { Game now = g(); if (now != null && now.historySize() == stepAt) { selected = id; undoPick.run(); repaint(); if (panel != null) panel.refresh(); } });
+    return true;
+  }
+  void act(Action a) {
+    ownStepAt = System.currentTimeMillis();
+    try { c.act(a); } catch (IllegalArgumentException ex) { panel.flash(I18n.err(g(), ex)); }
+    panel.refresh();
+  }
+  static JMenuItem item(String s, Runnable r) { JMenuItem i = new JMenuItem(s); i.addActionListener(ev -> r.run()); return i; }
+
+  /** Right-click: the unit's aid and umpire overrides. */
+  void contextMenu(MouseEvent e, Hex h) {
+    if (h == null || g() == null) return;
+    Game gm = g();
+    JPopupMenu m = new JPopupMenu();
+    JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
+    Piece au = gm.unitAt(h);
+    if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
+    if (panel != null && gm.historySize() > 0 && (c.canAct(Side.TOP) || c.canAct(Side.BOTTOM))) for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {
+      if (p == null) continue;
+      JMenu o = new JMenu(I18n.t("ui.board.override", I18n.piece(gm, p)));
+      String id = String.valueOf(p.id);
+      o.add(item(I18n.t("ui.board.placeElsewhere"), () -> { overrideMovePiece = id; panel.flash(I18n.t("ui.board.clickToPlace", I18n.piece(gm, p))); }));
+      if (!p.isLeader()) {
+        JMenu bl = new JMenu(I18n.t("ui.board.setBlocks"));
+        for (int i = 1; i <= Math.max(p.kind.blocks, p.startBlocks); i++) { final int n = i; bl.add(item(n == p.blocks ? I18n.t("ui.board.blocksCurrent", n) : String.valueOf(n), () -> panel.overrideWithReason("BLOCKS", id, String.valueOf(n)))); }
+        o.add(bl);
+      }
+      o.add(item(I18n.t("ui.board.remove"), () -> panel.overrideWithReason("REMOVE", id)));
+      m.add(o);
+    }
+    m.show(this, e.getX(), e.getY());
+  }
+}

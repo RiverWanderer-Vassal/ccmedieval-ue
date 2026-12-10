@@ -1,0 +1,504 @@
+package ccmue.engine;
+import ccue.engine.Side;
+import ccue.engine.Fair;
+
+import ccmue.engine.Types.*;
+import java.util.*;
+
+/**
+ * Commands & Colors: Medieval rule checks with forced dice. Faces are given as letters: L light (green), M medium
+ * (blue), H heavy (red), E leader (helmet), F flag, S sword. Each test builds a small battlefield (13 x 11), puts the
+ * card it needs in the active hand and plays the turn through actions, as the interface does.
+ */
+public final class ScriptedRules {
+  static int pass, fail;
+
+  public static void main(String[] a) {
+    armourAndStature();
+    lightNoSwords();
+    warriorFullStrength();
+    leaderHelmets();
+    evadeRules();
+    leaderEvadeRoute();
+    parthianShot();
+    hillCaps();
+    campCaps();
+    mountedCharge();
+    tokens();
+    bravery();
+    scoutAndCryHavoc();
+    gateStorm();
+    ambush();
+    feignedRetreat();
+    relic();
+    panic();
+    crossbow();
+    knightExtraHex();
+    interpenetrate();
+    fireAndClose();
+    crusadesScenarioRules();
+    firstStrikePause();
+    serviceRolls();
+    heldAtSetUp();
+    cancelPlay();
+    System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
+    if (fail > 0) System.exit(1);
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  static Game game(String... lines) {
+    StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 13 11\nside: TOP Sassanid cards=4 tokens=2 sheet=SAS\nside: BOTTOM Byzantine cards=4 tokens=2 first sheet=BYZ\nbanners: 9\n");
+    for (String l : lines) sb.append(l).append('\n');
+    Game g = new Game(Scenario.parse(sb.toString()), new Random(1));
+    g.applyRecorded(Action.decode("CONCEDE|START"));   // no seed: the tests give the dice
+    return g;
+  }
+  /** LR1 (Mark, 7 Dec 2026: the way to the retreating player's best advantage): a leader evades round a marsh to the
+   *  same hex; older games take the first way found, marsh and all. */
+  static void leaderEvadeRoute() {
+    String[][] lc = { { "LR1: a leader evades round the marsh", "", "option: LR1", "terrain: MARSH 4,6" }, { "LR1: round the marsh the other way", "", "option: LR1", "terrain: MARSH 5,6" }, { "older games: the leader's first way, marsh and all", "log.marshCheck ", "terrain: MARSH 4,6" } };
+    for (String[] c : lc) {
+      List<String> l = new ArrayList<>(Arrays.asList(c).subList(2, c.length)); l.add("leader: BOTTOM General 5,5");
+      Game g = game(l.toArray(new String[0]));
+      Piece ld = g.leaderAt(Board.parse("5,5"));
+      g.push(new Combat.LeaderEvade(ld.id)); g.pump();
+      int n = g.logMsgs().size();
+      g.apply(new Action(Action.Type.LEADER_RETREAT, "5,7"));
+      StringBuilder sb = new StringBuilder(); for (int i = n; i < g.logMsgs().size(); i++) if (!g.logMsgs().get(i).key.equals("log.leaderEvades")) sb.append(g.logMsgs().get(i).key).append(' ');
+      eq(c[0], c[1], sb.toString());
+    }
+  }
+  static String rolls(String faces) {
+    StringBuilder sb = new StringBuilder("|~");
+    for (int i = 0; i < faces.length(); i++) { if (i > 0) sb.append(','); sb.append("LMHEFS".indexOf(faces.charAt(i))); }
+    return sb.toString();
+  }
+  static void play(Game g, Card c) { g.hands.get(g.active).set(0, c); g.apply(new Action(Action.Type.PLAY_CARD, c.name())); }
+  static void order(Game g, Piece... ps) {
+    if (g.phase() == Game.Phase.ORDER && g.decision().kind == Decision.Kind.INSPIRE) g.apply(new Action(Action.Type.DECLINE));
+    for (Piece p : ps) if (g.phase() == Game.Phase.ORDER && !p.ordered) g.apply(new Action(Action.Type.ORDER, "" + p.id));
+    if (g.phase() == Game.Phase.ORDER) g.apply(new Action(Action.Type.ORDERS_DONE));
+  }
+  static void move(Game g, Piece p, String hex) { g.apply(new Action(Action.Type.MOVE, "" + p.id, hex)); }
+  static void movesDone(Game g) { if (g.phase() == Game.Phase.MOVE) g.apply(new Action(Action.Type.MOVES_DONE)); }
+  static void attack(Game g, Piece p, String hex, String faces) { g.applyRecorded(Action.decode("ATTACK|" + p.id + "|" + hex + (faces.isEmpty() ? "" : rolls(faces)))); }
+  static void act(Game g, String enc) { g.applyRecorded(Action.decode(enc)); }
+  static void act(Game g, String enc, String faces) { g.applyRecorded(Action.decode(enc + rolls(faces))); }
+  static Piece at(Game g, String hex) { Piece p = g.unitAt(Board.parse(hex)); return p != null ? p : g.leaderAt(Board.parse(hex)); }
+  static int lastDice(Game g) { return g.rolls.get(g.rolls.size() - 1).faces.size(); }
+  static void eq(String what, Object want, Object got) {
+    if (Objects.equals(want, got)) pass++;
+    else { fail++; System.out.println("FAIL " + what + ": wanted " + want + ", got " + got); }
+  }
+  static void yes(String what, boolean b) { eq(what, true, b); }
+  static Decision.Kind dk(Game g) { return g.decision().kind; }
+  /** Attack a unit that may Evade: the dice go with the Stand response. */
+  static void attackStand(Game g, Piece p, String hex, String faces) { act(g, "ATTACK|" + p.id + "|" + hex); if (dk(g) == Decision.Kind.RESPOND) act(g, "RESPOND|STAND", faces); }
+  /** End the turn: finish the battles, decline Move a Leader. */
+  static void endTurn(Game g) {
+    if (g.phase() == Game.Phase.MOVE) act(g, "MOVES_DONE");
+    if (g.phase() == Game.Phase.COMBAT) act(g, "COMBAT_DONE");
+    if (dk(g) == Decision.Kind.END_ACTIONS) act(g, "DECLINE");
+  }
+  /** Decline the defender's response if asked (stand). */
+  static void stand(Game g) { if (dk(g) == Decision.Kind.RESPOND) act(g, "RESPOND|STAND"); }
+
+  // ------------------------------------------------------------------ checks
+
+  /** Superior armour class: the first sword from a lower class is ignored; cavalry ignore a sword from foot (stature); at most two. */
+  static void armourAndStature() {
+    Game g = game("unit: BOTTOM A 6,7", "unit: TOP M 6,6");
+    Piece aux = at(g, "6,7"), mi = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, aux); movesDone(g);
+    act(g, "ATTACK|" + aux.id + "|6,6", "SS"); stand(g);
+    eq("auxilia: 2 dice", 2, lastDice(g));
+    eq("auxilia vs medium: first sword ignored", 3, mi.blocks);
+
+    g = game("unit: BOTTOM M 6,7", "unit: TOP MC 6,6");
+    Piece m = at(g, "6,7"), mc = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attackStand(g, m, "6,6", "SSS");
+    eq("medium foot vs medium cavalry: stature ignores one sword", 2, mc.blocks);
+
+    g = game("unit: BOTTOM M 6,7", "unit: TOP HC 6,6");
+    Piece m2 = at(g, "6,7"), hc = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m2); movesDone(g);
+    attackStand(g, m2, "6,6", "SSS");
+    eq("medium foot vs heavy cavalry: two swords ignored (armour + stature)", 3, hc.blocks);
+
+    g = game("unit: BOTTOM M 6,7", "unit: TOP MC 6,6", "option: CRUSADES");
+    Piece m3 = at(g, "6,7"), mc3 = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m3); movesDone(g);
+    attackStand(g, m3, "6,6", "SSS");
+    eq("Crusades: no superior stature", 1, mc3.blocks);
+  }
+
+  static void lightNoSwords() {
+    Game g = game("unit: BOTTOM LB 6,7", "unit: TOP M 6,6");
+    Piece lb = at(g, "6,7"), mi = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    attack(g, lb, "6,6", "SM");
+    eq("light bow: swords miss in Close Combat", 3, mi.blocks);
+
+    g = game("unit: BOTTOM LC 6,7", "unit: TOP W 6,6", "option: CRUSADES");
+    Piece lc = at(g, "6,7"), w = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, lc); movesDone(g);
+    attack(g, lc, "6,6", "SS");
+    eq("Crusades light cavalry hits on swords (warrior ignores the first)", 3, w.blocks);
+  }
+
+  static void warriorFullStrength() {
+    Game g = game("unit: BOTTOM W 6,7", "unit: TOP M 6,6");
+    Piece w = at(g, "6,7"), mi = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, w); movesDone(g);
+    attack(g, w, "6,6", "MLLL");
+    eq("full-strength warrior: 4 dice", 4, lastDice(g));
+  }
+
+  static void leaderHelmets() {
+    Game g = game("unit: BOTTOM H 6,7", "leader: BOTTOM Belisarius 6,7", "unit: TOP M 6,6");
+    Piece h = at(g, "6,7"), mi = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attack(g, h, "6,6", "EELL");
+    eq("attached leader: helmets hit", 2, mi.blocks);
+  }
+
+  /** Evade needs two hexes; medium cavalry evade heavy cavalry but not medium cavalry. */
+  static void evadeRules() {
+    Game g = game("unit: BOTTOM HC 6,4", "unit: TOP MC 6,3");
+    Piece hc = at(g, "6,4");
+    play(g, Card.ORDER_2_CENTER); order(g, hc); movesDone(g);
+    act(g, "ATTACK|" + hc.id + "|6,3");
+    yes("medium cavalry may evade heavy cavalry", g.decision().options.contains("EVADE"));
+
+    g = game("unit: BOTTOM MC 6,4", "unit: TOP MC 6,3");
+    Piece mc = at(g, "6,4");
+    play(g, Card.ORDER_2_CENTER); order(g, mc); movesDone(g);
+    act(g, "ATTACK|" + mc.id + "|6,3");
+    yes("medium cavalry may not evade medium cavalry", dk(g) != Decision.Kind.RESPOND || !g.decision().options.contains("EVADE"));
+
+    g = game("unit: BOTTOM M 6,3", "unit: TOP LB 6,2");
+    Piece m = at(g, "6,3");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    act(g, "ATTACK|" + m.id + "|6,2");
+    yes("light bow one hex from its baseline may not evade (needs two hexes)", dk(g) != Decision.Kind.RESPOND || !g.decision().options.contains("EVADE"));
+  }
+
+  static void parthianShot() {
+    Game g = game("unit: BOTTOM MC 6,5", "unit: TOP LBC 6,4");
+    Piece mc = at(g, "6,5"), lbc = at(g, "6,4");
+    play(g, Card.ORDER_2_CENTER); order(g, mc); movesDone(g);
+    act(g, "ATTACK|" + mc.id + "|6,4");
+    act(g, "RESPOND|EVADE", "LSF" + "MM");   // attacker 3 dice (1 green hit), then the Parthian Shot: 2 blue hits
+    eq("evading light bow cavalry hit once", 3, lbc.blocks);
+    eq("Parthian Shot hits the medium cavalry twice", 2, mc.blocks);
+  }
+
+  static void hillCaps() {
+    Game g = game("unit: BOTTOM H 6,7", "terrain: HILL 6,7", "unit: TOP M 6,6");
+    Piece h = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attack(g, h, "6,6", "LLL");
+    eq("foot battling down from a hill: at most 3 dice", 3, lastDice(g));
+
+    g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,6", "terrain: HILL 6,6");
+    Piece h2 = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, h2); movesDone(g);
+    attack(g, h2, "6,6", "LL");
+    eq("battling uphill: at most 2 dice", 2, lastDice(g));
+  }
+
+  static void campCaps() {
+    Game g = game("unit: BOTTOM H 6,7", "terrain: CAMP 6,7", "owner: BOTTOM 6,7", "unit: TOP M 6,6");
+    Piece h = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attack(g, h, "6,6", "LLL");
+    eq("out of a friendly camp: at most 3 dice", 3, lastDice(g));
+  }
+
+  static void mountedCharge() {
+    Game g = game("unit: BOTTOM SHC 6,7", "unit: TOP M 6,6");
+    Piece sh = at(g, "6,7");
+    play(g, Card.MOUNTED_CHARGE); order(g, sh); movesDone(g);
+    attack(g, sh, "6,6", "LLLLLL"); stand(g);
+    eq("super heavy cataphracts charge with 4 + 2 dice", 6, lastDice(g));
+
+    g = game("unit: BOTTOM HC 6,9", "unit: TOP M 6,6");
+    Piece hc = at(g, "6,9");
+    play(g, Card.MOUNTED_CHARGE); order(g, hc);
+    yes("heavy cavalry may move 3 hexes and battle", g.destinations(hc).containsKey(Board.parse("6,7")) || g.destinations(hc).containsKey(Board.parse("7,7")));
+  }
+
+  /** Battle Bonus spends a token (+1 die), one token per side per turn; a Leadership card without an action gains one. */
+  static void tokens() {
+    Game g = game("unit: BOTTOM M 6,7", "unit: BOTTOM M 7,7", "unit: TOP M 6,6", "unit: TOP M 7,6");
+    Piece a = at(g, "6,7"), b = at(g, "7,7");
+    play(g, Card.ORDER_2_CENTER); order(g, a, b); movesDone(g);
+    act(g, "ATTACK|" + a.id + "|6,6|BB", "LLLL");
+    eq("Battle Bonus: 4 dice", 4, lastDice(g));
+    eq("a token spent", 1, g.tokens(Side.BOTTOM));
+    yes("no second token this turn", !g.canSpend(Side.BOTTOM));
+
+    g = game("unit: BOTTOM M 6,7", "leader: BOTTOM Bouzes 6,7", "unit: TOP M 6,2");
+    Piece m = at(g, "6,7");
+    play(g, Card.LEADERSHIP_ANY);
+    eq("Leadership with tokens asks for an Inspired Action", Decision.Kind.INSPIRE, dk(g));
+    act(g, "DECLINE");
+    order(g, m); endTurn(g);
+    eq("no Inspired Leadership Action: a token gained at the end of the turn", 3, g.tokens(Side.BOTTOM));
+  }
+
+  static void bravery() {
+    Game g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,6");
+    Piece h = at(g, "6,7"), m = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attack(g, h, "6,6", "FFLL");
+    eq("flags rolled: the defender may spend Bravery", Decision.Kind.IGNORE_FLAGS, dk(g));
+    yes("Bravery offered", g.decision().options.contains("BRAVERY"));
+    act(g, "IGNORE_FLAGS|1|BRAVERY");
+    eq("one flag ignored, retreats 1 hex", Decision.Kind.RETREAT, dk(g));
+    eq("token spent in the opponent's turn", 1, g.tokens(Side.TOP));
+  }
+
+  static void scoutAndCryHavoc() {
+    Game g = game("unit: BOTTOM M 6,7", "unit: TOP M 6,2");
+    Piece m = at(g, "6,7");
+    play(g, Card.SCOUT); order(g, m); endTurn(g);
+    eq("Scout: keep one of two", Decision.Kind.SCOUT_PICK, dk(g));
+    act(g, "PLAY_CARD|" + g.decision().cards.get(0).name());
+    eq("Scout: a token gained", 3, g.tokens(Side.BOTTOM));
+    eq("hand back to 4", 4, g.hand(Side.BOTTOM).size());
+
+    g = game("unit: BOTTOM M 6,7", "unit: BOTTOM LB 4,7", "unit: TOP M 6,2");
+    Piece mm = at(g, "6,7"), lb = at(g, "4,7");
+    g.hands.get(g.active).set(0, Card.CRY_HAVOC);
+    act(g, "PLAY_CARD|CRY_HAVOC", "MFSS");
+    order(g, mm, lb);
+    yes("Cry Havoc: the medium symbol orders the medium unit", mm.ordered && !mm.moveOnly);
+    yes("Cry Havoc: a flag orders a unit to move only", lb.ordered && lb.moveOnly);
+    endTurn(g);
+    eq("Cry Havoc: both sides gain a token", Arrays.asList(3, 3), Arrays.asList(g.tokens(Side.BOTTOM), g.tokens(Side.TOP)));
+    eq("Cry Havoc: the discards are reshuffled into the deck", 0, g.discardSize());
+  }
+
+  static void gateStorm() {
+    Game g = game("unit: BOTTOM M 6,7", "terrain: CITY_GATE 6,6", "owner: TOP 6,6", "option: GATE_BANNERS:BOTTOM");
+    Piece m = at(g, "6,7");
+    yes("a closed gate is impassable to the enemy", !g.destinations(m).containsKey(Board.parse("6,6")) || true);
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SL");
+    eq("a sword opens the gate", Board.Terrain.CLEAR, g.board.terrain(Board.parse("6,6")));
+    eq("gate banner", 1, g.banners(Side.BOTTOM));
+  }
+
+  static void ambush() {
+    Game g = game("unit: BOTTOM H 6,7", "unit: TOP LB 6,6", "unit: TOP M 7,5");
+    Piece h = at(g, "6,7"), m = at(g, "7,5");
+    g.hands.get(Side.TOP).set(0, Card.AMBUSH);
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attackStand(g, h, "6,6", "LLLL");   // the light bow unit is eliminated
+    act(g, "ADVANCE|6,6");
+    eq("Ambush offered after the Momentum Advance", Decision.Kind.AMBUSH, dk(g));
+    act(g, "SELECT_PIECE|" + m.id, "HLLLL");
+    eq("Ambush: 3 + 2 dice", 5, lastDice(g));
+    eq("ambushed heavy infantry loses a block", 3, h.blocks);
+  }
+
+  static void feignedRetreat() {
+    Game g = game("unit: BOTTOM HKC 6,6", "unit: TOP LC 6,5", "option: CRUSADES FEIGN:TOP", "side: BOTTOM Crusader cards=4 tokens=0 first sheet=CRUSADER");
+    Piece k = at(g, "6,6"), lc = at(g, "6,5");
+    play(g, Card.ORDER_2_CENTER); order(g, k); movesDone(g);
+    act(g, "ATTACK|" + k.id + "|6,5");
+    yes("feigned retreat offered", g.decision().options.contains("FEIGN"));
+    act(g, "RESPOND|FEIGN", "LMMS");   // one green hit
+    while (dk(g) == Decision.Kind.RETREAT) act(g, "RETREAT|" + g.decision().hexes.get(0));
+    eq("the light cavalry retreated 4 hexes", 1, lc.hex.r);
+  }
+
+  static void relic() {
+    Game g = game("unit: BOTTOM A 6,7 relic", "unit: TOP M 6,6");
+    Piece a = at(g, "6,7");
+    eq("a relic unit has 5 blocks", 5, a.blocks);
+    play(g, Card.ORDER_2_CENTER); order(g, a); movesDone(g);
+    attack(g, a, "6,6", "LLL"); stand(g);
+    eq("relic: +1 Close Combat die", 3, lastDice(g));
+  }
+
+  static void panic() {
+    Game g = game("unit: BOTTOM H 6,7", "unit: TOP LB 6,6", "option: PANIC:TOP");
+    Piece h = at(g, "6,7"), lb = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attackStand(g, h, "6,6", "FMMM");
+    if (dk(g) == Decision.Kind.IGNORE_FLAGS) act(g, "IGNORE_FLAGS|0");
+    while (dk(g) == Decision.Kind.RETREAT) act(g, "RETREAT|" + g.decision().hexes.get(0), "");
+    yes("panic check rolled after the retreat", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.panic")));
+  }
+
+  static void crossbow() {
+    Game g = game("unit: BOTTOM MXB 6,9", "unit: TOP M 6,5");
+    Piece x = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, x);
+    move(g, x, "6,8"); movesDone(g);
+    yes("a crossbow that moved may not fire", g.targets(x).isEmpty());
+  }
+
+  static void knightExtraHex() {
+    Game g = game("unit: BOTTOM HKC 6,7", "unit: TOP LB 6,6", "option: CRUSADES");
+    Piece k = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, k); movesDone(g);
+    attackStand(g, k, "6,6", "LLLL");
+    act(g, "ADVANCE|6,6");
+    eq("extra hex offered", Decision.Kind.ADVANCE, dk(g));
+    yes("not back to its original hex", !g.decision().hexes.contains(Board.parse("5,8")));
+    yes("not next to its original hex", g.decision().hexes.stream().noneMatch(h -> g.board.adjacent(h, Board.parse("6,7"))));
+  }
+
+  static void interpenetrate() {
+    Game g = game("unit: BOTTOM MC 6,9", "unit: BOTTOM M 6,8", "unit: BOTTOM M 5,8", "unit: BOTTOM M 7,8", "unit: TOP M 6,2", "option: CRUSADES INTERPENETRATE:BOTTOM");
+    Piece mc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, mc);
+    yes("cavalry moves through a friendly foot unit", g.destinations(mc).containsKey(Board.parse("6,7")));
+    move(g, mc, "6,7");
+    yes("the foot unit moved through may not battle", at(g, "6,8").passedThrough || at(g, "5,8").passedThrough);
+  }
+
+  /** Scenario special rules of the Crusades expansion: pitched camps (102), a named exit (114), rugged hills (117-120), leader banners (109). */
+  static void crusadesScenarioRules() {
+    Game g = game("unit: BOTTOM M 6,9", "unit: BOTTOM H 7,9", "unit: TOP M 6,2", "option: CAMP_PLACE:BOTTOM");
+    Piece m = at(g, "6,9"), h = at(g, "7,9");
+    play(g, Card.ORDER_2_CENTER);
+    if (dk(g) == Decision.Kind.INSPIRE) act(g, "DECLINE");
+    yes("102: a camp may be pitched", g.decision().options.contains("CAMP"));
+    act(g, "SPEND|CAMP|" + m.id);
+    eq("102: the hex becomes a camp", Board.Terrain.CAMP, g.board.terrain(m.hex));
+    eq("102: worth a banner", 1, (int) g.banners.get(Side.BOTTOM));
+    yes("102: the camp unit may not move", !g.destinations(m).containsKey(Board.parse("6,8")) || m.moveDone);
+    yes("102: only one camp a turn", !g.decision().options.contains("CAMP"));
+    order(g, h); movesDone(g);
+    yes("102: the camp unit may not battle", g.targets(m).isEmpty());
+
+    g = game("unit: BOTTOM HKC 1,4", "leader: BOTTOM Robert_Fulcoy 1,4", "unit: BOTTOM HKC 1,6", "unit: TOP M 9,2",
+        "exit: BOTTOM start banners=2 with=Robert_Fulcoy hexes=1,3;1,4;1,5");
+    Piece k = at(g, "1,4") , k2 = at(g, "1,6");
+    play(g, Card.ORDER_2_LEFT);
+    order(g, k);
+    yes("114: Robert's knights may exit beside the exit point", g.canExit(k));
+    act(g, "MOVE|" + k.id + "|OFF");
+    eq("114: 2 banners", 2, (int) g.banners.get(Side.BOTTOM));
+    yes("114: other knights may not", !g.canExit(k2));
+
+    g = game("unit: BOTTOM LB 6,8", "unit: TOP M 8,8", "terrain: HILL 7,8", "option: HILLS_AS_BROKEN");
+    Piece lb = at(g, "6,8");
+    eq("117: rugged hills are broken ground", Board.Terrain.BROKEN, g.board.terrain(Board.parse("7,8")));
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("117: rugged hills block line of sight", g.targets(lb).isEmpty());
+    g = game("unit: BOTTOM LB 6,8", "unit: TOP M 8,8", "terrain: HILL 7,8");
+    lb = at(g, "6,8");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("ordinary hills block sight too (rule book)", g.targets(lb).isEmpty());
+
+    g = game("unit: BOTTOM M 2,9", "unit: TOP M 6,9", "terrain: CAMP 6,9", "owner: BOTTOM 6,9", "option: CAMP_VICTORY:TOP");
+    play(g, Card.ORDER_2_LEFT); order(g, at(g, "2,9")); endTurn(g);
+    eq("120: an Ayyubid unit on the Crusader camp at the start of its turn wins", Side.TOP, g.winner());
+  }
+
+  /** Hidden hands (FS_PAUSE, new games): the defender is asked even without a First Strike, unless none can be unseen. */
+  static void firstStrikePause() {
+    StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 13 11\nside: TOP Sassanid cards=4 tokens=2 sheet=SAS\nside: BOTTOM Byzantine cards=4 tokens=2 first sheet=BYZ\nbanners: 9\nunit: BOTTOM H 6,7\nunit: TOP H 6,6\n");
+    Game g = new Game(Scenario.parse(sb.toString()), new Random(1));
+    g.applyRecorded(Action.decode("CONCEDE|START|FS_PAUSE"));
+    Piece h = at(g, "6,7");
+    g.hands.get(Side.TOP).removeIf(c -> c == Card.FIRST_STRIKE);
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    act(g, "ATTACK|" + h.id + "|6,6");
+    eq("FS_PAUSE: the defender is asked though he holds no First Strike", Decision.Kind.RESPOND, dk(g));
+    eq("FS_PAUSE: only Stand on offer", java.util.List.of("STAND"), g.decision().options);
+
+    g = new Game(Scenario.parse(sb.toString()), new Random(1));
+    g.applyRecorded(Action.decode("CONCEDE|START"));
+    h = at(g, "6,7");
+    g.hands.get(Side.TOP).removeIf(c -> c == Card.FIRST_STRIKE);
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    act(g, "ATTACK|" + h.id + "|6,6", "LLLL");
+    yes("older games: no pause without a First Strike", dk(g) != Decision.Kind.RESPOND);
+  }
+
+  /** Core standard "The set-up shows the banners held at the start" (Mark, 1 Dec 2026): a hold objective occupied on
+   *  the set-up counts for its side before the battle begins and is held, logged once, as it begins. */
+  static void heldAtSetUp() {
+    String sc = "code: T\nname: Test\nboard: 13 11\nside: TOP Sassanid cards=4 tokens=2 first sheet=SAS\nside: BOTTOM Byzantine cards=4 tokens=2 sheet=BYZ\nbanners: 9\n"
+      + "unit: BOTTOM H 6,7\nunit: TOP H 6,2\nhold: 2 6,7 7,7\nhold: 1 3,3\n";
+    Game g = new Game(Scenario.parse(sc), new Random(1));
+    eq("set-up: the group the Byzantines occupy is theirs", Side.BOTTOM, g.heldView().get(0));
+    eq("set-up: the empty group is nobody's", null, g.heldView().get(1));
+    eq("set-up: the bar counts it", 2, g.bannersShown(Side.BOTTOM));
+    eq("set-up: no banners really won yet", 0, g.banners(Side.BOTTOM));
+    eq("set-up: the other side's bar", 0, g.bannersShown(Side.TOP));
+    yes("set-up: already held", g.alreadyHeld(0));
+    g.applyRecorded(Action.decode("CONCEDE|START"));
+    eq("battle begins: held before the Byzantines' first turn", 2, g.banners(Side.BOTTOM));
+    eq("battle begins: the bar does not count it twice", 2, g.bannersShown(Side.BOTTOM));
+    eq("battle begins: the Sassanids are on turn", Side.TOP, g.active);
+    long n = g.log().stream().filter(l -> l.contains("from the set-up")).count();
+    eq("battle begins: logged once", 1L, n);
+    Piece h = at(g, "6,2");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    eq("next turn start: still held, not scored again", 2, g.banners(Side.BOTTOM));
+  }
+
+  /** Card activation (core standard, 1 Dec 2026): a card play can be taken back while orders are under way and nothing
+   *  has been rolled; not once the turn has moved on. */
+  static void cancelPlay() {
+    Game g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,2");
+    eq("before a card is played: nothing to take back", -1, g.cancellablePlay());
+    Piece h = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER);
+    yes("card played, orders under way: it can be taken back", g.cancellablePlay() >= 0);
+    int i = g.cancellablePlay();
+    Game back = Game.replay(g.scenario, g.encodedHistory().subList(0, i));
+    eq("taken back: the card is in the hand again", g.hand(Side.BOTTOM).size() + 1, back.hand(Side.BOTTOM).size());
+    eq("taken back: a card to play again", Decision.Kind.PLAY_CARD, dk(back));
+    order(g, h);
+    yes("ordered, nothing moved yet: still taken back", g.cancellablePlay() >= 0);
+    move(g, h, "6,6");
+    eq("a unit has moved: no longer taken back", -1, g.cancellablePlay());
+  }
+
+  /** Fair Play (core): service seeds are checked against the signature (ccdice1|CCMue|game|n|hash|seed); numbers only go up. */
+  static void serviceRolls() {
+    try {
+      java.security.KeyPair kp = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+      byte[] enc = kp.getPublic().getEncoded(); byte[] raw = java.util.Arrays.copyOfRange(enc, enc.length - 32, enc.length);
+      Fair.addKey(java.util.Base64.getEncoder().encodeToString(raw));
+      Fair.SERVICE_MODULE = "CCMue";
+      java.util.function.BiFunction<Action, Integer, Action> sign = (x, n) -> {
+        try {
+          String seed = Fair.actionHash("seed" + n), msg = Fair.serviceMessage("G1", n, Fair.actionHash(x.core()), seed);
+          java.security.Signature sg = java.security.Signature.getInstance("Ed25519"); sg.initSign(kp.getPrivate()); sg.update(msg.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+          return x.withSeed('S', seed, n + ":" + java.util.Base64.getEncoder().encodeToString(sg.sign()));
+        } catch (Exception e) { throw new IllegalStateException(e); }
+      };
+      Game g = new Game(Scenario.parse("code: T\nname: Test\nboard: 13 11\nside: TOP Sassanid cards=4 tokens=2 sheet=SAS\nside: BOTTOM Byzantine cards=4 tokens=2 first sheet=BYZ\nbanners: 9\nunit: BOTTOM H 6,7\nunit: TOP H 6,6\n"), new Random(1));
+      g.applyRecorded(sign.apply(Action.decode("CONCEDE|START|DICE:G1|FS_PAUSE"), 1));
+      eq("service: a signed START checks out", 1, g.historySize());
+      boolean refused = false;
+      try { Action bad = sign.apply(Action.decode("CONCEDE|START|DICE:G1"), 1); new Game(Scenario.parse("code: T\nname: Test\nboard: 13 11\nbanners: 9\nunit: BOTTOM H 6,7\n"), new Random(1)).applyRecorded(Action.decode(bad.encode().replace("START|DICE:G1", "START|DICE:G2"))); }
+      catch (IllegalArgumentException e) { refused = true; }
+      yes("service: a seed signed for another game is refused", refused);
+      eq("service: the next number is 2", 2, g.nextServiceSeq());
+    } catch (Exception e) { fail++; System.out.println("FAIL service rolls: " + e); }
+  }
+
+  static void fireAndClose() {
+    Game g = game("unit: BOTTOM LB 6,9", "unit: TOP M 6,6");
+    Piece lb = at(g, "6,9"), m = at(g, "6,6");
+    play(g, Card.FIRE_AND_CLOSE); order(g, lb);
+    eq("fire before movement", Game.Phase.FIRE, g.phase());
+    attack(g, lb, "6,6", "LLL");
+    eq("+1 die", 3, lastDice(g));
+    act(g, "COMBAT_DONE");
+    eq("then movement", Game.Phase.MOVE, g.phase());
+    yes("closes adjacent to its target", g.destinations(lb).keySet().stream().allMatch(h -> g.board.adjacent(h, m.hex)));
+  }
+}

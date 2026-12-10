@@ -1,0 +1,4 @@
+# FAQ 2022: only Sassanid units and leaders inside the walls (and on an open gate hex) ignore 1 flag.
+flagzone: TOP 1,7 1,8 1,9 2,7 2,9
+resolves: 2
+owner: TOP 2,9

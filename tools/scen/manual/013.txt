@@ -1,0 +1,6 @@
+# After its third banner, a side's three light cavalry units arrive at the start of its next turn on the marked hexes.
+reinforce: TOP TOP banners=3 enter=10,1;11,1;12,1
+reinforce: BOTTOM BOTTOM banners=3 enter=10,11;11,11;12,11
+# The stream does not stop movement; no charge bonus dice for a unit that starts, ends or moves through it (FAQ: combat caps still apply).
+option: STREAM
+resolves: 1 4 reserves

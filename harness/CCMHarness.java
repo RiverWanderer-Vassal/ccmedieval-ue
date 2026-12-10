@@ -1,0 +1,212 @@
+import ccue.engine.Side;
+import VASSAL.build.GameModule;
+import ccmue.engine.*;
+import ccmue.engine.Action;
+import ccmue.vassal.CCMUEModule;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.*;
+import java.util.List;
+import javax.imageio.ImageIO;
+import javax.swing.*;
+
+/**
+ * Headless check of the CCA UE module inside the real VASSAL Player: open the scenario browser, set out and start a
+ * scenario, play random legal actions through the module's command path (CCMUEModule.act, as the interface does), save,
+ * close, reload and compare. Screenshots of the browser, the opening, a battle with its dice and the reloaded game.
+ *   xvfb-run java -cp <VASSAL lib>/*:build/harness CCMHarness <vmod> <out dir> <steps>   (-Dscen=001 -Dw=1440 -Dh=810)
+ */
+public class CCMHarness {
+  static PrintStream log;
+  public static void main(String[] a) throws Exception {
+    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]);
+    new File(out).mkdirs();
+    log = new PrintStream(new FileOutputStream(out + "/harness.log"), true, "UTF-8");
+    killDialogs();
+    new Thread(() -> { try { VASSAL.launch.Player.main(new String[] { "--load", vmod }); } catch (Throwable t) { t.printStackTrace(log); } }).start();
+    long t0 = System.currentTimeMillis();
+    while (GameModule.getGameModule() == null || GameModule.getGameModule().getPlayerWindow() == null || !GameModule.getGameModule().getPlayerWindow().isVisible()) {
+      Thread.sleep(300); if (System.currentTimeMillis() - t0 > 120000) { log.println("TIMEOUT loading"); Runtime.getRuntime().halt(2); }
+    }
+    GameModule gm = GameModule.getGameModule();
+    log.println("MODULE LOADED in " + (System.currentTimeMillis() - t0) + "ms: " + gm.getGameName() + " " + gm.getGameVersion());
+    log.println("CCMUE component present: " + (CCMUEModule.getInstance() != null));
+    CCMUEModule m = CCMUEModule.getInstance();
+    int w = Integer.getInteger("w", 1440), h = Integer.getInteger("h", 810);
+    SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.setLocation(0, 0); });
+    for (int i = 0; i < 30 && m.game() == null && !browserShown(gm); i++) Thread.sleep(300);   // quick start opens the chooser by itself
+    idle(); Thread.sleep(800); idle();
+    snap(gm, out + "/0_start_screen.png");   // the Start Screen, which opens with the module
+    if (!browserShown(gm)) SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(true));
+    idle(); Thread.sleep(1500); idle();
+    SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
+    idle();
+    snap(gm, out + "/1_scenario_browser.png");
+    String code = System.getProperty("scen", "001");
+    SwingUtilities.invokeAndWait(() -> { try {
+        java.lang.reflect.Method s = CCMUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
+        s.invoke(m, code, new TreeSet<String>()); } catch (Exception e) { e.printStackTrace(log); } });
+    idle(); Thread.sleep(800); idle();
+    log.println("SET OUT: " + m.game().scenario.name + " history " + m.game().historySize());
+    snap(gm, out + "/2_set_out.png");
+    SwingUtilities.invokeAndWait(() -> m.startGame());
+    idle(); Thread.sleep(800); idle();
+    log.println("STARTED: decision " + m.game().decision());
+    snap(gm, out + "/3_opening.png");
+    Random r = new Random(Long.getLong("seed", 42)); final RandomPlayer rp = new RandomPlayer(r);
+    int done = 0; boolean battleShot = false;
+    for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
+      SwingUtilities.invokeAndWait(() -> {
+        Action act = rp.choose(m.game());
+        try { m.act(act); } catch (IllegalArgumentException e) { log.println("REJECTED " + act + ": " + e.getMessage()); }
+      });
+      done++;
+      Game g = m.game();
+      // a battle on screen: its dice and result in the combat window, after a few turns
+      if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
+        Game.Roll last = g.rolls.get(g.rolls.size() - 1);
+        boolean hits = last.result != null && last.result.args.length > 0 && last.result.args[0] instanceof Integer && (Integer) last.result.args[0] > 0;
+        if (last.targetId > 0 && last.faces.size() >= 2 && hits) {
+          Thread.sleep(2500); idle();   // let the combat animation finish
+          snap(gm, out + "/4_battle_dice.png"); battleShot = true;
+          log.println("BATTLE SHOT at turn " + g.turnLabel() + ": " + last);
+        }
+      }
+    }
+    idle(); Thread.sleep(1500); idle();
+    snap(gm, out + "/5_after_play.png");
+    List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
+    log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
+        + m.game().banners(Side.TOP) + "-" + m.game().banners(Side.BOTTOM) + "; phase " + m.game().phase());
+    if (Boolean.getBoolean("report")) reportTest(gm, out);
+    File save = new File(out + "/" + code + "_test.vsav");
+    SwingUtilities.invokeAndWait(() -> { try { gm.getGameState().saveGame(save); } catch (Exception e) { e.printStackTrace(log); } });
+    log.println("SAVED " + save.length() + " bytes");
+    SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(false));
+    idle();
+    log.println("CLOSED: game is " + (m.game() == null ? "null" : "still present"));
+    SwingUtilities.invokeAndWait(() -> gm.getGameState().loadGameInForeground(save));
+    idle(); Thread.sleep(1500); idle();
+    List<String> after = m.game() == null ? null : m.game().encodedHistory();
+    boolean same = before.equals(after), logSame = m.game() != null && logBefore.equals(m.game().log());
+    log.println("RELOADED history " + (after == null ? "null" : after.size()) + " equal=" + same + " logEqual=" + logSame);
+    snap(gm, out + "/6_reloaded.png");
+    // results timeline: play on after the reload, then check the .times and .seats files beside the logs
+    for (int i = 0; i < 15 && m.game() != null && m.game().phase() != Game.Phase.OVER; i++)
+      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+    idle();
+    File logs = new File(System.getProperty("user.home"), "Documents/CCMUE Logs");
+    // a log and its companions: in the scenario folder (Game NNN, before 0.0.10) or a game folder inside it (core LogNames)
+    List<File> comp = new ArrayList<>();
+    for (File d : logs.listFiles()) if (d.isDirectory()) for (File f : d.listFiles()) { if (f.isDirectory()) { for (File g2 : f.listFiles()) comp.add(g2); } else comp.add(f); }
+    for (File f : comp) if (f.getName().endsWith(" chat.txt")) log.println("CHAT FILE " + f.getParentFile().getName() + "/" + f.getName() + " " + f.length() + " bytes");
+    byte[] snd = null; try (java.io.InputStream in = ccmue.ui.Art.stream("roll_dice.wav")) { snd = in == null ? null : in.readAllBytes(); }
+    log.println("SOUND roll_dice.wav " + (snd == null ? "NOT FOUND" : snd.length + " bytes"));
+    for (File f : comp) { File d = f.getParentFile(); if (f.getName().endsWith(".times") || f.getName().endsWith(".seats")) {
+      List<String> ls = java.nio.file.Files.readAllLines(f.toPath());
+      int resumes = 0; Set<String> idx = new HashSet<>(); int dup = 0;
+      for (String l : ls) { if (l.equals("RESUME")) resumes++; else if (f.getName().endsWith(".times") && !idx.add(l.split("\t")[0])) dup++; }
+      log.println("TIMELINE " + d.getName() + "/" + f.getName() + ": " + ls.size() + " lines, " + resumes + " RESUME, " + dup + " duplicate indexes; first " + (ls.isEmpty() ? "-" : ls.get(0)) + "; last " + (ls.isEmpty() ? "-" : ls.get(ls.size() - 1)));
+    } }
+    log.println("HISTORY NOW " + (m.game() == null ? 0 : m.game().historySize()));
+    List<String> lf = new ArrayList<>(); listFiles(logs, lf);
+    log.println("AUTO LOGS " + lf);
+    log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
+    log.println("DONE");
+    Runtime.getRuntime().halt(0);
+  }
+  /** Help › Report an issue (GitHub)…: the dialog, then the files it prepares (zip with log and save, screenshot) and the form URL. */
+  static void reportTest(GameModule gm, String out) throws Exception {
+    Class<?> br = Class.forName("ccmue.vassal.BugReports"), ir = Class.forName("ccmue.vassal.IssueReporter");
+    java.lang.reflect.Field hf = br.getDeclaredField("HOST"); hf.setAccessible(true); Object host = hf.get(null);
+    java.lang.reflect.Field ls = VASSAL.build.module.GameState.class.getDeclaredField("lastSave"); ls.setAccessible(true);
+    Object lastBefore = ls.get(gm.getGameState());
+    java.lang.reflect.Method rm = br.getDeclaredMethod("reportManually"); rm.setAccessible(true);
+    new Thread(() -> SwingUtilities.invokeLater(() -> { try { rm.invoke(null); } catch (Exception e) { e.printStackTrace(log); } })).start();
+    Thread.sleep(2500);
+    Window dlg = null; for (Window w : Window.getWindows()) if (w instanceof javax.swing.JDialog && w.isShowing() && "Report an issue".equals(((javax.swing.JDialog) w).getTitle())) dlg = w;
+    log.println("REPORT DIALOG " + (dlg == null ? "not shown" : ((javax.swing.JDialog) dlg).getTitle() + " " + dlg.getWidth() + "x" + dlg.getHeight()));
+    if (dlg != null) {
+      BufferedImage im = new BufferedImage(dlg.getWidth(), dlg.getHeight(), BufferedImage.TYPE_INT_RGB);
+      final Window d2 = dlg; SwingUtilities.invokeAndWait(() -> { Graphics2D g = im.createGraphics(); d2.paint(g); g.dispose(); });
+      ImageIO.write(im, "png", new File(out + "/7_report_dialog.png"));
+      SwingUtilities.invokeAndWait(d2::dispose);
+    }
+    java.lang.reflect.Method prep = null; for (java.lang.reflect.Method mm : ir.getDeclaredMethods()) if (mm.getName().equals("prepare") && mm.getParameterCount() == 8) prep = mm;
+    prep.setAccessible(true);
+    java.lang.reflect.Method cap = ir.getDeclaredMethod("capture", Window.class); cap.setAccessible(true);
+    java.lang.reflect.Method glog = host.getClass().getMethod("gameLog"); glog.setAccessible(true);
+    final java.lang.reflect.Method fp = prep;
+    SwingUtilities.invokeAndWait(() -> { try { fp.invoke(null, host, false, null, null, glog.invoke(host), true, cap.invoke(null, gm.getPlayerWindow()), new ArrayList<File>()); } catch (Exception e) { e.printStackTrace(log); } });
+    File rep = new File(System.getProperty("user.home"), "Documents/CCMUE Logs/Reports");
+    List<String> lf = new ArrayList<>(); listFiles(rep, lf); log.println("REPORT FILES " + lf);
+    File[] dirs = rep.listFiles(); if (dirs != null) java.util.Arrays.sort(dirs); File last = dirs == null || dirs.length == 0 ? null : dirs[dirs.length - 1];
+    if (last != null) for (File f : last.listFiles()) if (f.getName().endsWith(".zip")) {
+      try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f)) {
+        List<String> names = new ArrayList<>(); z.stream().forEach(e -> names.add(e.getName() + " " + e.getSize()));
+        log.println("ZIP " + f.getName() + " " + names);
+        java.util.zip.ZipEntry ve = z.stream().filter(e -> e.getName().endsWith(".vsav")).findFirst().orElse(null);
+        if (ve != null) {
+          File tmp = new File(out, "from_report.vsav"); java.nio.file.Files.copy(z.getInputStream(ve), tmp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+          VASSAL.command.Command c = gm.getGameState().decodeSavedGame(tmp);
+          log.println("REPORT VSAV decodes: " + (c != null) + "; game still marked unsaved as before: " + java.util.Objects.equals(lastBefore, ls.get(gm.getGameState())));
+        }
+      }
+    }
+    if (last != null) {
+      File dt = new File(last, "Debug details.txt");
+      String txt = dt.exists() ? new String(java.nio.file.Files.readAllBytes(dt.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "";
+      java.nio.file.Files.write(new File(out, "debug_details.txt").toPath(), txt.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      int n = txt.indexOf("\nActions (") < 0 ? -1 : txt.substring(txt.indexOf("\nActions (")).split("\n").length - 2;
+      Object g = Class.forName("ccmue.vassal.CCMUEModule").getMethod("getInstance").invoke(null);
+      java.lang.reflect.Field gf = g.getClass().getDeclaredField("game"); gf.setAccessible(true);
+      ccmue.engine.Game game = (ccmue.engine.Game) gf.get(g);
+      // the listed actions replay the game exactly
+      ccmue.engine.Game rp = ccmue.engine.Game.replay(game.scenario, new ArrayList<>(java.util.Arrays.asList(txt.substring(txt.indexOf("\nActions (")).split("\n")).subList(2, 2 + n)));
+      log.println("DEBUG DETAILS " + txt.length() + " chars, " + n + " actions of " + game.encodedHistory().size() + "; replays equal: " + (rp != null && rp.encodedHistory().equals(game.encodedHistory()) && rp.log().equals(game.log())));
+      log.println("DEBUG HEAD " + txt.substring(0, Math.min(400, txt.length())).replace("\n", " / "));
+    }
+    java.lang.reflect.Method pu = ir.getDeclaredMethod("problemUrl", host.getClass().getInterfaces()[0], Throwable.class, String.class, String.class); pu.setAccessible(true);
+    String url = (String) pu.invoke(null, host, new IllegalStateException("test"), "harness", "files");
+    log.println("URL length " + url.length() + ": " + url.substring(0, Math.min(200, url.length())));
+  }
+  static void listFiles(File d, List<String> out) { File[] k = d.listFiles(); if (k == null) return; for (File f : k) { if (f.isDirectory()) listFiles(f, out); else out.add(d.getName() + "/" + f.getName() + " (" + f.length() + " bytes)"); } }
+  static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
+  static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
+  static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
+  static void snap(GameModule gm, String f) throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        JFrame w = gm.getPlayerWindow(); w.validate();
+        BufferedImage im = new BufferedImage(w.getWidth(), w.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = im.createGraphics(); w.getRootPane().paint(g); g.dispose();
+        ImageIO.write(im, "png", new File(f));
+      } catch (Exception e) { e.printStackTrace(log); }
+    });
+  }
+  static void buttons(Container c, List<JButton> out) { for (Component k : c.getComponents()) { if (k instanceof JButton) out.add((JButton) k); if (k instanceof Container) buttons((Container) k, out); } }
+  static String texts(Container c) { StringBuilder sb = new StringBuilder(); for (Component k : c.getComponents()) { if (k instanceof JLabel) sb.append(((JLabel) k).getText()).append(" | "); if (k instanceof Container) sb.append(texts((Container) k)); } return sb.toString(); }
+  /** Answer VASSAL's dialogs (name, logs…) so the run never waits. */
+  static void killDialogs() {
+    Thread t = new Thread(() -> {
+      while (true) {
+        try {
+          Thread.sleep(300);
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle())) {
+            JDialog d = (JDialog) w;
+            List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
+            StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
+            log.println("DIALOG: '" + d.getTitle() + "' " + sb + texts(d.getContentPane()));
+            JButton pick = null;
+            for (JButton b : bs) { String bt = String.valueOf(b.getText()); if (bt.matches("(?i)ok|finish|yes|close|continue")) { pick = b; break; } }
+            final JButton p = pick;
+            SwingUtilities.invokeLater(() -> { if (p != null) p.doClick(); else d.dispose(); });
+            Thread.sleep(500);
+          }
+        } catch (Throwable e) { }
+      }
+    });
+    t.setDaemon(true); t.start();
+  }
+}

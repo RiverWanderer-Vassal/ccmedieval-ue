@@ -1,0 +1,234 @@
+package ccmue.engine;
+import ccue.engine.Side;
+
+import ccmue.engine.Board.*;
+import ccmue.engine.Types.*;
+import java.util.*;
+
+/**
+ * A scenario in a small line-based text format (converted from the CCMedieval 2.2.0 module's set-ups), e.g.
+ * <pre>
+ * code: 001
+ * collection: Core Game
+ * name: Akragas
+ * date: 406 BC
+ * board: 13 9
+ * side: TOP Carthaginian cards=5 commander=Himilco colour=brown art=car
+ * side: BOTTOM Syracusan cards=6 first commander=Daphnaeus colour=gray art=rom
+ * banners: 5
+ * terrain: HILL 3,4 5,4
+ * river: 4,5 river 2
+ * rampart: 6,8 NE NW
+ * unit: TOP HI 4,2 art=car_inf_hv blocks=3 special=Sacred_Band
+ * leader: TOP Himilco 5,2 art=car_leader
+ * rule: The rivers are impassable.
+ * </pre>
+ * Rules that change play are separate keys (option:, objective:) so the text of the published rule stays as printed.
+ */
+public final class Scenario {
+  public String name = "", date = "", code = "", collection = "Other", campaign = "", designer = "";
+  public boolean official = true;
+  public int cols = 13, rows = 9, banners = 5;
+  public final EnumMap<Side, String> sideName = new EnumMap<>(Side.class);
+  public final EnumMap<Side, Integer> cards = new EnumMap<>(Side.class);
+  /** Inspired Action tokens at the start, and the army's Inspired Action Reference Sheet (BYZ, SAS, CRUSADER, ...). */
+  public final EnumMap<Side, Integer> tokens = new EnumMap<>(Side.class);
+  public final EnumMap<Side, String> sheet = new EnumMap<>(Side.class);
+  /** Camps and city gates: the side they belong to. */
+  public final Map<Hex, Side> owners = new LinkedHashMap<>();
+  public final EnumMap<Side, String> commander = new EnumMap<>(Side.class);
+  /** Block colour per side (gray, brown, blue, tan, purple, green, red, orange) and the army's art prefix. */
+  public final EnumMap<Side, String> colour = new EnumMap<>(Side.class), art = new EnumMap<>(Side.class);
+  public Side first = Side.TOP;
+  public final Map<Hex, Terrain> terrain = new LinkedHashMap<>();
+  public final Map<Hex, String> labels = new LinkedHashMap<>();
+  /** River and coast tiles as drawn: hex -> {image, rotation}. */
+  public final Map<Hex, String[]> riverTiles = new LinkedHashMap<>();
+  /** Other tiles as drawn (city walls and gates, ramparts): hex -> {image, rotation k = k x 60 degrees clockwise}. */
+  public final Map<Hex, String[]> tiles = new LinkedHashMap<>();
+  /** Ramparts: hex -> forward-facing hexsides (screen directions E, NE, NW, W, SW, SE). */
+  public final Map<Hex, List<String>> ramparts = new LinkedHashMap<>();
+  public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve; public int blocks; public boolean noRanged, bow, relic; }
+  public static final class LeaderDef { public Side side; public String name, art = "", reserve; public Hex hex; }
+  /** Scenario rules: impassable hexes; hand growth (draw 2 a turn up to N cards); extra cards at a banner count;
+   *  the leader whose loss loses the battle; exits for banners; captures for banners; reserves entering by a card. */
+  public final Set<Hex> impassable = new LinkedHashSet<>();
+  public final EnumMap<Side, Integer> handGrow = new EnumMap<>(Side.class);
+  /** 120: the fewest Command cards a side can be brought down to by losses. */
+  public final EnumMap<Side, Integer> handMin = new EnumMap<>(Side.class);
+  public final EnumMap<Side, int[]> bannerCards = new EnumMap<>(Side.class);
+  public final EnumMap<Side, String> loseWith = new EnumMap<>(Side.class);
+  /**
+   * Exits for banners: units of a side leaving over a baseline. Words: banners=N; a section list (seen from the baseline's
+   * owner); kinds=HC,SHC; start (the unit must start its turn on that baseline hex, and is ordered off it); own (its own
+   * baseline, not the enemy's); clear (from a clear hex only); leaders (leaders count too); relic (only the relic unit).
+   */
+  public static final class Exit { public Side side; public Set<Flank> flanks = EnumSet.noneOf(Flank.class); public int banners = 1;
+    public Set<Kind> kinds = EnumSet.noneOf(Kind.class); public boolean start, own, clear, leaders, relic;
+    /** Exit only from these hexes (any edge), and only a unit with this leader attached (114). */
+    public final List<Hex> hexes = new ArrayList<>(); public String with; }
+  public final List<Exit> exits = new ArrayList<>();
+  public static final class Capture { public Side side; public Terrain terrain; public int banners = 1; }
+  public final List<Capture> captures = new ArrayList<>();
+  /**
+   * Reserves off the battlefield. Called in by one of its cards (after its side's first turns): the whole force at once
+   * onto the enemy baseline, or (single) one order per unit or leader, onto the hexes listed (enter=), counting as orders
+   * in the section named (flank=). Reinforcements (reinforce:) arrive by themselves once their side has N banners.
+   */
+  public static final class Reserve { public String group; public Side side; public int afterTurns = 1; public Set<Card> cards = EnumSet.noneOf(Card.class);
+    public boolean single; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners; }
+  public final List<Reserve> reserves = new ArrayList<>();
+  /** Hexes where a side's units may ignore 1 flag (017: inside the walls of Onoguris). */
+  public final Map<Hex, Side> flagZone = new LinkedHashMap<>();
+  public Reserve reserve(String group) { for (Reserve r : reserves) if (r.group.equals(group)) return r; return null; }
+  public final List<UnitDef> units = new ArrayList<>();
+  public final List<LeaderDef> leaders = new ArrayList<>();
+  /** Scenario rule switches, e.g. MARIAN_LEGIONS:BOTTOM, SACRED_BAND, FORDABLE_RIVERS. */
+  public final Set<String> options = new TreeSet<>();
+  public final List<String> specialRules = new ArrayList<>();
+  /** What still needs encoding by hand before the scenario plays as published (TODO lines, odd set-ups). */
+  public final List<String> problems = new ArrayList<>();
+  /** The scenario plays as published: no TODO left in its conversion, a set-up the rules engine accepts. */
+  public boolean ready() { return problems.isEmpty(); }
+  public final String source;
+
+  private Scenario(String src) { source = src; }
+
+  public static Scenario parse(String text) {
+    Scenario s = new Scenario(text);
+    for (String raw : text.split("\n")) {
+      String line = raw.trim();
+      if (line.startsWith("# TODO")) { s.problems.add(line.substring(7).trim()); continue; }
+      if (line.isEmpty() || line.startsWith("#")) continue;
+      int k = line.indexOf(':');
+      if (k < 0) throw new IllegalArgumentException("Bad scenario line: " + line);
+      String key = line.substring(0, k).trim().toLowerCase(Locale.ROOT), val = line.substring(k + 1).trim();
+      String[] w = val.split("\\s+");
+      switch (key) {
+        case "name": s.name = val; break;
+        case "date": s.date = val; break;
+        case "code": s.code = val; break;
+        case "collection": s.collection = val; break;
+        case "campaign": s.campaign = val; break;
+        case "designer": s.designer = val; break;
+        case "official": s.official = !val.equalsIgnoreCase("no"); break;
+        case "board": s.cols = Integer.parseInt(w[0]); s.rows = Integer.parseInt(w[1]); break;
+        case "banners": { java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)").matcher(w[0]); if (m.find()) s.banners = Integer.parseInt(m.group(1)); else { s.banners = 6; s.problems.add("banners: " + val); } break; }
+        case "side": {
+          Side sd = Side.valueOf(w[0]);
+          s.sideName.put(sd, w[1].replace('_', ' '));
+          for (int i = 2; i < w.length; i++) {
+            if (w[i].startsWith("cards=")) s.cards.put(sd, Integer.parseInt(w[i].substring(6)));
+            else if (w[i].equals("first")) s.first = sd;
+            else if (w[i].startsWith("commander=")) s.commander.put(sd, w[i].substring(10).replace('_', ' '));
+            else if (w[i].startsWith("colour=")) s.colour.put(sd, w[i].substring(7));
+            else if (w[i].startsWith("art=")) s.art.put(sd, w[i].substring(4));
+            else if (w[i].startsWith("tokens=")) s.tokens.put(sd, Integer.parseInt(w[i].substring(7)));
+            else if (w[i].startsWith("sheet=")) s.sheet.put(sd, w[i].substring(6));
+          }
+          break;
+        }
+        case "terrain": {
+          Terrain t = Terrain.valueOf(w[0]);
+          for (int i = 1; i < w.length; i++) s.terrain.put(Board.parse(w[i]), t);
+          break;
+        }
+        case "river": s.riverTiles.put(Board.parse(w[0]), new String[] { w[1], w.length > 2 ? w[2] : "0" }); break;
+        case "tile": s.tiles.put(Board.parse(w[0]), new String[] { w[1], w.length > 2 ? w[2] : "0" }); break;
+        case "rampart": s.ramparts.put(Board.parse(w[0]), new ArrayList<>(Arrays.asList(w).subList(1, w.length))); break;
+        case "label": { int sp = val.indexOf(' '); s.labels.put(Board.parse(val.substring(0, sp)), val.substring(sp + 1).trim()); break; }
+        case "unit": {
+          UnitDef u = new UnitDef(); u.side = Side.valueOf(w[0]); u.kind = Kind.valueOf(w[1]); u.hex = w[2].equals("off") ? null : Board.parse(w[2]); u.blocks = u.kind.blocks;
+          for (int i = 3; i < w.length; i++) {
+            if (w[i].startsWith("art=")) u.art = w[i].substring(4);
+            else if (w[i].startsWith("blocks=")) u.blocks = Integer.parseInt(w[i].substring(7));
+            else if (w[i].startsWith("special=")) u.special = w[i].substring(8).replace('_', ' ');
+            else if (w[i].equals("nr")) u.noRanged = true;
+            else if (w[i].equals("bow")) u.bow = true;
+            else if (w[i].equals("relic")) { u.relic = true; if (u.blocks == u.kind.blocks) u.blocks = 5; }
+            else if (w[i].startsWith("reserve=")) u.reserve = w[i].substring(8);
+          }
+          s.units.add(u);
+          break;
+        }
+        case "leader": {
+          LeaderDef l = new LeaderDef(); l.side = Side.valueOf(w[0]); l.name = w[1].replace('_', ' '); l.hex = w[2].equals("off") ? null : Board.parse(w[2]);
+          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); }
+          s.leaders.add(l);
+          break;
+        }
+        case "option": s.options.addAll(Arrays.asList(w)); break;
+        case "impassable": for (String x : w) s.impassable.add(Board.parse(x)); break;
+        case "handgrow": s.handGrow.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
+        case "handmin": s.handMin.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
+        case "bannercards": s.bannerCards.put(Side.valueOf(w[0]), new int[] { Integer.parseInt(w[1]), Integer.parseInt(w[2]) }); break;
+        case "losewith": s.loseWith.put(Side.valueOf(w[0]), val.substring(val.indexOf(' ') + 1).replace('_', ' ')); break;
+        case "exit": {
+          Exit x = new Exit(); x.side = Side.valueOf(w[0]);
+          for (int i = 1; i < w.length; i++) {
+            if (w[i].startsWith("banners=")) x.banners = Integer.parseInt(w[i].substring(8));
+            else if (w[i].startsWith("kinds=")) for (String kk : w[i].substring(6).split(",")) x.kinds.add(Kind.valueOf(kk));
+            else if (w[i].equals("start")) x.start = true; else if (w[i].equals("own")) x.own = true; else if (w[i].equals("clear")) x.clear = true;
+            else if (w[i].equals("leaders")) x.leaders = true; else if (w[i].equals("relic")) x.relic = true;
+            else if (w[i].startsWith("hexes=")) { for (String h : w[i].substring(6).split(";")) x.hexes.add(Board.parse(h)); }
+            else if (w[i].startsWith("with=")) x.with = w[i].substring(5);
+            else for (String f : w[i].split(",")) x.flanks.add(Flank.valueOf(f));
+          }
+          s.exits.add(x); break;
+        }
+        case "capture": { Capture c = new Capture(); c.side = Side.valueOf(w[0]); c.terrain = Terrain.valueOf(w[1]); if (w.length > 2) c.banners = Integer.parseInt(w[2]); s.captures.add(c); break; }
+        case "reserve": case "reinforce": {
+          Reserve r = new Reserve(); r.group = w[0]; r.side = Side.valueOf(w[1]);
+          for (int i = 2; i < w.length; i++) {
+            if (w[i].startsWith("after=")) r.afterTurns = Integer.parseInt(w[i].substring(6));
+            else if (w[i].startsWith("banners=")) r.atBanners = Integer.parseInt(w[i].substring(8));
+            else if (w[i].startsWith("flank=")) r.flank = Flank.valueOf(w[i].substring(6));
+            else if (w[i].startsWith("enter=")) for (String h : w[i].substring(6).split(";")) r.enter.add(Board.parse(h));
+            else if (w[i].equals("single")) r.single = true;
+            else for (String c : w[i].split(",")) r.cards.add(Card.valueOf(c));
+          }
+          if (key.equals("reinforce") && r.atBanners == 0) r.atBanners = 1;
+          s.reserves.add(r); break;
+        }
+        case "flagzone": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.flagZone.put(Board.parse(w[i]), sd); break; }
+        case "rule": s.specialRules.add(val); break;
+        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) h.hexes.add(Board.parse(w[i])); s.holds.add(h); break; }
+        case "owner": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.owners.put(Board.parse(w[i]), sd); break; }
+        default: break;   // unknown keys are kept in the source only (forward compatible)
+      }
+    }
+    for (Side sd : Side.values()) { s.cards.putIfAbsent(sd, 5); s.sideName.putIfAbsent(sd, sd.name()); s.tokens.putIfAbsent(sd, 0); s.sheet.putIfAbsent(sd, sd == Side.TOP ? "SAS" : "BYZ"); }
+    Set<Hex> seen = new HashSet<>();
+    for (UnitDef u : s.units) {
+      if (u.hex == null) { if (u.reserve == null || s.reserve(u.reserve) == null) s.problems.add("unit off the battlefield without a reserve rule"); continue; }
+      Terrain t = s.terrain.get(u.hex);
+      if (t != null && t.impassable()) s.problems.add("unit on " + t + " at " + u.hex);
+      if (s.impassable.contains(u.hex)) s.problems.add("unit on an impassable hex at " + u.hex);
+      if (!seen.add(u.hex)) s.problems.add("two units at " + u.hex);
+    }
+    return s;
+  }
+
+  /** Hold objectives: a group of hexes worth banners to the side holding it at the start of a turn (008, 011). */
+  public static final class Hold { public int banners; public final List<Hex> hexes = new ArrayList<>(); }
+  public final List<Hold> holds = new ArrayList<>();
+  public Board buildBoard() {
+    Board b = new Board(cols, rows);
+    boolean ford = options.contains("FORDABLE_RIVERS"), rugged = options.contains("HILLS_AS_BROKEN");
+    for (Map.Entry<Hex, Terrain> e : terrain.entrySet()) {
+      Terrain t = ford && e.getValue() == Terrain.RIVER ? Terrain.FORDABLE_RIVER : e.getValue();
+      if (rugged && t == Terrain.HILL) { t = Terrain.BROKEN; b.blockSight(e.getKey()); }   // 117-120: rugged hills are broken ground that blocks sight
+      b.setTerrain(e.getKey(), t);
+    }
+    for (Map.Entry<Hex, String> e : labels.entrySet()) b.setLabel(e.getKey(), e.getValue());
+    for (Hex h : impassable) b.block(h);
+    for (Map.Entry<Hex, Side> e : owners.entrySet()) b.setOwner(e.getKey(), e.getValue());
+    for (Map.Entry<Hex, List<String>> e : ramparts.entrySet()) for (String d : e.getValue()) { Hex n = Board.step(e.getKey(), d); if (n != null) b.addRampart(e.getKey(), n); }
+    return b;
+  }
+  public boolean option(String o) { return options.contains(o); }
+  /** A per-side scenario rule, written "NAME:SIDE" (e.g. PANIC:TOP, FEIGN:BOTTOM). */
+  public boolean option(String o, Side s) { return options.contains(o + ":" + s) || options.contains(o + ":BOTH"); }
+  /** Expansion #1 era rules: light cavalry hit on swords, no cavalry superior stature. */
+  public boolean crusadesEra() { return options.contains("CRUSADES"); }
+}

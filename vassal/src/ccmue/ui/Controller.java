@@ -1,0 +1,46 @@
+package ccmue.ui;
+import ccue.engine.Side;
+
+import ccmue.engine.Action;
+import ccmue.engine.Game;
+
+/** What the view needs from its host (VASSAL, or the stand-alone window). */
+public interface Controller {
+  Game game();
+  /** May the local user act for this side? (Solo/hot-seat: both; observers: neither.) */
+  boolean canAct(Side s);
+  /** The side drawn at the bottom of the screen, whose hand is shown. */
+  Side viewSide();
+  /** Apply a local action and send it to the other players. Throws IllegalArgumentException if illegal. */
+  void act(Action a);
+  /** Ask to undo the last step (the host decides whether the opponent must agree). */
+  void requestUndo();
+  /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
+  void requestOverride(Action overrideAction);
+  /** Take back this turn's card play (core standard "Card activation": Cancel returns the card to the hand). */
+  default void cancelPlay() { }
+  /** Display name of the player on a side, if known. */
+  default String playerName(Side s) { return null; }
+  /** Offer a change of side (VASSAL: player roster). */
+  default void changeSide() { }
+  /** Label for the local player's current side. */
+  default String sideLabel() { return I18n.t("ui.browser.side.solo"); }
+  /** The game was set out but not started (the scenario tour runs first): deal, set up and start it now. */
+  default void startGame() { }
+  /** Whether the scenario tour should be shown before this game starts (the tour setting). */
+  default boolean tourWanted() { return true; }
+  /** True when the local player controls both sides. */
+  default boolean isHotSeat() { return true; }
+  /** Watching, not playing (the only case where the battlefield may be turned by hand). */
+  default boolean isObserver() { return false; }
+  /** The photo of the battlefield as it stands now (the map's camera button), or null when there is none to take. */
+  default java.io.File photoFile() { return null; }
+  /** Takes that photo. */
+  default void takePhoto() { }
+  /** Open the dice service's record of a game in the browser. */
+  default void openDiceAudit(String game) { }
+  /** A line of sight thread drawn with Cmd / Ctrl held: to the other players online (core LosThread). */
+  default void shareLos(ccmue.engine.Board.Hex from, ccmue.engine.Board.Hex to) { }
+  /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */
+  default ccue.ui.BotStepBar.Host botSteps() { return null; }
+}

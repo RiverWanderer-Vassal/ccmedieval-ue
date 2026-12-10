@@ -1,0 +1,3 @@
+# rule 1: Scout - draw one card and take a Victory Banner and a token instead
+option: SCOUT_BANNER_TOKEN:BOTTOM
+resolves: 1

@@ -1,0 +1,8 @@
+# The Crusaders lose a random Command card at the end of the turn for each unit or leader eliminated, down to 3 cards.
+option: CARD_LOSS:BOTTOM
+handmin: BOTTOM 3
+# An Ayyubid unit on the Crusader camp at the start of the Ayyubid turn: immediate victory.
+option: CAMP_VICTORY:TOP
+# Rugged hills are broken ground that blocks line of sight.
+option: HILLS_AS_BROKEN
+resolves: 1 2 6

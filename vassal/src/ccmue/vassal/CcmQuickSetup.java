@@ -1,0 +1,66 @@
+package ccmue.vassal;
+
+import ccmue.ui.ViewOptions;
+import ccmue.ui.ViewOptions.Opt;
+import ccue.setup.Profile;
+import ccue.setup.QuickSetupGame;
+import java.util.function.Supplier;
+
+/**
+ * CCM's answers to core's Quick setup (core QuickSetupGame, docs/quick-setup.md; core standards "Play levels are core"),
+ * after CCSB's CcsbQuickSetup and CCA's CcaQuickSetup: each level turned into this module's own preferences, and its
+ * preferences read back into levels. Module preferences only: never Vassal's global settings or the log pointer flashes.
+ * Not in CCM yet (left out of the questions or mapped to the nearest): figures and labels (blocks only), Key moments
+ * sound, the battle close-up (Cinematic plays as Standard), a phase that ends by itself (Full auto plays as Assisted),
+ * the usual opponent (the scenario chooser keeps no opening choice yet).
+ */
+final class CcmQuickSetup implements QuickSetupGame {
+  final Supplier<Profile> stored;
+  final boolean computer;
+  CcmQuickSetup(Supplier<Profile> stored, boolean computer) { this.stored = stored; this.computer = computer; }
+
+  static boolean on(Opt o) { return ViewOptions.on(o); }
+  static void set(Opt o, boolean v) { if (on(o) != v) ViewOptions.set(o, v); }
+
+  @Override public Profile current() {
+    Profile p = stored.get().copy();
+    String dc = ViewOptions.doubleClick();
+    Profile.Automation was = p.automation;
+    p.automation = "NONE".equals(dc) ? Profile.Automation.HANDS_ON
+        : "ALWAYS".equals(dc) ? (was == Profile.Automation.FULL ? Profile.Automation.FULL : Profile.Automation.ASSISTED)
+        : Profile.Automation.STANDARD;
+    p.help = !on(Opt.ORDER_HINTS) && !on(Opt.TOOLTIPS) ? Profile.BoardHelp.CLEAN : !on(Opt.ARROWS) ? Profile.BoardHelp.LIGHT : Profile.BoardHelp.FULL;
+    p.show = on(Opt.DICE_ON_BOARD) && on(Opt.MOVE_ANIM) ? (p.show == Profile.Show.CINEMATIC ? Profile.Show.CINEMATIC : Profile.Show.STANDARD)
+        : on(Opt.ANIMATION) ? Profile.Show.BRISK : Profile.Show.NONE;
+    p.sound = on(Opt.SOUND) ? Profile.Sound.ON : Profile.Sound.OFF;
+    p.units = Profile.Units.BLOCKS;
+    p.soloMode = Profile.SoloMode.NORMAL;
+    if (p.style == Profile.Style.TABLE && (p.automation != Profile.Automation.HANDS_ON || on(Opt.DICE_PREVIEW))) p.style = Profile.Style.ADMIN;
+    return p;
+  }
+
+  @Override public void apply(Profile p) {
+    boolean table = p.style == Profile.Style.TABLE;   // the board game's pace: hands on, the sums the player's; rules always checked
+    if (table) p.automation = Profile.Automation.HANDS_ON;
+    boolean hands = p.automation == Profile.Automation.HANDS_ON, assisted = p.automation == Profile.Automation.ASSISTED || p.automation == Profile.Automation.FULL;
+    ViewOptions.setDoubleClick(hands ? "NONE" : assisted ? "ALWAYS" : "UNDOABLE", true);
+    boolean full = p.help == Profile.BoardHelp.FULL, clean = p.help == Profile.BoardHelp.CLEAN;
+    set(Opt.ORDER_HINTS, !clean);
+    set(Opt.DICE_PREVIEW, !clean && !table);
+    set(Opt.CLICK_TO_ROLL, hands && !table);   // Click to Roll at Hands on (core v0.82.0); at the board game's pace the player does the sums
+    set(Opt.ARROWS, full);
+    set(Opt.TOOLTIPS, !clean);
+    set(Opt.CARD_ZOOM, !clean);
+    Profile.Show s = p.show;
+    boolean shown = s == Profile.Show.CINEMATIC || s == Profile.Show.STANDARD, none = s == Profile.Show.NONE;
+    set(Opt.DICE_ON_BOARD, shown);
+    set(Opt.MOVE_ANIM, shown);
+    set(Opt.ANIMATION, !none);
+    set(Opt.COMBAT_WINDOW, !none);
+    set(Opt.SOUND, p.sound != Profile.Sound.OFF);
+  }
+
+  @Override public boolean offers(Profile.Units u) { return u == Profile.Units.BLOCKS; }
+  @Override public boolean offersOpponent() { return false; }
+  @Override public boolean offersComputer() { return computer; }
+}

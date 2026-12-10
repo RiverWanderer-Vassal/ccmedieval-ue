@@ -1,0 +1,63 @@
+package ccmue.vassal;
+
+import ccmue.engine.*;
+import ccmue.ui.*;
+import ccue.vassal.DiceService;
+import java.util.*;
+import javax.swing.*;
+
+/**
+ * Setting out and starting a battle (the full module only). The Guest Module is built without this class (as CCA, CCN
+ * and CCSB UE; Mark, 3 Dec 2026): it has no code to set out or start a game, so it cannot be turned into a full module
+ * by changing a file; the module finds this class by name and, without it, is the Guest Module (Edition.GUEST).
+ */
+final class Setup implements CCMUEModule.SetupHook {
+  private final CCMUEModule m;
+  Setup(CCMUEModule m) { this.m = m; }
+
+  /** A battle set out on the battlefield, with its tour if wanted; nothing is dealt or rolled until "Start game". */
+  @Override public void startNew(String code, Set<String> options) {
+    String text = code == null ? null : Scenarios.text(code);
+    if (text == null) return;
+    m.scenarioName = code; m.carried.put(code, text); m.game = new Game(Scenario.parse(text));
+    m.pendingOptions = new TreeSet<>(options);
+    if (m.panel != null) m.panel.resetTour();
+    m.showGame();
+  }
+
+  /** "Start game" on the set-out battlefield or at the end of the tour. */
+  @Override public void startGame() {
+    Game game = m.game;
+    if (game == null || game.historySize() > 0 || m.pendingOptions == null) return;
+    Set<String> o = m.pendingOptions; m.pendingOptions = null;
+    beginGame(game, o);
+  }
+
+  void beginGame(Game g, Set<String> options) {
+    if (options.contains("SECURE_DICE")) {   // secure dice from the UE dice service: register the game; the opening deal comes from it too
+      Set<String> o = new TreeSet<>(options); o.remove("SECURE_DICE");
+      m.serviceBusy = true; m.panelFlash(I18n.t("ui.module.serviceWaiting"));
+      String label = m.logName();   // the scenario and its date only: never GameModule.getUserId(), the VASSAL password (core docs/fair-play.md)
+      new Thread(() -> {
+        String gid = null; Exception err = null;
+        try { gid = DiceService.newGame(label); } catch (Exception e) { err = e; }
+        final String id = gid; final Exception fail = err;
+        SwingUtilities.invokeLater(() -> {
+          m.serviceBusy = false;
+          if (id == null) {
+            String why = fail == null ? "" : (fail instanceof DiceService.Refused ? ((DiceService.Refused) fail).status + ": " : "") + fail.getMessage();
+            int ok = JOptionPane.showConfirmDialog(m.holder, I18n.t("ui.module.serviceDown", why), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
+            if (ok == JOptionPane.YES_OPTION) beginGame(g, o); else m.pendingOptions = options;
+            return;
+          }
+          o.add("DICE:" + id);
+          m.serviceRoll(Game.startAction(o), o);
+        });
+      }, "ccmue-dice").start();
+      return;
+    }
+    g.start(options);
+    m.startedHere = true;
+    m.afterStart();
+  }
+}

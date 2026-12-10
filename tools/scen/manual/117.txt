@@ -1,0 +1,4 @@
+# 1 banner for each ordered unit or leader that starts its turn on a clear Ayyubid baseline hex and exits. Rugged hills: broken ground blocking sight.
+exit: BOTTOM start clear leaders
+option: HILLS_AS_BROKEN
+resolves: 1 4

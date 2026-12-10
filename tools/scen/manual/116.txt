@@ -1,0 +1,5 @@
+# Saladin starts with 2 cards and draws 2 at the end of each turn until he holds 4.
+side: TOP Ayyubid cards=2
+handgrow: TOP 4
+# The relic is with the Heavy Infantry (already placed); the stream is only passable at the ford (river hexes are impassable already).
+resolves: cards 1 3 5

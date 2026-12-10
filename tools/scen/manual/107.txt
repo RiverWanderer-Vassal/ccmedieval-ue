@@ -1,0 +1,3 @@
+# One banner when the city gate is stormed and opened; the coast (river hexes) is impassable already.
+option: GATE_BANNERS:BOTTOM
+resolves: 2 3

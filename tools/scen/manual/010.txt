@@ -1,0 +1,3 @@
+# Byzantine heavy and super heavy cavalry starting the turn on the Vandal's left-section baseline exit for a banner
+exit: BOTTOM LEFT kinds=HC,SHC start
+resolves: 1

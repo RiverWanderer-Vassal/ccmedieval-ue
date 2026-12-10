@@ -1,0 +1,4 @@
+# Pharas and his cavalry enter by a left-section card (FAQ 2022: one order each; Leadership Any: Pharas + 2, Leadership Left: + 3),
+# onto a hill hex of the left section or a hex next to one; entering is the unit's move, it may then battle.
+reserve: BOTTOM BOTTOM single flank=LEFT after=0 enter=1,4;1,5;2,5;3,5;1,6;2,6;3,6;1,7;2,7;3,7;1,8;2,8;3,8;2,9;3,9;4,9;2,10;3,10 ORDER_2_LEFT,ORDER_3_LEFT,LEFT_COMMAND,COORDINATED_ATTACK,OUT_FLANKED,FORWARD,LEADERSHIP_ANY,LEADERSHIP_LEFT
+resolves: 2 reserves

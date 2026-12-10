@@ -1,0 +1,4 @@
+# 1 banner for each ordered unit or leader that starts its turn on the Crusader baseline and exits. Rugged hills: broken ground blocking sight.
+exit: BOTTOM start own leaders
+option: HILLS_AS_BROKEN
+resolves: 1 4

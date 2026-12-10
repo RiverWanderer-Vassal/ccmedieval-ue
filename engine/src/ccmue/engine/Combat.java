@@ -1,0 +1,1162 @@
+package ccmue.engine;
+import ccue.engine.Side;
+import ccue.engine.Msg;
+
+import ccmue.engine.Board.*;
+import ccmue.engine.Game.Phase;
+import ccmue.engine.Modes.Mode;
+import ccmue.engine.Types.*;
+import java.util.*;
+
+/**
+ * Battle (rule book, Phase 4 to Special Actions; Expansion #1 new rules): Ranged Combat, Close Combat with Evade
+ * (Parthian Shot), feigned retreat, First Strike and Ambush, Momentum Advance and bonus Close Combat, Battle Back;
+ * superior armour and stature, leader casualty checks, flags and bolstered morale, Bravery and Battle Bonus tokens,
+ * retreats with panic, relics, storming city gates.
+ */
+final class Combat {
+  private Combat() {}
+
+  // =============================================================== the combat phase
+
+  static void begin(Game g) {
+    g.phase = Phase.COMBAT;
+    decision(g);
+  }
+  /** Fire and Close: the ranged units fire before any movement. */
+  static void beginFire(Game g) {
+    g.phase = Phase.FIRE;
+    decision(g);
+  }
+
+  static void decision(Game g) {
+    boolean fire = g.phase == Phase.FIRE;
+    g.decision = g.dec(Decision.Kind.COMBAT, g.active, fire ? "prompt.fireFirst" : "prompt.combat", g.active);
+    for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
+    // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
+    if (g.decision.pieces.isEmpty() && !anyBattled(g)) finish(g);
+  }
+  static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled || p.fires > 0) return true; return false; }
+
+  static void finish(Game g) {
+    if (g.phase == Phase.FIRE) {
+      for (Piece p : g.units(g.active)) if (Modes.mode(g, p) == Mode.FIRE_CLOSE) p.battled = false;   // its Close Combat is still to come
+      Moves.begin(g); return;
+    }
+    for (Piece p : g.units(g.active)) if (p.mustBattle && !p.battled && !targets(g, p).isEmpty()) throw g.err("err.warriorMustBattle", Msg.p(p));
+    for (Piece p : g.pieces) if (!p.gone && p.side == g.active && p.ordered && Modes.secondMove(Modes.mode(g, p))) { g.phase = Phase.MOVE2; Moves.decision(g); return; }
+    g.endTurn();
+  }
+
+  // =============================================================== eligibility
+
+  static boolean canBattle(Game g, Piece p) {
+    if (p.isLeader() || p.gone || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active) return false;
+    Mode m = Modes.mode(g, p);
+    if (g.phase == Phase.FIRE) return m == Mode.FIRE_CLOSE && p.fires == 0;
+    if (p.battled) return m == Mode.DARKEN && p.fires < 2;
+    return true;
+  }
+  static boolean rangedAllowed(Game g, Piece p) {
+    if (!p.missile()) return false;
+    Mode m = Modes.mode(g, p);
+    if (Modes.noRanged(m)) return false;
+    if (m == Mode.FIRE_CLOSE && g.phase != Phase.FIRE) return false;
+    if (p.kind.crossbow() && p.moved > 0) return false;   // a crossbow that moved may not fire
+    return true;
+  }
+  static boolean closeAllowed(Game g, Piece p) {
+    if (g.phase == Phase.FIRE) return false;
+    return !Modes.noClose(Modes.mode(g, p));
+  }
+
+  /** Legal target hexes for an ordered unit: adjacent enemies (Close Combat), enemies in range and sight (Ranged), closed gates. */
+  static List<Hex> targets(Game g, Piece p) {
+    List<Hex> l = new ArrayList<>();
+    if (!canBattle(g, p)) return l;
+    Mode m = Modes.mode(g, p);
+    boolean adjUnit = g.adjacentEnemyUnit(p.hex, p.side);
+    if (closeAllowed(g, p)) {
+      for (Hex n : g.board.neighbours(p.hex)) {
+        Piece e = enemyAt(g, n, p.side);
+        if (m == Mode.FIRE_CLOSE && (e == null || e.id != p.closeTarget)) continue;   // Fire and Close: only the unit it fired on
+        if (e != null) l.add(n);
+        else if (m != Mode.FIRE_CLOSE && gateToStorm(g, p, n)) l.add(n);
+      }
+    }
+    if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
+    for (Piece e : g.pieces) {
+      if (e.gone || e.hex == null || e.side == p.side || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      int d = Board.distance(p.hex, e.hex);
+      if (d >= 2 && d <= p.range() && los(g, p.hex, e.hex)) l.add(e.hex);
+    }
+    return l;
+  }
+  /** A closed city gate next to the unit, with no unit of the city on it, may be stormed. */
+  static boolean gateToStorm(Game g, Piece p, Hex h) {
+    if (g.board.terrain(h) != Terrain.CITY_GATE || g.unitAt(h) != null || g.leaderAt(h) != null) return false;
+    Side o = g.board.owner(h);
+    return o != null && o != p.side;
+  }
+  /** The enemy piece a battle in this hex would strike: a unit, or a lone leader. */
+  static Piece enemyAt(Game g, Hex h, Side s) {
+    Piece u = g.unitAt(h); if (u != null) return u.side != s ? u : null;
+    Piece l = g.leaderAt(h); return l != null && l.side != s ? l : null;
+  }
+
+  // =============================================================== line of sight
+
+  /** Line of sight between hex centres (rule book, Ranged Combat): units, leaders, forests, hills, camps, city walls and gates block. */
+  static boolean los(Game g, Hex from, Hex to) {
+    if (Board.distance(from, to) <= 1) return true;
+    double[] a = Board.centre(from), b = Board.centre(to);
+    double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    double nx = -dy / len * 1e-4, ny = dx / len * 1e-4;
+    return !blockedLine(g, from, to, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny)
+        || !blockedLine(g, from, to, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny);
+  }
+  /**
+   * The hexes that block the line of sight from one hex to another (the line of sight thread on the battlefield, as CCA
+   * UE's Game.losBlockers), or null when the line is clear. Read the same way as {@link #los}: the line is blocked only
+   * when both of its two hair-width neighbours are, and the blockers are those of the less blocked one.
+   */
+  static Set<Hex> losBlockers(Game g, Hex from, Hex to) {
+    if (los(g, from, to)) return null;
+    double[] a = Board.centre(from), b = Board.centre(to);
+    double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    double nx = -dy / len * 1e-4, ny = dx / len * 1e-4;
+    Set<Hex> one = blockers(g, from, to, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny), two = blockers(g, from, to, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny);
+    return one.size() <= two.size() && !one.isEmpty() ? one : two.isEmpty() ? one : two;
+  }
+  private static Set<Hex> blockers(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
+    Set<Hex> out = new LinkedHashSet<>(), seen = new LinkedHashSet<>();
+    for (int i = 1; i < 200; i++) {
+      double t = i / 200.0;
+      Hex h = g.board.hexAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+      if (h != null && !h.equals(from) && !h.equals(to)) seen.add(h);
+    }
+    boolean fromHill = g.board.terrain(from) == Terrain.HILL, toHill = g.board.terrain(to) == Terrain.HILL;
+    for (Hex h : seen) {
+      Terrain t = g.board.terrain(h);
+      if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)
+          || (t == Terrain.HILL && !(fromHill && toHill)) || g.occupied(h)) out.add(h);
+    }
+    return out;
+  }
+  private static boolean blockedLine(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
+    int steps = 200;
+    Set<Hex> seen = new LinkedHashSet<>();
+    for (int i = 1; i < steps; i++) {
+      double t = (double) i / steps;
+      Hex h = g.board.hexAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+      if (h == null) return true;   // the edge of the battlefield
+      if (!h.equals(from) && !h.equals(to)) seen.add(h);
+    }
+    boolean fromHill = g.board.terrain(from) == Terrain.HILL, toHill = g.board.terrain(to) == Terrain.HILL;
+    for (Hex h : seen) {
+      Terrain t = g.board.terrain(h);
+      if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)) return true;
+      if (t == Terrain.HILL && !(fromHill && toHill)) return true;   // a hill blocks, except across a plateau
+      if (g.occupied(h)) return true;
+    }
+    return false;
+  }
+
+  // =============================================================== declaring a battle
+
+  /** Declare a battle. Extra words: "BB" spends a token for Battle Bonus (Close Combat), "SHOWER" for Shower Shooting (ranged). */
+  static void declare(Game g, Piece a, Hex t, List<String> extra) {
+    g.need(a.side == g.active && !a.isLeader(), "err.notYours");
+    g.need(targets(g, a).contains(t), "err.badTarget", Msg.p(a), t);
+    boolean ranged = Board.distance(a.hex, t) > 1;
+    int bonus = 0;
+    if (extra.contains("BB")) {
+      g.need(!ranged && g.canBattlefield(a.side, Inspired.Battlefield.BATTLE_BONUS), "err.noToken");
+      g.spend(a.side, Msg.k("bfa.BATTLE_BONUS")); bonus = g.sheet(a.side).battleBonus;
+    }
+    if (extra.contains("SHOWER")) {
+      g.need(ranged && g.canBattlefield(a.side, Inspired.Battlefield.SHOWER_SHOOTING), "err.noToken");
+      g.spend(a.side, Msg.k("bfa.SHOWER_SHOOTING")); bonus = 2;
+    }
+    g.battleRollStart = g.rolls.size();
+    if (!ranged && enemyAt(g, t, a.side) == null) { g.push(new GateStorm(a, t)); return; }
+    Battle b = new Battle(a, t, false); b.attBonus = bonus;
+    g.push(b);
+  }
+
+  /** Shared by the steps of one combat sequence: one leader casualty check per leader; units' strength at its start. */
+  static final class Seq {
+    final Set<Integer> checked = new HashSet<>();
+    final Map<Integer, Boolean> fullAtStart = new HashMap<>();
+    boolean full(Piece p) { return fullAtStart.computeIfAbsent(p.id, k -> p.full()); }
+  }
+
+  // =============================================================== storming a city gate
+
+  /** Two dice against the gate: a sword (or a helmet with an attached leader) opens it; the unit may then advance (no bonus). */
+  static final class GateStorm implements Game.Proc {
+    final int att; final Hex gate; int stage;
+    GateStorm(Piece a, Hex h) { att = a.id; gate = h; }
+    @Override public Decision run(Game g) {
+      Piece a = g.piece(att);
+      if (stage == 0) {
+        stage = 1; a.battled = true;
+        List<Face> f = g.rollDice(2);
+        boolean led = g.attachedLeader(a) != null;
+        boolean open = f.contains(Face.SWORD) || (led && f.contains(Face.LEADER));
+        Game.Roll r = g.showRoll(a.side, Msg.of("roll.gate", Msg.p(a)), f, -1);
+        r.hitsOn(led ? EnumSet.of(Face.SWORD, Face.LEADER) : EnumSet.of(Face.SWORD));
+        r.result = Msg.of(open ? "result.gateOpen" : "result.gateHolds");
+        g.log("log.stormGate", Msg.p(a), Msg.dice(f));
+        if (!open) return null;
+        openGate(g, gate);
+        if (Moves.enterable(g, a, gate) && !g.occupied(gate)) {
+          stage = 2;
+          Decision d = g.dec(Decision.Kind.ADVANCE, a.side, "prompt.advance", Msg.p(a), gate);
+          d.hexes.add(gate); d.canDecline = true; d.subject = a.id;
+          return d;
+        }
+      }
+      return null;
+    }
+    @Override public boolean accept(Game g, Action x) {
+      if (stage != 2) return false;
+      if (x.type == Action.Type.DECLINE) { stage = 3; return true; }
+      if (x.type != Action.Type.ADVANCE || !Board.parse(x.arg(0)).equals(gate)) return false;
+      Piece a = g.piece(att); Piece l = g.attachedLeader(a); Hex from = a.hex;
+      a.hex = gate; if (l != null) l.hex = gate;
+      g.log("log.momentum", Msg.p(a), from, gate);
+      stage = 3; return true;
+    }
+  }
+  static void openGate(Game g, Hex h) {
+    Side city = g.board.owner(h);
+    g.board.setTerrain(h, Terrain.CLEAR); g.board.setOwner(h, null);
+    g.log("log.gateOpened", h);
+    // GATE_BANNERS:SIDE - that side gains a banner for each gate it storms open (006, 007, 017)
+    if (city != null && g.scenario.option("GATE_BANNERS", city.other())) g.gainBanner(city.other(), Msg.of("banner.gate", h));
+  }
+
+  // =============================================================== one battle by an ordered unit
+
+  /** Hexes of the battles under way: attackers (now and where they attacked from), targets, defenders, ambushers, vacated hexes. */
+  static Set<Hex> battleHexes(Game g) {
+    Set<Hex> l = new LinkedHashSet<>();
+    for (Game.Proc pr : g.procs) {
+      if (!(pr instanceof Battle)) continue;
+      Battle b = (Battle) pr;
+      for (int id : new int[] { b.att, b.defId, b.ambusherId, b.onlyTarget }) if (id > 0 && !g.piece(id).gone && g.piece(id).hex != null) l.add(g.piece(id).hex);
+      for (Hex h : new Hex[] { b.target, b.vacated, b.attHex }) if (h != null) l.add(h);
+    }
+    return l;
+  }
+
+  /** The battle markers of the battles under way (the 2.2.0 module's Attacker, Target, Evade and Retreat markers): the
+   *  attacker's hex, the target's hex, and the defender's hex once it has evaded or feigned a retreat. Display only. */
+  static Map<Hex, String> battleMarks(Game g) {
+    Map<Hex, String> m = new LinkedHashMap<>();
+    for (Game.Proc pr : g.procs) {
+      if (!(pr instanceof Battle)) continue;
+      Battle b = (Battle) pr;
+      Piece a = b.att > 0 ? g.piece(b.att) : null;
+      if (a != null && !a.gone && a.hex != null) m.put(a.hex, "attacker");
+      Piece d = b.defId > 0 ? g.piece(b.defId) : null;
+      if ((b.evaded || b.feigned) && d != null && !d.gone && d.hex != null) m.put(d.hex, b.evaded ? "evade" : "retreat");
+      else if (b.target != null && !m.containsKey(b.target)) m.put(b.target, "target");
+    }
+    return m;
+  }
+
+  /** A battle: Ranged Combat, or Close Combat with its responses, advance, Ambush, bonus combat and Battle Back. */
+  static final class Battle implements Game.Proc {
+    final int att; final Hex target; final boolean bonus; final Seq seq = new Seq();
+    int stage, attBonus; Strike strike, firstStrike, back, ambush; int defId, ambusherId; boolean ranged, evaded, feigned, cavExtraOffered, ambushOffered, ambushed;
+    Hex vacated, attHex; boolean gateStormed;
+    /** Bonus Close Combat after an Ambush: only against the ambushing unit. */
+    int onlyTarget;
+
+    Battle(Piece a, Hex t, boolean bonus) { att = a.id; target = t; this.bonus = bonus; }
+
+    @Override public Decision run(Game g) {
+      Piece a = g.piece(att);
+      switch (stage) {
+        case 0: {
+          Piece d = enemyAt(g, target, a.side);
+          if (d == null) return null;
+          defId = d.id; attHex = a.hex;
+          ranged = Board.distance(a.hex, target) > 1;
+          a.battled = true;
+          if (ranged) {
+            a.fires++; seq.full(a); if (!d.isLeader()) seq.full(d);
+            if (Modes.mode(g, a) == Mode.FIRE_CLOSE && g.phase == Phase.FIRE) { a.closeTarget = d.id; a.closeHex = d.hex; }
+            g.log("log.fires", Msg.p(a), Msg.p(d));
+            strike = new Strike(seq, a, d, Strike.Type.RANGED); strike.extra = attBonus; stage = 9; g.push(strike); return null;
+          }
+          seq.full(a); if (!d.isLeader()) seq.full(d);
+          g.log(bonus ? "log.bonusCombat" : "log.closeCombat", Msg.p(a), Msg.p(d));
+          if (d.isLeader()) { strike = new Strike(seq, a, d, Strike.Type.CLOSE); strike.extra = attBonus; stage = 9; g.push(strike); return null; }
+          stage = 1;
+          List<String> opts = responses(g, a, d);
+          if (opts.size() > 1 || respondPossible(g, a, d)) {   // pause whenever a First Strike could be held (hidden hands)
+            Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respond", Msg.p(d), Msg.p(a));
+            dd.options.addAll(opts); dd.subject = d.id;
+            return dd;
+          }
+          stage = 2;
+          return run(g);
+        }
+        case 2: {   // stand: the attack
+          Piece d = g.piece(defId);
+          strike = new Strike(seq, a, d, bonus ? Strike.Type.BONUS : Strike.Type.CLOSE); strike.extra = attBonus;
+          stage = 3; g.push(strike); return null;
+        }
+        case 10: {  // after the defender's First Strike: the attacker, if still in place, attacks as ordered
+          if (a.gone || !attHex.equals(a.hex)) { g.log("log.firstStrikeStops", Msg.p(a)); return null; }
+          Piece d = g.piece(defId);
+          if (d.gone || !target.equals(d.hex)) return null;
+          stage = 2; return run(g);
+        }
+        case 3: {   // after the attack: advance, or Battle Back
+          Piece d = g.piece(defId);
+          if (a.gone || evaded) return null;
+          // a feigned retreat: the pursuit roll; with no pursuit the attacker may not enter the hex (FAQ, 2 Dec 2024), as after an Evade
+          if (feigned) { stage = 8; if (!d.gone) g.push(new Pursuit(a.id, d.id, attHex, target)); else if (canAdvance(g, a, target)) { stage = 4; vacated = target; Decision dd = g.dec(Decision.Kind.ADVANCE, a.side, "prompt.advance", Msg.p(a), target); dd.hexes.add(target); dd.canDecline = true; dd.subject = a.id; return dd; } return null; }
+          if (d.gone || !target.equals(d.hex)) {   // eliminated or retreated: successful Close Combat
+            if (Modes.mode(g, a) == Mode.HIT_RUN || !canAdvance(g, a, target)) return null;
+            stage = 4; vacated = target;
+            Decision dd = g.dec(Decision.Kind.ADVANCE, a.side, "prompt.advance", Msg.p(a), target);
+            dd.hexes.add(target); dd.canDecline = true; dd.subject = a.id;
+            return dd;
+          }
+          if (firstStrike != null || evaded) return null;
+          stage = 11;
+          return backBonus(g, d, a);
+        }
+        case 12: {  // Battle Back
+          Piece d = g.piece(defId);
+          stage = 8;
+          if (d.gone || a.gone || !target.equals(d.hex)) return null;
+          g.log("log.battleBack", Msg.p(d), Msg.p(a));
+          back = new Strike(seq, d, a, Strike.Type.BATTLE_BACK); back.extra = backExtra;
+          g.push(back); return null;
+        }
+        case 5: {   // advanced: the cavalry's extra hex
+          if (!bonus && a.kind.extraHex() && !cavExtraOffered && !gateStormed && !Moves.stops(g, a, a.hex)) {
+            cavExtraOffered = true;
+            List<Hex> hs = new ArrayList<>();
+            for (Hex n : g.board.neighbours(a.hex)) {
+              if (!Moves.enterable(g, a, n) || g.unitAt(n) != null) continue;
+              if (g.leaderAt(n) != null && !(g.leaderAt(n).side == a.side && g.attachedLeader(a) == null)) continue;
+              // Motivated Knight Cavalry (Expansion #1): not back onto its original hex, nor next to it
+              if (a.kind.knightCavalry() && (n.equals(attHex) || g.board.adjacent(n, attHex))) continue;
+              hs.add(n);
+            }
+            if (!hs.isEmpty()) {
+              stage = 6;
+              Decision dd = g.dec(Decision.Kind.ADVANCE, a.side, "prompt.cavExtra", Msg.p(a));
+              dd.hexes.addAll(hs); dd.canDecline = true; dd.subject = a.id;
+              return dd;
+            }
+          }
+          stage = 13; return run(g);
+        }
+        case 13: {  // the opponent may answer the advance with an Ambush
+          if (!ambushOffered) {
+            ambushOffered = true;
+            List<Integer> amb = ambushers(g, a);
+            if (!amb.isEmpty()) {
+              stage = 14;
+              Decision dd = g.dec(Decision.Kind.AMBUSH, a.side.other(), "prompt.ambush", Msg.p(a));
+              dd.pieces.addAll(amb); dd.canDecline = true; dd.subject = a.id;
+              return dd;
+            }
+          }
+          stage = 6; return run(g);
+        }
+        case 15: {  // after the Ambush: the ambushed unit may still bonus combat, against the ambusher only
+          if (a.gone || !a.hex.equals(lastHex)) return null;   // eliminated or retreated by the Ambush
+          Piece amb = g.piece(ambusherId);
+          if (amb.gone || !g.board.adjacent(a.hex, amb.hex)) return null;
+          onlyTarget = amb.id;
+          stage = 6; return run(g);
+        }
+        case 6: {   // bonus Close Combat
+          if (bonus || gateStormed || !bonusAllowed(g, a)) return null;
+          List<Hex> hs = new ArrayList<>();
+          for (Hex n : g.board.neighbours(a.hex)) { Piece e = enemyAt(g, n, a.side); if (e != null && (onlyTarget == 0 || e.id == onlyTarget)) hs.add(n); }
+          if (hs.isEmpty()) return null;
+          stage = 7;
+          Decision dd = g.dec(Decision.Kind.BONUS_ATTACK, a.side, "prompt.bonus", Msg.p(a));
+          dd.hexes.addAll(hs); dd.canDecline = true; dd.subject = a.id;
+          return dd;
+        }
+        default: return null;   // 1, 4, 7, 11, 14: waiting for input (handled in accept); 8, 9: done
+      }
+    }
+    Hex lastHex; int backExtra;
+
+    /** Before the Battle Back roll the defender may spend a token for Battle Bonus. */
+    private Decision backBonus(Game g, Piece d, Piece a) {
+      if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) {
+        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.p(d), g.sheet(d.side).battleBonus);
+        dd.options.add("BATTLE_BONUS"); dd.canDecline = true; dd.subject = d.id;
+        return dd;
+      }
+      stage = 12; return run(g);
+    }
+
+    @Override public boolean accept(Game g, Action a) {
+      Piece at = g.piece(att);
+      switch (stage) {
+        case 1: {
+          if (a.type != Action.Type.RESPOND) return false;
+          Piece d = g.piece(defId);
+          String o = a.arg(0);
+          if (!responses(g, at, d).contains(o)) return false;
+          if (o.equals("EVADE")) { evaded = true; g.log("log.evades", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.EVADE); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
+          if (o.equals("FEIGN")) { feigned = true; g.log("log.feigns", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.FEIGN); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
+          if (o.startsWith("FIRST_STRIKE")) {
+            g.hands.get(d.side).remove(Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); g.firstStrikeDraws.add(d.side);
+            g.log("log.firstStrike", d.side, Msg.p(d));
+            firstStrike = new Strike(seq, d, at, Strike.Type.FIRST_STRIKE);
+            if (o.equals("FIRST_STRIKE_BB")) { g.spend(d.side, Msg.k("bfa.BATTLE_BONUS")); firstStrike.extra = g.sheet(d.side).battleBonus; }
+            stage = 10; g.push(firstStrike); return true;
+          }
+          stage = 2; return true;
+        }
+        case 4: {
+          if (a.type == Action.Type.DECLINE) { stage = 8; return true; }
+          if (a.type != Action.Type.ADVANCE || !Board.parse(a.arg(0)).equals(vacated)) return false;
+          advance(g, at, vacated, "log.momentum");
+          stage = 5; return true;
+        }
+        case 6: {
+          if (a.type == Action.Type.DECLINE) { stage = 13; return true; }
+          if (a.type != Action.Type.ADVANCE) return false;
+          Hex h = Board.parse(a.arg(0));
+          if (!g.decision.hexes.contains(h)) return false;
+          advance(g, at, h, "log.cavExtra");
+          stage = 13;
+          return true;
+        }
+        case 7: {
+          if (a.type == Action.Type.DECLINE) { stage = 8; return true; }
+          if (a.type != Action.Type.BONUS_ATTACK) return false;
+          Hex h = Board.parse(a.arg(0));
+          if (!g.decision.hexes.contains(h)) return false;
+          stage = 8;
+          g.procs.pop();   // this battle is over; the bonus battle is its own
+          List<String> ex = a.args.subList(1, a.args.size());
+          Battle b = new Battle(at, h, true);
+          if (ex.contains("BB")) { g.need(g.canBattlefield(at.side, Inspired.Battlefield.BATTLE_BONUS), "err.noToken"); g.spend(at.side, Msg.k("bfa.BATTLE_BONUS")); b.attBonus = g.sheet(at.side).battleBonus; }
+          g.push(b);
+          return true;
+        }
+        case 11: {
+          if (a.type == Action.Type.DECLINE) { stage = 12; return true; }
+          if (a.type != Action.Type.SPEND || !"BATTLE_BONUS".equals(a.arg(0))) return false;
+          Piece d = g.piece(defId);
+          if (!g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) return false;
+          g.spend(d.side, Msg.k("bfa.BATTLE_BONUS")); backExtra = g.sheet(d.side).battleBonus;
+          stage = 12; return true;
+        }
+        case 14: {
+          if (a.type == Action.Type.DECLINE) { stage = 6; return true; }
+          if (a.type != Action.Type.SELECT_PIECE) return false;
+          Piece amb = g.piece(a.intArg(0));
+          if (!ambushers(g, at).contains(amb.id)) return false;
+          Side s = amb.side;
+          g.hands.get(s).remove(Card.AMBUSH); g.discard.add(Card.AMBUSH); g.firstStrikeDraws.add(s);
+          g.log("log.ambush", s, Msg.p(amb), Msg.p(at));
+          ambusherId = amb.id; lastHex = at.hex;
+          ambush = new Strike(seq, amb, at, Strike.Type.AMBUSH);
+          if ("BB".equals(a.arg(1)) && g.canBattlefield(s, Inspired.Battlefield.BATTLE_BONUS)) { g.spend(s, Msg.k("bfa.BATTLE_BONUS")); ambush.extra = g.sheet(s).battleBonus; }
+          stage = 15; g.push(ambush); return true;
+        }
+        default: return false;
+      }
+    }
+
+    /**
+     * Hidden hands (as CCSB and CCA UE, Mark 4 Nov 2026): the defender is asked whenever he could be holding a First
+     * Strike as far as the attacker can see (copies not in the discards, in the attacker's hand or in play), so that a
+     * pause never tells the attacker the defender holds one. New games only (option FS_PAUSE, set when a game starts).
+     */
+    private boolean respondPossible(Game g, Piece a, Piece d) {
+      if (!g.options.contains("FS_PAUSE") || g.hands.get(d.side).isEmpty()) return false;
+      int fs = Card.FIRST_STRIKE.count;
+      for (Card c : g.discard) if (c == Card.FIRST_STRIKE) fs--;
+      for (Card c : g.hands.get(a.side)) if (c == Card.FIRST_STRIKE) fs--;
+      if (g.played == Card.FIRST_STRIKE) fs--;
+      return fs > 0;
+    }
+    /** The defender's choices: stand, Evade (if eligible and it has room), feigned retreat, First Strike (if in hand). */
+    private List<String> responses(Game g, Piece a, Piece d) {
+      List<String> o = new ArrayList<>(); o.add("STAND");
+      if (canEvade(g, d, a)) o.add("EVADE");
+      if (canFeign(g, d, a)) o.add("FEIGN");
+      if (g.hands.get(d.side).contains(Card.FIRST_STRIKE)) {
+        o.add("FIRST_STRIKE");
+        if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) o.add("FIRST_STRIKE_BB");
+      }
+      return o;
+    }
+    private boolean canAdvance(Game g, Piece a, Hex to) {
+      if (g.occupied(to) || !Moves.enterable(g, a, to)) {
+        // the unit of the city left its gate hex: the gate is stormed and stays open (rule book, City Gate)
+        if (!g.occupied(to) && g.board.terrain(to) == Terrain.CITY_GATE && g.board.owner(to) != a.side) { openGate(g, to); gateStormed = true; return Moves.enterable(g, a, to); }
+        return false;
+      }
+      Terrain here = g.board.terrain(a.hex);
+      if ((here == Terrain.FORDABLE_RIVER || here == Terrain.MARSH) && a.moved > 0) return false;   // only a unit that started there advances out
+      return true;
+    }
+    private boolean bonusAllowed(Game g, Piece a) {
+      if (a.gone || Modes.mode(g, a) == Mode.HIT_RUN) return false;
+      boolean ok = a.kind.bonusWithoutLeader() || (a.kind.foot && g.attachedLeader(a) != null);
+      if (!ok) return false;
+      Terrain t = g.board.terrain(a.hex);
+      if (t == Terrain.FOREST && !a.kind.forestFighter()) return false;
+      if (t == Terrain.BROKEN && a.kind.mounted()) return false;
+      return true;
+    }
+    private void advance(Game g, Piece a, Hex to, String key) {
+      Piece l = g.attachedLeader(a);
+      Hex from = a.hex;
+      a.hex = to; if (l != null) l.hex = to;
+      g.log(key, Msg.p(a), from, to);
+      Piece lone = g.leaderAt(to);
+      if (lone != null && lone != l) g.log("log.leaderAttaches", Msg.p(lone), Msg.p(a));
+      if (g.board.terrain(to) == Terrain.MARSH) marshCheck(g, a, Msg.of("roll.marsh"));
+      Moves.capture(g, a);
+    }
+  }
+
+  /** Units that may answer a Momentum Advance with the Ambush card: those next to the advanced unit. */
+  static List<Integer> ambushers(Game g, Piece a) {
+    List<Integer> l = new ArrayList<>();
+    if (a.gone || !g.hands.get(a.side.other()).contains(Card.AMBUSH)) return l;
+    for (Hex n : g.board.neighbours(a.hex)) { Piece u = g.unitAt(n); if (u != null && u.side != a.side) l.add(u.id); }
+    return l;
+  }
+
+  // =============================================================== Evade and feigned retreat
+
+  static boolean canEvade(Game g, Piece d, Piece a) {
+    if (d.isLeader()) return false;
+    boolean ok;
+    switch (d.kind.evade) {
+      case ALWAYS: ok = true; break;
+      case FOOT_AND_HIGHER_MOUNTED: ok = a.kind.foot || a.kind.armour.compareTo(d.kind.armour) > 0; break;
+      case FOOT: ok = a.kind.foot; break;
+      default: ok = false;
+    }
+    return ok && evadeRoom(g, d);
+  }
+  /** An evade needs two hexes toward its own side (one is enough when it reaches a lone friendly leader). */
+  static boolean evadeRoom(Game g, Piece d) {
+    for (Hex h : evadeSteps(g, d, d.hex)) {
+      Piece l = g.leaderAt(h);
+      if (l != null && l.side == d.side && l != g.attachedLeader(d)) return true;
+      if (!evadeSteps(g, d, h).isEmpty()) return true;
+    }
+    return false;
+  }
+  /**
+   * Feigned retreat (Expansion #1): a Mid-Eastern light (bow) cavalry unit able to Evade, attacked in Close Combat by a
+   * Crusader medium or heavy class cavalry unit, may feign retreat when it can retreat its full four hexes.
+   */
+  static boolean canFeign(Game g, Piece d, Piece a) {
+    if (d.isLeader() || !(g.scenario.option("FEIGN", d.side) || (d.kind == Kind.LBC && g.scenario.option("FEIGN_LBC", d.side)))) return false;   // 111: Turkish light bow cavalry with the Fatimids
+    if (!(d.kind == Kind.LC || d.kind == Kind.LBC) || !a.kind.mounted() || a.kind.weight == Weight.LIGHT) return false;
+    if (!canEvade(g, d, a)) return false;
+    return reach(g, d, d.hex, 4) >= 4;
+  }
+  /** Hexes an evading (or retreating) unit may step to from h: one row nearer its own side, empty or a lone friendly leader. */
+  static List<Hex> evadeSteps(Game g, Piece u, Hex h) {
+    List<Hex> l = new ArrayList<>();
+    Piece led = g.attachedLeader(u);
+    for (Hex n : g.board.rearNeighbours(h, u.side)) {
+      if (!Moves.enterable(g, u, n) || g.unitAt(n) != null) continue;
+      Piece ld = g.leaderAt(n);
+      if (ld != null && (ld.side != u.side || (led != null && ld != led))) continue;
+      l.add(n);
+    }
+    return l;
+  }
+
+  // =============================================================== a strike: one roll of battle dice
+
+  static final class Strike implements Game.Proc {
+    enum Type { RANGED, CLOSE, BONUS, BATTLE_BACK, FIRST_STRIKE, EVADE, FEIGN, PARTHIAN, AMBUSH }
+    final Seq seq; final int att, def; final Type type;
+    int stage, flags, ignored, maxIgnore, hitsDone, extra; boolean braveryOffered, bravery;
+    Hex defHex;
+
+    Strike(Seq seq, Piece a, Piece d, Type t) { this.seq = seq; att = a.id; def = d.id; type = t; }
+    boolean close() { return type != Type.RANGED && type != Type.PARTHIAN; }
+    /** Only the defender's own symbol hits (Evade, feigned retreat, Parthian Shot). */
+    boolean symbolsOnly() { return type == Type.EVADE || type == Type.FEIGN || type == Type.PARTHIAN; }
+    /** The faces that would hit (Click to Roll's preview; the same set as the roll's results summary, hitsOn). */
+    List<Face> hitFaces(Game g) {
+      Piece a = g.piece(att), d = g.piece(def);
+      List<Face> r = new ArrayList<>();
+      if (d.isLeader()) { r.add(Face.LEADER); return r; }
+      for (Face f : Face.values()) if (f.weight() != null && f.weight() == d.kind.weight) r.add(f);
+      if (symbolsOnly()) return r;
+      if (close() ? swordsHitCC(g, a) : a.kind.crossbow()) r.add(Face.SWORD);
+      if (close() && leaderHelmets(g, a)) r.add(Face.LEADER);
+      return r;
+    }
+
+    @Override public Decision run(Game g) {
+      Piece a = g.piece(att), d = g.piece(def);
+      switch (stage) {
+        case 0: {
+          stage = 1;
+          if (a.gone || d.gone) { stage = 9; return null; }
+          defHex = d.hex;
+          int n = dice(g, a, d);
+          if (n <= 0) { g.log("log.noDice", Msg.p(a)); stage = 9; return null; }
+          Mode am = Modes.mode(g, a), dm = Modes.mode(g, d);
+          if (a.side == g.active && (type == Type.CLOSE || type == Type.EVADE || type == Type.FEIGN)) a.initialDone = true;
+          List<Face> faces = g.rollDice(n);
+          int swordIgnore = !d.isLeader() && close() ? swordIgnores(g, a, d) : 0;
+          int swordHits = 0, weightHits = 0, leaderHits = 0; flags = 0;
+          boolean helmetsHit = close() && !d.isLeader() && leaderHelmets(g, a);
+          boolean swords = !d.isLeader() && (close() ? swordsHitCC(g, a) : a.kind.crossbow());
+          // Battle Back against special actions: Hit & Run (only symbols and leaders), Berserk (flags are swords), Divine Light (flags ignored)
+          boolean backVsHitRun = type == Type.BATTLE_BACK && dm == Mode.HIT_RUN;
+          boolean flagsAreSwords = type == Type.BATTLE_BACK && dm == Mode.BERSERK;
+          boolean flagsIgnored = (type == Type.BATTLE_BACK && (dm == Mode.DIVINE || backVsHitRun));
+          boolean leaderHit = false;
+          for (Face f : faces) {
+            if (d.isLeader()) { if (f == Face.LEADER) leaderHit = true; continue; }
+            if (symbolsOnly()) { if (f.weight() == d.kind.weight) weightHits++; continue; }
+            if (f.weight() != null) { if (f.weight() == d.kind.weight) weightHits++; continue; }
+            Face ff = (f == Face.FLAG && flagsAreSwords) ? Face.SWORD : f;
+            if (ff == Face.SWORD) {
+              if (backVsHitRun || !(swords || flagsAreSwords)) continue;
+              if (swordIgnore > 0) { swordIgnore--; continue; }
+              swordHits++;
+            } else if (ff == Face.LEADER) { if (helmetsHit) leaderHits++; }
+            else if (ff == Face.FLAG && !flagsIgnored) flags++;
+          }
+          Game.Roll r = g.showRoll(a.side, Msg.of(rollTitle(), Msg.p(a), Msg.p(d)), faces, d.id);
+          {   // results summary: the faces that could score for this roll (before armour, stature and capped losses)
+            Set<Face> hf = EnumSet.noneOf(Face.class);
+            if (d.isLeader()) hf.add(Face.LEADER);
+            else {
+              for (Face f : Face.values()) if (f.weight() != null && f.weight() == d.kind.weight) hf.add(f);
+              if (!symbolsOnly()) {
+                if (!backVsHitRun && (swords || flagsAreSwords)) hf.add(Face.SWORD);
+                if (flagsAreSwords && !backVsHitRun) hf.add(Face.FLAG);
+                if (helmetsHit) hf.add(Face.LEADER);
+              }
+            }
+            r.hitsOn(hf); r.flags = d.isLeader() || symbolsOnly() ? -1 : flags;
+          }
+          if (d.isLeader()) {
+            g.log("log.rollLeader", Msg.p(a), Msg.dice(faces), Msg.p(d));
+            if (leaderHit) { r.result = Msg.of("result.leaderHit"); g.eliminate(d, null); stage = 9; return null; }
+            r.result = Msg.of("result.leaderMissed");
+            stage = 9; g.push(new LeaderEvade(d.id)); return null;
+          }
+          int hits = weightHits + swordHits + leaderHits;
+          r.result = Msg.of("result.hits", hits, flags);
+          g.log("log.roll", Msg.p(a), Msg.dice(faces), hits, flags);
+          Piece led = g.attachedLeader(d);
+          boolean relic = d.relic;
+          int lost = g.removeBlocks(d, hits, null);
+          hitsDone = lost;
+          if (g.phase == Phase.OVER) { stage = 9; return null; }
+          if (relic && lost > 0 && close()) relicCheck(g, d, d.gone);
+          if (g.phase == Phase.OVER) { stage = 9; return null; }
+          if (d.gone) {
+            if (led != null) leaderCheck(g, seq, led, true);
+            stage = 9; return null;
+          }
+          stage = 5;
+          if (lost > 0 && led != null) { int before = g.procs.size(); leaderCheck(g, seq, led, false); if (g.procs.size() > before) return null; }   // the check waits for its roll
+          return run(g);
+        }
+        case 5: {
+          if (g.phase == Phase.OVER || d.gone) { stage = 9; return null; }
+          if (type == Type.EVADE) {
+            stage = 9;
+            g.push(new EvadeMove(d.id));
+            if (d.kind.parthian()) { g.log("log.parthian", Msg.p(d), Msg.p(a)); g.push(new Strike(seq, d, a, Type.PARTHIAN)); }   // the shot comes before the evade move
+            return null;
+          }
+          if (type == Type.FEIGN) { stage = 9; g.push(new Retreat(seq, d.id, 4, true)); return null; }
+          if (flags == 0) { stage = 9; return null; }
+          boolean berserk = Modes.mode(g, a) == Mode.BERSERK && type != Type.BATTLE_BACK;
+          maxIgnore = berserk ? 0 : Math.min(flags, bolster(g, a, d));
+          boolean canBrave = !berserk && g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY) && maxIgnore < flags;
+          stage = 2;
+          if (maxIgnore > 0 || canBrave) {
+            Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
+            dd.max = maxIgnore; dd.subject = d.id;
+            if (canBrave) dd.options.add("BRAVERY");
+            return dd;
+          }
+          ignored = 0; stage = 3; return run(g);
+        }
+        case 3: {
+          int accepted = flags - ignored;
+          stage = 9;
+          if (accepted <= 0) { if (ignored > 0) g.log("log.ignoresFlags", Msg.p(d), ignored); return null; }
+          int hexes = accepted * d.kind.retreat;
+          if (ignored > 0) g.log("log.ignoresFlags", Msg.p(d), ignored);
+          g.push(new Retreat(seq, d.id, hexes, false));
+          return null;
+        }
+        default: return null;
+      }
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (stage != 2 || a.type != Action.Type.IGNORE_FLAGS) return false;
+      int n = a.intArg(0);
+      Piece d = g.piece(def);
+      int max = maxIgnore;
+      if ("BRAVERY".equals(a.arg(1))) {
+        if (!g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY)) return false;
+        g.spend(d.side, Msg.k("bfa.BRAVERY"));
+        max = g.sheet(d.side).bravelyAll ? flags : Math.min(flags, maxIgnore + 1);
+      }
+      if (n < 0 || n > max) return false;
+      ignored = n; stage = 3; return true;
+    }
+    private String rollTitle() {
+      switch (type) {
+        case RANGED: return "roll.ranged"; case BATTLE_BACK: return "roll.battleBack"; case FIRST_STRIKE: return "roll.firstStrike";
+        case EVADE: return "roll.evade"; case BONUS: return "roll.bonus"; case FEIGN: return "roll.feign"; case PARTHIAN: return "roll.parthian";
+        case AMBUSH: return "roll.ambush";
+        default: return "roll.close";
+      }
+    }
+
+    /** Battle dice for this strike (rule book: unit dice, terrain maximum; then card and token dice add to the maximum). */
+    int dice(Game g, Piece a, Piece d) {
+      Terrain ta = g.board.terrain(a.hex), td = g.board.terrain(d.hex);
+      int n;
+      if (type == Type.PARTHIAN) n = 2;
+      else if (!close()) n = a.kind.crossbow() ? 2 : a.moved == 0 ? 2 : 1;
+      else n = a.kind.cc + (a.kind == Kind.W && seq.full(a) ? 1 : 0);
+      int cap = 99;
+      if (type != Type.PARTHIAN) {
+        if (close()) {
+          if (ta == Terrain.HILL) cap = Math.min(cap, a.kind.foot ? 3 : 2);
+          else if (td == Terrain.HILL) cap = Math.min(cap, 2);
+          if (ta == Terrain.FOREST || td == Terrain.FOREST) cap = Math.min(cap, 2);
+          if (ta == Terrain.FORDABLE_RIVER || td == Terrain.FORDABLE_RIVER) cap = Math.min(cap, 2);
+          if (ta == Terrain.MARSH || td == Terrain.MARSH) cap = Math.min(cap, 2);
+          if (ta == Terrain.BRIDGE || td == Terrain.BRIDGE) cap = Math.min(cap, 2);
+        } else {
+          if (td == Terrain.FOREST) cap = Math.min(cap, 1);
+          if (ta == Terrain.FORDABLE_RIVER || ta == Terrain.MARSH || ta == Terrain.BRIDGE) cap = Math.min(cap, 1);
+          if (td == Terrain.FORDABLE_RIVER) cap = Math.min(cap, 2);
+        }
+        if (ta == Terrain.BROKEN || td == Terrain.BROKEN) cap = Math.min(cap, 2);
+        if (td == Terrain.CAMP) cap = Math.min(cap, 2);
+        if (ta == Terrain.CAMP) cap = Math.min(cap, g.board.owner(a.hex) == a.side ? 3 : 2);
+      }
+      n = Math.min(n, cap);
+      // dice that add to the maximum: the card or action played, tokens, a relic
+      Mode m = Modes.mode(g, a), dm = Modes.mode(g, d);
+      boolean own = a.side == g.active && (type == Type.CLOSE || type == Type.BONUS || type == Type.RANGED || type == Type.EVADE || type == Type.FEIGN);
+      if (own) {
+        if (close() && type != Type.BONUS && !a.initialDone && !(m == Mode.CHARGE && (a.noCharge || g.scenario.option("STREAM") && g.board.terrain(a.hex) == Terrain.FORDABLE_RIVER))) n += Modes.initialCloseBonus(g, a, m);
+        if (!close()) n += Modes.rangedBonus(g, a, m);
+        n += a.extraDice;   // Cry Havoc
+        if (g.effective == Card.LEADERS && !g.oneUnitChoice && a.ordered && g.attachedLeader(a) != null) n += 1;
+        if (m == Mode.BERSERK) n += 1;
+      }
+      if (close() && a.relic) n += 1;
+      if (type == Type.AMBUSH) n += 2;
+      if (type == Type.BATTLE_BACK && dm == Mode.DIVINE) n -= 2;
+      n += extra;   // Battle Bonus, Shower Shooting
+      return Math.max(0, n);
+    }
+    /** Hits on swords in Close Combat: units with a sword hit; light cavalry in Crusades battles. */
+    private boolean swordsHitCC(Game g, Piece a) { return a.kind.swordsCC || (a.kind == Kind.LC && g.scenario.crusadesEra()); }
+    /** Superior armour class (first sword from a lower class) and superior stature (cavalry against foot); at most two. */
+    private int swordIgnores(Game g, Piece a, Piece d) {
+      int n = 0;
+      if (d.kind.armour.compareTo(a.kind.armour) > 0) n++;
+      if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) n++;
+      return Math.min(2, n);
+    }
+    /** Hits on leader helmets: a friendly leader attached or adjacent; the Military Orders always. */
+    private boolean leaderHelmets(Game g, Piece a) {
+      if (a.kind.militaryOrder()) return true;
+      if (g.attachedLeader(a) != null) return true;
+      for (Hex n : g.board.neighbours(a.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == a.side) return true; }
+      return false;
+    }
+    /** Flags the target may ignore (rule book, Bolster Morale; Expansion #1 units and relic): cumulative. */
+    private int bolster(Game g, Piece a, Piece d) {
+      int n = 0;
+      Piece led = g.attachedLeader(d);
+      if (led != null) n++;
+      int sup = 0;
+      for (Hex h : g.board.neighbours(d.hex)) {
+        Piece u = g.unitAt(h), l = g.leaderAt(h);
+        if (u != null && u.side == d.side) sup++;
+        else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
+      }
+      if (sup >= 2) n++;
+      Terrain t = g.board.terrain(d.hex);
+      if (t == Terrain.CAMP && g.board.owner(d.hex) == d.side) n++;
+      if (t == Terrain.BRIDGE && d.kind.foot) n++;
+      if (d.kind == Kind.W && seq.full(d)) n++;
+      if (d.kind == Kind.K || d.kind == Kind.TK || d.kind == Kind.HK) n++;
+      if (d.kind == Kind.HKC && seq.full(d)) n++;
+      if (d.kind == Kind.THKC || d.kind == Kind.HHKC) n++;
+      boolean relic = d.relic;
+      for (Hex h : g.board.neighbours(d.hex)) { Piece u = g.unitAt(h); if (u != null && u.side == d.side && u.relic) relic = true; }
+      if (relic) n++;
+      if (g.scenario.flagZone.get(d.hex) == d.side) n++;   // 017: inside the walls
+      return n;
+    }
+  }
+
+  // =============================================================== relics
+
+  /** Lost Relic Check (Expansion #1): the opponent rolls; two swords on two dice (one sword on one die when the unit is eliminated). */
+  static void relicCheck(Game g, Piece d, boolean eliminated) {
+    List<Face> f = g.rollDice(eliminated ? 1 : 2);
+    int swords = 0; for (Face x : f) if (x == Face.SWORD) swords++;
+    boolean lost = eliminated ? swords >= 1 : swords >= 2;
+    Game.Roll r = g.showRoll(d.side.other(), Msg.of("roll.relic", Msg.p(d)), f, d.id).hitsOn(EnumSet.of(Face.SWORD));
+    g.log("log.relicCheck", Msg.p(d), Msg.dice(f));
+    if (!lost && !eliminated) { r.result = Msg.of("result.relicKept"); return; }
+    r.result = Msg.of(lost ? "result.relicLost" : "result.relicGone");
+    d.relic = false; g.relicLost.add(d.side);
+    if (lost) {
+      g.log("log.relicLost", d.side);
+      if (g.tokens(d.side) > 0) { g.tokens.put(d.side, 0); g.log("log.tokensLost", d.side); }
+      g.gainBanner(d.side.other(), Msg.of("banner.relic"));
+    } else g.log("log.relicRemoved", d.side);
+  }
+
+  // =============================================================== leader casualty checks
+
+  /** Attached leader: two dice (two helmets hit) when his unit loses blocks; one die (a helmet) when it is eliminated. */
+  static void leaderCheck(Game g, Seq seq, Piece l, boolean unitEliminated) {
+    if (l == null || l.gone) return;
+    if (!unitEliminated && seq != null && !seq.checked.add(l.id)) return;
+    // one leader casualty check per combat sequence: a leader already checked just evades when his unit goes
+    if (unitEliminated && seq != null && !seq.checked.add(l.id)) { if (g.phase != Phase.OVER) g.push(new LeaderEvade(l.id)); return; }
+    if (g.phase != Phase.OVER) g.push(new LeaderCheck(l.id, unitEliminated));
+  }
+  /** A leader casualty check waits for its roll, made by the other side (Mark, 3 Nov 2026), by a button or a click on the leader. */
+  static final class LeaderCheck implements Game.Proc {
+    final int leader; final boolean unitEliminated; boolean asked;
+    LeaderCheck(int leader, boolean unitEliminated) { this.leader = leader; this.unitEliminated = unitEliminated; }
+    @Override public Decision run(Game g) {
+      Piece l = g.piece(leader);
+      if (asked || l.gone) return null;
+      Decision d = g.dec(Decision.Kind.LEADER_CHECK, l.side.other(), unitEliminated ? "prompt.leaderCheck1" : "prompt.leaderCheck2", Msg.p(l));
+      d.subject = l.id; d.pieces.add(l.id);
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (a.type != Action.Type.ROLL) return false;
+      asked = true;
+      rollLeaderCheck(g, g.piece(leader), unitEliminated);
+      return true;
+    }
+  }
+  static void rollLeaderCheck(Game g, Piece l, boolean unitEliminated) {
+    List<Face> f = g.rollDice(unitEliminated ? 1 : 2);
+    int helmets = 0; for (Face x : f) if (x == Face.LEADER) helmets++;
+    boolean hit = unitEliminated ? helmets >= 1 : helmets >= 2;
+    Game.Roll r = g.showRoll(l.side.other(), Msg.of("roll.leaderCheck", Msg.p(l)), f, l.id).hitsOn(EnumSet.of(Face.LEADER));
+    r.hits = hit ? 1 : 0;   // a leader check scores once: the leader falls or not
+    r.result = Msg.of(hit ? "result.leaderHit" : "result.leaderMissed");
+    g.log("log.leaderCheck", Msg.p(l), Msg.dice(f));
+    if (hit) { g.eliminate(l, null); return; }
+    if (unitEliminated && g.phase != Phase.OVER) g.push(new LeaderEvade(l.id));
+  }
+
+  /** Entering a marsh: one die; the unit's symbol costs a block (no leader check), a helmet eliminates a lone leader. */
+  static void marshCheck(Game g, Piece p, Msg title) {
+    if (p.gone) return;
+    Face f = g.rollDie();
+    Game.Roll r = g.showRoll(p.side.other(), Msg.of("roll.marsh"), Collections.singletonList(f), p.id);
+    if (p.isLeader()) r.hitsOn(EnumSet.of(Face.LEADER)); else { Set<Face> hf = EnumSet.noneOf(Face.class); for (Face x : Face.values()) if (x.weight() != null && x.weight() == p.kind.weight) hf.add(x); r.hitsOn(hf); }
+    g.log("log.marshCheck", Msg.p(p), Msg.dice(Collections.singletonList(f)));
+    if (p.isLeader()) {
+      if (f == Face.LEADER) { r.result = Msg.of("result.leaderHit"); g.eliminate(p, null); } else r.result = Msg.of("result.none");
+      return;
+    }
+    if (f.weight() == p.kind.weight) {
+      r.result = Msg.of("result.hits", 1, 0);
+      Piece l = g.attachedLeader(p);
+      g.removeBlocks(p, 1, null);
+      if (l != null && p.gone && g.phase != Phase.OVER) g.push(new LeaderEvade(l.id));   // no casualty check; the leader evades if his unit is gone
+    } else r.result = Msg.of("result.none");
+  }
+
+  // =============================================================== retreat
+
+  /** A unit retreats hex by hex toward its own side; unfulfilled hexes cost a block each (with panic: on the baseline, the unit). */
+  static final class Retreat implements Game.Proc {
+    final Seq seq; final int unit; int left, moved; boolean started; final boolean feign;
+    final List<Hex> path = new ArrayList<>();
+    Retreat(Seq seq, int unit, int hexes, boolean feign) { this.seq = seq; this.unit = unit; left = hexes; this.feign = feign; }
+    @Override public Decision run(Game g) {
+      Piece u = g.piece(unit);
+      if (u.gone) return null;
+      if (!started) { started = true; g.log("log.mustRetreat", Msg.p(u), left); }
+      while (left > 0) {
+        List<Hex> opts = bestSteps(g, u, u.hex, left);
+        if (opts.isEmpty()) {
+          Piece l = g.attachedLeader(u);
+          if (panics(g, u) && g.board.isBaseline(u.hex, u.side)) {
+            g.log("log.panicRout", Msg.p(u));
+            left = 0;
+            g.removeBlocks(u, u.blocks, null);
+            if (l != null && g.phase != Phase.OVER) leaderCheck(g, seq, l, true);
+            return null;
+          }
+          g.log("log.retreatBlocked", Msg.p(u), left);
+          int lost = g.removeBlocks(u, left, null);
+          left = 0;
+          if (g.phase == Phase.OVER) return null;
+          if (l != null && lost > 0) leaderCheck(g, seq, l, u.gone);
+          panic(g, u);
+          return null;
+        }
+        if (opts.size() > 1) {
+          Decision d = g.dec(Decision.Kind.RETREAT, u.side, "prompt.retreat", Msg.p(u), left);
+          d.hexes.addAll(opts); d.subject = u.id;
+          return d;
+        }
+        onlyWay = true; step(g, u, opts.get(0)); onlyWay = false;   // made without asking: the log says why (standard "A forced retreat is announced")
+        if (u.gone || g.phase == Phase.OVER) return null;
+      }
+      panic(g, u);
+      return null;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (a.type != Action.Type.RETREAT) return false;
+      Piece u = g.piece(unit);
+      Hex h = Board.parse(a.arg(0));
+      if (!bestSteps(g, u, u.hex, left).contains(h)) return false;
+      step(g, u, h);
+      return true;
+    }
+    private transient boolean onlyWay;
+    private void step(Game g, Piece u, Hex h) {
+      Piece l = g.attachedLeader(u), lone = g.leaderAt(h);
+      Hex from = u.hex;
+      u.hex = h; if (l != null) l.hex = h;
+      left--; moved++; path.add(h);
+      g.lastRetreatPath.clear(); g.lastRetreatPath.addAll(path);
+      g.log(onlyWay ? "log.retreatsOnlyWay" : "log.retreats", Msg.p(u), from, h);
+      if (lone != null && lone != l) { g.log("log.leaderAttachesStop", Msg.p(lone), Msg.p(u)); left = 0; }
+      if (g.board.terrain(h) == Terrain.MARSH) marshCheck(g, u, Msg.of("roll.marsh"));
+    }
+    /** Retreat & Panic (Expansion #1): one die per hex retreated; the unit's symbol costs a block (no leader check). */
+    private void panic(Game g, Piece u) {
+      if (feign || u.gone || moved == 0 || g.phase == Phase.OVER || !panics(g, u)) return;
+      List<Face> f = g.rollDice(moved);
+      int hits = 0; for (Face x : f) if (x.weight() == u.kind.weight) hits++;
+      Game.Roll r = g.showRoll(u.side.other(), Msg.of("roll.panic", Msg.p(u)), f, u.id);
+      { Set<Face> hf = EnumSet.noneOf(Face.class); for (Face x : Face.values()) if (x.weight() != null && x.weight() == u.kind.weight) hf.add(x); r.hitsOn(hf); }
+      r.result = Msg.of("result.hits", hits, 0);
+      g.log("log.panic", Msg.p(u), Msg.dice(f));
+      if (hits > 0) g.removeBlocks(u, hits, null);
+    }
+  }
+  /** Retreat & Panic in effect for this unit: its army (PANIC:SIDE) or its army's infantry (PANIC_FOOT:SIDE). */
+  static boolean panics(Game g, Piece u) { return g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)); }
+  /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
+  static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
+    List<Hex> steps = evadeSteps(g, u, from);
+    int best = -1; List<Hex> out = new ArrayList<>();
+    for (Hex h : steps) {
+      int v = reach(g, u, h, left - 1) + 1;
+      if (v > best) { best = v; out.clear(); }
+      if (v == best) out.add(h);
+    }
+    return out;
+  }
+  /** Hexes of retreat that can still be made from h (a lone friendly leader ends the retreat in full). */
+  static int reach(Game g, Piece u, Hex h, int left) {
+    if (left <= 0) return 0;
+    Piece l = g.leaderAt(h); if (l != null && l.side == u.side && l != g.attachedLeader(u) && !h.equals(u.hex)) return left;
+    int best = 0;
+    for (Hex n : evadeSteps(g, u, h)) best = Math.max(best, 1 + reach(g, u, n, left - 1));
+    return best;
+  }
+
+  // =============================================================== pursuit after a feigned retreat
+
+  /** The Crusader rolls two dice: a sword and his cavalry must pursue along the retreat path until adjacent; neither battles. */
+  static final class Pursuit implements Game.Proc {
+    final int att, fled; final Hex attHex, startHex; boolean done; int stage;
+    Pursuit(int att, int fled, Hex attHex, Hex startHex) { this.att = att; this.fled = fled; this.attHex = attHex; this.startHex = startHex; }
+    @Override public Decision run(Game g) {
+      if (done) return null;
+      done = true;
+      Piece a = g.piece(att), f = g.piece(fled);
+      if (a.gone) return null;
+      if (f.gone) return null;
+      List<Face> roll = g.rollDice(2);
+      boolean pursue = roll.contains(Face.SWORD);
+      Game.Roll r = g.showRoll(a.side, Msg.of("roll.pursuit", Msg.p(a)), roll, a.id).hitsOn(EnumSet.of(Face.SWORD));
+      r.result = Msg.of(pursue ? "result.pursues" : "result.holds");
+      g.log("log.pursuitRoll", Msg.p(a), Msg.dice(roll));
+      if (!pursue) return null;
+      a.noBattle = true; f.noBattle = true;
+      List<Hex> path = new ArrayList<>(); path.add(startHex); path.addAll(g.lastRetreatPath);
+      Piece l = g.attachedLeader(a); Hex from = a.hex;
+      for (Hex h : path) {
+        if (g.board.adjacent(a.hex, f.hex) && !a.hex.equals(attHex)) break;
+        if (g.occupied(h) && !(g.leaderAt(h) != null && g.leaderAt(h) == l) || !Moves.enterable(g, a, h)) break;
+        a.hex = h; if (l != null) l.hex = h;
+        if (g.board.adjacent(h, f.hex)) break;
+      }
+      g.log("log.pursues", Msg.p(a), from, a.hex);
+      return null;
+    }
+    @Override public boolean accept(Game g, Action a) { return false; }
+  }
+
+  // =============================================================== unit evade
+
+  /** An evading unit moves 2 hexes toward its own side (1 when it reaches a lone friendly leader). */
+  static final class EvadeMove implements Game.Proc {
+    final int unit; int done; boolean finished;
+    EvadeMove(int unit) { this.unit = unit; }
+    @Override public Decision run(Game g) {
+      Piece u = g.piece(unit);
+      if (u.gone) return null;
+      while (done < 2) {
+        List<Hex> opts = new ArrayList<>();
+        for (Hex h : evadeSteps(g, u, u.hex)) {
+          if (done == 0) { Piece l = g.leaderAt(h); boolean stop = l != null && l != g.attachedLeader(u); if (stop || !evadeSteps(g, u, h).isEmpty()) opts.add(h); }
+          else opts.add(h);
+        }
+        if (opts.isEmpty() && done == 0) opts.addAll(evadeSteps(g, u, u.hex));
+        if (opts.isEmpty() || u.gone) break;
+        if (opts.size() > 1) { Decision d = g.dec(Decision.Kind.EVADE, u.side, "prompt.evade", Msg.p(u)); d.hexes.addAll(opts); d.subject = u.id; return d; }
+        if (step(g, u, opts.get(0))) done = 2;
+        if (u.gone || g.phase == Phase.OVER) return null;
+      }
+      finished = true;
+      return null;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (a.type != Action.Type.RETREAT) return false;
+      Piece u = g.piece(unit); Hex h = Board.parse(a.arg(0));
+      if (!g.decision.hexes.contains(h)) return false;
+      if (step(g, u, h)) done = 2;
+      return true;
+    }
+    /** One evade step; true when it ends the evade (a lone friendly leader joins the unit). */
+    private boolean step(Game g, Piece u, Hex h) {
+      Piece l = g.attachedLeader(u), lone = g.leaderAt(h);
+      Hex from = u.hex; u.hex = h; if (l != null) l.hex = h; done++;
+      g.log("log.evadeStep", Msg.p(u), from, h);
+      if (g.board.terrain(h) == Terrain.MARSH) marshCheck(g, u, Msg.of("roll.marsh"));
+      if (lone != null && lone != l) { g.log("log.leaderAttachesStop", Msg.p(lone), Msg.p(u)); return true; }
+      return false;
+    }
+  }
+
+  // =============================================================== leader evade and escape
+
+  /** A leader evades 1, 2 or 3 hexes toward his own side, or off it; through enemy units he must escape. */
+  static final class LeaderEvade implements Game.Proc {
+    final int leader;
+    LeaderEvade(int leader) { this.leader = leader; }
+    @Override public Decision run(Game g) {
+      Piece l = g.piece(leader);
+      if (l.gone) return null;
+      Map<Hex, List<Hex>> dests = new LinkedHashMap<>(); List<Hex> offPath = new ArrayList<>();
+      paths(g, l, l.hex, new ArrayList<>(), dests, offPath);
+      if (dests.isEmpty() && offPath.isEmpty()) { g.log("log.leaderCannotEvade", Msg.p(l)); g.eliminate(l, null); return null; }
+      Decision d = g.dec(Decision.Kind.LEADER_RETREAT, l.side, "prompt.leaderEvade", Msg.p(l));
+      d.hexes.addAll(dests.keySet()); if (!offPath.isEmpty()) d.options.add("OFF"); d.subject = l.id;
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (a.type != Action.Type.LEADER_RETREAT) return false;
+      Piece l = g.piece(leader);
+      Map<Hex, List<Hex>> dests = new LinkedHashMap<>(); List<Hex> offPath = new ArrayList<>();
+      paths(g, l, l.hex, new ArrayList<>(), dests, offPath);
+      boolean off = "OFF".equals(a.arg(0));
+      List<Hex> path = off ? offPath : dests.get(Board.parse(a.arg(0)));
+      if (path == null || (off && offPath.isEmpty())) return false;
+      g.procs.pop();
+      Hex from = l.hex;
+      int escapes = 0;
+      for (Hex h : path) {
+        Piece e = g.unitAt(h);
+        l.hex = h;
+        if (e != null && e.side != l.side) {
+          if (++escapes >= 3) { g.log("log.leaderTrapped", Msg.p(l)); g.eliminate(l, null); return true; }   // a third occupied hex: no roll, eliminated
+          int n = escapeDice(g, e);
+          List<Face> f = g.rollDice(n);
+          boolean hit = f.contains(Face.LEADER);
+          Game.Roll r = g.showRoll(e.side, Msg.of("roll.escape", Msg.p(l)), f, l.id).hitsOn(EnumSet.of(Face.LEADER));
+          r.result = Msg.of(hit ? "result.leaderHit" : "result.leaderMissed");
+          g.log("log.escape", Msg.p(l), Msg.p(e), Msg.dice(f));
+          if (hit) { g.eliminate(l, null); return true; }
+        } else if (e == null && g.board.terrain(h) == Terrain.MARSH) {
+          marshCheck(g, l, Msg.of("roll.marsh"));
+          if (l.gone) return true;
+        }
+      }
+      if (off) { g.removeNoBanner(l, "log.leaderOff"); return true; }
+      g.log("log.leaderEvades", Msg.p(l), from, l.hex);
+      Piece u = g.unitAt(l.hex);
+      if (u != null) g.log("log.leaderAttaches", Msg.p(l), Msg.p(u));
+      return true;
+    }
+    /** Destinations and, for each, the path with the fewest escapes; the shortest path off the battlefield. */
+    private static void paths(Game g, Piece l, Hex h, List<Hex> path, Map<Hex, List<Hex>> dests, List<Hex> offPath) {
+      if (path.size() >= 3) return;
+      List<Hex> rear = g.board.rearNeighbours(h, l.side);
+      if (g.board.isBaseline(h, l.side) && (offPath.isEmpty() || escapes(g, l, path) < escapes(g, l, offPath))) { offPath.clear(); offPath.addAll(path); if (offPath.isEmpty()) offPath.add(h); }
+      for (Hex n : rear) {
+        if (g.board.impassable(n) || !Moves.enterable(g, l, n)) continue;
+        Piece u = g.unitAt(n), ld = g.leaderAt(n);
+        List<Hex> p2 = new ArrayList<>(path); p2.add(n);
+        boolean enemy = (u != null && u.side != l.side) || (u == null && ld != null && ld.side != l.side);
+        boolean friendLeader = ld != null && ld.side == l.side && ld != l;
+        if (!enemy && !friendLeader) {
+          List<Hex> cur = dests.get(n);
+          if (cur == null || escapes(g, l, p2) < escapes(g, l, cur)) dests.put(n, p2);
+        }
+        paths(g, l, n, p2, dests, offPath);
+      }
+    }
+    private static int escapes(Game g, Piece l, List<Hex> p) {
+      if (g.option(Game.LR1)) return (int) Math.round(1e6 * lossChance(g, l, p));
+      int n = 0; for (Hex h : p) { Piece u = g.unitAt(h); if (u != null && u.side != l.side) n += 10 + u.kind.cc; } return n;
+    }
+    /** LR1 (games from 0.0.30; Mark, 7 Dec 2026: the way "to maximum benefit" of the retreating player): the chance the
+     *  leader is lost on the way, as accept() rolls it: an escape (a helmet on the unit's dice; a third occupied hex is
+     *  certain loss) or a marsh check (a helmet). */
+    static double lossChance(Game g, Piece l, List<Hex> p) {
+      double live = 1; int esc = 0;
+      for (Hex h : p) {
+        Piece e = g.unitAt(h);
+        if (e != null && e.side != l.side) { if (++esc >= 3) return 1; live *= Math.pow(5.0 / 6, escapeDice(g, e)); }
+        else if (e == null && g.board.terrain(h) == Terrain.MARSH) live *= 5.0 / 6;
+      }
+      return 1 - live;
+    }
+  }
+  /** An escaping leader faces the unit's normal Close Combat dice (a full-strength warrior 4); the leader gains nothing from terrain. */
+  static int escapeDice(Game g, Piece e) { return e.kind.cc + (e.kind == Kind.W && e.full() ? 1 : 0); }
+
+  // =============================================================== Light Cavalry Swarm (not yet encoded)
+
+  static void swarm(Game g, Action a) { throw g.err("err.notYetEncoded"); }
+}

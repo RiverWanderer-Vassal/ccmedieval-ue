@@ -1,0 +1,4 @@
+# Crusader units on a Turkish camp at the start of their turn remove it; 1 banner once all four are gone.
+option: CAMP_RAID_ALL:BOTTOM
+resolves: 1
+owner: TOP 6,7 7,7 9,7 10,6

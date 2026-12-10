@@ -1,0 +1,4 @@
+# The Vandals start with 3 cards and grow to 5 (one extra card a turn while below 5)
+side: TOP Vandal cards=3
+handgrow: TOP 5
+resolves: 1 cards

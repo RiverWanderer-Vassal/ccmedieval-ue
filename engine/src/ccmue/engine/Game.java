@@ -1,0 +1,753 @@
+package ccmue.engine;
+import ccue.engine.Side;
+import ccue.engine.Msg;
+import ccue.engine.GameError;
+import ccue.engine.Fair;
+
+import ccmue.engine.Board.*;
+import ccmue.engine.Decision.Kind;
+import ccmue.engine.Types.*;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.security.SecureRandom;
+import java.util.*;
+import java.util.function.Consumer;
+
+/**
+ * The rules engine for Commands & Colors: Medieval. A game is fully determined by its scenario text plus the list of
+ * encoded actions (each carrying its own recorded randomness), so saves, network play, logs and undo all reduce to replay.
+ * Turn sequence (rule book, Game Turn): play a Command card, order units and leaders, move, battle, draw a new card.
+ */
+public final class Game {
+  static {   // core's shared pieces, set for this module (cc-ue-core engine split, v0.2.0)
+    ccue.engine.Fair.SERVICE_MODULE = "CCMue";
+    ccue.engine.Fair.addKey(System.getProperty("ccmue.diceKey"));   // the module's own test-key setting
+    ccue.engine.Msg.english = m -> Text.EN.render(null, m);
+  }
+  public enum Phase { CARD, ORDER, FIRE, MOVE, COMBAT, MOVE2, END, OVER }
+
+  public final Scenario scenario;
+  public final Board board;
+  final List<Piece> pieces = new ArrayList<>();
+  final EnumMap<Side, List<Card>> hands = new EnumMap<>(Side.class);
+  final List<Card> deck = new ArrayList<>(), discard = new ArrayList<>();
+  final EnumMap<Side, Integer> banners = new EnumMap<>(Side.class);
+  final EnumMap<Side, List<Msg>> bannerLog = new EnumMap<>(Side.class);
+  /** The card each side played last (as it took effect), and the section a Leadership Any Section leader was in. */
+  final EnumMap<Side, Card> lastPlayed = new EnumMap<>(Side.class);
+  final EnumMap<Side, Set<Section>> lastLeadershipSections = new EnumMap<>(Side.class);
+  /** Sides that played First Strike this turn: they draw first at the end of the turn. */
+  final List<Side> firstStrikeDraws = new ArrayList<>();
+  final Deque<Proc> procs = new ArrayDeque<>();
+  final List<Action> history = new ArrayList<>();
+  final List<String> log = new ArrayList<>();       // English (tests, logs on disk)
+  final List<Msg> logMsgs = new ArrayList<>();      // rendered by each client in its own language
+  /** The history step that wrote each log line (-1: none) and the side whose action each step was (from CCN/CCA UE,
+   *  for the log's bands): display only, never in a save. */
+  final List<Integer> logStep = new ArrayList<>();
+  final List<Side> stepActor = new ArrayList<>();
+  final List<Integer> stepTurn = new ArrayList<>();   // the turn and phase each step was taken in (Reset: core standards "Back and Reset")
+  final List<Phase> stepPhase = new ArrayList<>();
+  /** For each log line: ' ' no randomness, 'S' from a secured roll or draw, 'U' from an unsecured one, 'R' a re-roll. */
+  final List<Character> logMark = new ArrayList<>();
+  static final String SEEDED = "SEEDED";
+  /** Start marker (games from 0.0.30; Mark, 7 Dec 2026: "optimise the path, to maximum benefit of the retreating
+   *  player"): of a leader's evade paths to one hex, the one he is least likely to be lost on (escapes and marsh checks
+   *  weighed as chances). Older games keep fewest escapes, then fewest dice. */
+  public static final String LR1 = "LR1";
+  final Map<String, String> chainHeads = new TreeMap<>();
+  public final List<Roll> rolls = new ArrayList<>(); // dice shown to the UI, newest last
+  public int turnRollStart, battleRollStart;
+  /** Optional rules in force (travel with the START action). */
+  final Set<String> options = new TreeSet<>();
+  /** Turns each side has completed (scenario rules that start after a side's first turn). */
+  final EnumMap<Side, Integer> sideTurns = new EnumMap<>(Side.class);
+  /** Scenario objectives already scored (camps captured, extra cards drawn). */
+  final Set<String> scored = new TreeSet<>();
+  /** Inspired Action tokens held, and spent in the current turn (one per side per turn; two with a relic). */
+  final EnumMap<Side, Integer> tokens = new EnumMap<>(Side.class), spentThisTurn = new EnumMap<>(Side.class);
+  /** The Inspired Leadership Action the Leadership card took this turn (null: none). */
+  Inspired.Leadership ila;
+  /** The card was played as a Scout (Ambush, Clash of Shields). */
+  boolean asScout;
+  /** Sides whose relic was lost (Expansion #1). */
+  final Set<Side> relicLost = EnumSet.noneOf(Side.class);
+  /** Cry Havoc: the symbol each ordered piece took (to give it back when the order is taken back). */
+  final Map<Integer, Integer> cryUse = new TreeMap<>();
+  /** Recall: units still to recall with the token spent this turn. */
+  int recallLeft;
+  /** The path of the latest retreat (a feigned retreat's pursuit follows it). */
+  final List<Hex> lastRetreatPath = new ArrayList<>();
+  public int sideTurns(Side s) { return sideTurns.getOrDefault(s, 0); }
+
+  Side active; int turn; Phase phase = Phase.CARD; Side winner; boolean draw;
+  /** Why the game ended (results summary; shared words banners, sudden-death, surrender, concession, draw); null while it goes on. */
+  String endReason;
+  public String endReason() { return endReason; }
+  /** The card played, the card it acts as (Counter Attack), the side's Command when it was played. */
+  Card played, effective; int command;
+  Decision decision;
+  int overrides;
+  /** Leadership: the leader the card was issued to (0: none chosen yet; -1: the one-unit alternative). */
+  int leadershipLeader;
+  /** Cry Havoc and Rally: the dice rolled, and those still to use (light, medium, heavy, leader, flag). */
+  int[] symbolsLeft; List<Face> cardDice = new ArrayList<>();
+  /** The "order 1 unit of your choice" alternative is in force for this card. */
+  boolean oneUnitChoice;
+  /** Rolls made when the orders were given: an order can be taken back until anything more is rolled. */
+  int rollsAtOrders;
+
+  private final Random rng;
+  private Action current;
+  private Consumer<String> logListener;
+
+  /** Dice shown to the players: who rolled, why, the faces, and the result once known. */
+  public static final class Roll {
+    public final Side side; public final Msg title; public final List<Face> faces; public final int targetId; public Msg result;
+    /**
+     * For the results summary (cc-ue-core results): the faces that would have scored for this roll, as the rules
+     * decided at the time (null: not a roll for hits), the dice that scored before armour, stature or capped losses
+     * (-1: not a hit roll) and the flags rolled that count (-1: flags don't apply). Recordings only: no rule reads them.
+     */
+    public Set<Face> hitFaces; public int hits = -1, flags = -1;
+    Roll hitsOn(Set<Face> faceSet) { hitFaces = faceSet; int n = 0; for (Face f : faces) if (faceSet.contains(f)) n++; hits = n; return this; }
+    Roll(Side s, Msg t, List<Face> f, int target) { side = s; title = t; faces = new ArrayList<>(f); targetId = target; }
+    @Override public String toString() { return title + ": " + faces + (result == null ? "" : " — " + result); }
+  }
+
+  // ------------------------------------------------------------------ construction / replay
+
+  public Game(Scenario s) { this(s, new SecureRandom()); }
+  public Game(Scenario s, Random rng) {
+    this.scenario = s; this.board = s.buildBoard(); this.rng = rng;
+    for (Side sd : Side.values()) { hands.put(sd, new ArrayList<>()); banners.put(sd, 0); bannerLog.put(sd, new ArrayList<>()); }
+    int id = 1;
+    for (Scenario.UnitDef u : s.units) {
+      Piece p = new Piece(id++, u.side, u.kind, null, u.art, u.hex);
+      p.blocks = u.blocks; p.startBlocks = u.blocks;   // a scenario may field a unit above or below the normal strength
+      p.noRanged = u.noRanged; p.bow = u.bow; p.special = u.special; p.reserve = u.reserve; p.relic = u.relic;
+      pieces.add(p);
+    }
+    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; pieces.add(p); }
+    for (Card c : Card.values()) for (int i = 0; i < c.count; i++) deck.add(c);
+    for (Side sd : Side.values()) { tokens.put(sd, s.tokens.getOrDefault(sd, 0)); spentThisTurn.put(sd, 0); }
+  }
+
+  // ------------------------------------------------------------------ Inspired Action tokens
+
+  public int tokens(Side s) { return tokens.get(s); }
+  public Inspired.Sheet sheet(Side s) { return Inspired.sheet(scenario.sheet.get(s)); }
+  public Inspired.Leadership inspiredLeadership() { return ila; }
+  public boolean playedAsScout() { return asScout; }
+  /** A unit of this side carries a relic: it may spend two tokens a turn (Expansion #1, Relic). */
+  public boolean hasRelic(Side s) { for (Piece p : pieces) if (!p.gone && p.relic && p.side == s && p.hex != null) return true; return false; }
+  int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
+  /** May this side spend an Inspired Action token now? */
+  public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s); }
+  public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b); }
+  void spend(Side s, Object what) {
+    need(canSpend(s), "err.noToken");
+    tokens.put(s, tokens.get(s) - 1); spentThisTurn.merge(s, 1, Integer::sum);
+    log("log.spendsToken", s, what, tokens.get(s));
+  }
+  void gainToken(Side s, String why) { tokens.merge(s, 1, Integer::sum); log("log.gainsToken", s, Msg.k(why), tokens.get(s)); }
+
+  /** Deals the opening hands. Recorded as the first history entry. */
+  public void start() { start(Collections.emptySet()); }
+  public void start(Set<String> opts) { apply(startAction(opts)); }
+  public static Action startAction(Set<String> opts) {
+    Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
+    o.add("FS_PAUSE");   // games from 0.0.6: the First Strike pause keeps hands hidden
+    o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
+    List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
+    return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
+  }
+  public boolean option(String o) { return options.contains(o) || scenario.option(o); }
+  public Set<String> options() { return Collections.unmodifiableSet(options); }
+  public String diceGame() { for (String o : options) if (o.startsWith("DICE:")) return o.substring(5); return null; }
+  /** Dice service numbers only go up; numbers taken by actions later undone stay used (the redo shows as a re-roll). */
+  public int nextServiceSeq() { return lastServiceN() + 1; }
+  public int lastServiceN() { int n = 0; for (Action a : history) n = Math.max(n, a.serviceN()); return n; }
+  transient boolean serviceReroll;
+
+  public static Game replay(Scenario s, List<String> encoded) {
+    Game g = new Game(s, new Random(0));
+    for (String e : encoded) g.applyRecorded(Action.decode(e));
+    return g;
+  }
+  public List<String> encodedHistory() { List<String> l = new ArrayList<>(); for (Action a : history) l.add(a.encode()); return l; }
+  public void setLogListener(Consumer<String> l) { logListener = l; }
+
+  // ------------------------------------------------------------------ public queries
+
+  /** The history step that wrote log line i, or -1 (from CCN/CCA UE). */
+  public int logStep(int i) { return i < logStep.size() ? logStep.get(i) : -1; }
+  /** The side whose action a history step was, or null. */
+  public int stepTurn(int step) { return step >= 0 && step < stepTurn.size() ? stepTurn.get(step) : -1; }
+  public Phase stepPhase(int step) { return step >= 0 && step < stepPhase.size() ? stepPhase.get(step) : null; }
+  /** Did step i roll dice or draw cards? */
+  public boolean stepRevealed(int i) { return i >= 0 && i < history.size() && (!history.get(i).rolls.isEmpty() || history.get(i).seed != null); }
+  public Side stepActor(int step) { return step >= 0 && step < stepActor.size() ? stepActor.get(step) : null; }
+  Side actorOf(Action a) {
+    if (a.type == Action.Type.OVERRIDE && !a.args.isEmpty()) { try { return Side.valueOf(a.args.get(0)); } catch (RuntimeException e) { } }
+    return decision != null ? decision.side : null;
+  }
+  public Decision decision() { return decision; }
+  /** Hexes of the battle(s) under way (attacker, target, defender, ambusher, vacated hex), for keeping the combat window clear. */
+  public Set<Hex> battleHexes() { return Combat.battleHexes(this); }
+  /** Battle markers by hex: attacker, target, evade, retreat (display only). */
+  public Map<Hex, String> battleMarks() { return Combat.battleMarks(this); }
+  public Side active() { return active != null ? active : scenario.first; }
+  public int turn() { return turn; }
+  public Phase phase() { return phase; }
+  public Side winner() { return winner; }
+  public boolean isDraw() { return draw; }
+  public Card played() { return played; }
+  public Card effectiveCard() { return effective; }
+  public int command(Side s) { return hands.get(s).size(); }
+  public List<Card> hand(Side s) { return Collections.unmodifiableList(hands.get(s)); }
+  public int deckSize() { return deck.size(); }
+  public int discardSize() { return discard.size(); }
+  public List<Card> discardPile() { return Collections.unmodifiableList(discard); }
+  public int banners(Side s) { return banners.get(s); }
+  public List<Msg> bannerLog(Side s) { return Collections.unmodifiableList(bannerLog.get(s)); }
+  public int bannersNeeded() { return scenario.banners; }
+  public List<String> log() { return Collections.unmodifiableList(log); }
+  public List<Msg> logMsgs() { return Collections.unmodifiableList(logMsgs); }
+  public int overrideCount() { return overrides; }
+  public String sideName(Side s) { return scenario.sideName.get(s); }
+  public List<Piece> pieces() { return Collections.unmodifiableList(pieces); }
+  public Piece piece(int id) { for (Piece p : pieces) if (p.id == id) return p; throw new IllegalArgumentException("No piece " + id); }
+  public int historySize() { return history.size(); }
+  public List<Face> cardDice() { return Collections.unmodifiableList(cardDice); }
+  /** I Am Spartacus and Rally: the symbols rolled and not yet used (light, medium, heavy, leader), or null. */
+  public int[] symbolsLeft() { return symbolsLeft == null ? null : symbolsLeft.clone(); }
+  /** Card activation (core standard, Mark 1 Dec 2026): the index in the history of this turn's Command card play while
+   *  that play can still be taken back (orders under way or no unit moved yet, nothing rolled or drawn since), else -1. */
+  public int cancellablePlay() {
+    if (phase != Phase.ORDER && phase != Phase.MOVE || played == null) return -1;   // orders, or before the first move
+    for (int i = history.size() - 1; i >= 0; i--) {
+      Action a = history.get(i);
+      if (!a.rolls.isEmpty() || a.seed != null) return -1;
+      if (a.type == Action.Type.PLAY_CARD) return i;
+      if (a.type == Action.Type.OVERRIDE || a.type == Action.Type.MOVE) return -1;
+    }
+    return -1;
+  }
+  /** The hexes of the last retreat made (for the board's point-and-click retreat and forced-retreat notice). */
+  public List<Hex> lastRetreatPath() { return Collections.unmodifiableList(lastRetreatPath); }
+  public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
+
+  public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && h.equals(p.hex)) return p; return null; }
+  public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && h.equals(p.hex)) return p; return null; }
+  public boolean occupied(Hex h) { return unitAt(h) != null || leaderAt(h) != null; }
+  public Piece attachedLeader(Piece unit) { return unit.hex == null || unit.isLeader() ? null : leaderAt(unit.hex); }
+  public boolean isLoneLeader(Piece p) { return p.isLeader() && !p.gone && unitAt(p.hex) == null; }
+  /** A side's pieces on the battlefield. */
+  List<Piece> own(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s) l.add(p); return l; }
+  List<Piece> units(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s && !p.isLeader()) l.add(p); return l; }
+  /** Pieces waiting off the battlefield to enter (e.g. an ambush force). */
+  public List<Piece> reserves(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex == null && p.side == s) l.add(p); return l; }
+  /** An enemy unit (not a lone leader) next to this hex. */
+  boolean adjacentEnemyUnit(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n); if (u != null && u.side != s) return true; } return false; }
+  /** Any enemy piece (unit or lone leader) next to this hex. */
+  boolean adjacentEnemy(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n), l = leaderAt(n); if ((u != null && u.side != s) || (u == null && l != null && l.side != s)) return true; } return false; }
+
+  /** Where an ordered piece may move now (destination -> hexes moved). */
+  public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
+  /** Recall (Crusader Battlefield Action): may the unit be recalled now, and where to. */
+  public boolean canRecall(Piece p) { return phase == Phase.MOVE && (canBattlefield(active, Inspired.Battlefield.RECALL) || recallLeft > 0) && Moves.canRecall(this, p); }
+  public Map<Hex, Integer> recallDestinations(Piece p) { return Moves.recallDestinations(this, p); }
+  /** Move a Leader (end of turn): where the leader may go. */
+  public Map<Hex, Integer> leaderMoves(Piece l) { return Moves.leaderDestinations(this, l, 5); }
+  /** Rally on Leader: the leaders with under-strength units by them. */
+  public List<Piece> rallyLeaders() { return Battlefield.rallyLeaders(this); }
+  /** The order on this piece may still be taken back (UNORDER), re-opening the orders if need be. */
+  public boolean canUnorder(Piece p) { return Orders.canUnorder(this, p); }
+  /** The unit may leave the battlefield now for banners (MOVE|id|OFF). */
+  /** The hexes blocking the line of sight between two hexes, or null when it is clear (the line of sight thread). */
+  public java.util.Set<Hex> losBlockers(Hex from, Hex to) { return Combat.losBlockers(this, from, to); }
+  public boolean canExit(Piece p) { return Moves.canExit(this, p); }
+  /** What an ordered unit may battle now. */
+  public List<Hex> targets(Piece p) { return phase == Phase.COMBAT || phase == Phase.FIRE ? Combat.targets(this, p) : Collections.emptyList(); }
+  /** Battle dice the unit would roll against this target now (before any Evade or First Strike), for the UI. */
+  public int previewDice(Piece a, Hex t) {
+    Piece d = Combat.enemyAt(this, t, a.side); if (d == null) return 0;
+    Combat.Strike s = new Combat.Strike(new Combat.Seq(), a, d, Board.distance(a.hex, t) > 1 ? Combat.Strike.Type.RANGED : Combat.Strike.Type.CLOSE);
+    return Math.max(0, s.dice(this, a, d));
+  }
+  /** The die faces that would hit this target now (Click to Roll's preview). */
+  public List<Types.Face> previewHits(Piece a, Hex t) {
+    Piece d = Combat.enemyAt(this, t, a.side); if (d == null) return new ArrayList<>();
+    return new Combat.Strike(new Combat.Seq(), a, d, Board.distance(a.hex, t) > 1 ? Combat.Strike.Type.RANGED : Combat.Strike.Type.CLOSE).hitFaces(this);
+  }
+
+  // ------------------------------------------------------------------ action entry
+
+  /** Apply a fresh local action (randomness is generated and recorded). Throws IllegalArgumentException if illegal. */
+  public void apply(Action a) {
+    if (!a.rolls.isEmpty()) throw new IllegalArgumentException("Fresh actions carry no randomness");
+    applyRecorded(a);
+  }
+
+  /** Apply an action that may carry recorded randomness (from the network, a log or a save). */
+  public void applyRecorded(Action a) {
+    List<String> before = encodedHistory();
+    try {
+      current = a; a.resetDraws();
+      if (a.prov == 'P') {
+        String[] f = a.proof == null ? new String[0] : a.proof.split(":");
+        if (f.length != 3 || !Fair.seed(f[0], f[1], a.core()).equals(a.seed)) throw new IllegalArgumentException("Secure roll does not check out");
+        String head = chainHeads.getOrDefault(f[2], f[2]);
+        if (Fair.stepsTo(f[1], head, Fair.CHAIN) < 0) throw new IllegalArgumentException("Secure roll does not check out");
+        chainHeads.put(f[2], f[1]);
+      }
+      serviceReroll = false;
+      if (a.prov == 'S') {   // from the dice service (core Fair Play): proof "n:signature" over this game's id, n, the action's own fingerprint and the seed
+        String gid = diceGame();
+        if (gid == null && a.type == Action.Type.CONCEDE && "START".equals(a.arg(0))) for (String o : a.args) if (o.startsWith("DICE:")) gid = o.substring(5);
+        int n = a.serviceN(), last = lastServiceN();
+        String sig = a.proof == null || a.proof.indexOf(':') < 0 ? "" : a.proof.substring(a.proof.indexOf(':') + 1);
+        boolean ok = gid != null && n > last && (last > 0 || n == 1) && Fair.serviceSigned(Fair.serviceMessage(gid, n, Fair.actionHash(a.core()), a.seed), sig);
+        if (!ok) throw new IllegalArgumentException("Dice service roll does not check out");
+        serviceReroll = n > last + 1;
+      }
+      Side actor = actorOf(a); int atTurn = turn; Phase atPhase = phase;
+      dispatch(a);
+      pump();
+      history.add(a); stepActor.add(actor); stepTurn.add(atTurn); stepPhase.add(atPhase);
+    } catch (RuntimeException ex) {
+      restore(before);
+      throw ex instanceof IllegalArgumentException ? ex : new IllegalArgumentException(ex.toString(), ex);
+    } finally { current = null; }
+  }
+
+  /** Put the game back as it was (after a rejected action): replay, then take every field of the replayed game. */
+  private void restore(List<String> enc) {
+    Game g = replay(scenario, enc);
+    try {
+      for (Field f : Game.class.getDeclaredFields()) {
+        int m = f.getModifiers();
+        if (Modifier.isStatic(m)) continue;
+        String n = f.getName();
+        if (n.equals("scenario") || n.equals("board") || n.equals("rng") || n.equals("current") || n.equals("logListener")) continue;
+        if (n.equals("this$0")) continue;
+        f.setAccessible(true);
+        Object v = f.get(g);
+        if (!Modifier.isFinal(m)) { f.set(this, v); continue; }
+        Object mine = f.get(this);
+        if (mine instanceof Collection) { ((Collection<Object>) mine).clear(); ((Collection<Object>) mine).addAll((Collection<?>) v); }
+        else if (mine instanceof Map) { ((Map<Object, Object>) mine).clear(); ((Map<Object, Object>) mine).putAll((Map<?, ?>) v); }
+      }
+    } catch (IllegalAccessException e) { throw new IllegalStateException(e); }
+    board.copyFrom(g.board);   // gates stormed open change the terrain
+  }
+
+  int rand(int n) {
+    int v;
+    if (current != null && current.rollCursor < current.rolls.size()) {
+      v = current.rolls.get(current.rollCursor++);
+      if (v < 0 || v >= n) throw new IllegalArgumentException("Recorded random value out of range");
+    } else if (current != null && (current.seed != null || options.contains(SEEDED))) {
+      if (current.seed == null) { byte[] b = new byte[32]; for (int i = 0; i < 32; i++) b[i] = (byte) rng.nextInt(256); current.withSeed('L', Fair.hex(b), null); }
+      current.drew = true;
+      v = current.next(n);
+    } else {
+      v = rng.nextInt(n);
+      if (current != null) { current.rolls.add(v); current.rollCursor++; }
+    }
+    return v;
+  }
+  Face rollDie() { return Face.DIE[rand(6)]; }
+  List<Face> rollDice(int n) { List<Face> l = new ArrayList<>(); for (int i = 0; i < n; i++) l.add(rollDie()); return l; }
+  Roll showRoll(Side s, Msg title, List<Face> f, int target) { Roll r = new Roll(s, title, f, target); rolls.add(r); return r; }
+
+  void log(String key, Object... args) { log(new Msg(key, args)); }
+  void log(Msg m) {
+    String s = Text.EN.render(this, m); logMsgs.add(m); log.add(s); logStep.add(current != null ? history.size() : -1);
+    logMark.add(current != null && current.drew ? (current.secured() ? (current.prov == 'S' && serviceReroll ? 'R' : 'S') : 'U') : ' ');
+    if (logListener != null) logListener.accept(s);
+  }
+  public char logMark(int i) { return i < logMark.size() ? logMark.get(i) : ' '; }
+  public boolean secureGame() { for (Action a : history) if (a.secured()) return true; return false; }
+  public String en(Msg m) { return Text.EN.render(this, m); }
+  Decision dec(Kind k, Side s, String key, Object... args) { Msg m = new Msg(key, args); return new Decision(k, s, m, en(m)); }
+  GameError err(String key, Object... args) { Msg m = new Msg(key, args); return new GameError(m, en(m)); }
+  void need(boolean ok, String key, Object... args) { if (!ok) throw err(key, args); }
+
+  // ------------------------------------------------------------------ dispatch
+
+  private void dispatch(Action a) {
+    if (a.type == Action.Type.CONCEDE && "START".equals(a.arg(0))) {
+      for (int i = 1; i < a.args.size(); i++) options.add(a.args.get(i));
+      doStart(); return;
+    }
+    if (a.type == Action.Type.OVERRIDE) { Overrides.apply(this, a); return; }
+    if (a.type == Action.Type.CONCEDE) {
+      Side s = Side.valueOf(a.arg(0)); winner = s.other(); phase = Phase.OVER; endReason = "concession";
+      log("log.concedes", s, winner); decision = dec(Kind.GAME_OVER, null, "prompt.gameOver"); procs.clear();
+      return;
+    }
+    need(decision != null && phase != Phase.OVER, "err.gameOver");
+    if (!procs.isEmpty()) { need(procs.peek().accept(this, a), "err.notLegalNow"); return; }
+    switch (decision.kind) {
+      case PLAY_CARD: need(a.type == Action.Type.PLAY_CARD, "err.playCard"); playCard(Card.valueOf(a.arg(0)), "SCOUT".equals(a.arg(1))); break;
+      case ORDER: Orders.accept(this, a); break;
+      case MOVE:
+        if (a.type == Action.Type.MOVES_DONE) { Moves.done(this); break; }
+        if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
+        need(a.type == Action.Type.MOVE, "err.moveOrFinish");
+        if ("OFF".equals(a.arg(1))) { Moves.exit(this, piece(a.intArg(0))); if (phase != Phase.OVER) Moves.decision(this); break; }
+        Moves.move(this, piece(a.intArg(0)), Board.parse(a.arg(1)), "RECALL".equals(a.arg(2)));
+        break;
+      case COMBAT:
+        if (a.type == Action.Type.SPEND && "SWARM".equals(a.arg(0))) { Combat.swarm(this, a); break; }
+        if (a.type == Action.Type.COMBAT_DONE) { Combat.finish(this); break; }
+        if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
+        need(a.type == Action.Type.ATTACK, "err.battleOrFinish");
+        Combat.declare(this, piece(a.intArg(0)), Board.parse(a.arg(1)), a.args.subList(Math.min(2, a.args.size()), a.args.size()));
+        break;
+      default: throw new IllegalArgumentException("Unexpected action " + a);
+    }
+  }
+
+  /** Run pending procedures until one needs input; then fall back to the phase decision. */
+  void pump() {
+    for (int guard = 0; guard < 1000; guard++) {
+      while (!procs.isEmpty() && phase != Phase.OVER) {
+        Proc p = procs.peek();
+        Decision d = p.run(this);
+        if (phase == Phase.OVER) break;
+        if (procs.peek() != p) continue;          // a child procedure was pushed: run it first
+        if (d != null) { decision = d; return; }
+        procs.pop();
+      }
+      if (phase == Phase.OVER) { procs.clear(); decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
+      if (!procs.isEmpty()) continue;
+      phaseDecision();
+      if (procs.isEmpty()) return;               // the phase decision may itself end the turn (a procedure to run)
+    }
+    throw new IllegalStateException("procedures did not settle");
+  }
+
+  // ------------------------------------------------------------------ turn sequence
+
+  private void doStart() {
+    need(turn == 0, "err.alreadyStarted");
+    heldFromSetUp.addAll(heldView().keySet());
+    for (Side s : Side.values()) for (int i = 0; i < scenario.cards.get(s); i++) hands.get(s).add(drawCard());
+    if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
+    for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
+    active = scenario.first; turn = 1;
+    if (scenario.option("ROLL_FIRST")) {   // 009: both roll dice equal to their command; the most helmets moves first
+      for (int round = 0; round < 50; round++) {
+        int[] n = new int[2];
+        for (Side s : Side.values()) {
+          List<Face> f = rollDice(hands.get(s).size());
+          for (Face x : f) if (x == Face.LEADER) n[s.ordinal()]++;
+          Roll fr = showRoll(s, Msg.of("roll.first", s), f, -1); fr.result = Msg.of("result.helmets", n[s.ordinal()]);
+          log("log.rollFirst", s, Msg.dice(f));
+        }
+        if (n[0] != n[1]) { active = n[0] > n[1] ? Side.TOP : Side.BOTTOM; break; }
+      }
+      log("log.movesFirst", active);
+    }
+    // the objectives held at the start of a turn are held from the set-up on (core standard, Mark, 1 Dec 2026): scored
+    // as the battle begins, before the first side's turn, so neither side waits for its own first turn
+    setUpHolds = true;
+    scoreHolds();
+    setUpHolds = false;
+    if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
+    turnStart();
+  }
+
+  Card drawCard() {
+    if (deck.isEmpty()) { deck.addAll(discard); discard.clear(); log("log.deckExhausted"); }
+    if (deck.isEmpty()) throw new IllegalStateException("No cards left");
+    return deck.remove(rand(deck.size()));
+  }
+
+  void turnStart() {
+    turnRollStart = battleRollStart = rolls.size();
+    for (Piece p : pieces) p.resetTurn();
+    phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
+    ila = null; asScout = false; recallLeft = 0;
+    for (Side s : Side.values()) spentThisTurn.put(s, 0);
+    log("log.turn", active, turnLabel());
+    turnStartRules();
+    if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
+    decision = dec(Kind.PLAY_CARD, active, "prompt.playCard", active);
+    for (Card c : hands.get(active)) if (playable(c)) decision.cards.add(c);
+  }
+  public String turnLabel() { return String.valueOf((turn + 1) / 2); }
+  /** First Strike is played only in answer to a Close Combat, unless only First Strikes are left (then it orders nothing). */
+  boolean playable(Card c) {
+    if (c != Card.FIRST_STRIKE) return true;
+    for (Card o : hands.get(active)) if (o != Card.FIRST_STRIKE) return false;
+    return true;
+  }
+  /** On its own turn Ambush is only a Scout; Clash of Shields may be played as either. */
+  public boolean scoutOnly(Card c) { return c == Card.AMBUSH; }
+
+  private void playCard(Card c, boolean scout) {
+    List<Card> hand = hands.get(active);
+    need(hand.contains(c), "err.cardNotInHand");
+    need(playable(c), "err.firstStrikeOnlyDefending");
+    if (scoutOnly(c)) scout = true;
+    need(!scout || c.scoutAlternative(), "err.notScout");
+    command = hand.size();
+    hand.remove(c); played = c; effective = scout ? Card.SCOUT : c; asScout = scout; phase = Phase.ORDER;
+    log(scout ? "log.playsAsScout" : "log.plays", active, c);
+    if (c == Card.FIRST_STRIKE) { log("log.firstStrikeNoOrders", active); endTurn(); return; }
+    if (c == Card.COUNTER_ATTACK) {
+      Card opp = lastPlayed.get(active.other());
+      if (opp == null || opp.reaction() || opp == Card.COUNTER_ATTACK) { log("log.counterNoCopy"); noOrdersPossible(); return; }
+      effective = opp.mirrored();
+      log("log.counterBecomes", effective);
+    }
+    Orders.begin(this);
+  }
+
+  void noOrdersPossible() { log("log.noOrders", active); endTurn(); }
+
+  void phaseDecision() {
+    if (phase == Phase.MOVE || phase == Phase.MOVE2) Moves.decision(this);
+    else if (phase == Phase.COMBAT || phase == Phase.FIRE) Combat.decision(this);
+    else if (phase == Phase.ORDER) Orders.orderDecision(this);
+  }
+
+  /** End of turn: a Battlefield Action to move a leader, then the card is discarded and new cards drawn. */
+  void endTurn() {
+    phase = Phase.END; procs.clear();
+    push(new EndTurn());
+  }
+  final class EndTurn implements Proc {
+    int stage; Card a, b;
+    @Override public Decision run(Game g) {
+      if (stage == 0) {
+        stage = 1;
+        if (played != null && phase != Phase.OVER && canBattlefield(active, Inspired.Battlefield.MOVE_A_LEADER) && !Battlefield.movableLeaders(g).isEmpty()) {
+          Decision d = dec(Kind.END_ACTIONS, active, "prompt.moveALeader", active);
+          d.pieces.addAll(Battlefield.movableLeaders(g)); d.canDecline = true;
+          return d;
+        }
+      }
+      if (stage == 1) {
+        stage = 2;
+        if (played != null) {
+          discard.add(played);
+          lastPlayed.put(active, asScout ? played : effective != null ? effective : played);
+          if (effective != Card.LEADERSHIP_ANY) lastLeadershipSections.remove(active);
+          // tokens gained at the end of the turn
+          if (effective == Card.SCOUT) gainToken(active, "why.scout");
+          else if (effective == Card.LEADERS) gainToken(active, "why.leaders");
+          else if (effective.group == Card.Group.LEADERSHIP && ila == null) gainToken(active, "why.leadership");
+          if (effective == Card.CRY_HAVOC) { gainToken(active, "why.cryHavoc"); gainToken(active.other(), "why.cryHavoc"); deck.addAll(discard); discard.clear(); log("log.cryHavocReshuffle"); }
+        }
+        for (Side s : new ArrayList<>(firstStrikeDraws)) { hands.get(s).add(drawCard()); log("log.firstStrikeDraw", s); }
+        firstStrikeDraws.clear();
+        if (effective == Card.SCOUT && played != null) {   // draw two, keep one, discard the other
+          a = drawCard(); b = drawCard();
+          Decision d = dec(Kind.SCOUT_PICK, active, "prompt.scoutPick", active);
+          d.cards.add(a); if (b != a) d.cards.add(b);
+          if ((scenario.option("SCOUT_BANNER", active) || scenario.option("SCOUT_BANNER_TOKEN", active)) && banners.get(active) + 1 < scenario.banners) d.options.add("BANNER");
+          return d;
+        }
+        if (scenario.option("NO_DRAW", active)) {   // 019: no new card at the end of the turn (except by a Scout)
+          log("log.noDraw", active);
+          if (hands.get(active).isEmpty()) { winner = active.other(); phase = Phase.OVER; endReason = "surrender"; log("log.outOfCards", active, winner); return null; }
+        } else hands.get(active).add(drawCard());
+        finish(); return null;
+      }
+      return null;
+    }
+    @Override public boolean accept(Game g, Action x) {
+      if (stage == 1 && (x.type == Action.Type.DECLINE || x.type == Action.Type.SELECT_PIECE || x.type == Action.Type.MOVE)) {
+        if (x.type == Action.Type.DECLINE) return true;
+        return Battlefield.moveALeader(g, x);
+      }
+      if (stage == 2 && x.type == Action.Type.SPEND && "BANNER".equals(x.arg(0)) && g.decision.options.contains("BANNER")) {
+        // 005, 019: instead of keeping one of two cards, draw one and take a Victory Banner (and a token in 005)
+        hands.get(active).add(a); deck.add(b);
+        log("log.scoutBanner", active);
+        if (scenario.option("SCOUT_BANNER_TOKEN", active)) gainToken(active, "why.scout");
+        gainBanner(active, Msg.of("banner.scout"));
+        procs.pop(); if (phase != Phase.OVER) finish();
+        return true;
+      }
+      if (stage == 2 && x.type == Action.Type.PLAY_CARD) {
+        Card c = Card.valueOf(x.arg(0));
+        if (c != a && c != b) return false;
+        Card other = c == a ? b : a;
+        hands.get(active).add(c); discard.add(other);
+        log("log.scoutKeeps", active);
+        procs.pop(); finish();
+        return true;
+      }
+      return false;
+    }
+    private void finish() {
+      for (Side s : Side.values()) {
+        int n = cardsToLose.getOrDefault(s, 0); cardsToLose.remove(s);
+        int min = scenario.handMin.getOrDefault(s, 0);
+        for (int i = 0; i < n && hands.get(s).size() > min; i++) { Card c = hands.get(s).remove(rand(hands.get(s).size())); discard.add(c); log("log.cardLost", s); }
+      }
+      Integer grow = scenario.handGrow.get(active);
+      if (grow != null && hands.get(active).size() < grow) { hands.get(active).add(drawCard()); log("log.handGrows", active, hands.get(active).size()); }
+      log("log.draws", active);
+      sideTurns.merge(active, 1, Integer::sum);
+      active = active.other(); turn++;
+      procs.clear();
+      turnStart();
+    }
+  }
+
+  /** Scenario rules checked at the start of a player's turn: camps raided, hill groups held. */
+  final Map<Integer, Side> holdOwner = new TreeMap<>();
+  void turnStartRules() {
+    // reinforcements: once the side has the banners, its reinforcements are placed at the start of its next turn (013)
+    for (Scenario.Reserve r : scenario.reserves) {
+      if (r.atBanners <= 0 || r.side != active || banners.get(active) < r.atBanners || !scored.add("reinforce:" + r.group)) continue;
+      List<Hex> free = new ArrayList<>(); for (Hex h : r.enter) if (!occupied(h) && !board.impassable(h)) free.add(h);
+      for (Piece p : pieces) if (!p.gone && p.hex == null && r.group.equals(p.reserve) && !free.isEmpty()) { p.hex = free.remove(0); p.reserve = null; log("log.reinforces", Msg.p(p), p.hex); }
+    }
+    // HILL_MAJORITY:SIDE - sudden death: at the start of its turn the side has more units on the hills than the enemy (019)
+    if (scenario.option("HILL_MAJORITY", active)) {
+      int mine = 0, theirs = 0;
+      for (Piece u : pieces) if (!u.gone && !u.isLeader() && u.hex != null && board.terrain(u.hex) == Terrain.HILL) { if (u.side == active) mine++; else theirs++; }
+      if (mine > theirs) { winner = active; phase = Phase.OVER; endReason = "sudden-death"; log("log.holdsHills", active); return; }
+    }
+    // CAMP_VICTORY:SIDE - a unit of that side on the enemy camp at the start of its turn wins the battle (120)
+    if (scenario.option("CAMP_VICTORY", active)) for (Piece u : units(active))
+      if (board.terrain(u.hex) == Terrain.CAMP && board.owner(u.hex) != null && board.owner(u.hex) != active) { winner = active; phase = Phase.OVER; endReason = "sudden-death"; log("log.campVictory", Msg.p(u)); return; }
+    // CAMP_RAID_ALL:SIDE - enemy camps occupied at the start of its turn are removed; a banner when all are gone (112)
+    if (scenario.option("CAMP_RAID_ALL", active)) {
+      boolean removed = false;
+      for (Piece u : units(active)) { Hex h = u.hex; if (board.terrain(h) == Terrain.CAMP && board.owner(h) != null && board.owner(h) != active) { board.setTerrain(h, Terrain.CLEAR); board.setOwner(h, null); log("log.campRemoved", Msg.p(u), h); removed = true; } }
+      boolean any = false; for (Hex h : board.allHexes()) if (board.terrain(h) == Terrain.CAMP && board.owner(h) == active.other()) any = true;
+      if (removed && !any && scored.add("allcamps")) { gainBanner(active, Msg.of("banner.camp", Msg.k("ui.allCamps"))); if (phase == Phase.OVER) return; }
+    }
+    // CAMP_RAID:SIDE - a unit of that side on an enemy camp at the start of its turn: the camp is removed for a banner
+    if (scenario.option("CAMP_RAID", active)) for (Piece u : units(active)) {
+      Hex h = u.hex;
+      if (board.terrain(h) == Terrain.CAMP && board.owner(h) != null && board.owner(h) != active) {
+        board.setTerrain(h, Terrain.CLEAR); board.setOwner(h, null);
+        log("log.campTaken", Msg.p(u), h);
+        if (placedCamps.remove(h)) { Side o = active.other(); banners.put(o, banners.get(o) - 1); log("log.holdLost", o, 1); }   // 102: the camp's banner is lost
+        gainBanner(active, Msg.of("banner.camp", h));
+        if (phase == Phase.OVER) return;
+      }
+    }
+    scoreHolds();
+  }
+  /** Hold objectives ("at the start of a player's turn"): the banners go to the side holding the group (units there,
+   *  none of the opponent's); they can be lost again. Also run as the battle begins, on the set-up itself. */
+  void scoreHolds() {
+    for (int i = 0; i < scenario.holds.size(); i++) {
+      Scenario.Hold hd = scenario.holds.get(i);
+      Side holder = groupHolder(hd);
+      Side was = holdOwner.get(i);
+      if (holder == null || holder == was) continue;
+      if (was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); }
+      holdOwner.put(i, holder);
+      if (setUpHolds) log("log.heldFromSetUp", holder, hd.banners);
+      for (int k = 0; k < hd.banners && phase != Phase.OVER; k++) gainBanner(holder, Msg.of("banner.hold"));
+      if (phase == Phase.OVER) return;
+    }
+  }
+  private boolean setUpHolds;
+  /** The side holding a hold objective on the board as it stands (units there, none of the opponent's), or null. */
+  public Side groupHolder(Scenario.Hold hd) {
+    boolean top = false, bottom = false;
+    for (Hex h : hd.hexes) { Piece u = unitAt(h); if (u != null) { if (u.side == Side.TOP) top = true; else bottom = true; } }
+    return top && !bottom ? Side.TOP : bottom && !top ? Side.BOTTOM : null;
+  }
+  /** Who holds each hold objective (by its index in scenario.holds) as the board shows it. Before the battle begins it
+   *  is evaluated on the set-up itself (core standard "The set-up shows the banners held at the start", Mark,
+   *  1 Dec 2026); afterwards, the objectives held. */
+  public Map<Integer, Side> heldView() {
+    if (turn > 0) return new TreeMap<>(holdOwner);
+    Map<Integer, Side> m = new TreeMap<>();
+    for (int i = 0; i < scenario.holds.size(); i++) { Side s = groupHolder(scenario.holds.get(i)); if (s != null) m.put(i, s); }
+    return m;
+  }
+  /** True when the hold objective was already held on the set-up (so the hover can say so). */
+  public boolean alreadyHeld(int hold) { return heldFromSetUp.contains(hold) || turn == 0 && heldView().containsKey(hold); }
+  final Set<Integer> heldFromSetUp = new TreeSet<>();
+  /** The banners the side's bar shows: before the battle begins, those it already holds on the set-up. */
+  public int bannersShown(Side s) {
+    int n = banners.get(s);
+    if (turn == 0) for (Map.Entry<Integer, Side> e : heldView().entrySet()) if (e.getValue() == s) n += scenario.holds.get(e.getKey()).banners;
+    return n;
+  }
+
+  // ------------------------------------------------------------------ banners and victory
+
+  /** A unit or leader of side s.other()'s enemy was eliminated: side s gains a Victory Banner. */
+  void gainBanner(Side s, Msg why) {
+    banners.put(s, banners.get(s) + 1); bannerLog.get(s).add(why);
+    log("log.banner", s, banners.get(s), scenario.banners);
+    bannerCards(s);
+    checkVictory();
+  }
+  /** Scenario rule: at a number of banners a side draws extra Command cards (its Command grows). */
+  void bannerCards(Side s) {
+    int[] bc = scenario.bannerCards.get(s);
+    if (bc != null && banners.get(s) >= bc[0] && scored.add("cards:" + s)) { for (int i = 0; i < bc[1]; i++) hands.get(s).add(drawCard()); log("log.bannerCards", s, bc[1]); }
+  }
+  /** Scenario rule: losing this leader loses the battle at once. */
+  void leaderLost(Piece p) {
+    if (p.isLeader() && p.name != null && p.name.equals(scenario.loseWith.get(p.side)) && phase != Phase.OVER) { winner = p.side.other(); phase = Phase.OVER; endReason = "sudden-death"; log("log.leaderLostBattle", Msg.p(p), winner); }
+  }
+  void checkVictory() {
+    if (phase == Phase.OVER) return;
+    boolean top = banners.get(Side.TOP) >= scenario.banners, bottom = banners.get(Side.BOTTOM) >= scenario.banners;
+    if (top && bottom) { draw = true; phase = Phase.OVER; endReason = "draw"; log("log.draw"); }
+    else if (top || bottom) { winner = top ? Side.TOP : Side.BOTTOM; phase = Phase.OVER; endReason = "banners"; log("log.wins", winner); }
+  }
+  /** Simultaneous losses (an elephant's blocked retreat): banners are counted together, so both sides may reach victory. */
+  boolean holdVictory;
+
+  /** Remove a unit's blocks; returns the blocks actually removed. Gives the banner when the last block goes. */
+  int removeBlocks(Piece u, int n, Msg why) {
+    if (n <= 0 || u.gone) return 0;
+    int k = Math.min(n, u.blocks);
+    u.blocks -= k;
+    if (u.blocks <= 0) eliminate(u, why); else log("log.loses", Msg.p(u), k, u.blocks);
+    return k;
+  }
+  void eliminate(Piece p, Msg why) {
+    p.gone = true; p.blocks = 0;
+    log(p.isLeader() ? "log.leaderEliminated" : "log.eliminated", Msg.p(p));
+    leaderLost(p);
+    if (holdVictory) { banners.put(p.side.other(), banners.get(p.side.other()) + 1); bannerLog.get(p.side.other()).add(Msg.of("banner.piece", Msg.p(p))); log("log.banner", p.side.other(), banners.get(p.side.other()), scenario.banners); }
+    else {
+      gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));
+      if (p.isLeader() && scenario.option("LEADER_BANNERS2", p.side) && phase != Phase.OVER) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // 109
+    }
+    if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120
+    p.hex = null;
+  }
+  /** Taken off without a banner (a leader evading off the battlefield, a war machine crew that escaped). */
+  void removeNoBanner(Piece p, String key) {
+    p.gone = true; p.hex = null; log(key, Msg.p(p)); leaderLost(p);
+    if (p.isLeader() && key.equals("log.leaderOff") && scenario.option("LEADER_OFF_BANNER", p.side)) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // 109
+  }
+  /** 120: Command cards to lose at the end of the turn (one per unit or leader eliminated, down to the minimum). */
+  final EnumMap<Side, Integer> cardsToLose = new EnumMap<>(Side.class);
+  /** 102: the turn a camp was last placed, and the camps placed (each worth a banner while it stands). */
+  int campTurn = -1;
+  final Set<Hex> placedCamps = new HashSet<>();
+  public List<Piece> campHosts() { return decision != null && decision.kind == Decision.Kind.ORDER ? Orders.campHosts(this) : new ArrayList<>(); }
+
+  // ------------------------------------------------------------------ procedures
+
+  interface Proc {
+    /** Advance; return a Decision when input is needed, or null when finished. */
+    Decision run(Game g);
+    /** Accept input for the current decision; return false if it is not valid. */
+    boolean accept(Game g, Action a);
+  }
+  void push(Proc p) { procs.push(p); }
+  Action currentAction() { return current; }
+}

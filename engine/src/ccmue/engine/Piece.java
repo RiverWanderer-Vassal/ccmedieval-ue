@@ -1,0 +1,74 @@
+package ccmue.engine;
+import ccue.engine.Side;
+
+import ccmue.engine.Board.Hex;
+import ccmue.engine.Types.*;
+
+/** A unit (group of blocks) or a leader block. */
+public final class Piece implements ccue.engine.Msg.Ref {
+  @Override public int id() { return id; }
+  public final int id;
+  public final Side side;
+  public final Kind kind;       // null for a leader
+  public final String name;     // leader name (or null for a unit)
+  /** Image name (without .png) from the scenario: the army's sticker art. */
+  public final String art;
+  public Hex hex;               // null when off the battlefield
+  public int blocks;
+  /** Blocks the unit started the battle with (Rally restores up to this). */
+  public int startBlocks;
+  public boolean gone;          // eliminated, evaded off, or a war machine crew that escaped
+  /** Scenario flags: no ranged weapons ("NR"), auxilia with bows (range 3), special unit name (e.g. Sacred Band). */
+  public boolean noRanged, bow, relic;
+  public String special;
+  /** The reserve group a piece waits off the battlefield in (null: on the battlefield from the start). */
+  public String reserve;
+
+  // ---- per-turn state (reset at the start of each turn) ----
+  public boolean ordered;
+  public int moved;             // hexes moved this turn
+  public boolean moveDone;      // may not move (again) this turn
+  public boolean battled;       // has had its battle this turn (ranged or close)
+  public boolean noBattle;      // may not battle this turn (terrain, auxilia moved 2, war machine moved, joined by a leader...)
+  public boolean mustBattle;    // warriors (or Double Time warriors) that charged 2+ hexes
+  public boolean detached;      // a leader ordered to detach and move alone
+  public boolean leaderJoined;  // a moving leader attached to this unit: it may move no further this turn
+  public int fires;             // Darken the Sky: ranged combats made (2 allowed)
+  public int extraDice;         // Cry Havoc, Leaders (+1) this turn
+  public boolean moveOnly;      // Cry Havoc flag: ordered to move, may not battle
+  public int closeTarget;       // Fire and Close: the unit it fired on (id), which it may close on and battle
+  public Hex closeHex;          // ... and where that unit stood
+  public boolean initialDone;   // the first Close Combat of a charge/onslaught has been fought (its extra dice are used)
+  public boolean passedThrough; // a foot unit a cavalry unit moved through (Expansion #1): may not move or battle
+  public boolean ilaUnit;
+  public boolean noCharge;      // 013: started, ended or crossed the stream: no charge bonus dice       // ordered by a Leadership card that took an Inspired Leadership Action
+  public boolean secondMoveDone;// Move-Fire-Move: the second move has been made
+  public int firstMove;         // Move-Fire-Move: hexes moved before firing
+  public boolean enteredMarshThisMove;
+
+  Piece(int id, Side side, Kind kind, String name, String art, Hex hex) {
+    this.id = id; this.side = side; this.kind = kind; this.name = name; this.art = art; this.hex = hex;
+    this.blocks = kind == null ? 1 : kind.blocks; this.startBlocks = blocks;
+  }
+  public boolean isLeader() { return kind == null; }
+  public boolean full() { return kind != null && blocks >= startBlocks; }
+  /** Ranged weapons (scenario flags may take them away, or add them to auxilia bows). */
+  public boolean missile() { return range() > 0; }
+  /** Fire range: the unit type's, or 3 hexes for medium, heavy and super heavy cavalry the scenario arms with bows. */
+  public int range() { if (kind == null || noRanged) return 0; if (kind.range > 0) return kind.range; return bow && kind.mounted() ? 3 : 0; }
+  public void resetTurn() {
+    ordered = false; moved = 0; moveDone = battled = noBattle = mustBattle = detached = leaderJoined = false;
+    fires = 0; extraDice = 0; secondMoveDone = false; firstMove = 0; enteredMarshThisMove = false;
+    moveOnly = false; closeTarget = 0; closeHex = null; initialDone = false; passedThrough = false; ilaUnit = false; noCharge = false;
+  }
+  Piece copy() {
+    Piece p = new Piece(id, side, kind, name, art, hex);
+    p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
+    p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
+    p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
+    p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;
+    p.firstMove = firstMove; p.enteredMarshThisMove = enteredMarshThisMove;
+    return p;
+  }
+  @Override public String toString() { return "#" + id + " " + (isLeader() ? name : side + " " + kind) + (hex == null ? "" : " @" + hex); }
+}
