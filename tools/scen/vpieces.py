@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 """Decode VASSAL 3.x saved-game commands into pieces: traits (type,state) outermost first.
 python3 -I vpieces.py decoded.txt > pieces.jsonl"""
 import sys, json

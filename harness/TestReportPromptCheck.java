@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 import VASSAL.build.GameModule;
 import ccmue.engine.*;
 import ccmue.engine.Action;
