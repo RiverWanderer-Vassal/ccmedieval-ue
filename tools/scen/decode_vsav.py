@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 """Decode a VASSAL .vsav (zip with an obfuscated 'savedGame') to plain text: python3 decode_vsav.py in.vsav out.txt"""
 import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1]); raw = z.read('savedGame').decode('latin-1')

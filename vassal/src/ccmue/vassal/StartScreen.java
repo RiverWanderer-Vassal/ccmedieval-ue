@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.vassal;
 
 import ccmue.engine.Game;
@@ -110,6 +111,7 @@ final class StartScreen {
     a.title = Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE");
     a.name = NAME; a.picture = picture();
     a.versionLine = Edition.GUEST ? I18n.t("ui.guest.title", CCMUEModule.VERSION) : I18n.t("ui.browser.version", CCMUEModule.VERSION).replaceAll("<[^>]+>", "");
+    a.line = CCMUEModule.gmtNoticeHtml();   // GMT's Fan Creation Policy notice, wrapped (Mark, 12 Dec 2026)
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> text(m, "CREDITS.txt", I18n.t("ui.module.menuCredits"))));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, () -> text(m, "LICENSE.txt", I18n.t("ui.module.menuLicence"))));
     a.closeLabel = I18n.t("ui.module.close");

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 """Convert the scenarios of the Commands & Colors: Medieval VASSAL module (2.2.0 and its extensions) into CCM UE
 scenario text files.
 

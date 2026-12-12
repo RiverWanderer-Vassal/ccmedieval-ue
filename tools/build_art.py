@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 """Build the module's art folder from the CCMedieval 2.2.0 module and its extensions (GMT's art and the module
 authors' work, used under GMT's VASSAL permission).
 

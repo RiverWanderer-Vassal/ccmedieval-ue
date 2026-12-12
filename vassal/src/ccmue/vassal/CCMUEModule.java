@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.vassal;
 import ccue.engine.Side;
 import ccue.engine.Fair;
@@ -47,7 +48,23 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.32";
+  public static final String VERSION = "0.0.33";
+  /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
+   *  12 Dec 2026). */
+  static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
+      RULES_CRUSADES_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval_Crusades1/CC_CRUSADER_RULES-2024-Final.pdf";
+  /** GMT Games' Fan Creation Policy notice (Mark, 12 Dec 2026): these three lines, in Help › About (wrapped, never cut
+   *  off), LICENSE.txt and the README. */
+  public static final String[] GMT_NOTICE = {
+      "Vassal module produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx).",
+      "All original game content for Commands & Colors: Medieval is copyright and TM GMT Games, LLC, and may be used only under that policy.",
+      "An unofficial community project; not an official GMT Games release." };
+  /** The notice for an HTML label (About's line, which wraps). */
+  static String gmtNoticeHtml() {
+    StringBuilder b = new StringBuilder();
+    for (String l : GMT_NOTICE) { if (b.length() > 0) b.append("<br>"); b.append(l.replace("&", "&amp;").replace("<", "&lt;")); }
+    return b.toString();
+  }
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
   private static CCMUEModule instance;
@@ -327,9 +344,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { showGuestWelcome(null); }   // the Guest welcome again (core GuestIntro v0.75.1)
     }));
     SwingUtilities.invokeLater(this::addToolsMenu);   // Tools › Start Screen, once Vassal has built its menus
-    // Help › Rules: the rule books in the module, opened in the computer's PDF viewer (core RuleBooks, v0.59.0)
+    // Help › Rules (core RuleBooks): GMT's own published rule books (the Living Rules on the game's gmtgames.com pages),
+    // opened in the browser. The module carries no GMT rule book: GMT's Fan Creation Policy allows box and component art
+    // with attribution, not "lengthy passages from our rules, charts or playbooks" (Mark, 12 Dec 2026)
     VASSAL.tools.menu.MenuProxy rules = new ccue.vassal.RuleBooks("ccmue", k -> I18n.t(k))
-        .add("ui.rules.base", "rules_base.pdf").add("ui.rules.crusades", "rules_crusades.pdf")
+        .add("ui.rules.base", "-", RULES_BASE_URL).add("ui.rules.crusades", "-", RULES_CRUSADES_URL)
         .menu("ui.rules.menu", GameModule.getGameModule().getPlayerWindow());
     if (rules != null) mm.addToSection("Documentation.Module", rules);
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
