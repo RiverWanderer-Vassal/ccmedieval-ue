@@ -46,6 +46,13 @@ final class Setup implements CCMUEModule.SetupHook {
         SwingUtilities.invokeLater(() -> {
           m.serviceBusy = false;
           if (id == null) {
+            // sign-in needed (offered once a session) or banned (said plainly): the game starts without Fair Play dice (core v0.94.0)
+            if (ccue.vassal.FairPlaySignIn.signIn(fail) || ccue.vassal.FairPlaySignIn.banned(fail)) {
+              m.panelFlash(ccue.vassal.FairPlaySignIn.why(I18n::t, fail));
+              beginGame(g, o);
+              SwingUtilities.invokeLater(() -> ccue.vassal.FairPlaySignIn.refused(fail, m.holder, I18n::t, null));
+              return;
+            }
             String why = fail == null ? "" : (fail instanceof DiceService.Refused ? ((DiceService.Refused) fail).status + ": " : "") + fail.getMessage();
             int ok = JOptionPane.showConfirmDialog(m.holder, I18n.t("ui.module.serviceDown", why), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
             if (ok == JOptionPane.YES_OPTION) beginGame(g, o); else m.pendingOptions = options;
