@@ -48,7 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.33";
+  public static final String VERSION = "0.0.34";
   /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
    *  12 Dec 2026). */
   static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
