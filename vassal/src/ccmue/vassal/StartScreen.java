@@ -111,12 +111,14 @@ final class StartScreen {
     a.title = Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE");
     a.name = NAME; a.picture = picture();
     a.versionLine = Edition.GUEST ? I18n.t("ui.guest.title", CCMUEModule.VERSION) : I18n.t("ui.browser.version", CCMUEModule.VERSION).replaceAll("<[^>]+>", "");
-    a.line = CCMUEModule.gmtNoticeHtml();   // GMT's Fan Creation Policy notice, wrapped (Mark, 12 Dec 2026)
+    // what the module is, then GMT's notice, once each, all readable under the picture (Mark, 12 Dec 2026)
+    a.line = I18n.t("about.line") + "<br><br>" + CCMUEModule.gmtNoticeHtml();
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> text(m, "CREDITS.txt", I18n.t("ui.module.menuCredits"))));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, () -> text(m, "LICENSE.txt", I18n.t("ui.module.menuLicence"))));
     a.closeLabel = I18n.t("ui.module.close");
     a.footerRight = ccue.vassal.ModuleAbout.vassalBadge(new java.awt.Color(0x9aa4c0));
     JDialog d = ccue.ui.FrontDoor.about(GameModule.getGameModule().getPlayerWindow(), a);
+    ccmue.ui.AboutLinks.apply(d);   // the policy's name clickable
     ccue.ui.OneWindow.track("ccm.about", d);
   }
   /** A text file of the module (credits, licence) in a scrolling window. */
