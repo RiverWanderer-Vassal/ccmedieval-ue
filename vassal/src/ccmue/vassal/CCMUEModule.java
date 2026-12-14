@@ -48,7 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.37";
+  public static final String VERSION = "0.0.38";
   /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
    *  12 Dec 2026). */
   static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
@@ -244,6 +244,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       gm.getPrefs().addOption(PREFS_TAB, du);
       if (System.getProperty("ccmue.diceUrl") == null && du.getValueString() != null && !du.getValueString().trim().isEmpty()) DiceService.url = du.getValueString().trim();
       du.addPropertyChangeListener(e -> { String v = du.getValueString(); if (v != null && !v.trim().isEmpty()) DiceService.url = v.trim(); });
+      ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
     }
     { // hover delay: VASSAL's own module-wide setting (General tab), registered here since the battlefield is the module's own
       String label, tab; try { label = VASSAL.i18n.Resources.getString("CounterDetailViewer.delay_prompt"); tab = VASSAL.i18n.Resources.getString("Prefs.general_tab"); }
@@ -842,7 +843,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
           catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); return; }
         }
         String why = fail == null ? "" : (fail instanceof DiceService.Refused ? ((DiceService.Refused) fail).status + ": " : "") + fail.getMessage();
-        int ok = JOptionPane.showConfirmDialog(holder, I18n.t("ui.module.serviceDown", why), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
+        // banned (core v0.95.0): said plainly once in the chat, and rolled here, marked not secured; no question
+        int ok = ccue.vassal.FairPlaySignIn.refused(fail, holder, I18n::t, null) ? JOptionPane.YES_OPTION : JOptionPane.showConfirmDialog(holder, I18n.t("ui.module.serviceDown", why), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
         if (ok != JOptionPane.YES_OPTION) return;
         Action local = Action.decode(x.core());
         try { if (start != null) startWith(local); else actLocal(local); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); }
@@ -1058,6 +1060,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       tools.addSeparator();
       javax.swing.JMenuItem front = new javax.swing.JMenuItem(label); front.addActionListener(e -> StartScreen.show(this));
       tools.add(front);
+      // Tools › Sign in with Discord… (Mark, 13 Dec 2026: "add discord sign in to all"; core FairPlaySignIn, v0.95.0)
+      javax.swing.JMenuItem signIn = new javax.swing.JMenuItem(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menu")); signIn.setToolTipText(ccue.vassal.FairPlaySignIn.t(I18n::t, "ui.signin.menuTip"));
+      signIn.addActionListener(e -> ccue.vassal.FairPlaySignIn.window(GameModule.getGameModule().getPlayerWindow(), I18n::t, null)); tools.add(signIn);
       if (!Edition.GUEST) {   // the Guest makes no reports
         javax.swing.JMenuItem rep = new javax.swing.JMenuItem(StartScreen.st("start.report") + "…"); rep.setToolTipText(ccue.ui.BrowserLook.tip(StartScreen.st("start.reportTip")));
         rep.addActionListener(e -> showReportDialog(null)); tools.add(rep);
