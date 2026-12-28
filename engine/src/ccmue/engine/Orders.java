@@ -99,6 +99,7 @@ final class Orders {
     for (Piece p : units) { if (!canAdd(g, p)) break; p.ordered = true; done.add(p); }
     boolean all = done.size() == units.size();
     if (all) for (Piece p : g.own(g.active)) if (!p.ordered && !p.detached && canAdd(g, p) && !(p.isLeader() && !g.isLoneLeader(p))) all = false;
+    if (all) for (Scenario.Reserve r : g.scenario.reserves) if (!Wotr.discardsFor(g, r).isEmpty()) all = false;   // Wakefield: the player may call Clifford first
     if (!all) { for (Piece p : done) p.ordered = false; orderDecision(g); return; }
     if (!attached) { g.log("log.autoOrdered", g.active, g.effective, done.size()); done(g); return; }
     g.log("log.preOrdered", g.active, g.effective, done.size());
@@ -169,6 +170,7 @@ final class Orders {
     }
     if (orderedCount(g) == 0 && g.canBattlefield(g.active, Inspired.Battlefield.RALLY_ON_LEADER) && !Battlefield.rallyLeaders(g).isEmpty()) g.decision.options.add("RALLY_ON_LEADER");
     if (!campHosts(g).isEmpty()) g.decision.options.add("CAMP");
+    for (Scenario.Reserve r : g.scenario.reserves) for (Card c : Wotr.discardsFor(g, r)) g.decision.options.add("CALL:" + r.group + ":" + c.name());
     g.decision.max = remaining(g);
   }
   /**
@@ -224,13 +226,13 @@ final class Orders {
   /** Pieces carrying an order of their own: ordered units, ordered lone leaders, leaders ordered to detach. */
   static List<Piece> orderedPieces(Game g) {
     List<Piece> l = new ArrayList<>();
-    for (Piece p : g.pieces) if (!p.gone && p.side == g.active && (p.ordered || p.detached)) l.add(p);
+    for (Piece p : g.pieces) if (!p.gone && !p.freeOrder && p.side == g.active && (p.ordered || p.detached)) l.add(p);
     return l;
   }
   static int orderedCount(Game g) { return orderedPieces(g).size(); }
 
   static boolean canAdd(Game g, Piece p) {
-    if (p.ordered || p.detached || p.hex == null) return false;
+    if (p.ordered || p.detached || p.hex == null || p.royal) return false;
     if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) return crySymbol(g, p) >= 0;
     if (p.isLeader() && !g.isLoneLeader(p)) { p.detached = true; } else { p.ordered = true; }
     boolean ok;
@@ -409,7 +411,7 @@ final class Orders {
     switch (a.type) {
       case ORDER: {
         Piece p = g.piece(a.intArg(0));
-        g.need(p.side == g.active && !p.gone, "err.notYours");
+        g.need(p.side == g.active && !p.gone && !p.royal, "err.notYours");
         if (p.hex == null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).single) {   // one order per piece entering
           g.need(canAddReserve(g, p), "err.cannotOrder", Msg.p(p), g.effective);
           p.ordered = true;
@@ -461,6 +463,7 @@ final class Orders {
       }
       case SPEND: {
         if ("CAMP".equals(a.arg(0))) { placeCamp(g, g.piece(a.intArg(1))); break; }
+        if ("CALL".equals(a.arg(0))) { Wotr.callByDiscard(g, a.arg(1), Card.valueOf(a.arg(2))); orderDecision(g); break; }
         g.need("RALLY_ON_LEADER".equals(a.arg(0)) && orderedCount(g) == 0, "err.notLegalNow");
         Battlefield.rallyOnLeader(g, g.piece(a.intArg(1)));
         break;
@@ -522,6 +525,7 @@ final class Orders {
   }
   /** Fire and Close units fire before any movement; everyone else moves first. */
   static void afterOrders(Game g) {
+    for (Piece p : orderedPieces(g)) if (p.hidden) { p.hidden = false; g.log("log.ambushRevealed", Msg.p(p)); }   // Towton: the ambush is sprung once ordered
     for (Piece p : orderedPieces(g)) if (!p.isLeader() && Modes.mode(g, p) == Mode.FIRE_CLOSE) { Combat.beginFire(g); return; }
     Moves.begin(g);
   }
@@ -555,7 +559,7 @@ final class Orders {
   static boolean reserveCallable(Game g, Piece p) {
     if (p.reserve == null || p.hex != null || g.oneUnitChoice) return false;
     Scenario.Reserve r = g.scenario.reserve(p.reserve);
-    return r != null && r.atBanners == 0 && r.side == p.side && r.cards.contains(g.effective) && g.sideTurns(p.side) >= r.afterTurns && !Moves.entryHexes(g, p).isEmpty();
+    return r != null && !r.discard && r.atBanners == 0 && r.side == p.side && r.cards.contains(g.effective) && g.sideTurns(p.side) >= r.afterTurns && !Moves.entryHexes(g, p).isEmpty();
   }
 
   // ------------------------------------------------------------------ Rally

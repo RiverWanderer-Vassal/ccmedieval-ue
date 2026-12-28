@@ -1,0 +1,7 @@
+# Second St Albans: the town ditch is fordable; the Scots (marked) ignore one flag; Lovelace's Kentishmen change sides
+# on a sword (2 dice), rolled each time a Lancastrian unit enters a camp hex.
+drop: side: BOTTOM
+side: BOTTOM Yorkist cards=4 tokens=3 commander=Richard_Neville colour=white sheet=CRUSADER
+option: FORDABLE_RIVERS MARK_FLAG_AMBUSH
+treachery: A switch camp=TOP dice=2 on=SWORD name=Lovelace's_Kentishmen
+resolves: all

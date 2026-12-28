@@ -1,0 +1,5 @@
+# First St Albans: the town ditch is fordable, the Lancastrian infantry on it stand on bridges, the town's buildings
+# (city wall tiles) are fordable river; King Henry is the royal; the Yorkists hold a banner while a unit stands in his hex.
+option: FORDABLE_RIVERS WALLS_AS_FORDABLE
+hold: 1 side=BOTTOM 7,3
+resolves: all

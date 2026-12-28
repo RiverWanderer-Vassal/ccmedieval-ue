@@ -48,6 +48,7 @@ public final class RandomPlayer {
           List<Piece> cs = Orders.campHosts(g);
           return new Action(Action.Type.SPEND, "CAMP", String.valueOf(cs.get(r.nextInt(cs.size())).id));
         }
+        for (String o : d.options) if (o.startsWith("CALL:") && r.nextInt(3) == 0) { String[] w = o.split(":"); return new Action(Action.Type.SPEND, "CALL", w[1], w[2]); }
         if (d.pieces.isEmpty() || r.nextInt(12) == 0) return new Action(Action.Type.ORDERS_DONE);
         return new Action(Action.Type.ORDER, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))));
       case MOVE: {
@@ -71,6 +72,7 @@ public final class RandomPlayer {
       case COMBAT: {
         List<Piece> must = new ArrayList<>();
         for (int id : d.pieces) { Piece p = g.piece(id); if (p.mustBattle && !p.battled) must.add(p); }
+        for (String o : d.options) if (o.startsWith("DISMOUNT:") && r.nextInt(5) == 0) return new Action(Action.Type.SPEND, "DISMOUNT", o.substring(9));
         if (must.isEmpty() && (d.pieces.isEmpty() || r.nextInt(20) == 0)) return new Action(Action.Type.COMBAT_DONE);
         Piece p = must.isEmpty() ? g.piece(d.pieces.get(r.nextInt(d.pieces.size()))) : must.get(0);
         List<Hex> ts = g.targets(p);

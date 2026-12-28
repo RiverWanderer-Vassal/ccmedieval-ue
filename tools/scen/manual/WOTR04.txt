@@ -1,0 +1,12 @@
+# Wakefield: a Lancastrian banner while a Lancastrian unit holds Sandal Castle's camp; Clifford's force (two medium
+# infantry, a longbow) called once by discarding a card that orders three or more units on the left, entering on the
+# Lancastrian baseline in their left section, with an extra card drawn that turn. The save keeps the force off the
+# battlefield as Yorkist pieces: it is the Lancastrian reserve here.
+drop: unit: BOTTOM M off
+drop: unit: BOTTOM LB off
+unit: TOP M off reserve=CLIFFORD art=lan_inf_mi4
+unit: TOP M off reserve=CLIFFORD art=lan_inf_mi4
+unit: TOP LB off reserve=CLIFFORD art=lan_inf_lb3
+reserve: CLIFFORD TOP discard enter=10,1;11,1;12,1;13,1 ORDER_3_LEFT,LEFT_COMMAND,LEADERSHIP_LEFT
+hold: 1 side=TOP 6,11
+resolves: all

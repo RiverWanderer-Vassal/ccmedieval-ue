@@ -1,0 +1,8 @@
+# Northampton: the ditch is fordable between the two fords; King Henry is the royal (Yorkist banner while a Yorkist unit
+# stands in his hex); heavy rain (misfire on a coloured symbol too); Lord Grey's four units leave on a coloured symbol,
+# rolled each time a Yorkist unit ends a move next to one of the three ditch hexes on the Yorkist left.
+terrain: FORDABLE_RIVER 2,5 3,5 4,5 5,5 6,5 7,5 8,5 9,5 10,5
+hold: 1 side=BOTTOM 9,3
+option: MISFIRE_RAIN
+treachery: A remove move=BOTTOM hexes=2,5;3,5;4,5 dice=1 on=COLOUR name=Lord_Grey's_men
+resolves: all

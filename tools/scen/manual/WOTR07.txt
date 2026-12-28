@@ -1,0 +1,3 @@
+# Towton: the marked Lancastrian medium infantry may not be attacked until the Lancastrians order it.
+option: AMBUSH_HIDDEN:TOP
+resolves: all

@@ -42,6 +42,7 @@ public final class ScriptedRules {
     serviceRolls();
     heldAtSetUp();
     cancelPlay();
+    warsOfTheRoses();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -102,10 +103,157 @@ public final class ScriptedRules {
     if (g.phase() == Game.Phase.COMBAT) act(g, "COMBAT_DONE");
     if (dk(g) == Decision.Kind.END_ACTIONS) act(g, "DECLINE");
   }
+  /** A turn with no orders given. */
+  static void pass(Game g) { play(g, Card.ORDER_2_LEFT); if (g.phase() == Game.Phase.ORDER) order(g); endTurn(g); }
   /** Decline the defender's response if asked (stand). */
   static void stand(Game g) { if (dk(g) == Decision.Kind.RESPOND) act(g, "RESPOND|STAND"); }
 
   // ------------------------------------------------------------------ checks
+
+  /** Wars of the Roses (Community: DrOrpheus's notes): artillery, hand gunners, longbows, auxilia, stakes, King Henry,
+   *  the Towton ambush, dismounting, treachery and Clifford's force. */
+  static void warsOfTheRoses() {
+    String W = "option: CRUSADES WOTR";
+    // artillery: 2 dice at 2 hexes, 1 die at 3 to 6; no swords when firing
+    Game g = game(W, "unit: BOTTOM ART 6,9", "unit: TOP M 6,7");
+    Piece art = at(g, "6,9"), m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,7", "MS");
+    eq("artillery: 2 dice at 2 hexes", 2, lastDice(g));
+    eq("artillery: no sword hits when firing", 3, m.blocks);
+    g = game(W, "unit: BOTTOM ART 6,9", "unit: TOP M 6,5");
+    art = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,5", "L");
+    eq("artillery: 1 die at 4 hexes", 1, lastDice(g));
+    g = game(W, "unit: BOTTOM ART 6,9", "unit: TOP M 6,5");
+    art = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, art); move(g, art, "6,8"); movesDone(g);
+    yes("artillery that moved may not fire", g.targets(art).isEmpty());
+    // flags from gunpowder fire may not be ignored (the target has a leader)
+    g = game(W, "unit: BOTTOM ART 6,9", "unit: TOP M 6,7", "leader: TOP Somerset 6,7");
+    art = at(g, "6,9"); m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,7", "FL");
+    yes("no flag ignored against artillery fire", dk(g) != Decision.Kind.IGNORE_FLAGS);
+    // misfire: a leader symbol re-rolled to another leader: one block lost, then 2 dice on each adjacent unit (symbol only)
+    g = game(W, "unit: BOTTOM ART 6,9", "unit: BOTTOM M 7,9", "unit: TOP M 6,7");
+    art = at(g, "6,9"); Piece friend = at(g, "7,9");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,7", "LEEMS");
+    eq("misfire: the artillery loses a block", 1, art.blocks);
+    eq("misfire: the blast hits the friendly unit on its symbol only", 3, friend.blocks);
+    // heavy rain: a coloured symbol on the re-roll misfires too; the last block lost to a misfire gives no banner
+    g = game(W, "option: MISFIRE_RAIN", "unit: BOTTOM ART 6,9 blocks=1", "unit: TOP M 6,7");
+    art = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,7", "LEH");
+    yes("heavy rain: a coloured re-roll misfires", art.gone);
+    eq("misfire: no banner for the last block", 0, g.banners(Side.TOP));
+    // artillery in close combat: 4 dice, does not ignore a sword for its armour, never advances
+    g = game(W, "unit: BOTTOM M 6,7", "unit: TOP ART 6,6");
+    m = at(g, "6,7"); art = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SSL");
+    yes("artillery ignores no sword for armour", art.gone);
+    g = game(W, "unit: BOTTOM ART 6,7", "unit: TOP M 6,6 blocks=1");
+    art = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, art); movesDone(g);
+    attack(g, art, "6,6", "MLLL");
+    eq("artillery point blank: 4 dice", 4, lastDice(g));
+    yes("artillery: no momentum advance", dk(g) != Decision.Kind.ADVANCE);
+    // hand gunners: 2 dice up to 3 hexes, swords hit
+    g = game(W, "unit: BOTTOM LHG 6,9", "unit: TOP M 6,6");
+    Piece hg = at(g, "6,9"); m = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, hg); movesDone(g);
+    attack(g, hg, "6,6", "SS");
+    eq("hand gunners: 2 dice, swords hit", 2, m.blocks);
+    // longbows hit cavalry on swords when firing (only in Wars of the Roses battles)
+    for (boolean wotr : new boolean[] { true, false }) {
+      g = game(wotr ? W : "option: CRUSADES", "unit: BOTTOM LB 6,9", "unit: TOP MC 6,7");
+      Piece lb = at(g, "6,9"), mc = at(g, "6,7");
+      play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+      attack(g, lb, "6,7", "SS");
+      eq(wotr ? "longbow: swords hit cavalry" : "light bow outside the Wars of the Roses: no swords", wotr ? 2 : 4, mc.blocks);
+    }
+    // auxilia: no ranged attack, 1 hex a flag
+    g = game(W, "unit: BOTTOM A 6,9", "unit: TOP M 6,7");
+    Piece aux = at(g, "6,9");
+    eq("auxilia retreat 1 hex a flag", 1, aux.retreat());
+    play(g, Card.ORDER_2_CENTER); order(g, aux); movesDone(g);
+    yes("auxilia: no ranged attack", g.targets(aux).isEmpty());
+    // stakes: Yorkist archers on broken ground ignore one sword in close combat (and one flag)
+    g = game(W, "option: STAKES:BOTTOM", "terrain: BROKEN 6,6", "unit: TOP M 6,5", "unit: BOTTOM LB 6,6", "unit: BOTTOM M 2,9");
+    Piece lbs = at(g, "6,6");
+    yes("archer behind stakes", g.behindStakes(lbs));
+    pass(g);
+    Piece tm = at(g, "6,5");
+    play(g, Card.ORDER_2_CENTER); order(g, tm); movesDone(g);
+    attackStand(g, tm, "6,6", "SS");
+    eq("stakes: one sword ignored", 3, lbs.blocks);
+    // King Henry: never attacked or ordered; either side may stand in his hex; a banner to the Yorkists while they hold it
+    g = game(W, "leader: TOP King_Henry 6,5 royal", "unit: BOTTOM M 6,7", "unit: TOP M 2,2", "hold: 1 side=BOTTOM 6,5");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m);
+    yes("a Yorkist unit may enter the King's hex", g.destinations(m).containsKey(Board.parse("6,6")));
+    move(g, m, "6,6"); movesDone(g);
+    yes("the King may not be attacked", g.targets(m).isEmpty());
+    endTurn(g);
+    pass(g);
+    Piece m2 = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m2); move(g, m2, "6,5"); endTurn(g);
+    pass(g);
+    eq("Yorkist banner while their unit stands with the King", 1, g.banners(Side.BOTTOM));
+    // Towton: the ambush may not be attacked until ordered
+    g = game(W, "option: AMBUSH_HIDDEN:TOP", "unit: TOP M 6,6 mark=AMBUSH", "unit: BOTTOM M 6,7");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    yes("the ambush may not be attacked", g.targets(m).isEmpty());
+    // dismount: ordered cavalry, instead of battling, becomes foot of the same armour
+    g = game(W, "unit: BOTTOM HC 6,9", "unit: TOP M 2,2");
+    Piece hc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, hc); move(g, hc, "6,8"); movesDone(g);
+    yes("dismount offered", g.decision().options.contains("DISMOUNT:" + hc.id));
+    act(g, "SPEND|DISMOUNT|" + hc.id);
+    eq("heavy cavalry dismounts as heavy infantry", Kind.H, hc.kind);
+    // treachery: Lord Grey's men leave (no banners) when a Yorkist unit ends a move next to the ditch
+    g = game(W, "unit: TOP M 2,2 mark=A", "unit: TOP M 2,3 mark=A", "unit: BOTTOM M 3,7", "treachery: A remove move=BOTTOM hexes=3,5 dice=1 on=COLOUR");
+    m = at(g, "3,7");
+    g.hands.get(Side.BOTTOM).set(0, Card.ORDER_2_LEFT); play(g, Card.ORDER_2_LEFT); order(g, m);
+    act(g, "MOVE|" + m.id + "|3,6", "L");
+    yes("Grey's units leave", at(g, "2,2") == null && at(g, "2,3") == null);
+    eq("no banners for them", 0, g.banners(Side.BOTTOM));
+    // Lovelace: changes sides on a sword when a Lancastrian unit enters a camp
+    g = game(W, "terrain: CAMP 6,5", "owner: BOTTOM 6,5", "unit: BOTTOM M 10,9 mark=A", "unit: BOTTOM M 2,9", "unit: TOP M 6,3", "treachery: A switch camp=TOP dice=2 on=SWORD");
+    Piece lov = at(g, "10,9");
+    pass(g);
+    tm = at(g, "6,3");
+    play(g, Card.ORDER_2_CENTER); order(g, tm);
+    act(g, "MOVE|" + tm.id + "|6,5", "LS");
+    eq("Lovelace's unit changes sides", Side.TOP, lov.side);
+    // Mortimer's Cross: a Lancastrian unit eliminated, a flag, the mercenaries leave
+    g = game(W, "unit: TOP M 6,6 blocks=1", "unit: TOP M 2,2 mark=A", "unit: BOTTOM M 6,7", "treachery: A remove elim=TOP dice=2 on=FLAG");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "MLLFL");
+    yes("the mercenaries leave", at(g, "2,2") == null);
+    eq("one banner only (the unit eliminated)", 1, g.banners(Side.BOTTOM));
+    // Clifford: a force called by discarding a qualifying card, with an extra card drawn at the end of the turn
+    g = game(W, "unit: BOTTOM M off reserve=CLIFFORD", "unit: BOTTOM LB off reserve=CLIFFORD", "unit: BOTTOM M 6,9", "unit: TOP M 2,2",
+        "reserve: CLIFFORD BOTTOM discard enter=1,11;2,11 ORDER_3_LEFT");
+    List<Card> hand = g.hands.get(Side.BOTTOM); hand.set(1, Card.ORDER_3_LEFT); hand.set(2, Card.ORDER_3_RIGHT); hand.set(3, Card.ORDER_3_RIGHT);
+    int before = hand.size();
+    play(g, Card.ORDER_2_CENTER);
+    if (dk(g) == Decision.Kind.INSPIRE) act(g, "DECLINE");
+    yes("Clifford offered with the qualifying card", g.decision().options.contains("CALL:CLIFFORD:ORDER_3_LEFT"));
+    act(g, "SPEND|CALL|CLIFFORD|ORDER_3_LEFT");
+    order(g, at(g, "6,9"));
+    List<Piece> cl = new ArrayList<>(); for (Piece p : g.pieces()) if ("CLIFFORD".equals(p.reserve)) cl.add(p);
+    move(g, cl.get(0), "1,11"); move(g, cl.get(1), "2,11");
+    yes("Clifford's force enters", Board.parse("1,11").equals(cl.get(0).hex) && Board.parse("2,11").equals(cl.get(1).hex));
+    endTurn(g);
+    eq("hand back to its size: the extra card", before, hand.size());
+  }
 
   /** Superior armour class: the first sword from a lower class is ignored; cavalry ignore a sword from foot (stature); at most two. */
   static void armourAndStature() {

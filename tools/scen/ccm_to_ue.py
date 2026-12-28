@@ -29,7 +29,7 @@ def nearest(x, y):
             if best is None or d < best[0]: best = (d, c, r)
     return best[1], best[2], best[0]
 
-ARMY_WORDS = ['Byzantine', 'Sassanid', 'Saracen', 'Crusader', 'Saxon', 'Viking']
+ARMY_WORDS = ['Byzantine', 'Sassanid', 'Saracen', 'Crusader', 'Saxon', 'Viking', 'Lancaster', 'Lancastrian', 'Yorkist']
 UNIT = [  # (piece-name suffix, kind, flags) - longest first
     ('Turcopole Light Bow Cavalry', 'TLBC', []), ('Templar Heavy Knight Cavalry', 'THKC', []), ('Hospitaler Heavy Knight Cavalry', 'HHKC', []),
     ('Hospitaller Heavy Knight Cavalry', 'HHKC', []), ('Heavy Templar Knight Infantry', 'TK', []), ('Heavy Hospitaler Knight Infantry', 'HK', []),
@@ -39,12 +39,14 @@ UNIT = [  # (piece-name suffix, kind, flags) - longest first
     ('Light Bow Cavalry', 'LBC', []), ('Light Cavalry', 'LC', []), ('Medium Cavalry', 'MC', []), ('Heavy Cavalry', 'HC', []),
     ('Relic Auxilia Infantry', 'A', ['relic']), ('Relic Heavy Infantry', 'H', ['relic']),
     ('Auxilia Bow Infantry', 'AB', []), ('Auxilia Infantry', 'A', []), ('Warrior Infantry', 'W', []), ('Medium Immortal Infantry', 'M', ['immortal']),
-    ('Medium Sassanid', 'M', []), ('Medium Infantry', 'M', []), ('Heavy Infantry', 'H', []), ('Light Bows', 'LB', []), ('Elephant', 'EL', []),
+    ('Artillery', 'ART', []), ('Hand Gunners', 'LHG', []), ('Medium Sassanid', 'M', []), ('Medium Infantry', 'M', []), ('Heavy Infantry', 'H', []), ('Light Bows', 'LB', []), ('Elephant', 'EL', []),
 ]
 TERRAIN = {'Hill': 'HILL', 'Forest': 'FOREST', 'Broken Ground': 'BROKEN', 'Marsh': 'MARSH', 'Camp': 'CAMP',
            'River': 'RIVER', 'River Bend': 'RIVER', 'Fordable River': 'FORDABLE_RIVER', 'Fordable River Bend': 'FORDABLE_RIVER',
            'River Bridge': 'BRIDGE', 'River Bend Bridge': 'BRIDGE', 'City Walls': 'CITY_WALL', 'City Walls Corner': 'CITY_WALL',
            'City Gate': 'CITY_GATE', 'City Gate Corner': 'CITY_GATE'}
+MARKERS = {'TreacheryA': 'A', 'TreacheryB': 'B', 'TreacheryC': 'C', 'Ambush/Morale': 'AMBUSH', 'Lancastrian Marker': 'LANCASTRIAN',
+           'Yorkist Marker': 'YORKIST', 'Royalty Marker': 'ROYAL'}
 TILED = {'River', 'River Bend', 'Fordable River', 'Fordable River Bend', 'River Bridge', 'River Bend Bridge',
          'City Walls', 'City Walls Corner', 'City Gate', 'City Gate Corner'}
 
@@ -61,7 +63,7 @@ def parse_notes(n):
         low = l.lower()
         if low.startswith('war council') and len(l) < 20: sec = 'wc'; continue
         if low.startswith('victory') and (len(l) < 30 or re.match(r'^victory\s*:?\s*\d+\s*banners?', low)):
-            sec = 'vic'; m = re.search(r'(\d+)\s*banners?', l, re.I)
+            sec = 'vic'; m = re.search(r'(\d+)\s*(?:victory\s+)?banners?', l, re.I)
             if m: out['banners'] = int(m.group(1))
             continue
         if low.startswith('special rule') and len(l) < 25: sec = 'rules'; continue
@@ -70,12 +72,12 @@ def parse_notes(n):
             if l: bg.append(l)
             continue
         if sec == 'vic':
-            m = re.search(r'(\d+)\s*banners?', l, re.I)
+            m = re.search(r'(\d+)\s*(?:victory\s+)?banners?', l, re.I)
             if m and out['banners'] is None: out['banners'] = int(m.group(1))
             elif l and not m: out['rules'].append(l.lstrip('•·-* ').strip()) if l.startswith(('•', '-', '*')) else None
             continue
         if sec == 'wc':
-            m = re.match(r'^(.*?)\s*\(\s*use\s+(\w+)\s+blocks?[^)]*\)', l, re.I)
+            m = re.match(r'^(.*?)\s*\(\s*use\s+(\w+)\s+blocks?[^)]*\)', l, re.I) or re.match(r'^(\w+)\s*\((red|white)\)\s*army', l, re.I)
             if m or (re.search(r'\barmy\b', l, re.I) and not l.startswith('•')):
                 cur = {'name': (m.group(1) if m else l).strip(), 'colour': (m.group(2).lower() if m else None), 'leaders': [], 'cards': None, 'tokens': None, 'first': False}
                 out['armies'].append(cur); continue
@@ -106,6 +108,7 @@ def army_sheet(name, colour):
     if 'byzantine' in n or 'roman' in n: return 'BYZ'
     if 'vandal' in n: return 'BYZ'   # FAQ 2022: Vandals use the Byzantine sheet
     if 'sassanid' in n or 'persian' in n or 'hun' in n: return 'SAS'
+    if 'lancastrian' in n or 'yorkist' in n: return 'CRUSADER'   # Wars of the Roses: both sides use the Crusader sheet
     return 'BYZ' if colour == 'purple' else 'SAS'
 
 CORE = {'001': ('Utus River', '447 AD'), '002': ('Catalaunian Fields (Roman Left)', '451 AD'), '003': ('Catalaunian Fields (Roman Right)', '451 AD'),
@@ -114,8 +117,18 @@ CORE = {'001': ('Utus River', '447 AD'), '002': ('Catalaunian Fields (Roman Left
         '011': ('Decimum (Phase 2)', '533 AD'), '012': ('Decimum (Final Phase)', '533 AD'), '013': ('Tricamarum', '533 AD'),
         '014': ('Lazic War (Petra Mountain Passes)', '548 AD'), '015': ('Lazic War (Phasis River)', '549 AD'), '016': ('Lazic War (River Hippis)', '550 AD'),
         '017': ('Lazic War (Onoguris)', '555 AD'), '018': ('Solachon (Main Battle)', '586 AD'), '019': ("Solachon (Kardarigan's Stand)", '586 AD')}
+# Wars of the Roses (MarkMcG's extension, commandsandcolors.net): names and dates as the scenario pages title them
+WOTR = {'WOTR01': ('First Battle of St Albans', '22 May 1455'), 'WOTR02': ('Battle of Blore Heath', '23 September 1459'),
+        'WOTR03': ('Battle of Northampton', '10 July 1460'), 'WOTR04': ('Battle of Wakefield', '30 December 1460'),
+        'WOTR05': ("Battle of Mortimer's Cross", '2 February 1461'), 'WOTR06': ('The Second Battle of St Albans', '17 February 1461'),
+        'WOTR07': ('The Battle of Towton', '29 March 1461'), 'WOTR08': ('The Battle of Hedgeley Moor', '25 April 1464'),
+        'WOTR09': ('Battle of Hexham', '15 May 1464'), 'WOTR10': ('Battle of Edgcote Moor', '24 July 1469'),
+        'WOTR11': ('The Battle of Losecoat Field', '12 March 1470'), 'WOTR12': ('The Battle of Barnet', '14 April 1471'),
+        'WOTR13': ('The Battle of Tewkesbury', '4 May 1471'), 'WOTR14': ('The Siege of London', '12-15 May 1471'),
+        'WOTR15': ('The Battle of Bosworth Field', '22 August 1485'), 'WOTR16': ('The Battle of Stoke Field', '16 June 1487')}
 def name_date(code, fname):
     if code in CORE: return CORE[code]
+    if code in WOTR: return WOTR[code]
     t = re.sub(r'^(C?\d{3}|[A-Z]{2,4}\d{2})\s*[-–]?\s*', '', fname).strip()
     m = re.match(r'^(.*?)\s*-\s*(\d{1,2}\s+\w+\s+\d{3,4}|\w+\s+\d{3,4}|\d{3,4})\s*(\(.*\))?\s*$', t)
     if m: return ((m.group(1) + (' ' + m.group(3) if m.group(3) else '')).strip(), m.group(2))
@@ -130,11 +143,13 @@ def code_of(mod, fname):
     if re.match(r'^\d{3}$', fname): return fname
     m = re.match(r'^([A-Z]{2,4}\d{2})\b', fname)
     if m: return m.group(1)
+    m = re.match(r'^WotR(\d{2})\b', fname)
+    if m: return 'WOTR' + m.group(1)
     return re.sub(r'[^A-Za-z0-9]+', '_', fname).strip('_')[:40]
 
 COLLECTION = {'CCMedieval-2.2.0': None, 'CCMedieval_Byzantine_Battles_unofficial-2.2.0': 'Community: Byzantine Battles',
               'CCMedieval_Gothic-War_unofficial-2.2.0': 'Community: Gothic War', 'CCMedieval_Norse-Invasions_unofficial-2.2.0': 'Community: Norse Invasions of England',
-              'Fan_scenarios-2.2.0': 'Community scenarios', 'CCMedieval_Epic_Map_unofficial-2.2.0': 'Community: EPIC'}
+              'Fan_scenarios-2.2.0': 'Community scenarios', 'Wars_of_the_Roses_unofficial': 'Community: Wars of the Roses', 'CCMedieval_Epic_Map_unofficial-2.2.0': 'Community: EPIC'}
 
 def convert(path):
     base = os.path.basename(path)[:-4]
@@ -155,6 +170,10 @@ def convert(path):
     # sides: the side label at the top of the map names the top army's block set
     top_set = bot_set = None
     for p in main:
+        if p['name'] in ('Red Side Tournament', 'White Side Tournament'):
+            col = 'red' if p['name'].startswith('Red') else 'white'
+            if p['y'] < 700: top_set = col
+            else: bot_set = col
         if p['name'] in ('Purple Side', 'Tan Side'):
             (top_set if False else None)
             if p['y'] < 700: top_set = 'purple' if p['name'].startswith('Purple') else 'tan'
@@ -184,7 +203,7 @@ def convert(path):
     side_of = {}
     for a in armies:
         if a['colour'] in ('purple', 'tan', 'red', 'white'):
-            col = 'purple' if a['colour'] in ('purple', 'red', 'white') else 'tan'
+            col = a['colour'] if a['colour'] in ('red', 'white') and top_set in ('red', 'white') else 'purple' if a['colour'] in ('purple', 'red', 'white') else 'tan'
             if col == top_set: side_of['TOP'] = a
             elif col == bot_set: side_of['BOTTOM'] = a
     for a in armies:
@@ -198,12 +217,12 @@ def convert(path):
     def hexof(p):
         c, r, d = nearest(p['x'], p['y'])
         return (c, r) if d <= 45 else None
-    sides_by_set = {'purple': None, 'tan': None}
+    sides_by_set = {'purple': None, 'tan': None, 'red': None, 'white': None}
     if top_set: sides_by_set[top_set] = 'TOP'
     if bot_set: sides_by_set[bot_set] = 'BOTTOM'
     def side_of_piece(p):
         img = p['img']; nm = p['name']
-        col = 'purple' if nm.startswith(('Byzantine', 'Crusader', 'Saxon')) else 'tan'
+        col = 'purple' if nm.startswith(('Byzantine', 'Crusader', 'Saxon')) else 'red' if nm.startswith('Lancaster') else 'white' if nm.startswith('Yorkist') else 'tan'
         s = sides_by_set.get(col)
         if s is None: s = 'BOTTOM' if col == 'purple' else 'TOP'
         return s
@@ -230,6 +249,10 @@ def convert(path):
                 if t.startswith('label;') and st: txt = st
             if h and txt: labels.append((h, txt))
             continue
+        if nm in MARKERS:   # Wars of the Roses unit markers: treachery groups, ambush/morale, the Lancastrian (Scots) marker, royalty
+            h = hexof(p)
+            if h: res.setdefault('marks', []).append((h, MARKERS[nm]))
+            continue
         if nm == 'Relic':
             h = hexof(p)
             if h: res.setdefault('relics', []).append(h)
@@ -240,7 +263,7 @@ def convert(path):
         side = side_of_piece(p)
         h = hexof(p)
         rest = nm.split(' ', 1)[1]
-        if rest.startswith(('Leader', 'King')):
+        if rest.lower().startswith(('leader', 'king')):
             name = ''
             for t, st in p['traits']:
                 if t.startswith('label;') and st and not st.startswith('$'): name = st
@@ -269,6 +292,11 @@ def convert(path):
         if 'relic' in flags: extra += ' relic'
         if 'immortal' in flags: extra += ' blocks=5 special=Immortals'
         unit_lines.append('unit: %s %s %d,%d art=%s%s' % (side, kind, h[0], h[1], p['img'][:-4], extra))
+    for h, mk in res.get('marks', []):
+        for i, l in enumerate(unit_lines):
+            if (' %d,%d ' % h) in l: unit_lines[i] = l + ' mark=' + mk
+        for i, l in enumerate(leader_lines):
+            if (' %d,%d ' % h) in l and mk == 'ROYAL': leader_lines[i] = l + ' royal'
     for h in res.get('relics', []):
         for i, l in enumerate(unit_lines):
             if (' %d,%d ' % h) in l and ' relic' not in l: unit_lines[i] = l + ' relic'
@@ -311,6 +339,8 @@ def convert(path):
     lines += unit_lines + leader_lines
     # special rules: encode what is recognised
     opts = set()
+    if 'Wars of the Roses' in coll:   # DrOrpheus's notes: Expansion #1 rules, both sides on the Crusader sheet, the era's own rules
+        opts.update(['CRUSADES', 'WOTR', 'INTERPENETRATE:TOP', 'INTERPENETRATE:BOTTOM'])
     if coll.startswith('Expansion #1') or any((side_of.get(s) or {}).get('name', '').lower().find('crusader') >= 0 for s in side_of):
         opts.add('CRUSADES')
         for s in ('TOP', 'BOTTOM'):

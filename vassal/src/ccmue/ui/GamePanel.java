@@ -506,6 +506,11 @@ public final class GamePanel extends JPanel {
         button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), ccue.ui.PromptKit.Role.GO).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
         if (d.options.contains("RALLY_ON_LEADER")) button(I18n.t("ui.panel.rallyOnLeader"), () -> rallyOnLeader(), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
+        for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
+          String[] w = o.split(":"); Card dc = Card.valueOf(w[2]);
+          String force = I18n.has("reserve." + w[1]) ? I18n.t("reserve." + w[1]) : w[1];
+          button(I18n.t("ui.panel.callByDiscard", force, I18n.card(dc)), () -> act(new Action(Action.Type.SPEND, "CALL", w[1], w[2])), ccue.ui.PromptKit.Role.OPTIONAL, cardIcon(dc)).setToolTipText(I18n.t("ui.panel.callByDiscardTip"));
+        }
         Set<String> called = new HashSet<>();
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null && r.reserve != null && called.add(r.reserve)) button(I18n.t("ui.panel.callReserve", r.reserve), () -> act(new Action(Action.Type.ORDER, String.valueOf(id))), ccue.ui.PromptKit.Role.OPTIONAL); }
         break;
@@ -525,6 +530,11 @@ public final class GamePanel extends JPanel {
         if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) { JToggleButton tb = toggle(I18n.t("ui.panel.battleBonusNext", g.sheet(d.side).battleBonus), "BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; refresh(); }); }
         if (g.canBattlefield(d.side, Inspired.Battlefield.SHOWER_SHOOTING)) { JToggleButton tb = toggle(I18n.t("ui.panel.showerNext"), "SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; refresh(); }); }
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
+        for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
+          int id = Integer.parseInt(o.substring(9));
+          if (board.selected != null && board.selected != id) continue;
+          button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.dismountTip"));
+        }
         break;
       case RESPOND: {
         // solo: the side not on turn plays a First Strike it holds by chance (one roll per decision), if chosen

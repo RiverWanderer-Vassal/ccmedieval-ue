@@ -1,0 +1,13 @@
+# Blore Heath: the middle hill is a Lancastrian objective while a Lancastrian unit stands there; Yorkist archers on
+# broken ground are behind stakes. The save's markers there (objective and stakes) are not unit markers.
+drop: unit: BOTTOM ART 7,8
+drop: unit: BOTTOM LB 9,7
+drop: unit: BOTTOM LB 11,7
+drop: unit: BOTTOM LB 5,7
+unit: BOTTOM ART 7,8 art=york_art3
+unit: BOTTOM LB 9,7 art=york_inf_LB2
+unit: BOTTOM LB 11,7 art=york_inf_LB2
+unit: BOTTOM LB 5,7 art=york_inf_LB2
+hold: 1 side=TOP 7,8
+option: STAKES:BOTTOM
+resolves: all
