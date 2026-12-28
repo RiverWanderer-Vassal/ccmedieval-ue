@@ -9,11 +9,11 @@ import ccmue.engine.Types.*;
 public final class Piece implements ccue.engine.Msg.Ref {
   @Override public int id() { return id; }
   public final int id;
-  public final Side side;
-  public final Kind kind;       // null for a leader
+  public Side side;             // a Wars of the Roses turncoat changes sides
+  public Kind kind;             // null for a leader (a Wars of the Roses unit that dismounts changes kind)
   public final String name;     // leader name (or null for a unit)
   /** Image name (without .png) from the scenario: the army's sticker art. */
-  public final String art;
+  public String art;
   public Hex hex;               // null when off the battlefield
   public int blocks;
   /** Blocks the unit started the battle with (Rally restores up to this). */
@@ -24,6 +24,16 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public String special;
   /** The reserve group a piece waits off the battlefield in (null: on the battlefield from the start). */
   public String reserve;
+  /** Wars of the Roses: a scenario marker on the unit (treachery group A/B/C, AMBUSH, LANCASTRIAN...), or null. */
+  public String mark;
+  /** Wars of the Roses: a royal (King Henry VI): never ordered, attacked or removed; no leader-symbol hits. */
+  public boolean royal;
+  /** Wars of the Roses ambush: the enemy may not attack this unit until its own side has ordered it. */
+  public boolean hidden;
+  /** Retreat hexes per flag when the scenario changes them (Wars of the Roses auxilia: 1); 0: the unit type's. */
+  public int retreatPerFlag;
+  /** Wars of the Roses: called in by a discarded card (Clifford's force): ordered outside the card played. */
+  public boolean freeOrder;
 
   // ---- per-turn state (reset at the start of each turn) ----
   public boolean ordered;
@@ -52,6 +62,8 @@ public final class Piece implements ccue.engine.Msg.Ref {
     this.blocks = kind == null ? 1 : kind.blocks; this.startBlocks = blocks;
   }
   public boolean isLeader() { return kind == null; }
+  /** Hexes retreated for each flag not ignored. */
+  public int retreat() { return retreatPerFlag > 0 ? retreatPerFlag : kind.retreat; }
   public boolean full() { return kind != null && blocks >= startBlocks; }
   /** Ranged weapons (scenario flags may take them away, or add them to auxilia bows). */
   public boolean missile() { return range() > 0; }
@@ -60,11 +72,12 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public void resetTurn() {
     ordered = false; moved = 0; moveDone = battled = noBattle = mustBattle = detached = leaderJoined = false;
     fires = 0; extraDice = 0; secondMoveDone = false; firstMove = 0; enteredMarshThisMove = false;
-    moveOnly = false; closeTarget = 0; closeHex = null; initialDone = false; passedThrough = false; ilaUnit = false; noCharge = false;
+    moveOnly = false; freeOrder = false; closeTarget = 0; closeHex = null; initialDone = false; passedThrough = false; ilaUnit = false; noCharge = false;
   }
   Piece copy() {
     Piece p = new Piece(id, side, kind, name, art, hex);
-    p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
+    p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
+    p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;

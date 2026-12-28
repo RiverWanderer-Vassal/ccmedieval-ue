@@ -75,7 +75,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
   // ================================================================ the board, as the bot reads it
 
   static List<Piece> units(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && p.hex != null && !p.isLeader() && p.side == s) l.add(p); return l; }
-  static List<Piece> leaders(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && p.hex != null && p.isLeader() && p.side == s) l.add(p); return l; }
+  static List<Piece> leaders(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && !p.royal && p.hex != null && p.isLeader() && p.side == s) l.add(p); return l; }
   static boolean adjacentEnemyUnit(Game g, Hex h, Side s) { for (Hex n : g.board.neighbours(h)) { Piece u = g.unitAt(n); if (u != null && u.side != s) return true; } return false; }
   static int distEnemy(Game g, Hex h, Side s) { int d = 99; for (Piece e : units(g, s.other())) d = Math.min(d, Board.distance(e.hex, h)); return d; }
   static int friends(Game g, Hex h, Side s, Piece self) { int n = 0; for (Hex x : g.board.neighbours(h)) { Piece u = g.unitAt(x); if (u != null && u.side == s && u != self) n++; } return n; }
@@ -137,7 +137,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       double v = (d.isLeader() ? 0 : hits) + W_BANNER * kill + 0.15 * n / 6.0;   // flags push it back
       // a unit that cannot retreat takes its flags as hits
       if (W_BLOCKED > 0 && !d.isLeader() && kill < 0.99) {
-        int need = d.kind.retreat, got = reach(g, d, d.hex, need);
+        int need = d.retreat(), got = reach(g, d, d.hex, need);
         if (got < need) v += W_BLOCKED * Math.min(d.blocks - hits, n / 6.0 * (need - got)) * (1 + W_BANNER * 0.3 / Math.max(1, d.blocks));
       }
       Piece lead = d.isLeader() ? null : g.attachedLeader(d);

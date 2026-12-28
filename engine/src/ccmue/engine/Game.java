@@ -39,6 +39,8 @@ public final class Game {
   final EnumMap<Side, Set<Section>> lastLeadershipSections = new EnumMap<>(Side.class);
   /** Sides that played First Strike this turn: they draw first at the end of the turn. */
   final List<Side> firstStrikeDraws = new ArrayList<>();
+  /** Wars of the Roses (Wakefield): an extra card drawn at the end of the turn a reserve was called by a discard. */
+  final List<Side> extraDraws = new ArrayList<>();
   final Deque<Proc> procs = new ArrayDeque<>();
   final List<Action> history = new ArrayList<>();
   final List<String> log = new ArrayList<>();       // English (tests, logs on disk)
@@ -127,9 +129,12 @@ public final class Game {
       Piece p = new Piece(id++, u.side, u.kind, null, u.art, u.hex);
       p.blocks = u.blocks; p.startBlocks = u.blocks;   // a scenario may field a unit above or below the normal strength
       p.noRanged = u.noRanged; p.bow = u.bow; p.special = u.special; p.reserve = u.reserve; p.relic = u.relic;
+      p.mark = u.mark;
+      if (s.option("WOTR") && u.kind == Types.Kind.A) { p.noRanged = true; p.retreatPerFlag = 1; }   // Wars of the Roses auxilia: 1 hex a flag, no ranged attack
+      if ("AMBUSH".equals(u.mark) && s.option("AMBUSH_HIDDEN", u.side)) p.hidden = true;     // Towton: may not be attacked until ordered
       pieces.add(p);
     }
-    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; pieces.add(p); }
+    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; pieces.add(p); }
     for (Card c : Card.values()) for (int i = 0; i < c.count; i++) deck.add(c);
     for (Side sd : Side.values()) { tokens.put(sd, s.tokens.getOrDefault(sd, 0)); spentThisTurn.put(sd, 0); }
   }
@@ -240,15 +245,18 @@ public final class Game {
   public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
 
   public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && h.equals(p.hex)) return p; return null; }
-  public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && h.equals(p.hex)) return p; return null; }
+  public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && !p.royal && h.equals(p.hex)) return p; return null; }
+  /** Wars of the Roses: the royal (King Henry VI) in this hex, or null. He is never ordered, attacked or removed, and
+   *  either side's units may stand in his hex; he blocks sight and bolsters his own side's unit there like a leader. */
+  public Piece royalAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.royal && h.equals(p.hex)) return p; return null; }
   public boolean occupied(Hex h) { return unitAt(h) != null || leaderAt(h) != null; }
   public Piece attachedLeader(Piece unit) { return unit.hex == null || unit.isLeader() ? null : leaderAt(unit.hex); }
-  public boolean isLoneLeader(Piece p) { return p.isLeader() && !p.gone && unitAt(p.hex) == null; }
+  public boolean isLoneLeader(Piece p) { return p.isLeader() && !p.royal && !p.gone && unitAt(p.hex) == null; }
   /** A side's pieces on the battlefield. */
-  List<Piece> own(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s) l.add(p); return l; }
+  List<Piece> own(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && !p.royal && p.hex != null && p.side == s) l.add(p); return l; }
   List<Piece> units(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s && !p.isLeader()) l.add(p); return l; }
   /** Pieces waiting off the battlefield to enter (e.g. an ambush force). */
-  public List<Piece> reserves(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex == null && p.side == s) l.add(p); return l; }
+  public List<Piece> reserves(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && !p.royal && p.hex == null && p.side == s) l.add(p); return l; }
   /** An enemy unit (not a lone leader) next to this hex. */
   boolean adjacentEnemyUnit(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n); if (u != null && u.side != s) return true; } return false; }
   /** Any enemy piece (unit or lone leader) next to this hex. */
@@ -257,6 +265,11 @@ public final class Game {
   /** Where an ordered piece may move now (destination -> hexes moved). */
   public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
   /** Recall (Crusader Battlefield Action): may the unit be recalled now, and where to. */
+  /** Wars of the Roses: may this cavalry unit dismount now (instead of battling). */
+  public boolean canDismount(Piece p) { return Wotr.canDismount(this, p); }
+  /** Wars of the Roses: a cavalry unit that may dismount when ordered (for the unit aid). */
+  public boolean behindStakes(Piece p) { return p.hex != null && Combat.stakes(this, p); }
+  public boolean canDismountKind(Piece p) { return scenario.option("WOTR") && p.kind != null && Wotr.footOf(p.kind) != null; }
   public boolean canRecall(Piece p) { return phase == Phase.MOVE && (canBattlefield(active, Inspired.Battlefield.RECALL) || recallLeft > 0) && Moves.canRecall(this, p); }
   public Map<Hex, Integer> recallDestinations(Piece p) { return Moves.recallDestinations(this, p); }
   /** Move a Leader (end of turn): where the leader may go. */
@@ -403,6 +416,7 @@ public final class Game {
         break;
       case COMBAT:
         if (a.type == Action.Type.SPEND && "SWARM".equals(a.arg(0))) { Combat.swarm(this, a); break; }
+        if (a.type == Action.Type.SPEND && "DISMOUNT".equals(a.arg(0))) { Wotr.dismount(this, piece(a.intArg(1))); Combat.decision(this); break; }
         if (a.type == Action.Type.COMBAT_DONE) { Combat.finish(this); break; }
         if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
         need(a.type == Action.Type.ATTACK, "err.battleOrFinish");
@@ -547,6 +561,8 @@ public final class Game {
         }
         for (Side s : new ArrayList<>(firstStrikeDraws)) { hands.get(s).add(drawCard()); log("log.firstStrikeDraw", s); }
         firstStrikeDraws.clear();
+        for (Side s : new ArrayList<>(extraDraws)) { hands.get(s).add(drawCard()); log("log.extraDraw", s); }
+        extraDraws.clear();
         if (effective == Card.SCOUT && played != null) {   // draw two, keep one, discard the other
           a = drawCard(); b = drawCard();
           Decision d = dec(Kind.SCOUT_PICK, active, "prompt.scoutPick", active);
@@ -648,6 +664,10 @@ public final class Game {
       Scenario.Hold hd = scenario.holds.get(i);
       Side holder = groupHolder(hd);
       Side was = holdOwner.get(i);
+      if (hd.side != null) {   // a temporary objective for one side (Wars of the Roses): held only while its unit is there
+        if (holder != hd.side) holder = null;
+        if (holder == null && was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); holdOwner.remove(i); continue; }
+      }
       if (holder == null || holder == was) continue;
       if (was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); }
       holdOwner.put(i, holder);
@@ -669,7 +689,7 @@ public final class Game {
   public Map<Integer, Side> heldView() {
     if (turn > 0) return new TreeMap<>(holdOwner);
     Map<Integer, Side> m = new TreeMap<>();
-    for (int i = 0; i < scenario.holds.size(); i++) { Side s = groupHolder(scenario.holds.get(i)); if (s != null) m.put(i, s); }
+    for (int i = 0; i < scenario.holds.size(); i++) { Scenario.Hold hd = scenario.holds.get(i); Side s = groupHolder(hd); if (s != null && (hd.side == null || hd.side == s)) m.put(i, s); }
     return m;
   }
   /** True when the hold objective was already held on the set-up (so the hover can say so). */
@@ -728,6 +748,7 @@ public final class Game {
     }
     if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120
     p.hex = null;
+    if (!scenario.treacheries.isEmpty()) Wotr.afterElimination(this, p);   // Mortimer's Cross: the mercenaries may leave
   }
   /** Taken off without a banner (a leader evading off the battlefield, a war machine crew that escaped). */
   void removeNoBanner(Piece p, String key) {

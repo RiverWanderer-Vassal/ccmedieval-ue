@@ -49,8 +49,8 @@ public final class Scenario {
   public final Map<Hex, String[]> tiles = new LinkedHashMap<>();
   /** Ramparts: hex -> forward-facing hexsides (screen directions E, NE, NW, W, SW, SE). */
   public final Map<Hex, List<String>> ramparts = new LinkedHashMap<>();
-  public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve; public int blocks; public boolean noRanged, bow, relic; }
-  public static final class LeaderDef { public Side side; public String name, art = "", reserve; public Hex hex; }
+  public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve, mark; public int blocks; public boolean noRanged, bow, relic; }
+  public static final class LeaderDef { public Side side; public String name, art = "", reserve; public Hex hex; public boolean royal; }
   /** Scenario rules: impassable hexes; hand growth (draw 2 a turn up to N cards); extra cards at a banner count;
    *  the leader whose loss loses the battle; exits for banners; captures for banners; reserves entering by a card. */
   public final Set<Hex> impassable = new LinkedHashSet<>();
@@ -77,7 +77,7 @@ public final class Scenario {
    * in the section named (flank=). Reinforcements (reinforce:) arrive by themselves once their side has N banners.
    */
   public static final class Reserve { public String group; public Side side; public int afterTurns = 1; public Set<Card> cards = EnumSet.noneOf(Card.class);
-    public boolean single; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners; }
+    public boolean single, discard; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners; }
   public final List<Reserve> reserves = new ArrayList<>();
   /** Hexes where a side's units may ignore 1 flag (017: inside the walls of Onoguris). */
   public final Map<Hex, Side> flagZone = new LinkedHashMap<>();
@@ -148,13 +148,14 @@ public final class Scenario {
             else if (w[i].equals("bow")) u.bow = true;
             else if (w[i].equals("relic")) { u.relic = true; if (u.blocks == u.kind.blocks) u.blocks = 5; }
             else if (w[i].startsWith("reserve=")) u.reserve = w[i].substring(8);
+            else if (w[i].startsWith("mark=")) u.mark = w[i].substring(5);
           }
           s.units.add(u);
           break;
         }
         case "leader": {
           LeaderDef l = new LeaderDef(); l.side = Side.valueOf(w[0]); l.name = w[1].replace('_', ' '); l.hex = w[2].equals("off") ? null : Board.parse(w[2]);
-          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); }
+          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; }
           s.leaders.add(l);
           break;
         }
@@ -186,6 +187,7 @@ public final class Scenario {
             else if (w[i].startsWith("flank=")) r.flank = Flank.valueOf(w[i].substring(6));
             else if (w[i].startsWith("enter=")) for (String h : w[i].substring(6).split(";")) r.enter.add(Board.parse(h));
             else if (w[i].equals("single")) r.single = true;
+            else if (w[i].equals("discard")) r.discard = true;   // Wakefield: called once by discarding one of its cards with the card played
             else for (String c : w[i].split(",")) r.cards.add(Card.valueOf(c));
           }
           if (key.equals("reinforce") && r.atBanners == 0) r.atBanners = 1;
@@ -193,7 +195,21 @@ public final class Scenario {
         }
         case "flagzone": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.flagZone.put(Board.parse(w[i]), sd); break; }
         case "rule": s.specialRules.add(val); break;
-        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) h.hexes.add(Board.parse(w[i])); s.holds.add(h); break; }
+        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
+        case "treachery": {   // Wars of the Roses: treachery A remove|switch trigger=...; see Treachery
+          Treachery t = new Treachery(); t.group = w[0]; t.effect = w[1];
+          for (int i = 2; i < w.length; i++) {
+            String x = w[i];
+            if (x.startsWith("move=")) { t.trigger = "move"; t.by = Side.valueOf(x.substring(5)); }
+            else if (x.startsWith("elim=")) { t.trigger = "elim"; t.by = Side.valueOf(x.substring(5)); }
+            else if (x.startsWith("camp=")) { t.trigger = "camp"; t.by = Side.valueOf(x.substring(5)); }
+            else if (x.startsWith("hexes=")) for (String h : x.substring(6).split(";")) t.hexes.add(Board.parse(h));
+            else if (x.startsWith("dice=")) t.dice = Integer.parseInt(x.substring(5));
+            else if (x.startsWith("on=")) t.on = x.substring(3);
+            else if (x.startsWith("name=")) t.name = x.substring(5).replace('_', ' ');
+          }
+          s.treacheries.add(t); break;
+        }
         case "owner": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.owners.put(Board.parse(w[i]), sd); break; }
         default: break;   // unknown keys are kept in the source only (forward compatible)
       }
@@ -203,21 +219,32 @@ public final class Scenario {
     for (UnitDef u : s.units) {
       if (u.hex == null) { if (u.reserve == null || s.reserve(u.reserve) == null) s.problems.add("unit off the battlefield without a reserve rule"); continue; }
       Terrain t = s.terrain.get(u.hex);
-      if (t != null && t.impassable()) s.problems.add("unit on " + t + " at " + u.hex);
+      if (t != null && t.impassable() && !(t == Terrain.CITY_WALL && s.options.contains("WALLS_AS_FORDABLE"))) s.problems.add("unit on " + t + " at " + u.hex);
       if (s.impassable.contains(u.hex)) s.problems.add("unit on an impassable hex at " + u.hex);
       if (!seen.add(u.hex)) s.problems.add("two units at " + u.hex);
     }
     return s;
   }
 
-  /** Hold objectives: a group of hexes worth banners to the side holding it at the start of a turn (008, 011). */
-  public static final class Hold { public int banners; public final List<Hex> hexes = new ArrayList<>(); }
+  /** Hold objectives: a group of hexes worth banners to the side holding it at the start of a turn (008, 011); with a
+   *  side, only that side scores it (Wars of the Roses temporary objectives: "while a Lancastrian unit remains on it"). */
+  public static final class Hold { public int banners; public Side side; public final List<Hex> hexes = new ArrayList<>(); }
+  /**
+   * Wars of the Roses treachery: the units with marker {@code group} leave the battle (remove; no banners) or change sides
+   * (switch), when a roll of {@code dice} dice shows {@code on} (COLOUR: any coloured symbol; FLAG; SWORD). Triggers:
+   * move=SIDE a unit of that side ends a move next to one of the hexes (Northampton, Lord Grey); elim=SIDE a unit of that
+   * side is eliminated (Mortimer's Cross, the mercenaries); camp=SIDE a unit of that side enters a camp hex (Second St
+   * Albans, Lovelace). It happens once.
+   */
+  public static final class Treachery { public String group, effect, trigger, name, on = "COLOUR"; public Side by; public int dice = 1; public final List<Hex> hexes = new ArrayList<>(); }
+  public final List<Treachery> treacheries = new ArrayList<>();
   public final List<Hold> holds = new ArrayList<>();
   public Board buildBoard() {
     Board b = new Board(cols, rows);
-    boolean ford = options.contains("FORDABLE_RIVERS"), rugged = options.contains("HILLS_AS_BROKEN");
+    boolean ford = options.contains("FORDABLE_RIVERS"), rugged = options.contains("HILLS_AS_BROKEN"), walls = options.contains("WALLS_AS_FORDABLE");
     for (Map.Entry<Hex, Terrain> e : terrain.entrySet()) {
       Terrain t = ford && e.getValue() == Terrain.RIVER ? Terrain.FORDABLE_RIVER : e.getValue();
+      if (walls && t == Terrain.CITY_WALL) t = Terrain.FORDABLE_RIVER;   // WotR01: the town's buildings play as fordable river
       if (rugged && t == Terrain.HILL) { t = Terrain.BROKEN; b.blockSight(e.getKey()); }   // 117-120: rugged hills are broken ground that blocks sight
       b.setTerrain(e.getKey(), t);
     }

@@ -34,8 +34,9 @@ final class Combat {
     boolean fire = g.phase == Phase.FIRE;
     g.decision = g.dec(Decision.Kind.COMBAT, g.active, fire ? "prompt.fireFirst" : "prompt.combat", g.active);
     for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
+    for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses
     // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
-    if (g.decision.pieces.isEmpty() && !anyBattled(g)) finish(g);
+    if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && !anyBattled(g)) finish(g);
   }
   static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled || p.fires > 0) return true; return false; }
 
@@ -63,7 +64,7 @@ final class Combat {
     Mode m = Modes.mode(g, p);
     if (Modes.noRanged(m)) return false;
     if (m == Mode.FIRE_CLOSE && g.phase != Phase.FIRE) return false;
-    if (p.kind.crossbow() && p.moved > 0) return false;   // a crossbow that moved may not fire
+    if ((p.kind.crossbow() || p.kind.gunpowder()) && p.moved > 0) return false;   // a crossbow (artillery, hand gunners) that moved may not fire
     return true;
   }
   static boolean closeAllowed(Game g, Piece p) {
@@ -81,13 +82,13 @@ final class Combat {
       for (Hex n : g.board.neighbours(p.hex)) {
         Piece e = enemyAt(g, n, p.side);
         if (m == Mode.FIRE_CLOSE && (e == null || e.id != p.closeTarget)) continue;   // Fire and Close: only the unit it fired on
-        if (e != null) l.add(n);
+        if (e != null) { if (!e.hidden) l.add(n); }   // Towton: the ambush may not be attacked until ordered
         else if (m != Mode.FIRE_CLOSE && gateToStorm(g, p, n)) l.add(n);
       }
     }
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
-      if (e.gone || e.hex == null || e.side == p.side || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      if (e.gone || e.hex == null || e.side == p.side || e.hidden || (e.isLeader() && !g.isLoneLeader(e))) continue;
       int d = Board.distance(p.hex, e.hex);
       if (d >= 2 && d <= p.range() && los(g, p.hex, e.hex)) l.add(e.hex);
     }
@@ -140,7 +141,7 @@ final class Combat {
     for (Hex h : seen) {
       Terrain t = g.board.terrain(h);
       if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)
-          || (t == Terrain.HILL && !(fromHill && toHill)) || g.occupied(h)) out.add(h);
+          || (t == Terrain.HILL && !(fromHill && toHill)) || g.occupied(h) || g.royalAt(h) != null) out.add(h);
     }
     return out;
   }
@@ -158,7 +159,7 @@ final class Combat {
       Terrain t = g.board.terrain(h);
       if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)) return true;
       if (t == Terrain.HILL && !(fromHill && toHill)) return true;   // a hill blocks, except across a plateau
-      if (g.occupied(h)) return true;
+      if (g.occupied(h) || g.royalAt(h) != null) return true;
     }
     return false;
   }
@@ -176,7 +177,7 @@ final class Combat {
       g.spend(a.side, Msg.k("bfa.BATTLE_BONUS")); bonus = g.sheet(a.side).battleBonus;
     }
     if (extra.contains("SHOWER")) {
-      g.need(ranged && g.canBattlefield(a.side, Inspired.Battlefield.SHOWER_SHOOTING), "err.noToken");
+      g.need(ranged && a.kind != Kind.ART && g.canBattlefield(a.side, Inspired.Battlefield.SHOWER_SHOOTING), "err.noToken");
       g.spend(a.side, Msg.k("bfa.SHOWER_SHOOTING")); bonus = 2;
     }
     g.battleRollStart = g.rolls.size();
@@ -503,6 +504,7 @@ final class Combat {
       return o;
     }
     private boolean canAdvance(Game g, Piece a, Hex to) {
+      if (!a.kind.advances()) return false;   // Wars of the Roses artillery: no momentum
       if (g.occupied(to) || !Moves.enterable(g, a, to)) {
         // the unit of the city left its gate hex: the gate is stormed and stays open (rule book, City Gate)
         if (!g.occupied(to) && g.board.terrain(to) == Terrain.CITY_GATE && g.board.owner(to) != a.side) { openGate(g, to); gateStormed = true; return Moves.enterable(g, a, to); }
@@ -605,7 +607,7 @@ final class Combat {
       if (d.isLeader()) { r.add(Face.LEADER); return r; }
       for (Face f : Face.values()) if (f.weight() != null && f.weight() == d.kind.weight) r.add(f);
       if (symbolsOnly()) return r;
-      if (close() ? swordsHitCC(g, a) : a.kind.crossbow()) r.add(Face.SWORD);
+      if (close() ? swordsHitCC(g, a) : rangedSwords(g, a, d)) r.add(Face.SWORD);
       if (close() && leaderHelmets(g, a)) r.add(Face.LEADER);
       return r;
     }
@@ -622,10 +624,13 @@ final class Combat {
           Mode am = Modes.mode(g, a), dm = Modes.mode(g, d);
           if (a.side == g.active && (type == Type.CLOSE || type == Type.EVADE || type == Type.FEIGN)) a.initialDone = true;
           List<Face> faces = g.rollDice(n);
+          if (a.kind == Kind.ART && !d.isLeader() && g.scenario.option("WOTR") && Wotr.misfireCheck(g, a, faces)) {   // the cannon burst
+            if (a.gone || g.phase == Phase.OVER) { stage = 9; return null; }
+          }
           int swordIgnore = !d.isLeader() && close() ? swordIgnores(g, a, d) : 0;
           int swordHits = 0, weightHits = 0, leaderHits = 0; flags = 0;
           boolean helmetsHit = close() && !d.isLeader() && leaderHelmets(g, a);
-          boolean swords = !d.isLeader() && (close() ? swordsHitCC(g, a) : a.kind.crossbow());
+          boolean swords = !d.isLeader() && (close() ? swordsHitCC(g, a) : rangedSwords(g, a, d));
           // Battle Back against special actions: Hit & Run (only symbols and leaders), Berserk (flags are swords), Divine Light (flags ignored)
           boolean backVsHitRun = type == Type.BATTLE_BACK && dm == Mode.HIT_RUN;
           boolean flagsAreSwords = type == Type.BATTLE_BACK && dm == Mode.BERSERK;
@@ -692,8 +697,9 @@ final class Combat {
           if (type == Type.FEIGN) { stage = 9; g.push(new Retreat(seq, d.id, 4, true)); return null; }
           if (flags == 0) { stage = 9; return null; }
           boolean berserk = Modes.mode(g, a) == Mode.BERSERK && type != Type.BATTLE_BACK;
-          maxIgnore = berserk ? 0 : Math.min(flags, bolster(g, a, d));
-          boolean canBrave = !berserk && g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY) && maxIgnore < flags;
+          boolean gunFire = !close() && a.kind.gunpowder();   // flags from artillery and hand gunner fire may not be ignored
+          maxIgnore = berserk || gunFire ? 0 : Math.min(flags, bolster(g, a, d));
+          boolean canBrave = !berserk && !gunFire && g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY) && maxIgnore < flags;
           stage = 2;
           if (maxIgnore > 0 || canBrave) {
             Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
@@ -707,7 +713,7 @@ final class Combat {
           int accepted = flags - ignored;
           stage = 9;
           if (accepted <= 0) { if (ignored > 0) g.log("log.ignoresFlags", Msg.p(d), ignored); return null; }
-          int hexes = accepted * d.kind.retreat;
+          int hexes = accepted * d.retreat();
           if (ignored > 0) g.log("log.ignoresFlags", Msg.p(d), ignored);
           g.push(new Retreat(seq, d.id, hexes, false));
           return null;
@@ -742,7 +748,8 @@ final class Combat {
       Terrain ta = g.board.terrain(a.hex), td = g.board.terrain(d.hex);
       int n;
       if (type == Type.PARTHIAN) n = 2;
-      else if (!close()) n = a.kind.crossbow() ? 2 : a.moved == 0 ? 2 : 1;
+      else if (!close() && a.kind == Kind.ART) n = Board.distance(a.hex, d.hex) <= 2 ? 2 : 1;   // Wars of the Roses artillery: 2 dice at 2 hexes, 1 at 3 to 6
+      else if (!close()) n = a.kind.crossbow() || a.kind == Kind.LHG ? 2 : a.moved == 0 ? 2 : 1;
       else n = a.kind.cc + (a.kind == Kind.W && seq.full(a) ? 1 : 0);
       int cap = 99;
       if (type != Type.PARTHIAN) {
@@ -768,7 +775,7 @@ final class Combat {
       boolean own = a.side == g.active && (type == Type.CLOSE || type == Type.BONUS || type == Type.RANGED || type == Type.EVADE || type == Type.FEIGN);
       if (own) {
         if (close() && type != Type.BONUS && !a.initialDone && !(m == Mode.CHARGE && (a.noCharge || g.scenario.option("STREAM") && g.board.terrain(a.hex) == Terrain.FORDABLE_RIVER))) n += Modes.initialCloseBonus(g, a, m);
-        if (!close()) n += Modes.rangedBonus(g, a, m);
+        if (!close() && a.kind != Kind.ART) n += Modes.rangedBonus(g, a, m);   // artillery gains no ranged dice from inspired actions
         n += a.extraDice;   // Cry Havoc
         if (g.effective == Card.LEADERS && !g.oneUnitChoice && a.ordered && g.attachedLeader(a) != null) n += 1;
         if (m == Mode.BERSERK) n += 1;
@@ -779,12 +786,18 @@ final class Combat {
       n += extra;   // Battle Bonus, Shower Shooting
       return Math.max(0, n);
     }
+    /** Hits on swords in Ranged Combat: crossbows; Wars of the Roses hand gunners, and longbows (light bow infantry) against cavalry. */
+    private boolean rangedSwords(Game g, Piece a, Piece d) {
+      if (a.kind.crossbow() || a.kind == Kind.LHG) return true;
+      return a.kind == Kind.LB && d.kind != null && d.kind.mounted() && g.scenario.option("WOTR");
+    }
     /** Hits on swords in Close Combat: units with a sword hit; light cavalry in Crusades battles. */
     private boolean swordsHitCC(Game g, Piece a) { return a.kind.swordsCC || (a.kind == Kind.LC && g.scenario.crusadesEra()); }
     /** Superior armour class (first sword from a lower class) and superior stature (cavalry against foot); at most two. */
     private int swordIgnores(Game g, Piece a, Piece d) {
       int n = 0;
-      if (d.kind.armour.compareTo(a.kind.armour) > 0) n++;
+      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART) n++;   // artillery never ignores a sword for its armour
+      if (stakes(g, d)) n++;
       if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) n++;
       return Math.min(2, n);
     }
@@ -799,12 +812,14 @@ final class Combat {
     private int bolster(Game g, Piece a, Piece d) {
       int n = 0;
       Piece led = g.attachedLeader(d);
-      if (led != null) n++;
+      Piece king = g.royalAt(d.hex);
+      if (led != null || (king != null && king.side == d.side)) n++;   // Wars of the Roses: King Henry counts as a leader with his own side's unit
       int sup = 0;
       for (Hex h : g.board.neighbours(d.hex)) {
         Piece u = g.unitAt(h), l = g.leaderAt(h);
         if (u != null && u.side == d.side) sup++;
         else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
+        else if (u == null && l == null && led == null && g.royalAt(h) != null && g.royalAt(h).side == d.side) sup++;
       }
       if (sup >= 2) n++;
       Terrain t = g.board.terrain(d.hex);
@@ -818,8 +833,15 @@ final class Combat {
       for (Hex h : g.board.neighbours(d.hex)) { Piece u = g.unitAt(h); if (u != null && u.side == d.side && u.relic) relic = true; }
       if (relic) n++;
       if (g.scenario.flagZone.get(d.hex) == d.side) n++;   // 017: inside the walls
+      if (stakes(g, d)) n++;   // Blore Heath: archers behind stakes
+      if (d.mark != null && g.scenario.option("MARK_FLAG_" + d.mark)) n++;   // Second St Albans: the Scots mercenaries ignore one flag
       return n;
     }
+  }
+
+  /** Blore Heath (STAKES:SIDE): that side's light bow infantry on broken ground are behind stakes (one sword in Close Combat, one flag). */
+  static boolean stakes(Game g, Piece d) {
+    return d.kind == Kind.LB && g.board.terrain(d.hex) == Terrain.BROKEN && g.scenario.option("STAKES", d.side);
   }
 
   // =============================================================== relics

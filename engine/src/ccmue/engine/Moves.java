@@ -86,6 +86,7 @@ final class Moves {
         default: break;
       }
     }
+    if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = Math.min(a, 1);   // artillery: one hex, whatever the card
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only
     return a;
@@ -93,6 +94,7 @@ final class Moves {
   /** Hexes a unit may move and still battle. */
   static int battleAllowance(Game g, Piece p) {
     Kind k = p.kind;
+    if (k.gunpowder()) return Modes.mode(g, p) == Mode.REDEPLOY ? -1 : 0;   // Wars of the Roses: artillery and hand gunners never move and battle
     switch (Modes.mode(g, p)) {
       case LINE: return 1;
       case DOUBLE: if (k.foot) return 2; break;
@@ -339,6 +341,7 @@ final class Moves {
   /** Scenario captures: a unit that stops on (or advances onto) an objective tile gains banners, once per hex. */
   static void capture(Game g, Piece p) {
     if (p.gone || p.isLeader() || p.hex == null) return;
+    if (!g.scenario.treacheries.isEmpty()) { Wotr.afterMove(g, p); if (p.gone || g.phase == Game.Phase.OVER) return; }
     for (Scenario.Capture c : g.scenario.captures) {
       if (c.side != p.side || g.board.terrain(p.hex) != c.terrain || !g.scored.add("capture:" + p.hex)) continue;
       g.log("log.captures", Msg.p(p), p.hex);

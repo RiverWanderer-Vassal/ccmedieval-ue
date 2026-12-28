@@ -59,15 +59,24 @@ public final class Types {
     SHC("Super Heavy Cataphract Cavalry", false, Weight.HEAVY,  Armour.SUPER,   2, 2, 4, 0, 2, true,  Evade.FOOT),
     // Community scenarios (Arab Ascendancy): the Sassanid elephant. Its rules are not in the GMT books: scenarios with
     // elephants stay marked as not yet rules-complete.
-    EL("Elephant",                        false, Weight.HEAVY,  Armour.HEAVY,   2, 2, 4, 0, 2, true,  Evade.NEVER);
+    EL("Elephant",                        false, Weight.HEAVY,  Armour.HEAVY,   2, 2, 4, 0, 2, true,  Evade.NEVER),
+    // Wars of the Roses (DrOrpheus's unofficial expansion notes, New Units): artillery (2 blocks, 1 hex and no battle,
+    // fire 6 hexes) and hand gunners (2 hexes and no battle, fire 3 hexes). Their dice and misfires are in Combat.
+    ART("Artillery",                      true,  Weight.HEAVY,  Armour.HEAVY,   1, 0, 4, 6, 1, true,  Evade.NEVER, 2),
+    LHG("Light Hand Gunners",             true,  Weight.LIGHT,  Armour.LIGHT,   2, 0, 2, 3, 2, false, Evade.ALWAYS);
 
     public final String name; public final boolean foot; public final Weight weight; public final Armour armour;
-    public final int blocks = 4, move, moveBattle, cc, range, retreat;
+    public final int blocks, move, moveBattle, cc, range, retreat;
     public final boolean swordsCC; public final Evade evade;
     Kind(String n, boolean foot, Weight w, Armour a, int move, int moveBattle, int cc, int range, int retreat, boolean swords, Evade e) {
-      name = n; this.foot = foot; weight = w; armour = a; this.move = move; this.moveBattle = moveBattle; this.cc = cc;
-      this.range = range; this.retreat = retreat; swordsCC = swords; evade = e;
+      this(n, foot, w, a, move, moveBattle, cc, range, retreat, swords, e, 4);
     }
+    Kind(String n, boolean foot, Weight w, Armour a, int move, int moveBattle, int cc, int range, int retreat, boolean swords, Evade e, int blocks) {
+      name = n; this.foot = foot; weight = w; armour = a; this.move = move; this.moveBattle = moveBattle; this.cc = cc;
+      this.range = range; this.retreat = retreat; swordsCC = swords; evade = e; this.blocks = blocks;
+    }
+    /** Wars of the Roses gunpowder units: no battle after moving, no fire after moving, flags from their fire may not be ignored. */
+    public boolean gunpowder() { return this == ART || this == LHG; }
     public boolean mounted() { return !foot; }
     /** Light foot for Order Light Troops and Move Fire Move moving through friends: light bow and auxilia. */
     public boolean lightFoot() { return this == LB || this == A || this == AB; }
@@ -89,6 +98,8 @@ public final class Types {
     public boolean heavyMounted() { return mounted() && weight == Weight.HEAVY && this != EL; }
     /** Bonus Close Combat after a Momentum Advance without a leader: warriors, foot knights, all mounted units. */
     public boolean bonusWithoutLeader() { return this == W || knight() || mounted(); }
+    /** Momentum Advance after a successful Close Combat (artillery never: Wars of the Roses notes). */
+    public boolean advances() { return this != ART; }
     /** May move onto a forest hex and battle (rule book, Forest): light bow, auxilia (and auxilia bow), warriors. */
     public boolean forestFighter() { return this == LB || this == A || this == AB || this == W; }
     /** The cavalry's extra hex after a Momentum Advance (super heavy cataphracts never). */

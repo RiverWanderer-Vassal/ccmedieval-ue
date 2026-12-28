@@ -1,5 +1,18 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.39 (28 Dec 2026) - Wars of the Roses and the Fall of the King tournament
+- New collection "Wars of the Roses" (Community: Mark McGilchrist's battles, DrOrpheus's expansion notes): all 16
+  battles listed; First St Albans to Towton (WotR01 to WotR07) play fully under their special rules, the other nine are
+  listed as not ready yet (Mark, 28 Dec 2026: "add this tournament to the CCM module").
+- Tournament heading at the top of the browser: War of the Roses, Fall of the King (MT08), with its rounds: Training
+  (First St Albans), Rounds 1 to 5 (Blore Heath, Northampton, Wakefield, Mortimer's Cross, Second St Albans), Final (Towton).
+- Wars of the Roses rules: artillery (2 dice at 2 hexes, 1 die at 3 to 6, 4 dice point blank, misfires, no momentum,
+  no armour sword ignored, flags from its fire not ignored), hand gunners, longbows hit cavalry on swords when firing,
+  auxilia retreat 1 hex a flag and do not fire, cavalry may dismount instead of battling, King Henry (never ordered,
+  attacked or removed), stakes (Blore Heath), the Towton ambush, treachery (Lord Grey, the reluctant mercenaries,
+  Lovelace), Clifford's force (Wakefield), heavy rain misfires (Northampton), temporary banner objectives.
+- Also in this build (merged since 0.0.38): line of sight drawn on top; core v0.99.1 (Settings, not Preferences).
+
 0.0.38 (14 Dec 2026) - Fair Play with Discord sign-in
 - Fair Play dice need a Discord sign-in (Mark, 13 Dec 2026: "add discord sign in to all"). Tools › Sign in with Discord…
   links this computer to your Discord account; new games then tell the Fair Play service who started them. Not signed in, a

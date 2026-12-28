@@ -33,7 +33,7 @@ public final class MiniAid {
     sb.append("<table cellspacing=1 cellpadding=2 border=0><tr>").append(th(I18n.t("ui.aid.colMove"))).append(th(I18n.t("ui.aid.colClose")))
       .append(th(I18n.t("ui.aid.colRanged"))).append(th(I18n.t("ui.aid.colRetreat")))
       .append("</tr><tr>").append(td(String.valueOf(move))).append(td(k == Kind.W ? I18n.t("ui.aid.warriorDice") : String.valueOf(k.cc)))
-      .append(td(ranged)).append(td(String.valueOf(k.retreat))).append("</tr></table>");
+      .append(td(ranged)).append(td(String.valueOf(u.retreat()))).append("</tr></table>");
     List<String> notes = new ArrayList<>();
     notes.add(I18n.t("ui.aid.armour." + k.armour.name()));
     if (k == Kind.W) notes.add(I18n.t("ui.aid.fullStrength"));
@@ -53,12 +53,24 @@ public final class MiniAid {
     if (k.bonusWithoutLeader()) notes.add(I18n.t(k.extraHex() ? (k.knightCavalry() ? "ui.aid.bonusKnight" : "ui.aid.bonusCavalry") : "ui.aid.bonus"));
     if (k.forestFighter()) notes.add(I18n.t("ui.aid.forest"));
     if (k == Kind.EL) notes.add(I18n.t("ui.aid.elephantTodo"));
+    if (gm.scenario.option("WOTR")) {   // Wars of the Roses
+      if (k == Kind.ART) { notes.add(I18n.t("ui.aid.artilleryFire")); notes.add(I18n.t("ui.aid.gunFlags")); notes.add(I18n.t("ui.aid.misfire")); notes.add(I18n.t("ui.aid.noMomentum")); }
+      if (k == Kind.LHG) { notes.add(I18n.t("ui.aid.handGunFire")); notes.add(I18n.t("ui.aid.gunFlags")); }
+      if (k == Kind.LB) notes.add(I18n.t("ui.aid.longbow"));
+      if (gm.behindStakes(u)) notes.add(I18n.t("ui.aid.stakes"));
+      if (gm.canDismountKind(u)) notes.add(I18n.t("ui.aid.dismount"));
+      if (u.hidden) notes.add(I18n.t("ui.aid.ambushHidden"));
+      if (u.mark != null && gm.scenario.option("MARK_FLAG_" + u.mark)) notes.add(I18n.t("ui.aid.markFlag"));
+      if (u.mark != null && u.mark.length() == 1) notes.add(I18n.t("ui.aid.treachery", I18n.t("treachery." + u.mark)));
+    }
     if (u.relic) notes.add(I18n.t("ui.aid.relic"));
     if (u.noRanged) notes.add(I18n.t("ui.aid.noRanged"));
     if (u.bow) notes.add(I18n.t("ui.aid.bow"));
     if (u.special != null) notes.add(I18n.t("ui.aid.special", u.special));
     Piece l = gm.attachedLeader(u);
     if (l != null) notes.add(I18n.t("ui.aid.leader", I18n.piece(gm, l)));
+    Piece king = gm.royalAt(u.hex);
+    if (king != null) notes.add(I18n.t("ui.aid.royal", I18n.piece(gm, king)));
     if (!notes.isEmpty()) sb.append("<font size=2>• ").append(String.join("<br>• ", notes)).append("</font>");
     return sb.toString();
   }

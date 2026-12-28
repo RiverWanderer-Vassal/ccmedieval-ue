@@ -249,12 +249,16 @@ public final class ScenarioBrowser extends JPanel {
   }
 
   static final class Item {
-    final Scenario s; Item(Scenario s) { this.s = s; }
-    @Override public String toString() { return (s.code.isEmpty() ? "" : s.code + " – ") + name(s) + (s.date.isEmpty() ? "" : " (" + date(s) + ")") + (s.ready() ? "" : "  ⚠"); }
+    final Scenario s; final String round;
+    Item(Scenario s) { this(s, null); }
+    /** A scenario listed under a tournament, with its round ("Round 1", "Final"…). */
+    Item(Scenario s, String round) { this.s = s; this.round = round; }
+    String shown() { return round == null ? name(s) : round + " · " + name(s); }
+    @Override public String toString() { return (s.code.isEmpty() ? "" : s.code + " – ") + shown() + (s.date.isEmpty() ? "" : " (" + date(s) + ")") + (s.ready() ? "" : "  ⚠"); }
     ccue.ui.BrowserLook.Row row() {
       return new ccue.ui.BrowserLook.Row() {
         public String code() { return s.code.length() > 6 ? "" : s.code; }
-        public String name() { return ScenarioBrowser.name(s); }
+        public String name() { return shown(); }
         public String year() { int y = Scenarios.year(s); return y == 0 ? "" : y < 0 ? Scenarios.yearText(y) : String.valueOf(y); }
         public boolean community() { return designer(s) != null; }
         public boolean ready() { return s.ready(); }
@@ -272,6 +276,21 @@ public final class ScenarioBrowser extends JPanel {
     sorted.sort(Comparator.comparing((Scenario s) -> groupKey(s, by)).thenComparing(s -> by == 2 ? String.format("%06d", Scenarios.year(s) + 10000) : s.code));
     int shown = 0, ready = 0;
     for (Scenario s : all) if (s.ready()) ready++;
+    if (by == 0) for (String[] t : TOURNAMENTS) {   // tournaments first, their scenarios in round order (they stay in their collection too)
+      DefaultMutableTreeNode tn = null;
+      for (int i = 1; i + 1 < t.length; i += 2) {
+        Scenario s = null; for (Scenario x : all) if (x.code.equals(t[i + 1])) s = x;
+        if (s == null || (!s.ready() && !notReadyToo.isSelected())) continue;
+        String round = I18n.t("ui.browser.round." + t[i]);
+        String hay = (round + " " + s.code + " " + s.name + " " + name(s) + " " + I18n.t("ui.browser.tournament." + t[0]) + " " + s.collection).toLowerCase(Locale.ROOT);
+        if (!q.isEmpty() && !hay.contains(q)) continue;
+        if (tn == null) { tn = new DefaultMutableTreeNode(I18n.t("ui.browser.tournament." + t[0])); root.add(tn); }
+        DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(new Item(s, round));
+        tn.add(leaf);
+        if (first == null) first = leaf;
+        if (selected != null && s.source.equals(selected.source) && keep == null) keep = leaf;
+      }
+    }
     for (Scenario s : sorted) {
       if (!s.ready() && !notReadyToo.isSelected()) continue;
       String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
@@ -290,6 +309,14 @@ public final class ScenarioBrowser extends JPanel {
     else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); ccue.ui.FrontDoor.available(start, false, I18n.t("ui.browser.noMatch")); }
   }
 
+  /**
+   * Tournaments listed at the top of the browser: id, then (round, scenario code) pairs. MT08 War of the Roses: Fall of
+   * the King (Mark McGilchrist, commandsandcolors.net mini-tournaments), with First St Albans as its training battle.
+   * A stop-gap until the core tournament schedules (ccue-tournament/1) arrive: game-only, no rules in it.
+   */
+  static final String[][] TOURNAMENTS = {
+    { "MT08", "training", "WOTR01", "1", "WOTR02", "2", "WOTR03", "3", "WOTR04", "4", "WOTR05", "5", "WOTR06", "final", "WOTR07" },
+  };
   /** The groups in every UE module's order (core ScenarioGroups): Base Game, then the expansions in box order, then the
    *  community collections under their names (✎). */
   static final ccue.ui.ScenarioGroups GROUPS = new ccue.ui.ScenarioGroups("Base Game", "Expansion #1");

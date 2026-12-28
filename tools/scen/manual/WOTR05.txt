@@ -1,0 +1,6 @@
+# Mortimer's Cross: the two camps are temporary Lancastrian objectives; the river is fordable; each time a Lancastrian
+# unit is eliminated roll 2 dice, a flag and the four marked mercenary units leave (no banners).
+hold: 1 side=TOP 2,10
+hold: 1 side=TOP 11,10
+treachery: A remove elim=TOP dice=2 on=FLAG name=The_reluctant_mercenaries
+resolves: all

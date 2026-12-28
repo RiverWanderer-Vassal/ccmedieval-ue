@@ -849,7 +849,15 @@ public final class BoardCanvas extends JComponent {
     List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
     hexes.sort(Comparator.comparingDouble(h -> centre(h).getY()));
     for (Hex h : hexes) {
-      Piece u = gm.unitAt(h), l = gm.leaderAt(h);
+      Piece u = gm.unitAt(h), l = gm.leaderAt(h), king = gm.royalAt(h);
+      if (king != null) {   // Wars of the Roses: King Henry, with whichever unit stands in his hex, or alone
+        Point2D kp = centre(h);
+        if (u != null) kp = leaderSpot(kp, u);
+        if (u != null && l != null) kp = new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
+        paintLeader(g, king, kp, u != null, null);
+        BufferedImage crown = Art.get("King.png");
+        if (crown != null) g.drawImage(crown, (int) (kp.getX() - 10), (int) (kp.getY() - (u != null ? 34 : 44)), 20, 20, null);
+      }
       if (u == null && l == null) continue;
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
@@ -902,7 +910,8 @@ public final class BoardCanvas extends JComponent {
     // markers on the front block: special unit (gold star), no ranged weapons, bows
     double mx = frontX - iw / 2 + 2, my = frontY - ih / 2 + 2;
     if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
-    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
+    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : null;   // Wars of the Roses markers
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
