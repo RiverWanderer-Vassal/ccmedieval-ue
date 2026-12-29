@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.60";
+  public static final String VERSION = "0.0.61";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,

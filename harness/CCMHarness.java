@@ -211,6 +211,17 @@ public class CCMHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = backed && game.equals(hist) && adds > 0;
     log.println("LOGCHECK " + (ok ? "OK" : "MISMATCH") + ": back=" + backed + " log steps=" + (hist == null ? "none" : hist.size()) + " game steps=" + game.size() + " seat changes in log=" + adds + " commands=" + enc.size());
+    // a finished game's log keeps no Vassal password (core RosterScrub, fair-play.md rule 11): concede, then read the log
+    java.util.Set<String> before = ccue.vassal.RosterScrub.passwords(text).keySet();
+    SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (RuntimeException e) { e.printStackTrace(log); } });
+    idle();
+    SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null); } catch (Exception e) { e.printStackTrace(log); } });
+    String after;
+    try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f); InputStream in = new VASSAL.tools.io.DeobfuscatingInputStream(z.getInputStream(z.getEntry("savedGame")))) { after = new String(in.readAllBytes(), "UTF-8"); }
+    java.util.Set<String> left = new java.util.TreeSet<>(ccue.vassal.RosterScrub.passwords(after).keySet());
+    boolean kept = false; for (String id : before) if (!id.isEmpty() && after.contains("PLAYER\t" + id + "\t")) kept = true;
+    boolean scrubbed = m.game().phase() == Game.Phase.OVER && !before.isEmpty() && !kept;
+    log.println("SCRUBCHECK " + (scrubbed ? "OK" : "MISMATCH") + ": over=" + (m.game().phase() == Game.Phase.OVER) + " passwords before=" + before.size() + " ids after=" + left + " any password kept=" + kept);
   }
   static void walk(GameModule gm, VASSAL.command.Command c, List<String> out) {
     if (c == null) return;

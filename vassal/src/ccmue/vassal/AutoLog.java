@@ -139,9 +139,26 @@ final class AutoLog {
     try {
       if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; ChatLog.saveTo(null); return; }   // the game was closed or another log begun
       if (startState != null) set(bl, "beginningState", gm.decode(startState));
+      CCMUEModule m = CCMUEModule.getInstance(); ccmue.engine.Game g = m == null ? null : m.game();
+      // (hidden hands: the finished file waits for the published cards, recorded once both seats agree; as CCN)
+      boolean over = g != null && g.phase() == ccmue.engine.Game.Phase.OVER && (!g.hiddenHands() || g.hiddenPublished());
+      if (over) { ccue.vassal.LogSaver.writeNow(bl); scrub(current); return; }   // a finished game: written at once, then its passwords out
       if (background) ccue.vassal.LogSaver.write(bl, null, null); else ccue.vassal.LogSaver.writeNow(bl);
     } catch (Exception e) { /* try again after the next action */ }
   }
+
+  /**
+   * A finished game's log without the players' Vassal passwords (core RosterScrub, fair-play.md rule 11; from CCN, Mark
+   * 19 Nov 2026): each becomes the lower-case side it took ("york", "lancaster"). Players share these files, and a
+   * finished game never needs its passwords (a replay does not look at seats). Every save of the log after the game is
+   * over is scrubbed; a game still in progress (an email game) keeps them.
+   */
+  static void scrub(File f) {
+    if (f == null || !f.isFile()) return;
+    try { if (ccue.vassal.RosterScrub.scrubFile(f)) LOG.info("CCMue: players' passwords replaced by their sides in " + f.getName()); }
+    catch (Exception e) { LOG.warn("CCMue: the players' passwords could not be taken out of " + f.getName(), e); }
+  }
+  private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(AutoLog.class);
 
   private static Field field(String n) throws NoSuchFieldException {   // through core's one door to Vassal's internals (v0.91.0)
     Field f = ccue.vassal.VassalHooks.field("VASSAL.build.module.BasicLogger", n);
