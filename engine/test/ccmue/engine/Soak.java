@@ -51,6 +51,12 @@ public final class Soak {
     if (fails > 0) System.exit(1);
   }
   static void check(Game g) {
+    for (Piece p : g.pieces()) {   // the way each piece went (core standard "Moves along a legal route"): hex by hex, to where it is
+      List<Board.Hex> r = g.route(p.id);
+      if (r == null || p.gone || p.hex == null) continue;
+      for (int i = 1; i < r.size(); i++) if (!g.board.adjacent(r.get(i - 1), r.get(i))) throw new IllegalStateException("route jumps " + r.get(i - 1) + " to " + r.get(i) + " for " + p + ": " + r);
+      if (!r.get(r.size() - 1).equals(p.hex)) throw new IllegalStateException("route ends at " + r.get(r.size() - 1) + " not " + p.hex + " for " + p + ": " + r);
+    }
     Set<Board.Hex> units = new HashSet<>(), leaders = new HashSet<>();
     for (Piece p : g.pieces()) {
       if (p.gone || (p.hex == null && p.reserve != null)) continue;

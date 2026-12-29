@@ -253,7 +253,7 @@ final class Combat {
       if (x.type == Action.Type.DECLINE) { stage = 3; return true; }
       if (x.type != Action.Type.ADVANCE || !Board.parse(x.arg(0)).equals(gate)) return false;
       Piece a = g.piece(att); Piece l = g.attachedLeader(a); Hex from = a.hex;
-      a.hex = gate; if (l != null) l.hex = gate;
+      g.noteStep(a, from, gate); if (l != null) g.noteStep(l, from, gate); a.hex = gate; if (l != null) l.hex = gate;
       g.log("log.momentum", Msg.p(a), from, gate);
       stage = 3; return true;
     }
@@ -584,6 +584,7 @@ final class Combat {
     private void advance(Game g, Piece a, Hex to, String key) {
       Piece l = g.attachedLeader(a);
       Hex from = a.hex;
+      g.noteStep(a, from, to); if (l != null) g.noteStep(l, from, to);
       a.hex = to; if (l != null) l.hex = to;
       g.log(key, Msg.p(a), from, to);
       Piece lone = g.leaderAt(to);
@@ -1041,6 +1042,7 @@ final class Combat {
     private void step(Game g, Piece u, Hex h) {
       Piece l = g.attachedLeader(u), lone = g.leaderAt(h);
       Hex from = u.hex;
+      g.noteStep(u, from, h); if (l != null) g.noteStep(l, from, h);
       u.hex = h; if (l != null) l.hex = h;
       left--; moved++; path.add(h);
       g.lastRetreatPath.clear(); g.lastRetreatPath.addAll(path);
@@ -1106,6 +1108,7 @@ final class Combat {
       for (Hex h : path) {
         if (g.board.adjacent(a.hex, f.hex) && !a.hex.equals(attHex)) break;
         if (g.occupied(h) && !(g.leaderAt(h) != null && g.leaderAt(h) == l) || !Moves.enterable(g, a, h)) break;
+        g.noteStep(a, a.hex, h); if (l != null) g.noteStep(l, a.hex, h);
         a.hex = h; if (l != null) l.hex = h;
         if (g.board.adjacent(h, f.hex)) break;
       }
@@ -1149,7 +1152,7 @@ final class Combat {
     /** One evade step; true when it ends the evade (a lone friendly leader joins the unit). */
     private boolean step(Game g, Piece u, Hex h) {
       Piece l = g.attachedLeader(u), lone = g.leaderAt(h);
-      Hex from = u.hex; u.hex = h; if (l != null) l.hex = h; done++;
+      Hex from = u.hex; g.noteStep(u, from, h); if (l != null) g.noteStep(l, from, h); u.hex = h; if (l != null) l.hex = h; done++;
       g.log("log.evadeStep", Msg.p(u), from, h);
       if (g.board.terrain(h) == Terrain.MARSH) marshCheck(g, u, Msg.of("roll.marsh"));
       if (lone != null && lone != l) { g.log("log.leaderAttachesStop", Msg.p(lone), Msg.p(u)); return true; }
@@ -1186,7 +1189,7 @@ final class Combat {
       int escapes = 0;
       for (Hex h : path) {
         Piece e = g.unitAt(h);
-        l.hex = h;
+        g.noteStep(l, l.hex, h); l.hex = h;
         if (e != null && e.side != l.side) {
           if (++escapes >= 3) { g.log("log.leaderTrapped", Msg.p(l)); g.eliminate(l, null); return true; }   // a third occupied hex: no roll, eliminated
           int n = escapeDice(g, e);

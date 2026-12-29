@@ -176,7 +176,8 @@ public final class BoardCanvas extends JComponent {
       for (Piece p : gm.pieces()) {
         Hex was = lastPos.get(p.id);
         if (p.gone || p.hex == null || was == null || was.equals(p.hex)) continue;
-        List<Point2D> pts = new ArrayList<>(); for (Hex h : hexPath(gm, was, p.hex, p)) pts.add(centre(h));
+        List<Hex> rec = arrowWay(gm, p, was, true);   // the way the engine recorded (core standard "Moves along a legal route")
+        List<Point2D> pts = new ArrayList<>(); for (Hex h : rec != null ? rec : hexPath(gm, was, p.hex, p)) pts.add(centre(h));
         List<Hex> route = p.id == noticeUnit && noticeOn() && noticeWay.get(noticeWay.size() - 1).equals(p.hex) ? noticeWay : null;
         if (route != null) { pts.clear(); for (Hex h : route) pts.add(centre(h)); }
         moving.put(p.id, new Object[] { pts, System.currentTimeMillis() + (route != null ? NOTICE_MS : 0) });   // a forced retreat moves after its notice
@@ -850,17 +851,43 @@ public final class BoardCanvas extends JComponent {
       Hex s = turnStart.get(p.id);
       if (p.gone || p.hex == null || s == null || s.equals(p.hex) || p.side != gm.active() || moving.containsKey(p.id)) continue;
       if (p.isLeader() && gm.unitAt(p.hex) != null && s.equals(turnStart.get(gm.unitAt(p.hex).id))) continue;
-      Color sc = sideColor(p.side);
-      drawArrow(g, centre(s), centre(p.hex), new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 90), 5);
+      Color sc = sideColor(p.side), col = new Color(sc.getRed(), sc.getGreen(), sc.getBlue(), 90);
+      List<Hex> way = arrowWay(gm, p, s);
+      if (way == null) { drawArrow(g, centre(s), centre(p.hex), col, 5); continue; }
+      drawRoute(g, way, col, 5);
     }
   }
-  static void drawArrow(Graphics2D g, Point2D a, Point2D b, Color col, float w) {
+  /** The way a piece went this turn from where it started, as the engine recorded it (the legal route of each move, then
+   *  any retreat; core standard "Moves along a legal route"), or null when the record does not join start to end. */
+  static List<Hex> arrowWay(Game gm, Piece p, Hex start) { return arrowWay(gm, p, start, false); }
+  /** {@code last}: from the last time the piece was at start (an animation of its latest step), not the first. */
+  static List<Hex> arrowWay(Game gm, Piece p, Hex start, boolean last) {
+    List<Hex> r = gm.route(p.id);
+    if (r == null || r.size() < 2 || !r.get(r.size() - 1).equals(p.hex)) return null;
+    int i = last ? r.lastIndexOf(start) : r.indexOf(start);
+    return i < 0 ? null : r.subList(i, r.size());
+  }
+  /** An arrow through each hex of a route, its head on the last. */
+  void drawRoute(Graphics2D g, List<Hex> way, Color col, float w) {
+    if (way.size() == 2) { drawArrow(g, centre(way.get(0)), centre(way.get(1)), col, w); return; }
+    Path2D line = new Path2D.Double();
+    Point2D a = centre(way.get(0)), b = centre(way.get(1));
+    double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), len = Math.hypot(dx, dy);
+    line.moveTo(a.getX() + dx / len * 20, a.getY() + dy / len * 20);
+    for (int i = 1; i < way.size() - 1; i++) { Point2D q = centre(way.get(i)); line.lineTo(q.getX(), q.getY()); }
+    g.setColor(col); g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(line);
+    drawArrow(g, centre(way.get(way.size() - 2)), centre(way.get(way.size() - 1)), col, w, true);
+  }
+  static void drawArrow(Graphics2D g, Point2D a, Point2D b, Color col, float w) { drawArrow(g, a, b, col, w, false); }
+  /** An arrow from a to b; {@code joined}: its line starts at a itself (the last leg of a route). */
+  static void drawArrow(Graphics2D g, Point2D a, Point2D b, Color col, float w, boolean joined) {
     double dx = b.getX() - a.getX(), dy = b.getY() - a.getY(), len = Math.hypot(dx, dy);
     if (len < 1) return;
     double ux = dx / len, uy = dy / len, end = len - 34;
     double bx = a.getX() + ux * end, by = a.getY() + uy * end;
     g.setColor(col); g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-    g.draw(new Line2D.Double(a.getX() + ux * 20, a.getY() + uy * 20, bx - ux * 10, by - uy * 10));
+    double st = joined ? 0 : 20;
+    g.draw(new Line2D.Double(a.getX() + ux * st, a.getY() + uy * st, bx - ux * 10, by - uy * 10));
     Path2D head = new Path2D.Double();
     double hs = Math.max(6, w * 1.6);
     head.moveTo(bx + ux * hs, by + uy * hs); head.lineTo(bx - ux * hs - uy * hs, by - uy * hs + ux * hs); head.lineTo(bx - ux * hs + uy * hs, by - uy * hs - ux * hs); head.closePath();

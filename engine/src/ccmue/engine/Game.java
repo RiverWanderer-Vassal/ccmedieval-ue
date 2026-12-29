@@ -81,6 +81,19 @@ public final class Game {
   int recallLeft;
   /** The path of the latest retreat (a feigned retreat's pursuit follows it). */
   final List<Hex> lastRetreatPath = new ArrayList<>();
+  /** The way each piece went this turn, hex by hex from where it started: moves along the legal route the engine found,
+   *  then any retreat, evade or advance (core standard "Moves along a legal route"; the board's arrows and animations). */
+  final Map<Integer, List<Hex>> routes = new HashMap<>();
+  /** The way a piece went this turn, or null. */
+  public List<Hex> route(int id) { List<Hex> r = routes.get(id); return r == null ? null : Collections.unmodifiableList(r); }
+  /** A piece went along {@code way} (its first hex where it was): added to its way this turn. */
+  void noteWay(Piece p, List<Hex> way) {
+    if (p == null || way == null || way.size() < 2) return;
+    List<Hex> r = routes.get(p.id);
+    if (r != null && r.get(r.size() - 1).equals(way.get(0))) r.addAll(way.subList(1, way.size()));
+    else routes.put(p.id, new ArrayList<>(way));
+  }
+  void noteStep(Piece p, Hex from, Hex to) { if (from != null && to != null && !from.equals(to)) noteWay(p, Arrays.asList(from, to)); }
   public int sideTurns(Side s) { return sideTurns.getOrDefault(s, 0); }
 
   Side active; int turn; Phase phase = Phase.CARD; Side winner; boolean draw;
@@ -631,7 +644,7 @@ public final class Game {
       if (grow != null && hands.get(active).size() < grow) { hands.get(active).add(drawCard()); log("log.handGrows", active, hands.get(active).size()); }
       log("log.draws", active);
       sideTurns.merge(active, 1, Integer::sum);
-      active = active.other(); turn++;
+      active = active.other(); turn++; routes.clear();
       procs.clear();
       turnStart();
     }
