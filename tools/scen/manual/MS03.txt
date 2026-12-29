@@ -1,0 +1,8 @@
+# War Council from the notes; the Sword of Allah (Mounted Charge card or Inspired Action).
+drop: side:
+side: TOP Arabs cards=5 tokens=4 commander=Khalid_ibn_al-Walid colour=tan sheet=SAS
+side: BOTTOM Byzantine_Romans cards=4 tokens=2 first commander=Theodore colour=purple sheet=BYZ
+startcard: TOP DOUBLE_TIME
+startcard: BOTTOM DARKEN_THE_SKY
+option: SWORD_OF_ALLAH_IA:TOP
+resolves: all

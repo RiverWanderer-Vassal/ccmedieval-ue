@@ -80,7 +80,7 @@ final class Moves {
         case LINE: a = 1; break;
         case DOUBLE: if (k.foot) a = 2; break;
         case ONSLAUGHT: if (k.foot) a = k == Kind.W ? 3 : 2; break;
-        case CHARGE: if (k.heavyMounted()) a = 3; break;
+        case CHARGE: if (k.heavyMounted()) a = 3; if (swordOfAllah(g, p)) a = 4; break;
         case REDEPLOY: a = 5; break;
         case FIRE_CLOSE: a = 2; break;
         default: break;
@@ -91,6 +91,13 @@ final class Moves {
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only
     return a;
   }
+  /** The Sword of Allah (MS03-MS06): that side's medium cavalry ordered by a Mounted Charge card move up to 4 hexes and may
+   *  battle (SWORD_OF_ALLAH:SIDE); SWORD_OF_ALLAH_IA:SIDE also by the Inspired Mounted Charge. */
+  static boolean swordOfAllah(Game g, Piece p) {
+    if (p.isLeader() || p.kind != Kind.MC) return false;
+    if (g.scenario.option("SWORD_OF_ALLAH_IA", p.side)) return true;
+    return g.scenario.option("SWORD_OF_ALLAH", p.side) && g.effective == Card.MOUNTED_CHARGE;
+  }
   /** Hexes a unit may move and still battle. */
   static int battleAllowance(Game g, Piece p) {
     Kind k = p.kind;
@@ -99,7 +106,7 @@ final class Moves {
       case LINE: return 1;
       case DOUBLE: if (k.foot) return 2; break;
       case ONSLAUGHT: if (k.foot) return k == Kind.W ? 3 : 2; break;
-      case CHARGE: if (k.heavyMounted()) return 3; break;
+      case CHARGE: if (swordOfAllah(g, p)) return 4; if (k.heavyMounted()) return 3; break;
       case FIRE_CLOSE: return 2;   // a crossbow that closes 2 hexes may still Close Combat (Expansion #1 clarification)
       case REDEPLOY: return -1;
       default: break;

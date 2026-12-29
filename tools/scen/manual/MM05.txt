@@ -1,0 +1,5 @@
+# The Frankish warriors, medium and heavy infantry throw the francisca: range 2, 1 die after holding or moving one hex.
+drop: side: BOTTOM
+side: BOTTOM Franks cards=6 tokens=3 commander=Charles_Martel colour=purple sheet=BYZ
+option: FRANCISCA:BOTTOM
+resolves: 2

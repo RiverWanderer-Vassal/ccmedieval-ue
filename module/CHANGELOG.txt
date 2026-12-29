@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.83 (29 Dec 2026) - 18 more Community battles
+- 18 Community battles that were hidden as not ready can now be played, each under its own special rules: Ajnadayn,
+  Martyropolis, Ganzak, Ambush at Archesh, Nineveh, Mu'tah, both Battles of Tours, Vulturnus, Faventia, the Siege of
+  Rome, Kleidion, Casilinum, Badon Hill, the Battle of the Chains, Ajnadayn (MS03), Yarmouk (MS06) and Pliska.
+- Their rules include Zeal (one more flag ignored), night (no Ranged Combat, the fire cards out of the deck), fog, the
+  Frankish francisca (a 2-hex throw with 1 die), free Battle Bonus and Bravery for Mu'tah's army, a leader saved by a
+  token with a full 3-hex retreat, the Heruli arriving once the Byzantines lead by 2 banners, a camp taken for a banner,
+  the Strength of Chains, Kleidion's rampart, the Sword of Allah (medium cavalry move 4 on a Mounted Charge), opening
+  cards from the War Council and a card lost to fatigue.
+- Mounted crossbowmen follow Liegnitz's rule (2 dice in Close Combat, range 4 standing). Liegnitz itself, Tempsford
+  and a few others stay hidden until their missing details are found.
+
 0.0.82 (29 Dec 2026) - Competitive games
 - A Competitive game tick box in the browser's options, as in Napoleonics, for league or tournament play: online dice
   are switched on and can't be switched off, the battle log says the game is competitive, and no roll or draw is ever

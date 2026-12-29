@@ -51,7 +51,7 @@ public final class Types {
     LBC("Light Bow Cavalry",              false, Weight.LIGHT,  Armour.LIGHT,   4, 4, 2, 3, 4, false, Evade.ALWAYS),
     TLBC("Turcopole Light Bow Cavalry",   false, Weight.LIGHT,  Armour.LIGHT,   4, 4, 2, 3, 4, true,  Evade.ALWAYS),
     MC("Medium Cavalry",                  false, Weight.MEDIUM, Armour.MEDIUM,  3, 3, 3, 0, 3, true,  Evade.FOOT_AND_HIGHER_MOUNTED),
-    MXBC("Medium Crossbow Cavalry",       false, Weight.MEDIUM, Armour.MEDIUM,  3, 3, 3, 3, 3, true,  Evade.FOOT_AND_HIGHER_MOUNTED),
+    MXBC("Medium Crossbow Cavalry",       false, Weight.MEDIUM, Armour.MEDIUM,  3, 3, 2, 4, 3, true,  Evade.FOOT_AND_HIGHER_MOUNTED),   // Liegnitz: 3 hexes, 2 dice in Close Combat, fires as MXB (4 hexes, swords) only when standing
     HC("Heavy Cavalry",                   false, Weight.HEAVY,  Armour.HEAVY,   2, 2, 4, 0, 2, true,  Evade.FOOT),
     HKC("Heavy Knight Cavalry",           false, Weight.HEAVY,  Armour.KNIGHT,  2, 2, 4, 0, 2, true,  Evade.FOOT),
     THKC("Templar Heavy Knight Cavalry",  false, Weight.HEAVY,  Armour.KNIGHT,  2, 2, 4, 0, 2, true,  Evade.FOOT),

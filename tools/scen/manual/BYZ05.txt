@@ -1,0 +1,6 @@
+# War Council from the notes: Sassanids 4 cards; a random card lost if Khosrow is eliminated.
+drop: side: TOP
+side: TOP Sassanid cards=4 tokens=2 commander=Khosrow_II colour=tan sheet=SAS
+drop: leader: TOP Khosrow_II
+leader: TOP Khosrow_II 7,3 art=hun_leader cardloss
+resolves: cards

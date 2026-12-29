@@ -39,6 +39,7 @@ public final class ScriptedRules {
     fireAndClose();
     crusadesScenarioRules();
     norseInvasions();
+    hiddenBattles();
     firstStrikePause();
     serviceRolls();
     heldAtSetUp();
@@ -547,6 +548,116 @@ public final class ScriptedRules {
     // VIK05-07: "all Inspired Actions"
     Inspired.Sheet all = Inspired.sheet("ALL");
     yes("sheet ALL has both core sheets' actions", all.has(Inspired.Leadership.REDEPLOY) && all.has(Inspired.Leadership.FOOT_ONSLAUGHT));
+  }
+
+  /** The Community battles made ready in 0.0.81: Zeal, night, francisca, Mu'tah, leader escape, camps, chains, ramparts,
+   *  the Sword of Allah, opening cards, fatigue, Khosrow's card, the Heruli, mounted crossbows. */
+  static void hiddenBattles() {
+    // Zeal (EXTRA_FLAG): a lone unit may ignore a flag
+    Game g = game("option: EXTRA_FLAG:TOP", "unit: BOTTOM M 6,7", "unit: TOP M 6,6");
+    Piece m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "FLL");
+    yes("Zeal: a lone unit may ignore one flag", dk(g) == Decision.Kind.IGNORE_FLAGS && g.decision().max == 1);
+
+    // Night: no Ranged Combat, cards out of the deck
+    g = game("option: NO_RANGED", "nocards: DARKEN_THE_SKY FIRE_AND_CLOSE MOVE_FIRE_MOVE", "unit: BOTTOM LB 6,9", "unit: TOP M 6,7");
+    yes("night: no Ranged Combat", !Combat.rangedAllowed(g, at(g, "6,9")));
+    yes("night: Darken the Sky is out of the deck", !g.deck.contains(Card.DARKEN_THE_SKY) && !g.hands.get(Side.TOP).contains(Card.DARKEN_THE_SKY) && !g.hands.get(Side.BOTTOM).contains(Card.DARKEN_THE_SKY));
+
+    // The francisca: range 2, 1 die
+    g = game("option: FRANCISCA:BOTTOM", "unit: BOTTOM W 6,9", "unit: TOP M 6,7");
+    Piece w = at(g, "6,9");
+    eq("francisca: range 2", 2, w.range());
+    play(g, Card.ORDER_2_CENTER); order(g, w); movesDone(g);
+    attack(g, w, "6,7", "L");
+    eq("francisca: 1 die", 1, lastDice(g));
+
+    // Mu'tah: free Battle Bonus with an attached leader
+    g = game("option: FREE_BONUS:BOTTOM", "unit: BOTTOM M 6,7", "leader: BOTTOM Zayd 6,7", "unit: TOP M 6,6");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "LLLL");
+    eq("free Battle Bonus: 3 + 1 dice", 4, lastDice(g));
+    // Mu'tah: one die for a leader check in Close Combat, a helmet kills
+    g = game("option: LEADER_CHECK_ONE:TOP", "unit: BOTTOM M 6,7", "unit: TOP M 6,6", "leader: TOP Zayd 6,6");
+    m = at(g, "6,7"); Piece zayd = g.leaderAt(Board.parse("6,6"));
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "MLL");
+    eq("leader check asked", Decision.Kind.LEADER_CHECK, dk(g));
+    act(g, "ROLL", "E");
+    yes("one die, a helmet: the leader falls", zayd.gone);
+
+    // BYZ01: a leader hit is saved by a token and retreats 3 hexes
+    g = game("option: LEADER_ESCAPE:BOTH", "unit: BOTTOM M 6,7", "leader: TOP Maruzas 6,6", "unit: TOP M 1,1");
+    m = at(g, "6,7"); Piece mar = g.leaderAt(Board.parse("6,6"));
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "ELL");
+    eq("escape offered", Decision.Kind.BONUS_DIE, dk(g));
+    act(g, "SPEND|ESCAPE");
+    eq("escape costs a token", 1, g.tokens(Side.TOP));
+    eq("then a leader retreat", Decision.Kind.LEADER_RETREAT, dk(g));
+    boolean three = !g.decision().hexes.isEmpty(); for (Board.Hex h : g.decision().hexes) if (Board.distance(h, Board.parse("6,6")) != 3) three = false;
+    yes("a full 3-hex retreat", three && !mar.gone);
+
+    // GI06: the first time on an enemy camp, one banner, once
+    g = game("option: CAMP_ONCE:BOTTOM", "terrain: CAMP 6,3", "owner: TOP 6,3", "unit: BOTTOM M 6,3", "unit: TOP M 1,1");
+    eq("camp reached: a banner", 1, g.banners(Side.BOTTOM));
+    pass(g); pass(g);
+    eq("only once", 1, g.banners(Side.BOTTOM));
+
+    // MS01: the Strength of Chains: a sword and a flag ignored next to another foot unit
+    g = game("option: CHAINS:TOP", "unit: BOTTOM M 6,7", "unit: TOP M 6,6", "unit: TOP M 5,6");
+    m = at(g, "6,7"); Piece d = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SFL");
+    eq("chains: the sword does not count", 4, d.blocks);
+    yes("chains: a flag may be ignored", dk(g) == Decision.Kind.IGNORE_FLAGS && g.decision().max == 1);
+
+    // Kleidion: a rampart, a sword and a flag ignored
+    g = game("rampart: 6,6 E NE NW W SW SE", "unit: BOTTOM M 6,7", "unit: TOP M 6,6");
+    m = at(g, "6,7"); d = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SFL");
+    eq("rampart: the sword does not count", 4, d.blocks);
+    yes("rampart: a flag may be ignored", dk(g) == Decision.Kind.IGNORE_FLAGS && g.decision().max == 1);
+
+    // The Sword of Allah: medium cavalry move 4 and may battle on Mounted Charge
+    g = game("option: SWORD_OF_ALLAH:BOTTOM", "unit: BOTTOM MC 6,10", "unit: TOP M 6,1");
+    Piece mc = at(g, "6,10");
+    play(g, Card.MOUNTED_CHARGE); order(g, mc);
+    yes("Sword of Allah: 4 hexes", g.destinations(mc).containsKey(Board.parse("6,6")));
+    g = game("unit: BOTTOM MC 6,10", "unit: TOP M 6,1");
+    mc = at(g, "6,10");
+    play(g, Card.MOUNTED_CHARGE); order(g, mc);
+    yes("without it: 3 hexes", !g.destinations(mc).containsKey(Board.parse("6,6")));
+
+    // Opening cards, fatigue, Khosrow's card
+    g = game("startcard: BOTTOM LINE_COMMAND", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    yes("startcard: Line Command in the opening hand", g.hands.get(Side.BOTTOM).contains(Card.LINE_COMMAND) && g.hands.get(Side.BOTTOM).size() == 4);
+    g = game("handloss: TOP 1 after=1", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    pass(g); pass(g);
+    eq("fatigued: a card lost after the first turn", 3, g.hands.get(Side.TOP).size());
+    g = game("unit: BOTTOM M 6,7", "leader: TOP Khosrow 6,6 cardloss", "unit: TOP M 1,1");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "ELL");
+    endTurn(g);
+    eq("Khosrow eliminated: a card lost", 3, g.hands.get(Side.TOP).size());
+
+    // GI03: the Heruli arrive the moment the lead is 2 banners, in the centre of the baseline, leader with them
+    g = game("unit: BOTTOM W off reserve=H", "unit: BOTTOM W off reserve=H", "leader: BOTTOM Sinduald off reserve=H", "reinforce: H BOTTOM lead=2 flank=CENTER", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.start"));
+    Piece her = null; for (Piece p : g.pieces()) if ("H".equals(p.reserve) && !p.isLeader()) her = p;
+    yes("a lead of 1: not yet", her != null && her.hex == null);
+    g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.start"));
+    yes("a lead of 2: on the baseline", her.hex != null && g.board.isBaseline(her.hex, Side.BOTTOM));
+    Piece sind = null; for (Piece p : g.pieces()) if (p.isLeader() && "Sinduald".equals(p.name)) sind = p;
+    yes("Sinduald stacks with a warrior", sind.hex != null && g.unitAt(sind.hex) != null);
+
+    // Liegnitz: mounted crossbows
+    eq("mounted crossbows: 2 dice in Close Combat", 2, Types.Kind.MXBC.cc);
+    eq("mounted crossbows: range 4", 4, Types.Kind.MXBC.range);
   }
 
   static void mountedCharge() {

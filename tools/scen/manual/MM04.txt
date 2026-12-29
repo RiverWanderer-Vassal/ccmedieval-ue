@@ -1,0 +1,5 @@
+# Both sides use the Byzantine Inspired Actions.
+drop: side:
+side: TOP Britons cards=5 tokens=4 commander=Ambrosius_Aurelianus colour=tan sheet=BYZ
+side: BOTTOM Saxons cards=5 tokens=3 first commander=Aelle colour=purple sheet=BYZ
+resolves: 1

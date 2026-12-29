@@ -1,0 +1,3 @@
+# A leader hit may be saved by a token, with a full 3-hex retreat.
+option: LEADER_ESCAPE:BOTH
+resolves: 3

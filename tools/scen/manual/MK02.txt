@@ -1,0 +1,6 @@
+# Franks score a banner for each unit or leader off the Byzantine edge, and begin with Line Command.
+drop: side: TOP
+side: TOP Franks cards=5 tokens=2 first commander=Lothar_&_Buccelin colour=tan sheet=SAS
+startcard: TOP LINE_COMMAND
+exit: TOP leaders
+resolves: 1 2

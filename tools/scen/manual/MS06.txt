@@ -1,0 +1,17 @@
+# The Yarmouk is impassable, the Alan fordable; the Sword of Allah.
+drop: side:
+side: TOP Arabs cards=5 tokens=5 commander=Khalid_ibn_al-Walid colour=tan sheet=SAS
+side: BOTTOM Byzantines cards=6 tokens=4 first commander=Theodore colour=purple sheet=BYZ
+drop: option: FORDABLE_RIVERS
+drop: terrain: RIVER
+terrain: RIVER 11,1 11,2 12,3 12,4 13,5 12,6 13,7
+terrain: FORDABLE_RIVER 4,11 5,11 6,11 7,11 8,11 9,11 10,11
+option: SWORD_OF_ALLAH:TOP
+resolves: 3 4
+replace: tile: 4,11 terrain-river-corner 5 => tile: 4,11 terrain-river-fordable-corner 5
+replace: tile: 5,11 terrain-river 0 => tile: 5,11 terrain-river-fordable 0
+replace: tile: 6,11 terrain-river 0 => tile: 6,11 terrain-river-fordable 0
+replace: tile: 7,11 terrain-river 0 => tile: 7,11 terrain-river-fordable 0
+replace: tile: 8,11 terrain-river 0 => tile: 8,11 terrain-river-fordable 0
+replace: tile: 9,11 terrain-river 0 => tile: 9,11 terrain-river-fordable 0
+replace: tile: 10,11 terrain-river-corner 0 => tile: 10,11 terrain-river-fordable-corner 0

@@ -1,0 +1,4 @@
+# Night: no Ranged Combat, the three fire cards out of the deck; the Sassanids are surprised (no armour) and panic (Exp.1).
+nocards: DARKEN_THE_SKY FIRE_AND_CLOSE MOVE_FIRE_MOVE
+option: NO_RANGED NO_ARMOUR:TOP PANIC:TOP
+resolves: 1 2 4
