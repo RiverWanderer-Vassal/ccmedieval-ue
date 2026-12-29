@@ -7,6 +7,18 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - Battle notes: the published notes are at the same size as the rest of the notes (they were too small to read).
 - In all 11 languages.
 
+0.0.62 (29 Dec 2026) - Tournament players shown to be who they say
+- Each tournament gives you a code (like UE-7KQ2MD), made from your Discord sign-in: the same on every computer, and
+  only you have it (Mark 29 Dec 2026, "A with C").
+- commandsandcolors.net tournaments: put your code in your sign-up post there. The module reads the tournament's forum
+  thread and lets you play a listed player's games only once a post BY that name holds your code (a copy in someone
+  else's post or in a quote doesn't count). Found once, it is remembered. A Tournament Director can also confirm you
+  on Discord. Copy your code and Check again sit beside your name in the browser.
+- Tournaments run on Discord: Register… asks for the name you play under and copies a line to post in the tournament's
+  Discord channel; Berthier keeps the list (first come keeps a name). You can play at once, shown as not yet confirmed
+  until a Tournament Director confirms you there. The list is read when you open the tournament, never on a timer.
+- Texts in all 11 languages.
+
 0.0.61 (29 Dec 2026) - Passwords out of finished game logs
 - When a game ends, its log no longer holds the players' Vassal passwords: each is replaced by the side it played, as in
   the other UE modules, so a finished log is safe to share. A replay is unchanged; a game still in progress (an email

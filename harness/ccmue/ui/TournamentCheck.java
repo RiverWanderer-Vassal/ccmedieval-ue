@@ -17,6 +17,8 @@ public final class TournamentCheck {
   static int fails;
   static void check(String what, boolean ok) { System.out.println((ok ? "ok    " : "FAIL  ") + what); if (!ok) fails++; }
 
+  static byte[] sha(String t) { try { return java.security.MessageDigest.getInstance("SHA-256").digest(t.getBytes(java.nio.charset.StandardCharsets.UTF_8)); } catch (Exception e) { throw new RuntimeException(e); } }
+
   public static void main(String[] a) throws Exception {
     java.nio.file.Path tmp = java.nio.file.Files.createTempDirectory("tourn");
     Tournaments.init("0.0.41", tmp);
@@ -34,13 +36,75 @@ public final class TournamentCheck {
     // who may play a listed player's games (Mark, 29 Dec 2026): signed in with Discord, and their own commandsandcolors.net name
     String[][] acct = { new String[2] };
     Tournaments.account = () -> acct[0];
+    // each Discord sign-in's secret (in the module: core Identity.secret of the account identity)
+    Tournaments.secret = pu -> acct[0] == null || acct[0][0] == null ? null : sha(acct[0][0] + "/" + pu);
+    Map<String, String> web = new HashMap<>();
+    Tournaments.fetch = web::get;
+    Tournaments.registry = "https://berthier.test/tournaments/";
     check("not signed in: asked to sign in, no one's games", Tournaments.who(mt) == Tournaments.Who.SIGN_IN && Tournaments.me(mt) == null);
     acct[0] = new String[] { "ue1:abc", "Gonzo D" };
     check("signed in, no C&C.net name: asked for it", Tournaments.who(mt) == Tournaments.Who.NEED_CCNET);
     Tournaments.setCcnetName("someoneelse");
     check("a C&C.net name not listed: not a player", Tournaments.who(mt) == Tournaments.Who.NOT_LISTED && Tournaments.me(mt) == null);
     Tournaments.setCcnetName(" GONZO ");
-    check("own C&C.net name listed: plays as gonzo", Tournaments.who(mt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(mt)));
+    String code = Tournaments.code(mt);
+    check("a code like UE-7KQ2MD, the same each time", code != null && code.matches("UE-[0-9A-HJKMNP-TV-Z]{6}") && code.equals(Tournaments.code(mt)));
+    acct[0] = new String[] { "ue1:zzz", "Other" };
+    check("another sign-in has another code", !code.equals(Tournaments.code(mt)));
+    acct[0] = new String[] { "ue1:abc", "Gonzo D" };
+    check("own C&C.net name listed, post not shown to be theirs: can't play yet", Tournaments.who(mt) == Tournaments.Who.NEED_PROOF && Tournaments.me(mt) == null);
+    // the forum thread (Kunena, as on commandsandcolors.net): the author's profile link in each post's header, before the message
+    String forum = mt.links.get("forum"), u = "https://www.commandsandcolors.net/medieval/forum/user/";
+    String page1 = "<html><div class='kmsg'><a href=\"" + forum + "#1309\">#1309</a> by <a href=\"" + u + "629-mark-mcg.html\">Mark-McG</a><div>New tournament</div></div>"
+      + "<a href=\"#1313\">#1313</a> by <a href=\"" + u + "645-toganalper.html\">toganalper</a><div>Count me in. gonzo's code is " + code + "</div>"
+      + "<a href=\"#1314\">#1314</a> by <a href=\"" + u + "645-toganalper.html\">toganalper</a><div>I am <a href=\"" + u + "667-gonzo.html\">gonzo</a> " + code + "</div>"
+      + "<a href=\"#1316\">#1316</a> by <a href=\"" + u + "667-gonzo.html\">gonzo</a><div>I am in. GMT-5 UE-AAAAAA</div>"
+      + "<a href=\"#1317\">#1317</a> by <a href=\"" + u + "676-gileforn.html\">Gileforn</a><div><blockquote>gonzo wrote: " + code + "</blockquote> ok</div>"
+      + "<a href=\"" + forum + "?start=6\">2</a></html>";
+    web.put(forum, page1);
+    Tournaments.check(mt);
+    check("the code in someone else's post, or a profile link in a message, or a quote: not proof", Tournaments.who(mt) == Tournaments.Who.NEED_PROOF);
+    web.put(forum + "?start=6", "<a href=\"#1330\">#1330</a> by <a href=\"" + u + "667-gonzo.html\">gonzo</a><div>Edited: my code " + code.toLowerCase(Locale.ROOT).replace("ue-", "ue - ") + "</div>");
+    Tournaments.check(mt);
+    check("the code in gonzo's own post (on page 2): plays as gonzo", Tournaments.who(mt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(mt)));
+    web.clear(); Tournaments.regs.clear();
+    check("remembered without looking again", Tournaments.who(mt) == Tournaments.Who.PLAYER);
+    // a Tournament Director's confirmation on Discord counts too (Berthier's list)
+    acct[0] = new String[] { "ue1:tog", "Tog" };
+    Tournaments.setCcnetName("toganalper");
+    check("toganalper not yet shown", Tournaments.who(mt) == Tournaments.Who.NEED_PROOF);
+    web.put("https://berthier.test/tournaments/MT08", "{\"tournament\":\"MT08\",\"players\":[{\"name\":\"Toganalper\",\"code\":\"" + Tournaments.code(mt) + "\",\"confirmed\":false},{\"name\":\"x\",\"code\":null,\"confirmed\":true}]}");
+    Tournaments.check(mt);
+    check("registered on Discord but not confirmed: still not shown", Tournaments.who(mt) == Tournaments.Who.NEED_PROOF);
+    web.put("https://berthier.test/tournaments/MT08", "{\"tournament\":\"MT08\",\"players\":[{\"name\":\"Toganalper\",\"code\":\"" + Tournaments.code(mt) + "\",\"confirmed\":true}]}");
+    Tournaments.check(mt);
+    check("confirmed by a Tournament Director: plays as toganalper", Tournaments.who(mt) == Tournaments.Who.PLAYER && "toganalper".equals(Tournaments.me(mt)));
+    web.clear(); Tournaments.regs.clear();
+    acct[0] = new String[] { "ue1:abc", "Gonzo D" };
+
+    // a tournament run on Discord: players register a name, play at once, a director confirms later
+    String dj = Scenarios.read("ccmue/scenarios/MT08.tournament.json").replace("\"MT08\"", "\"DT01\"").replaceFirst("\"host\"\\s*:\\s*\\{[^}]*\\}", "\"host\": { \"site\": \"discord\", \"signup\": \"https://discord.com/channels/1/2\" }");
+    Schedule dt = Schedule.parse(dj);
+    check("Discord tournament reads", dt != null && Schedule.DISCORD.equals(dt.idKind) && "DT01".equals(dt.id));
+    check("not registered: asked to register", Tournaments.who(dt) == Tournaments.Who.REGISTER && Tournaments.me(dt) == null);
+    check("the line to post", SignupProof.registerLine("DT01", " gonzo  the great ", "UE-ABCDEF").equals("register DT01 gonzo the great UE-ABCDEF"));
+    String dc = Tournaments.code(dt);
+    check("a code for each tournament", !dc.equals(code));
+    web.put("https://berthier.test/tournaments/DT01", "{\"tournament\":\"DT01\",\"players\":[{\"name\":\"gonzo\",\"code\":\"" + code + "\",\"confirmed\":true}]}");
+    Tournaments.check(dt);
+    check("someone else's code (copied from another tournament) doesn't count", Tournaments.who(dt) == Tournaments.Who.REGISTER);
+    web.put("https://berthier.test/tournaments/DT01", "{\"tournament\":\"DT01\",\"players\":[{\"name\":\"GONZO\",\"code\":\"" + dc + "\",\"confirmed\":false}]}");
+    Tournaments.check(dt);
+    check("registered, not confirmed: plays as gonzo, marked not confirmed", Tournaments.who(dt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(dt)) && Tournaments.unconfirmed(dt));
+    web.put("https://berthier.test/tournaments/DT01", "{\"tournament\":\"DT01\",\"players\":[{\"name\":\"gonzo\",\"code\":\"" + dc + "\",\"confirmed\":true}]}");
+    Tournaments.check(dt);
+    check("confirmed: no longer marked", Tournaments.who(dt) == Tournaments.Who.PLAYER && !Tournaments.unconfirmed(dt));
+    web.put("https://berthier.test/tournaments/DT01", "{\"tournament\":\"DT01\",\"players\":[{\"name\":\"Newcomer\",\"code\":\"" + dc + "\",\"confirmed\":false}]}");
+    Tournaments.check(dt);
+    check("registered under a name not in the players: told so", Tournaments.who(dt) == Tournaments.Who.NOT_LISTED && "Newcomer".equals(Tournaments.myId(dt)));
+    web.clear(); Tournaments.regs.clear();
+    // back to gonzo proven on MT08
+    check("own C&C.net name listed and shown: plays as gonzo", Tournaments.who(mt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(mt)));
     acct[0] = new String[] { "ue1:other", "Someone" };
     check("the name stays with its Discord sign-in", Tournaments.who(mt) == Tournaments.Who.NEED_CCNET);
     acct[0] = new String[] { "ue1:abc", "Gonzo D" };
@@ -86,7 +150,7 @@ public final class TournamentCheck {
       javax.swing.tree.TreeModel m = b.tree.getModel(); Object tn = m.getChild(m.getRoot(), 0);
       javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, 1);
       b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
-      nl[0] = b.signupButton.isVisible() && !b.lockNote.isVisible() && b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.chosenOptions().toString().contains("TOURNAMENT");
+      nl[0] = b.signupButton.isVisible() && b.tourCopy.isVisible() && b.tourWho.getText().contains(Tournaments.code(Tournaments.byId("MT08"))) && !b.lockNote.isVisible() && b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.chosenOptions().toString().contains("TOURNAMENT");
       f.validate(); shot2[0] = new BufferedImage(f.getContentPane().getWidth(), f.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB); f.getContentPane().paint(shot2[0].getGraphics());
       f.dispose();
     });
