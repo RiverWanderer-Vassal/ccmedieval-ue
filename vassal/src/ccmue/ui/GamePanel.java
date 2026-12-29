@@ -892,7 +892,7 @@ public final class GamePanel extends JPanel {
         cardAhead(g, d);
         for (String o : d.options) {
           JButton b = button(I18n.t("ila." + o), () -> act(new Action(Action.Type.INSPIRE, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
-          BufferedImage card = PlayerAids.ilaCard(o);
+          BufferedImage card = PlayerAids.ilaCard(o, g.scenario.sheet.get(d.side));
           if (card == null) b.setToolTipText(I18n.has("ui.ila.tip." + o) ? I18n.t("ui.ila.tip." + o) : null);
           else showCardOnHover(b, "ila" + o, card);   // the whole Inspired Action card (Mark, 29 Dec 2026)
         }

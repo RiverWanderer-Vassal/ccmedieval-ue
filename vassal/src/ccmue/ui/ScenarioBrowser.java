@@ -520,7 +520,15 @@ public final class ScenarioBrowser extends JPanel {
     addHierarchyListener(e -> { if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) SwingUtilities.invokeLater(this::battleWindow); });
   }
 
+  /** GMT's printed set-up map of a battle (cut from the rule books, art-gmt gmt_sheet_<code>.jpg), or null: Core Game and the Crusades only. */
+  static BufferedImage gmtSheet(Scenario s) {
+    if (s == null || !(s.collection.startsWith("Core Game") || s.collection.startsWith("Expansion #1"))) return null;
+    return Art.get("gmt_sheet_" + s.code + ".jpg");
+  }
+  /** The printed sheet is shown in the map's place (for a battle that has one). */
+  boolean sheetShown() { return sheetView && gmtSheet(selected) != null; }
   BufferedImage previewImage(Scenario s) {
+    if (sheetView) { BufferedImage g = gmtSheet(s); if (g != null) return g; }   // GMT's map stays as printed: no swap, tilt or terrain only
     boolean only = terrainOnly, f = flipView, t = tiltView;
     return previews.computeIfAbsent(s.code + "|" + s.name + "|" + only + "|" + f + "|" + t, k -> {
       Scenario sc = Scenario.parse(s.source);
@@ -531,6 +539,8 @@ public final class ScenarioBrowser extends JPanel {
   // ------------------------------------------------------------------ the map's switches (core MapButtons, as CCN UE)
   /** Terrain only, the other side's view, tilted: kept while the browser is open (as Ancients and Napoleonics). */
   boolean terrainOnly, flipView, tiltView;
+  /** GMT view: the printed set-up map in place of the painted battlefield (kept while the browser is open, as CCN UE). */
+  boolean sheetView;
   /** The Game pieces list shown in the map's place. */
   boolean listOn;
   final ccue.ui.PiecesList pieces = new ccue.ui.PiecesList();
@@ -563,15 +573,16 @@ public final class ScenarioBrowser extends JPanel {
   }
   ccue.ui.MapButtons mapButtons(boolean detached) {
     ccue.ui.MapButtons.Kind[] kinds = detached
-        ? new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.WINDOW }
-        : new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.LIST, ccue.ui.MapButtons.Kind.SAVE_LIST, ccue.ui.MapButtons.Kind.WINDOW };
+        ? new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.VIEW, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.WINDOW }
+        : new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.VIEW, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.LIST, ccue.ui.MapButtons.Kind.SAVE_LIST, ccue.ui.MapButtons.Kind.WINDOW };
     return new ccue.ui.MapButtons(new ccue.ui.MapButtons.Host() {
       boolean listShown() { return listOn && !detached; }
       @Override public void press(ccue.ui.MapButtons.Kind k) {
         switch (k) {
-          case SWAP: flipView = !flipView; refreshMap(); break;
-          case TILT: tiltView = !tiltView; refreshMap(); break;
-          case TERRAIN_ONLY: terrainOnly = !terrainOnly; refreshMap(); break;
+          case VIEW: if (gmtSheet(selected) != null) { sheetView = !sheetShown(); refreshMap(); } break;
+          case SWAP: if (!sheetShown()) { flipView = !flipView; refreshMap(); } break;
+          case TILT: if (!sheetShown()) { tiltView = !tiltView; refreshMap(); } break;
+          case TERRAIN_ONLY: if (!sheetShown()) { terrainOnly = !terrainOnly; refreshMap(); } break;
           case LIST: setList(!listOn); break;
           case SAVE_LIST: savePieces(); break;
           case WINDOW: toggleBattlefield(); break;
@@ -580,13 +591,16 @@ public final class ScenarioBrowser extends JPanel {
       }
       @Override public boolean enabled(ccue.ui.MapButtons.Kind k) {   // greyed where a press would do nothing
         if (selected == null) return k == ccue.ui.MapButtons.Kind.WINDOW;
+        if (k == ccue.ui.MapButtons.Kind.VIEW) return !listShown() && gmtSheet(selected) != null;   // only battles with a printed GMT map
         if (listShown()) return k != ccue.ui.MapButtons.Kind.TERRAIN_ONLY && k != ccue.ui.MapButtons.Kind.SWAP && k != ccue.ui.MapButtons.Kind.TILT;
+        if (sheetShown() && (k == ccue.ui.MapButtons.Kind.SWAP || k == ccue.ui.MapButtons.Kind.TILT || k == ccue.ui.MapButtons.Kind.TERRAIN_ONLY)) return false;   // the sheet stays as printed
         return k != ccue.ui.MapButtons.Kind.SAVE_LIST;
       }
-      @Override public boolean on(ccue.ui.MapButtons.Kind k) { return k == ccue.ui.MapButtons.Kind.LIST && listShown() || k == ccue.ui.MapButtons.Kind.TILT && tiltView && !listShown(); }
+      @Override public boolean on(ccue.ui.MapButtons.Kind k) { return k == ccue.ui.MapButtons.Kind.LIST && listShown() || k == ccue.ui.MapButtons.Kind.TILT && tiltView && !listShown() && !sheetShown(); }
       @Override public String tip(ccue.ui.MapButtons.Kind k) {
         switch (k) {
-          case SWAP: return I18n.t("ui.browser.btn.swap");
+          case VIEW: return I18n.t(gmtSheet(selected) == null ? "ui.browser.btn.noGmt" : sheetShown() ? "ui.browser.btn.toVassal" : "ui.browser.btn.toGmt");
+          case SWAP: return I18n.t(sheetShown() && !listShown() ? "ui.browser.btn.swapGmt" : "ui.browser.btn.swap");
           case TILT: return I18n.t(listShown() ? "ui.browser.btn.tiltOff" : tiltView ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
           case TERRAIN_ONLY: return I18n.t(terrainOnly ? "ui.browser.btn.showPieces" : "ui.browser.btn.terrainOnly");
           case LIST: return I18n.t(listOn ? "ui.browser.btn.listOff" : "ui.browser.btn.listOn");
@@ -595,10 +609,18 @@ public final class ScenarioBrowser extends JPanel {
           default: return null;
         }
       }
+      @Override public boolean sheetShown() { return ScenarioBrowser.this.sheetShown(); }
+      @Override public BufferedImage vassalLogo() { return ScenarioBrowser.vassalLogo(); }
       @Override public boolean terrainOnly() { return terrainOnly; }
       @Override public boolean tilted() { return tiltView; }
       @Override public boolean windowOpen() { return ccue.ui.BattlefieldWindow.isOpen(); }
     }, kinds);
+  }
+  static BufferedImage vassalLogo; static boolean vassalLogoTried;
+  /** Vassal's own logo for the VIEW button (as CCN UE), or null (core then draws a "V"). */
+  static BufferedImage vassalLogo() {
+    if (!vassalLogoTried) { vassalLogoTried = true; try { java.net.URL u = ScenarioBrowser.class.getClassLoader().getResource("images/VASSAL-256x256.png"); if (u != null) vassalLogo = javax.imageio.ImageIO.read(u); } catch (Exception e) { vassalLogo = null; } }
+    return vassalLogo;
   }
   /** The map drawn again for the switches (both the chooser's and the battlefield window's), the tour's hexes kept lit. */
   void refreshMap() {
@@ -609,7 +631,7 @@ public final class ScenarioBrowser extends JPanel {
   }
   void relight() {
     BufferedImage im = preview.im;
-    List<Shape> l = litHexes.isEmpty() || im == null || guideGame == null ? Collections.<Shape>emptyList() : BoardCanvas.previewHexes(guideGame, im.getWidth(), litHexes, flipView, tiltView);
+    List<Shape> l = litHexes.isEmpty() || im == null || guideGame == null || sheetShown() ? Collections.<Shape>emptyList() : BoardCanvas.previewHexes(guideGame, im.getWidth(), litHexes, flipView, tiltView);
     preview.lit = l; preview.repaint();
     if (bigPreview != null) { bigPreview.lit = l; bigPreview.repaint(); }
   }
