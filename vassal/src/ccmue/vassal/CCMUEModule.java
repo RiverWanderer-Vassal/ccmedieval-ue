@@ -906,7 +906,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   // ---------------------------------------------------------------- UI
 
-  void show(String card) { SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
+  void show(String card) { ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat off the battlefield: Window › Chat greyed, F4 idle (core v0.158.0)
+    SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;
   static { ScenarioBrowser.hiddenHandsOffered = HiddenPlay.OFFERED; }   // hidden hands: built in, offered once switched on
