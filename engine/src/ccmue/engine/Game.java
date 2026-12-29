@@ -85,6 +85,10 @@ public final class Game {
   final Map<Integer, Integer> cryUse = new TreeMap<>();
   /** Recall: units still to recall with the token spent this turn. */
   int recallLeft;
+  /** JB06, the running skirmish: this turn only one unit may start a Close Combat (skirmishUnit: that unit, once chosen). */
+  boolean skirmishLimited; int skirmishUnit;
+  /** JB06: the off-map box's token has been paid this turn. */
+  boolean boxTokenPaid;
   /** The path of the latest retreat (a feigned retreat's pursuit follows it). */
   final List<Hex> lastRetreatPath = new ArrayList<>();
   /** The way each piece went this turn, hex by hex from where it started: moves along the legal route the engine found,
@@ -214,7 +218,7 @@ public final class Game {
   int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
   /** May this side spend an Inspired Action token now? */
   public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s); }
-  public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b); }
+  public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b) && !(b == Inspired.Battlefield.LIGHT_CAVALRY_SWARM && scenario.option("NO_SWARM", s)); }   // JB06: no swarm
   void spend(Side s, Object what) {
     need(canSpend(s), "err.noToken");
     tokens.put(s, tokens.get(s) - 1); spentThisTurn.merge(s, 1, Integer::sum);
@@ -764,6 +768,7 @@ public final class Game {
     for (Piece p : pieces) p.resetTurn();
     phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
     ila = null; asScout = false; recallLeft = 0; shieldWall.clear();
+    skirmishLimited = false; skirmishUnit = 0; boxTokenPaid = false;
     for (Side s : Side.values()) spentThisTurn.put(s, 0);
     log("log.turn", active, turnLabel());
     turnStartRules();
@@ -1003,6 +1008,34 @@ public final class Game {
         break;
       }
     }
+    // JB06: special banners, once each
+    for (int i = 0; i < scenario.onces.size(); i++) {
+      Scenario.Once o = scenario.onces.get(i);
+      if (o.side != active || scored.contains("once:" + i)) continue;
+      int n = 0;
+      for (Piece u : units(active)) {
+        if (o.mounted && !u.kind.mounted()) continue;
+        boolean in = o.rows.contains(u.hex.r) || o.hexes.contains(u.hex);
+        if (!in && o.adj) for (Hex x : o.hexes) if (board.adjacent(u.hex, x)) in = true;
+        if (!in || (o.clear && adjacentEnemyUnit(u.hex, active))) continue;
+        n++;
+      }
+      if (n < o.n) continue;
+      scored.add("once:" + i); log("log.onceBanner", active, o.name);
+      gainBanner(active, Msg.of("banner.once", o.name));
+      if (phase == Phase.OVER) return;
+    }
+    // JB06: the running skirmish die
+    String sk = scenario.skirmish.get(active);
+    if (sk != null) {
+      List<Face> f = rollDice(1);
+      boolean free = sk.indexOf("LMHEFS".charAt(f.get(0).ordinal())) >= 0;
+      Roll r = showRoll(active, Msg.of("roll.skirmish", active), f, -1);
+      EnumSet<Face> ok = EnumSet.noneOf(Face.class); for (char ch : sk.toCharArray()) ok.add(Face.values()["LMHEFS".indexOf(ch)]);
+      r.hitsOn(ok); r.result = Msg.of(free ? "result.skirmishFree" : "result.skirmishOne");
+      skirmishLimited = !free; skirmishUnit = 0;
+      log(free ? "log.skirmishFree" : "log.skirmishOne", active);
+    }
     // 2C05: an enemy baggage wagon sharing a hex with one of the side's units, no enemy unit next to it, is destroyed: a banner, kept
     for (Piece w : new ArrayList<>(pieces)) {
       if (w.gone || w.hex == null || w.kind != Types.Kind.WAGON || w.side == active) continue;
@@ -1131,6 +1164,13 @@ public final class Game {
   }
   void checkVictory() {
     if (phase == Phase.OVER) return;
+    if (scenario.option("WIN_BY_2")) {   // JB06: at the target, a lead of 2 wins; both sides at one more than the target is a draw
+      int t = banners.get(Side.TOP), b = banners.get(Side.BOTTOM), n = scenario.banners;
+      if (t > n && b > n) { draw = true; phase = Phase.OVER; endReason = "draw"; log("log.draw"); }
+      else if (t >= n && t - b >= 2) { winner = Side.TOP; phase = Phase.OVER; endReason = "banners"; log("log.wins", winner); }
+      else if (b >= n && b - t >= 2) { winner = Side.BOTTOM; phase = Phase.OVER; endReason = "banners"; log("log.wins", winner); }
+      return;
+    }
     boolean top = banners.get(Side.TOP) >= scenario.banners, bottom = banners.get(Side.BOTTOM) >= scenario.banners;
     if (top && bottom) { draw = true; phase = Phase.OVER; endReason = "draw"; log("log.draw"); }
     else if (top || bottom) { winner = top ? Side.TOP : Side.BOTTOM; phase = Phase.OVER; endReason = "banners"; log("log.wins", winner); }

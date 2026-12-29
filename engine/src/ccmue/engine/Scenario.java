@@ -89,7 +89,7 @@ public final class Scenario {
    * in the section named (flank=). Reinforcements (reinforce:) arrive by themselves once their side has N banners.
    */
   public static final class Reserve { public String group; public Side side; public int afterTurns = 1; public Set<Card> cards = EnumSet.noneOf(Card.class);
-    public boolean single, discard; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners;
+    public boolean single, discard, token, sectioned, free; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners;
     /** reinforce lead=N: the force arrives once its side leads by N banners (GI03: the Heruli). */
     public int lead; }
   public final List<Reserve> reserves = new ArrayList<>();
@@ -233,7 +233,11 @@ public final class Scenario {
             else if (w[i].startsWith("flank=")) r.flank = Flank.valueOf(w[i].substring(6));
             else if (w[i].startsWith("enter=")) for (String h : w[i].substring(6).split(";")) r.enter.add(Board.parse(h));
             else if (w[i].equals("single")) r.single = true;
-            else if (w[i].equals("discard")) r.discard = true;   // Wakefield: called once by discarding one of its cards with the card played
+            else if (w[i].equals("discard")) r.discard = true;
+            else if (w[i].equals("token")) r.token = true;   // JB06: calling it costs an Inspired Action token
+            else if (w[i].equals("sectioned")) r.sectioned = true;   // JB06: only onto entry hexes in the card's sections
+            else if (w[i].equals("free")) r.free = true;   // JB06: placing it costs no movement
+            else if (w[i].equals("section")) { for (Card c : Card.values()) if (c.section()) r.cards.add(c); }   // Wakefield: called once by discarding one of its cards with the card played
             else for (String c : w[i].split(",")) r.cards.add(Card.valueOf(c));
           }
           if (key.equals("reinforce") && r.atBanners == 0 && r.lead == 0) r.atBanners = 1;
@@ -246,6 +250,17 @@ public final class Scenario {
           String[] p = val.split("\\|", 3);
           if (p.length == 3) s.faqs.add(new String[] { p[0].trim(), p[1].trim(), p[2].trim() }); else s.faqs.add(new String[] { "", "", val.trim() });
           break;
+        }
+        case "skirmish": s.skirmish.put(Side.valueOf(w[0]), w[1]); break;   // JB06: the running skirmish die (faces LMHEFS that free Close Combat)
+        case "onceat": {   // JB06: a banner, once, when the side starts its turn with N units (mounted) in (or next to) the hexes, none next to an enemy (clear)
+          Once o = new Once(); o.side = Side.valueOf(w[0]); o.n = Integer.parseInt(w[1]);
+          for (int i = 2; i < w.length; i++) {
+            if (w[i].startsWith("hexes=")) { for (String h : w[i].substring(6).split(";")) o.hexes.add(Board.parse(h)); }
+            else if (w[i].startsWith("rows=")) { for (String r : w[i].substring(5).split(",")) o.rows.add(Integer.parseInt(r)); }
+            else if (w[i].startsWith("name=")) o.name = w[i].substring(5).replace('_', ' ');
+            else if (w[i].equals("adj")) o.adj = true; else if (w[i].equals("mounted")) o.mounted = true; else if (w[i].equals("clear")) o.clear = true;
+          }
+          s.onces.add(o); break;
         }
         case "panicat": s.panicAt.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;   // JB02
         case "rally": { Side rs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.rally.computeIfAbsent(rs, x -> new ArrayList<>()).add(Board.parse(w[i])); break; }   // 2C04
@@ -297,6 +312,12 @@ public final class Scenario {
   public final Map<Side, List<Hex>> rally = new EnumMap<>(Side.class);
   /** JB02 (panicat: SIDE N): that side is under Retreat & Panic once the enemy holds N banners. */
   public final Map<Side, Integer> panicAt = new EnumMap<>(Side.class);
+  /** JB06 (skirmish: SIDE faces): at the start of the side's turn one die; any other face and only one of its units may
+   *  start a Close Combat that turn. */
+  public final Map<Side, String> skirmish = new EnumMap<>(Side.class);
+  /** JB06 (onceat:): special banners scored once. */
+  public static final class Once { public Side side; public int n; public final Set<Hex> hexes = new LinkedHashSet<>(); public final Set<Integer> rows = new TreeSet<>(); public boolean adj, mounted, clear; public String name = ""; }
+  public final List<Once> onces = new ArrayList<>();
   public static final class Hold { public int banners; public Side side; public boolean instant, keep; public final List<Hex> hexes = new ArrayList<>(); }
   /**
    * Wars of the Roses treachery: the units with marker {@code group} leave the battle (remove; no banners) or change sides
