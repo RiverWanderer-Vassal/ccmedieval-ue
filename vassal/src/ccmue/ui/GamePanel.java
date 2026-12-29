@@ -952,10 +952,11 @@ public final class GamePanel extends JPanel {
         boolean skip = onlyHidden && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
-          if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.RESPOND, "STAND")); }); }
+          String only = d.options.size() == 1 ? d.options.get(0) : "STAND";   // the one answer (Confirmed rolls: Ready or Seen)
+          if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.RESPOND, only)); }); }
           break;
         }
-        for (String o : d.options) if (!(hideFs && o.startsWith("FIRST_STRIKE"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("STAND") ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL, o.startsWith("FIRST_STRIKE") ? cardIcon(Card.FIRST_STRIKE) : null);
+        for (String o : d.options) if (!(hideFs && o.startsWith("FIRST_STRIKE"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("READY") || o.equals("SEEN") || o.equals("STAND") && d.options.size() == 1 ? ccue.ui.PromptKit.Role.GO : o.equals("STAND") ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL, o.startsWith("FIRST_STRIKE") ? cardIcon(Card.FIRST_STRIKE) : null);
         if (!solo && onlyHidden) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
           button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));
           button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));

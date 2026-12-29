@@ -47,6 +47,7 @@ public final class ScriptedRules {
     warsOfTheRoses();
     warsOfTheRoses2();
     manualLevel();
+    confirmedRolls();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -979,5 +980,27 @@ public final class ScriptedRules {
     eq("from the start of a turn: a card to play", Decision.Kind.PLAY_CARD, dk(g));
     Game back = Game.replay(g.scenario, g.encodedHistory());
     eq("replayed alike", g.manualSpans().size(), back.manualSpans().size());
+  }
+
+  /** Confirmed rolls (CONFIRM_ROLLS, as CCN UE): the attacker's Ready, the defender's answer, the Battle Back seen. */
+  static void confirmedRolls() {
+    String sc = "code: T\nname: Test\nboard: 13 11\nside: TOP Sassanid cards=4 tokens=2 sheet=SAS\nside: BOTTOM Byzantine cards=4 tokens=2 first sheet=BYZ\nbanners: 9\nunit: BOTTOM H 6,7\nunit: TOP H 6,6\n";
+    Game g = new Game(Scenario.parse(sc), new Random(1));
+    g.applyRecorded(Action.decode("CONCEDE|START|CONFIRM_ROLLS"));
+    g.hands.get(Side.TOP).removeIf(c -> c == Card.FIRST_STRIKE);
+    Piece h = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    act(g, "ATTACK|" + h.id + "|6,6");
+    eq("the attacker is asked first: Ready", java.util.List.of("READY"), g.decision().options);
+    eq("the attacker's Ready", Side.BOTTOM, g.decision().side);
+    eq("the attacker's dice shown", 4, ((Number) g.decision().msg.args[2]).intValue());
+    act(g, "RESPOND|READY");
+    eq("then the defender answers, even with only Stand", java.util.List.of("STAND"), g.decision().options);
+    act(g, "RESPOND|STAND", "LLLL");
+    if (g.decision().kind == Decision.Kind.BONUS_DIE) act(g, "DECLINE");   // no token for the Battle Back
+    eq("the Battle Back seen by the attacker", java.util.List.of("SEEN"), g.decision().options);
+    eq("seen by the attacking side", Side.BOTTOM, g.decision().side);
+    act(g, "RESPOND|SEEN", "LLLL");
+    yes("then the combat goes on", g.decision().kind != Decision.Kind.RESPOND);
   }
 }

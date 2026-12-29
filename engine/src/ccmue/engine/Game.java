@@ -241,6 +241,10 @@ public final class Game {
   /** A competitive game (as CCN UE): settings fixed at the start and logged, every roll and draw made by the online dice. */
   public static final String COMPETITIVE = "COMPETITIVE";
   public boolean competitive() { return options.contains(COMPETITIVE); }
+  /** Confirmed rolls (as CCN UE): before each roll the side about to roll presses Ready, and the other side sees each
+   *  roll coming (the defender stands, or confirms a fire, a First Strike or a Battle Back) before the dice fall. */
+  public static final String CONFIRM_ROLLS = "CONFIRM_ROLLS";
+  public boolean confirmRolls() { return options.contains(CONFIRM_ROLLS); }
   public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public Set<String> options() { return Collections.unmodifiableSet(options); }
   public String diceGame() { for (String o : options) if (o.startsWith("DICE:")) return o.substring(5); return null; }
@@ -691,6 +695,7 @@ public final class Game {
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
     if (competitive()) log("log.optCompetitive");
+    if (confirmRolls()) log("log.optConfirmRolls");
     if (touchMove()) log("log.touchMove");
     active = scenario.first; turn = 1;
     if (scenario.option("ROLL_FIRST")) {   // 009: both roll dice equal to their command; the most helmets moves first

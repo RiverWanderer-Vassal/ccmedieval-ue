@@ -204,6 +204,9 @@ public final class ScenarioBrowser extends JPanel {
     if (hiddenHandsOffered) hiddenHands.setEnabled(secureDice.isSelected());
     playManual.setEnabled(!(secureDice.isSelected() && (secureDice.isEnabled() || locked() || competitive.isSelected()))); if (!playManual.isEnabled()) playManual.setSelected(false);
   }
+  /** Confirmed rolls (as CCN UE): each roll waits for Ready from the side rolling, and the other side sees it coming.
+   *  For two people; never against the computer. */
+  final JCheckBox confirmRolls = new JCheckBox(I18n.t("ui.browser.confirmRolls"), false);
   /** Manual start (as CCA UE #32): the battle is set out by the rules, then the whole table plays with the rules off.
    *  Not with the online dice (a competitive or tournament game keeps the rules). */
   final JCheckBox playManual = new JCheckBox(I18n.t("ui.browser.playManual"), false);
@@ -229,6 +232,7 @@ public final class ScenarioBrowser extends JPanel {
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
     if (competitive.isSelected() && competitive.isEnabled() && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
     if (playManual.isSelected() && playManual.isEnabled() && !o.contains("SECURE_DICE")) o.add(PLAY_MANUAL);
+    if (confirmRolls.isSelected() && confirmRolls.isEnabled()) o.add(Game.CONFIRM_ROLLS);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -465,6 +469,9 @@ public final class ScenarioBrowser extends JPanel {
     playManual.setOpaque(false); playManual.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.playManualTip")));
     secureDice.addActionListener(e -> competitiveView());
     opts.add(playManual);
+    confirmRolls.setOpaque(false); confirmRolls.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.confirmRollsTip")));
+    opponent.addActionListener(e -> confirmRolls.setEnabled(opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
+    opts.add(confirmRolls);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
     JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(whereRow); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);

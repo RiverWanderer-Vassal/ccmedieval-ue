@@ -21,7 +21,8 @@ public final class Soak {
         Game g = new Game(sc, r);
         RandomPlayer pl = new RandomPlayer(r);
         try {
-          g.start();
+          String op = System.getProperty("opts");   // e.g. -Dopts=CONFIRM_ROLLS
+          if (op != null) g.start(new TreeSet<>(Arrays.asList(op.split(",")))); else g.start();
           int steps = 0, rejects = 0;
           while (g.phase() != Game.Phase.OVER && steps < 20000) {
             Action x = pl.choose(g);
