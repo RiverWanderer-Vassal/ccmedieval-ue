@@ -4,6 +4,10 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - Click a side's Victory Banners on its bar to open its banner track: a window with the banners won in order (the
   units and Leaders lost, on their army's colour, and any other banner with its reason when you point at it), the turn
   each was won, then the objectives held now, then empty places up to the banners needed. Click again to close it.
+- A card played that has landed on the battlefield can be clicked away (or dragged) wherever the battlefield is zoomed
+  or scrolled; the click used to miss it and go to the unit or retreat underneath.
+- An ordered unit's ring turns grey once it has nothing left to do this turn (after its combat, or with no target),
+  as in the other UE modules, and only after its dice and hits have been shown.
 - In all 11 languages. Shared core v0.126.0.
 
 0.0.67 (29 Dec 2026) - Your opponent's moves shown in order

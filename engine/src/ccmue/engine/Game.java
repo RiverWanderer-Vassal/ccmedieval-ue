@@ -317,6 +317,18 @@ public final class Game {
   public int discardSize() { return discard.size(); }
   public List<Card> discardPile() { return Collections.unmodifiableList(discard); }
   public int banners(Side s) { return banners.get(s); }
+  /** An ordered unit or Leader of the side to act with nothing left to do this turn, from the board and the units' own
+   *  state only (core standard: its outline goes grey; as CCN's Game.isSpent): from the combat phase on, a unit that can
+   *  no longer battle (fought, or no target) and is not asked to act; a Leader with the unit he is with, or alone. */
+  public boolean isSpent(Piece p) {
+    if (p == null || p.gone || !(p.ordered || p.detached) || p.side != active) return false;
+    if (phase == Phase.END || phase == Phase.OVER) return true;
+    if (phase != Phase.COMBAT && phase != Phase.MOVE2) return false;
+    if (decision != null && decision.side == p.side && decision.pieces.contains(p.id)) return false;
+    if (p.isLeader()) { Piece u = p.hex == null ? null : unitAt(p.hex); return u == null || u.side != p.side || !u.ordered || isSpent(u); }
+    if (phase == Phase.MOVE2) return true;
+    return !Combat.canBattle(this, p) || Combat.targets(this, p).isEmpty();
+  }
   public List<Msg> bannerLog(Side s) { return Collections.unmodifiableList(bannerLog.get(s)); }
   /** The turn (as {@link #turnLabel}) each banner of {@link #bannerLog} was won. */
   public List<Integer> bannerTurns(Side s) { return Collections.unmodifiableList(bannerTurns.get(s)); }

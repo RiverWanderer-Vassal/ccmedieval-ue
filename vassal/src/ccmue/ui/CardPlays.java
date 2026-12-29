@@ -10,6 +10,7 @@ import ccue.engine.Side;
 import ccue.ui.CardLanding;
 import java.awt.*;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Set;
@@ -101,6 +102,9 @@ final class CardPlays extends CardLanding<Side, CardPlays.Play> {
   @Override protected boolean film() { return bc.film; }
   @Override protected void repaint() { bc.repaint(); }
   @Override protected javax.swing.JComponent board() { return bc; }
+  /** The card is drawn in board units (zoomed, panned, tilted): a click is taken to the board before it is tested. Without
+   *  this a click hit the card only at zoom 1 and no pan, and fell through to the hex below (Mark, 29 Dec 2026). */
+  @Override protected boolean hits(Rectangle2D r, Point at) { return bc.hitsUpright(r, at.x, at.y); }
   @Override protected Point2D toScreen(double x, double y) { return bc.toScreen(x, y); }
   @Override protected double scaleAt(Point2D b) { return bc.scaleAt(b); }
   /** The In Play area beside the battlefield: a card dropped there, or sent off, goes to its place in it. */
