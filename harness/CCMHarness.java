@@ -51,6 +51,9 @@ public class CCMHarness {
     idle(); Thread.sleep(800); idle();
     log.println("SET OUT: " + m.game().scenario.name + " history " + m.game().historySize());
     snap(gm, out + "/2_set_out.png");
+    for (String o : System.getProperty("opts", "").split(",")) if (!o.isEmpty()) {   // -Dopts=TILT,... : display options on for this run
+      final String on = o; SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setQuiet(ccmue.ui.ViewOptions.Opt.valueOf(on), true));
+    }
     SwingUtilities.invokeAndWait(() -> m.startGame());
     idle(); Thread.sleep(800); idle();
     log.println("STARTED: decision " + m.game().decision());

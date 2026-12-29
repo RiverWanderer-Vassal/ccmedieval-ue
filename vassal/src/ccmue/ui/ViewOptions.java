@@ -21,6 +21,8 @@ public final class ViewOptions {
     /** Stop and No Battle signs on the hexes a picked unit may reach (core standards "Movement signs"; CCA, CCN). */
     MOVE_SIGNS(true),
     MOVE_ANIM(true),
+    /** The battlefield tilted, as seen from the player's chair, the pieces standing up (core TiltView; as CCN and CCA). */
+    TILT(false),
     SOLO_SHOW_HANDS(false),
     /** Pass and play (core HandOver; standards "Pass and play", as CCA): two people, both sides, one computer. Off: solo as before. */
     PASS_AND_PLAY(false),

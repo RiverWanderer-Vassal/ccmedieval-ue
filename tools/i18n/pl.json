@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Efekty dźwiękowe",
  "ui.opt.STRENGTH": "Liczba bloków na jednostkach",
  "ui.opt.TEST_REPORTS": "Testy alfa: proponuj raport z testu (dzienniki i komentarze, do listy zgłoszeń) po zamknięciu gry lub awarii",
+ "ui.opt.TILT": "Pochylone pole bitwy 3D (widziane z twojego miejsca przy stole; bloki stoją pionowo). Alt/Option + kółko obraca kamerę",
  "ui.opt.TOOLTIPS": "Po najechaniu: powiększony pionek i szczegóły",
  "ui.opt.WHEEL_ZOOM": "Powiększanie kółkiem myszy na polu bitwy (przeciąganie środkowym przyciskiem lub Alt+przeciąganie przesuwa widok, dwuklik środkowym przyciskiem dopasowuje)",
  "ui.panel.adjustBanners": "Dostosuj Sztandary Zwycięstwa",
