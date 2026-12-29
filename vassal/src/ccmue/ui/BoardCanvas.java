@@ -225,6 +225,8 @@ public final class BoardCanvas extends JComponent {
   public boolean busy() { return !film && stepsWaiting.getAsBoolean() || animating(); }
   /** What is still being animated (moves, combat volleys, lost blocks), received steps waiting aside. */
   public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving; }
+  /** What is being shown now, for the harness: anims, moving, losses, pending combat animations, dice. */
+  public String showingWhy() { return "anims=" + anims.size() + " moving=" + moving.size() + " losses=" + losses.size() + " pending=" + pendingAnims + " dice=" + diceMoving + " sound=" + Sounds.pending(); }
   /** Received steps are waiting their turn (CCMUEModule.showQueue): the board counts as busy meanwhile. */
   public static java.util.function.BooleanSupplier stepsWaiting = () -> false;
   /** The board has taken in the game's last step (drawn it at least once). */
@@ -1451,7 +1453,7 @@ public final class BoardCanvas extends JComponent {
       if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
         .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
     } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
-    sb.append("<hr>").append(MiniAid.terrain(gm, at));
+    { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append("<hr>").append(tt); }
     for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
       Scenario.Hold hd = gm.scenario.holds.get(i);
       if (!hd.hexes.contains(at)) continue;

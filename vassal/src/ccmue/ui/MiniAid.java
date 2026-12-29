@@ -83,6 +83,8 @@ public final class MiniAid {
   /** Terrain: its name and how it affects movement and battle. */
   public static String terrain(Game gm, Hex h) {
     Terrain t = gm.board.terrain(h);
+    // clear ground goes unsaid unless something in the hex changes it (Mark, 29 Dec 2026): an owner, ramparts
+    if (t == Terrain.CLEAR && gm.board.owner(h) == null && !gm.board.hasRamparts(h)) return "";
     StringBuilder sb = new StringBuilder("<b>").append(I18n.t("terrain." + t.name())).append("</b>");
     if (I18n.has("ui.aid.terrain." + t.name())) sb.append("<br><font size=2>").append(I18n.t("ui.aid.terrain." + t.name())).append("</font>");
     if (gm.board.owner(h) != null) sb.append("<br><font size=2>").append(I18n.t("ui.aid.owner", I18n.side(gm, gm.board.owner(h)))).append("</font>");
