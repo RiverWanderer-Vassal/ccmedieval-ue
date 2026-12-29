@@ -881,7 +881,12 @@ public final class GamePanel extends JPanel {
         break;
       case INSPIRE:
         cardAhead(g, d);
-        for (String o : d.options) button(I18n.t("ila." + o), () -> act(new Action(Action.Type.INSPIRE, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1)).setToolTipText(I18n.has("ui.ila.tip." + o) ? I18n.t("ui.ila.tip." + o) : null);
+        for (String o : d.options) {
+          JButton b = button(I18n.t("ila." + o), () -> act(new Action(Action.Type.INSPIRE, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+          BufferedImage card = PlayerAids.ilaCard(o);
+          if (card == null) b.setToolTipText(I18n.has("ui.ila.tip." + o) ? I18n.t("ui.ila.tip." + o) : null);
+          else showCardOnHover(b, "ila" + o, card);   // the whole Inspired Action card (Mark, 29 Dec 2026)
+        }
         button(I18n.t("ui.panel.noInspired"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;
       case END_ACTIONS:
@@ -903,7 +908,7 @@ public final class GamePanel extends JPanel {
           if (d.canDecline) button(I18n.t("ui.panel.noDuel"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
           break;
         }
-        for (String o : d.options) button(I18n.t("ui.panel.spend." + o, g.sheet(d.side).battleBonus), () -> act(new Action(Action.Type.SPEND, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+        for (String o : d.options) tile(o, g.sheet(d.side).battleBonus, null).addActionListener(e -> act(new Action(Action.Type.SPEND, o)));
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;
       case AMBUSH:
@@ -914,8 +919,8 @@ public final class GamePanel extends JPanel {
         cardAhead(g, d);
         int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
         button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), ccue.ui.PromptKit.Role.GO).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
-        if (d.options.contains("ORDER_LEADER")) button(I18n.t("ui.panel.orderLeader"), () -> orderLeader(), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));   // BYZ04
-        if (d.options.contains("RALLY_ON_LEADER")) button(I18n.t("ui.panel.rallyOnLeader"), () -> rallyOnLeader(), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+        if (d.options.contains("ORDER_LEADER")) tile("ORDER_LEADER", 0, null).addActionListener(e -> orderLeader());   // BYZ04
+        if (d.options.contains("RALLY_ON_LEADER")) tile("RALLY_ON_LEADER", 0, null).addActionListener(e -> rallyOnLeader());
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
         for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
           String[] w = o.split(":"); Card dc = Card.valueOf(w[2]);
@@ -931,15 +936,16 @@ public final class GamePanel extends JPanel {
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
         endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty()).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
-        if (d.options.contains("RECALL")) button(I18n.t(board.recallMode ? "ui.panel.recallOff" : "ui.panel.recall"), () -> { board.recallMode = !board.recallMode; board.repaint(); refresh(); }, board.recallMode ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL);
+        if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
         if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         break;
       case COMBAT:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
         endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty());
-        if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) { JToggleButton tb = toggle(I18n.t("ui.panel.battleBonusNext", g.sheet(d.side).battleBonus), "BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; refresh(); }); }
-        if (g.canBattlefield(d.side, Inspired.Battlefield.SHOWER_SHOOTING)) { JToggleButton tb = toggle(I18n.t("ui.panel.showerNext"), "SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; refresh(); }); }
+        // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
+        if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
+        if (g.canBattlefield(d.side, Inspired.Battlefield.SHOWER_SHOOTING)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));
@@ -1049,6 +1055,27 @@ public final class GamePanel extends JPanel {
     Object o = JOptionPane.showInputDialog(this, I18n.t("ui.panel.rallyOnLeaderWho"), I18n.t("ui.panel.rallyOnLeader"), JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
     if (o == null) return;
     act(new Action(Action.Type.SPEND, "RALLY_ON_LEADER", String.valueOf(ls.get(java.util.Arrays.asList(names).indexOf(o)).id)));
+  }
+  /** A Battlefield Action: its name large, the details in the hover (ui.bfa.tip.X, else the prompt), the token; added: the
+   *  words shown while it is chosen for the next attack (null: a one-press button). */
+  ActionTile tile(String action, int n, String added) {
+    String name = I18n.has("bfa." + action) ? I18n.t("bfa." + action) : action;
+    String tip = I18n.has("ui.bfa.tip." + action) ? I18n.t("ui.bfa.tip." + action, n) : null;
+    ActionTile b = new ActionTile(name, tip, leftBar.tokenImage(), added);
+    promptButtons.add(b);
+    return b;
+  }
+  /** Hovering b shows the whole card picture beside it (as the hand's card zoom). */
+  void showCardOnHover(JComponent b, String key, BufferedImage card) {
+    b.addMouseListener(new MouseAdapter() {
+      @Override public void mouseEntered(MouseEvent e) {
+        Point p = new Point(0, 0); SwingUtilities.convertPointToScreen(p, b);
+        int w = 300, h = (int) Math.round(card.getHeight() * (w / (double) card.getWidth()));
+        Magnifier.show(b, key, Magnifier.card(card, w), new Point(p.x, Math.max(0, p.y - h - 8)));
+      }
+      @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; Magnifier.hide(); }
+      @Override public void mousePressed(MouseEvent e) { Magnifier.hide(); }
+    });
   }
   JToggleButton toggle(String s, boolean on) { JToggleButton b = new ccue.ui.ReadableButton.Toggle(s, on); promptButtons.add(b); return b; }
   static String respondLabel(String o) {
