@@ -196,6 +196,9 @@ public final class Game {
   /** Touch move (core PlayFlow.undoAllowed, v0.143.0; standard "Touch move", as CCN): a game option chosen at the start;
    *  nothing can be taken back, a Command card's play included. */
   public static final String TOUCH_MOVE = "TOUCH_MOVE";
+  /** A competitive game (as CCN UE): settings fixed at the start and logged, every roll and draw made by the online dice. */
+  public static final String COMPETITIVE = "COMPETITIVE";
+  public boolean competitive() { return options.contains(COMPETITIVE); }
   public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public Set<String> options() { return Collections.unmodifiableSet(options); }
   public String diceGame() { for (String o : options) if (o.startsWith("DICE:")) return o.substring(5); return null; }
@@ -641,6 +644,7 @@ public final class Game {
     for (Side s : Side.values()) { int n = scenario.cards.get(s); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i)); }
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
+    if (competitive()) log("log.optCompetitive");
     if (touchMove()) log("log.touchMove");
     active = scenario.first; turn = 1;
     if (scenario.option("ROLL_FIRST")) {   // 009: both roll dice equal to their command; the most helmets moves first

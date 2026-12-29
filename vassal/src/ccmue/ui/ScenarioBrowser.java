@@ -194,6 +194,15 @@ public final class ScenarioBrowser extends JPanel {
   final JCheckBox turnBased = new JCheckBox(I18n.t("ui.browser.turnBased"), false);
   /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
   final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
+  /** A competitive game (as CCN UE): online dice only, no roll on one computer alone; the settings are logged. */
+  final JCheckBox competitive = new JCheckBox(I18n.t("ui.browser.competitive"), false);
+  void competitiveView() {
+    boolean can = Fair.serviceAvailable() && !locked();
+    competitive.setEnabled(can); if (!can && !locked()) competitive.setSelected(false);
+    if (competitive.isSelected() && can) { secureDice.setSelected(true); secureDice.setEnabled(false); }
+    else if (!locked()) secureDice.setEnabled(Fair.serviceAvailable());
+    if (hiddenHandsOffered) hiddenHands.setEnabled(secureDice.isSelected());
+  }
   public boolean turnBased() { return whereTurn.isSelected() && whereTurn.isEnabled(); }
   void turnBasedEnable() {
     JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
@@ -209,9 +218,10 @@ public final class ScenarioBrowser extends JPanel {
   /** Options ticked when Start was pressed. */
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
-    if (secureDice.isSelected() && (secureDice.isEnabled() || locked()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
+    if (secureDice.isSelected() && (secureDice.isEnabled() || locked() || competitive.isSelected()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
     if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
+    if (competitive.isSelected() && competitive.isEnabled() && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -442,6 +452,9 @@ public final class ScenarioBrowser extends JPanel {
     turnBasedEnable();
     touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
     opts.add(touchMove);
+    competitive.setOpaque(false); competitive.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.competitiveTip")));
+    competitive.addActionListener(e -> competitiveView());
+    opts.add(competitive);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
     JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(whereRow); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);
@@ -600,6 +613,7 @@ public final class ScenarioBrowser extends JPanel {
       lockNote.setVisible(false);
       if (!opponentLevels.isEmpty()) opponentEnable();
     }
+    competitiveView();
     turnBasedEnable();
   }
   /** Asks for the player's commandsandcolors.net name, kept with their Discord sign-in. */
