@@ -1216,6 +1216,7 @@
  "ui.opt.ANIMATION": "Kampfanimation (rollende Würfel, verlorene Blöcke)",
  "ui.opt.ARROWS": "Bewegungspfeile für den aktuellen Zug",
  "ui.opt.AUTO_LOG": "Jede Partie automatisch protokollieren (Dokumente/C&C Ultimate Edition for Vassal/Medieval)",
+ "ui.opt.BATTLE_CLOSEUP": "Kampf-Nahaufnahme: Jeder Angriff wird herangezoomt, kurz gehalten, dann zurück zu deiner Ansicht",
  "ui.opt.CARD_ZOOM": "Hover: vergrößerte Karten",
  "ui.opt.CLICK_TO_ROLL": "Klick zum Würfeln: vor jedem eigenen Angriff die Würfel und die Symbole sehen, die treffen",
  "ui.opt.COMBAT_WINDOW": "Kampffenster (Würfelseiten)",

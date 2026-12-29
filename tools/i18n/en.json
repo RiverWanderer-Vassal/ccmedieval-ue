@@ -1216,6 +1216,7 @@
  "ui.opt.ANIMATION": "Combat animation (dice rolling, blocks lost)",
  "ui.opt.ARROWS": "Movement arrows for the current turn",
  "ui.opt.AUTO_LOG": "Log every game automatically (Documents/C&C Ultimate Edition for Vassal/Medieval)",
+ "ui.opt.BATTLE_CLOSEUP": "Battle close-up: each attack zoomed in on, held a moment, then back to your view",
  "ui.opt.CARD_ZOOM": "Hover: enlarged cards",
  "ui.opt.CLICK_TO_ROLL": "Click to Roll: see the dice and the symbols that hit before each of your attacks is rolled",
  "ui.opt.COMBAT_WINDOW": "Combat window (dice faces)",
