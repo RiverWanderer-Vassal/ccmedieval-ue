@@ -32,7 +32,14 @@ public final class Soak {
             steps++; if (System.getProperty("rej") != null && steps % 200 == 0) System.out.println("STEP " + steps + " turn " + g.turn() + " " + g.decision().kind + " hist " + g.historySize());
             check(g);
           }
-          if (g.phase() != Game.Phase.OVER) throw new IllegalStateException("did not finish in " + steps + " steps (turn " + g.turn() + ", " + g.decision() + ")");
+          if (g.phase() != Game.Phase.OVER) {
+            // banners only for objectives (MS05): random play rarely reaches them, so an endless game is no fault; its replay is still checked
+            if (!sc.option("OBJECTIVES_ONLY")) throw new IllegalStateException("did not finish in " + steps + " steps (turn " + g.turn() + ", " + g.decision() + ")");
+            unfinished++;
+            Game rep = Game.replay(sc, g.encodedHistory());
+            if (!rep.log().equals(g.log())) throw new IllegalStateException("replay differs");
+            continue;
+          }
           String gp = System.getProperty("grep");
           if (gp != null) for (String l : g.log()) for (String kw : gp.split(",")) if (l.contains(kw)) hits.merge(sc.code + " '" + kw + "'", 1, Integer::sum);
           for (Msg lm : g.logMsgs()) if ("log.autoIgnore".equals(lm.key)) autoIgnored++;
@@ -51,10 +58,11 @@ public final class Soak {
     for (Map.Entry<String, Integer> e : hits.entrySet()) System.out.println("  log " + e.getKey() + ": " + e.getValue());
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
     System.out.println("flags ignored without asking (retreat blocked): " + autoIgnored);
+    if (unfinished > 0) System.out.println("unfinished objectives-only games (replays checked): " + unfinished);
     System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
   }
-  static int autoIgnored;
+  static int autoIgnored, unfinished;
   static void check(Game g) {
     Decision dq = g.decision();   // flags never asked about where ignoring all is allowed and the retreat would cost a block (AUTO_IGNORE)
     if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.AUTO_IGNORE) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {

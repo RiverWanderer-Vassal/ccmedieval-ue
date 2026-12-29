@@ -744,6 +744,10 @@ public final class Game {
     log("log.turn", active, turnLabel());
     turnStartRules();
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
+    cardDecision();
+    if (Byzantine.diceReinforce(this)) push(new Byzantine.DiceReinforce());   // BYZ06: the Sassanid die before the card
+  }
+  void cardDecision() {
     decision = dec(Kind.PLAY_CARD, active, "prompt.playCard", active);
     for (Card c : hands.get(active)) if (playable(c)) decision.cards.add(c);
   }
@@ -815,6 +819,7 @@ public final class Game {
     if (phase == Phase.MOVE || phase == Phase.MOVE2) Moves.decision(this);
     else if (phase == Phase.COMBAT || phase == Phase.FIRE) Combat.decision(this);
     else if (phase == Phase.ORDER) Orders.orderDecision(this);
+    else if (phase == Phase.CARD) cardDecision();   // after a procedure before the card (BYZ06)
   }
 
   /** End of turn: a Battlefield Action to move a leader, then the card is discarded and new cards drawn. */
@@ -1098,6 +1103,7 @@ public final class Game {
     log(p.isLeader() ? "log.leaderEliminated" : "log.eliminated", Msg.p(p));
     leaderLost(p);
     if (holdVictory) { banners.put(p.side.other(), banners.get(p.side.other()) + 1); bannerLog.get(p.side.other()).add(Msg.of("banner.piece", Msg.p(p))); bannerTurns.get(p.side.other()).add((turn + 1) / 2); log("log.banner", p.side.other(), banners.get(p.side.other()), scenario.banners); }
+    else if (scenario.option("OBJECTIVES_ONLY")) log("log.noBannerObjectives");   // MS05: banners only for objectives
     else {
       gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));
       for (int i = 1; i < p.worth && phase != Phase.OVER; i++) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // Norse invasions: worth 2 banners

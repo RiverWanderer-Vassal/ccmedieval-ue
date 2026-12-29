@@ -1,3 +1,5 @@
 # Mounted Crossbowmen as the rule says: move 3, 2 dice in Close Combat, fire only standing, range 4 on swords (engine kind MXBC).
+# The river: neither the page nor the save says; a Mongol unit sets up on it at 6,1, so it is read as fordable (reading, 29 Dec 2026).
+option: FORDABLE_RIVERS
 resolves: all
-todo: a Mongol light bow cavalry unit is set up on the river at 6,1 and the notes do not say whether the river is fordable
+replace: terrain: RIVER 6,1 5,2 5,3 4,4 1,5 2,5 3,5 4,5 => terrain: FORDABLE_RIVER 6,1 5,2 5,3 4,4 1,5 2,5 3,5 4,5

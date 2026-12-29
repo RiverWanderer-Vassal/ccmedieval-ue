@@ -5,4 +5,4 @@ side: BOTTOM VIKINGS cards=6 tokens=3 commander=Guthrum_II colour=purple sheet=V
 option: AUX_BATTLEBACK:BOTH BOARS_SNOUT GATE_BANNERS:TOP
 startbanners: BOTTOM 3
 resolves: all
-todo: the 3 Viking banner markers: their hexes are not in the converted save yet
+bannermarker: BOTTOM 6,9 7,9 8,9

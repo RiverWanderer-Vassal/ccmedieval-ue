@@ -4,6 +4,7 @@ package ccmue.engine;
 import ccue.engine.Side;
 import ccmue.engine.Board.Flank;
 import ccmue.engine.Board.Hex;
+import ccmue.engine.Board.Terrain;
 import ccmue.engine.Types.*;
 import java.util.*;
 
@@ -207,7 +208,16 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
     int de = distEnemy(g, h, p.side);
     if (!(p.missile() && de >= 2 && de <= Combat.range(g, p))) v -= closer(g, p.side) * Math.min(8, de);
     if (p.blocks <= 1) v -= 0.3 * Math.max(0, 4 - de);   // a unit near its end keeps away
+    int dc = campDistance(g, p.side, h);   // CAMP_STORM2 (MS05): enemy camps draw the army that can storm them
+    if (dc >= 0) v += dc == 0 ? 3 : 1.5 - 0.15 * Math.min(10, dc);
     return v;
+  }
+  /** Hexes to the nearest enemy camp this side may storm (CAMP_STORM2), or -1. */
+  static int campDistance(Game g, Side s, Hex h) {
+    if (!g.scenario.option("CAMP_STORM2", s)) return -1;
+    int best = -1;
+    for (Hex c : g.board.allHexes()) if (g.board.terrain(c) == Terrain.CAMP && g.board.owner(c) != null && g.board.owner(c) != s) { int d = Board.distance(h, c); if (best < 0 || d < best) best = d; }
+    return best;
   }
 
   // ================================================================ cards and orders
@@ -226,6 +236,8 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       if (p.missile() && dist > Combat.range(g, p) && dist <= Combat.range(g, p) + p.kind.move) best = Math.max(best, 0.6 / 6.0);
     }
     double esc = p.blocks <= 2 ? 0.4 * danger(g, p, p.hex) : 0;
+    int dc = campDistance(g, p.side, p.hex);
+    if (dc >= 0) best = Math.max(best, dc == 0 ? 2 : dc <= Math.max(1, p.kind.move) ? 1.2 : 0.3);
     return Math.max(best, esc) + 0.1;
   }
 
@@ -369,14 +381,17 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       Piece p = g.piece(id);
       boolean must = p.mustBattle && !p.battled;
       for (Hex t : g.targets(p)) {
-        Piece e = Combat.enemyAt(g, t, p.side); if (e == null) continue;
-        double v = attackValue(g, p, p.hex, e) + (must ? 100 : 0);
+        Piece e = Combat.enemyAt(g, t, p.side);
+        double v;
+        if (e == null) {   // MS05: a camp or gate worth two banners is worth a roll
+          if (t.equals(p.hex) || (Combat.gateToStorm(g, p, t) && g.scenario.option("GATE_BANNERS2", p.side))) v = 40; else continue;
+        } else v = attackValue(g, p, p.hex, e) + (must ? 100 : 0);
         if (v > bv) { bv = v; ba = p; bt = t; }
       }
     }
     if (ba == null || bv < MIN_ATTACK) { reason = "combat done"; return new Action(Action.Type.COMBAT_DONE); }
     Piece e = Combat.enemyAt(g, bt, ba.side);
-    reason = String.format(Locale.ROOT, "%s battles %s (worth %.1f)", label(ba), label(e), bv >= 50 ? bv - 100 : bv);
+    reason = e == null ? label(ba) + " storms " + bt : String.format(Locale.ROOT, "%s battles %s (worth %.1f)", label(ba), label(e), bv >= 50 ? bv - 100 : bv);
     return new Action(Action.Type.ATTACK, String.valueOf(ba.id), bt.toString());
   }
 
@@ -472,6 +487,12 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   Action advance(Game g, Decision d) {
     Piece u = d.subject > 0 ? g.piece(d.subject) : null;
+    if (u == null && g.procs.peek() instanceof Byzantine.DiceReinforce && !d.hexes.isEmpty()) {   // BYZ06: always take the new unit, nearest the middle
+      Hex best = null; int bd = Integer.MAX_VALUE; int mid = (g.board.cols + 1) / 2;
+      for (Hex h : d.hexes) { int dd = Math.abs(h.c - mid); if (dd < bd) { bd = dd; best = h; } }
+      reason = "places the new piece at " + best;
+      return new Action(Action.Type.ADVANCE, best.toString());
+    }
     if (u == null || u.isLeader()) { reason = "declines the advance"; return new Action(Action.Type.DECLINE); }
     double here = hexValue(g, u, u.hex, true);
     Hex best = null; double bv = -1e9;

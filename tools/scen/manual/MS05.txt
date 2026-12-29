@@ -1,0 +1,16 @@
+# War Council and Victory from the notes: banners only from objectives (gates stormed 2 each, Arab camps destroyed 2 each);
+# moat and walls impassable (default); the Sword of Allah; Rain of Arrows (Roman light bow: 3 blocks, 1 die up to 5 hexes, no line of sight).
+drop: side:
+side: TOP Arabs cards=5 tokens=3 commander=Khalid_ibn_al-Walid colour=tan sheet=SAS
+side: BOTTOM Byzantine_Romans cards=5 tokens=4 first commander=Harbees colour=purple sheet=BYZ
+startcard: TOP RIGHT_COMMAND
+startcard: BOTTOM FOOT_ONSLAUGHT
+rule: In this scenario victory banners are only awarded for completed objectives, not eliminated units.
+rule: Breach The City: The Arabs earn two victory banners for each gate stormed. To storm a gate an ordered Arab unit adjacent to a gate rolls two dice. Gate is stormed on a roll of swords (leader bonus applies). The stormed gate is removed.
+rule: Break The Siege: The Romans earn 2 victory banners for each Arab camp destroyed. To destroy a camp an ordered Roman unit that occupies a camp hex rolls two dice against the camp. The camp is destroyed on a roll of swords (leader bonus applies if applicable). The destroyed camp is removed.
+option: OBJECTIVES_ONLY GATE_BANNERS2:TOP CAMP_STORM2:BOTTOM SWORD_OF_ALLAH:TOP RAIN_OF_ARROWS:BOTTOM
+replace: unit: BOTTOM LB 9,10 art=byz_inf_lb => unit: BOTTOM LB 9,10 art=byz_inf_lb blocks=3
+replace: unit: BOTTOM LB 5,10 art=byz_inf_lb => unit: BOTTOM LB 5,10 art=byz_inf_lb blocks=3
+replace: unit: BOTTOM LB 8,10 art=byz_inf_lb => unit: BOTTOM LB 8,10 art=byz_inf_lb blocks=3
+replace: unit: BOTTOM LB 5,11 art=byz_inf_lb => unit: BOTTOM LB 5,11 art=byz_inf_lb blocks=3
+resolves: all
