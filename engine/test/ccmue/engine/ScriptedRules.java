@@ -43,6 +43,7 @@ public final class ScriptedRules {
     heldAtSetUp();
     cancelPlay();
     warsOfTheRoses();
+    warsOfTheRoses2();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -256,6 +257,88 @@ public final class ScriptedRules {
   }
 
   /** Superior armour class: the first sword from a lower class is ignored; cavalry ignore a sword from foot (stature); at most two. */
+  /** Wars of the Roses battles 8 to 16: low morale, fog, treason, Queen Margaret, Prince Edward, London, the nobles. */
+  static void warsOfTheRoses2() {
+    String W = "option: CRUSADES WOTR";
+    // low morale: one extra hex for each flag, and panic
+    Game g = game(W, "option: LOW_MORALE_AMBUSH", "unit: TOP M 6,5 mark=AMBUSH", "unit: TOP A 7,5 mark=AMBUSH", "unit: TOP M 8,5");
+    eq("low morale: medium infantry retreat 2 a flag", 2, at(g, "6,5").retreat());
+    eq("low morale: auxilia retreat 2 a flag", 2, at(g, "7,5").retreat());
+    yes("low morale: panics", at(g, "6,5").panicky && !at(g, "8,5").panicky);
+    // thick fog: no fire beyond 2 hexes
+    g = game(W, "option: RANGE_MAX:2", "unit: BOTTOM LB 6,9", "unit: TOP M 6,6");
+    Piece lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("fog: no target at 3 hexes", g.targets(lb).isEmpty());
+    g = game(W, "option: RANGE_MAX:2", "unit: BOTTOM LB 6,9", "unit: TOP M 6,7");
+    lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("fog: a target at 2 hexes", !g.targets(lb).isEmpty());
+    // treason: a leader symbol on 2 dice turns the attack on the unmarked friendly unit next to the attacker
+    g = game(W, "option: TREASON_A", "unit: BOTTOM M 6,7 mark=A", "unit: BOTTOM M 7,7", "unit: TOP M 6,6");
+    Piece ox = at(g, "6,7"), fr = at(g, "7,7"), en = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, ox); movesDone(g);
+    attack(g, ox, "6,6", "EMMLLLLLLL");
+    yes("treason: the friendly unit is hit", fr.blocks < fr.startBlocks);
+    eq("treason: the enemy is untouched", en.startBlocks, en.blocks);
+    if (dk(g) == Decision.Kind.BONUS_DIE) act(g, "DECLINE", "LLLL");
+    yes("treason: the friendly unit battles back", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.battleBack")));
+    g = game(W, "option: TREASON_A", "unit: BOTTOM M 6,7 mark=A", "unit: BOTTOM M 7,7", "unit: TOP M 6,6");
+    ox = at(g, "6,7"); fr = at(g, "7,7"); en = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, ox); movesDone(g);
+    attack(g, ox, "6,6", "LFMMMMLLLL");
+    eq("no treason: the friendly unit is untouched", fr.startBlocks, fr.blocks);
+    yes("no treason: the enemy is hit", en.blocks < en.startBlocks || en.gone);
+    // Queen Margaret: support to every friendly unit in her section, never joined by a unit
+    for (boolean queen : new boolean[] { true, false }) {
+      g = game(W, queen ? "leader: TOP Queen_Margaret 1,2 queen" : "leader: TOP Somerset 13,2", "unit: TOP M 3,5", "unit: TOP M 4,5", "unit: BOTTOM M 3,6");
+      Piece bm = at(g, "3,6");
+      play(g, Card.ORDER_2_LEFT); order(g, bm); movesDone(g);
+      attack(g, bm, "3,5", "FLLL");
+      eq(queen ? "Queen Margaret: her section's unit may ignore a flag" : "without the Queen: no flag ignored", queen, dk(g) == Decision.Kind.IGNORE_FLAGS && g.decision().max > 0);
+    }
+    g = game(W, "leader: BOTTOM Queen 6,8 queen", "unit: BOTTOM M 6,9");
+    yes("a unit may not join the Queen", !Moves.destinations(g, at(g, "6,9")).containsKey(Board.parse("6,8")));
+    // Prince Edward: his unit destroyed is an extra banner
+    g = game(W, "unit: BOTTOM H 6,7", "unit: TOP M 6,6 blocks=1 mark=PRINCE");
+    Piece bh = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, bh); movesDone(g);
+    attack(g, bh, "6,6", "MLLL");
+    eq("Prince Edward: two banners for his unit", 2, g.banners(Side.BOTTOM));
+    // London: scalable walls (onto them only from next to them, and stop; no cavalry), strike first from the wall
+    g = game(W, "option: SCALABLE_WALLS", "terrain: CITY_WALL 6,6 7,4", "unit: BOTTOM M 6,8", "unit: BOTTOM M 6,7", "unit: BOTTOM MC 7,6", "unit: TOP M 7,4", "unit: TOP M 1,1");
+    yes("walls: not from 2 hexes away", !Moves.destinations(g, at(g, "6,8")).containsKey(Board.parse("6,6")));
+    yes("walls: foot from the next hex", Moves.destinations(g, at(g, "6,7")).containsKey(Board.parse("6,6")));
+    yes("walls: never cavalry", !Moves.destinations(g, at(g, "7,6")).containsKey(Board.parse("6,6")));
+    for (Map.Entry<Board.Hex, Integer> e : Moves.destinations(g, at(g, "7,4")).entrySet()) eq("walls: off a wall one hex only", 1, Board.distance(Board.parse("7,4"), e.getKey()));
+    g = game(W, "option: SCALABLE_WALLS", "terrain: CITY_WALL 6,6", "unit: BOTTOM M 6,7", "unit: TOP M 6,6");
+    Piece wm = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, wm); movesDone(g);
+    attack(g, wm, "6,6", "LLLLLL");
+    yes("walls: the defender strikes first", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.wallStrikesFirst")));
+    eq("walls: 2 dice into a wall", 2, lastDice(g));
+    // the fleet: artillery on the river, 1 or 2 hexes along it
+    g = game(W, "option: FLEET:BOTTOM", "terrain: RIVER 5,9 6,9 7,9 8,9", "unit: BOTTOM ART 6,9");
+    Map<Board.Hex, Integer> fd = Moves.destinations(g, at(g, "6,9"));
+    eq("fleet: along the river only", new HashSet<>(Arrays.asList(Board.parse("5,9"), Board.parse("7,9"), Board.parse("8,9"))), fd.keySet());
+    // the nobles: ordering one rolls; most leader symbols wins him, a tie stops his troops this turn
+    String[][] nc = { { "EF", "BOTTOM" }, { "FE", "TOP" }, { "EE", "tie" } };
+    for (String[] c : nc) {
+      g = game(W, "noble: A dice=1,1 name=Lord", "unit: BOTTOM M 6,8 mark=A", "unit: BOTTOM M 2,8", "unit: TOP M 6,6");
+      Piece nm = at(g, "6,8");
+      yes("noble: may not be attacked before he declares", nm.noble != null);
+      play(g, Card.ORDER_2_CENTER);
+      act(g, "ORDER|" + nm.id);
+      eq("noble: the side ordering bids first", Side.BOTTOM, g.decision().side);
+      act(g, "DECLINE");
+      act(g, "DECLINE", c[0]);
+      if (c[1].equals("tie")) { yes("noble tie: not ordered", !nm.ordered && nm.side == Side.BOTTOM && nm.noble != null && !Orders.canAdd(g, nm)); continue; }
+      eq("noble declares for " + c[1], Side.valueOf(c[1]), nm.side);
+      yes("noble: declared", nm.noble == null);
+      eq("noble: ordered if he joins the side ordering", c[1].equals("BOTTOM"), nm.ordered);
+    }
+  }
+
   static void armourAndStature() {
     Game g = game("unit: BOTTOM A 6,7", "unit: TOP M 6,6");
     Piece aux = at(g, "6,7"), mi = at(g, "6,6");

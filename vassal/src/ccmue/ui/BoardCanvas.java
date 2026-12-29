@@ -873,7 +873,10 @@ public final class BoardCanvas extends JComponent {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         paintUnit(g, u, pu, d);
-      } else paintLeader(g, l, p, false, d);
+      } else {
+        paintLeader(g, l, p, false, d);
+        if (l.queen) { BufferedImage crown = Art.get("King.png"); if (crown != null) g.drawImage(crown, (int) (p.getX() - 10), (int) (p.getY() - 44), 20, 20, null); }   // Tewkesbury: Queen Margaret
+      }
     }
     // the battle markers of the 2.2.0 module (Attacker, Target, Evade, Retreat) on the hexes of the battle under way
     for (Map.Entry<Hex, String> e : gm.battleMarks().entrySet()) {
@@ -916,7 +919,7 @@ public final class BoardCanvas extends JComponent {
     // markers on the front block: special unit (gold star), no ranged weapons, bows
     double mx = frontX - iw / 2 + 2, my = frontY - ih / 2 + 2;
     if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
-    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : null;   // Wars of the Roses markers
+    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : u.mark.equals("PRINCE") ? "King.png" : null;   // Wars of the Roses markers
     for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }

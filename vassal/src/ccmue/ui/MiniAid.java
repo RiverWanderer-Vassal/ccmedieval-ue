@@ -29,7 +29,7 @@ public final class MiniAid {
     for (int i = 0; i < full; i++) sb.append(i < u.blocks ? "&#x25A0;" : "<font color='#aaaaaa'>&#x25A1;</font>");
     sb.append("</font></td></tr></table>");
     String move = k == Kind.W ? I18n.t("ui.aid.warriorMove") : k.moveBattle < k.move ? I18n.t("ui.aid.moveBattle", k.move, k.moveBattle) : String.valueOf(k.move);
-    String ranged = u.missile() ? I18n.t("ui.aid.ranged", u.range()) : "–";
+    String ranged = u.missile() ? I18n.t("ui.aid.ranged", gm.fireRange(u)) : "–";
     sb.append("<table cellspacing=1 cellpadding=2 border=0><tr>").append(th(I18n.t("ui.aid.colMove"))).append(th(I18n.t("ui.aid.colClose")))
       .append(th(I18n.t("ui.aid.colRanged"))).append(th(I18n.t("ui.aid.colRetreat")))
       .append("</tr><tr>").append(td(String.valueOf(move))).append(td(k == Kind.W ? I18n.t("ui.aid.warriorDice") : String.valueOf(k.cc)))
@@ -61,7 +61,12 @@ public final class MiniAid {
       if (gm.canDismountKind(u)) notes.add(I18n.t("ui.aid.dismount"));
       if (u.hidden) notes.add(I18n.t("ui.aid.ambushHidden"));
       if (u.mark != null && gm.scenario.option("MARK_FLAG_" + u.mark)) notes.add(I18n.t("ui.aid.markFlag"));
-      if (u.mark != null && u.mark.length() == 1) notes.add(I18n.t("ui.aid.treachery", I18n.t("treachery." + u.mark)));
+      boolean treachery = false; for (ccmue.engine.Scenario.Treachery t : gm.scenario.treacheries) if (t.group.equals(u.mark)) treachery = true;
+      if (treachery) notes.add(I18n.t("ui.aid.treachery", I18n.t("treachery." + u.mark)));
+      if (u.panicky) notes.add(I18n.t("ui.aid.lowMorale"));
+      if (u.noble != null) notes.add(I18n.t("ui.aid.noble", gm.scenario.noble(u.noble).name));
+      if (u.mark != null && gm.scenario.option("TREASON_" + u.mark)) notes.add(I18n.t("ui.aid.treason"));
+      if ("PRINCE".equals(u.mark)) notes.add(I18n.t("ui.aid.prince"));
     }
     if (u.relic) notes.add(I18n.t("ui.aid.relic"));
     if (u.noRanged) notes.add(I18n.t("ui.aid.noRanged"));

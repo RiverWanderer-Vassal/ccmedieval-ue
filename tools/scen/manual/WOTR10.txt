@@ -1,0 +1,4 @@
+# Edgcote Moor: the river is impassable apart from the bridge and the ford (as drawn); the three marked Yorkist auxilia
+# retreat 2 hexes a flag and panic ("Warwick is Upon Us!").
+option: LOW_MORALE_AMBUSH
+resolves: all

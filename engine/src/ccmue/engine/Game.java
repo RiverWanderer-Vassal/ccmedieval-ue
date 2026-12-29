@@ -132,9 +132,11 @@ public final class Game {
       p.mark = u.mark;
       if (s.option("WOTR") && u.kind == Types.Kind.A) { p.noRanged = true; p.retreatPerFlag = 1; }   // Wars of the Roses auxilia: 1 hex a flag, no ranged attack
       if ("AMBUSH".equals(u.mark) && s.option("AMBUSH_HIDDEN", u.side)) p.hidden = true;     // Towton: may not be attacked until ordered
+      if (u.mark != null && s.option("LOW_MORALE_" + u.mark)) { p.retreatPerFlag = p.retreat() + 1; p.panicky = true; }   // Hedgeley Moor: low morale, 1 extra hex a flag and panic
+      if (u.mark != null && s.noble(u.mark) != null) p.noble = u.mark;   // Bosworth: waits for its noble to declare
       pieces.add(p);
     }
-    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; pieces.add(p); }
+    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; p.queen = l.queen; p.mark = l.mark; if (l.mark != null && s.noble(l.mark) != null) p.noble = l.mark; pieces.add(p); }
     for (Card c : Card.values()) for (int i = 0; i < c.count; i++) deck.add(c);
     for (Side sd : Side.values()) { tokens.put(sd, s.tokens.getOrDefault(sd, 0)); spentThisTurn.put(sd, 0); }
   }
@@ -271,6 +273,8 @@ public final class Game {
   public boolean canDismount(Piece p) { return Wotr.canDismount(this, p); }
   /** Wars of the Roses: a cavalry unit that may dismount when ordered (for the unit aid). */
   public boolean behindStakes(Piece p) { return p.hex != null && Combat.stakes(this, p); }
+  /** Fire range on this battlefield (Barnet's fog shortens it). */
+  public int fireRange(Piece p) { return Combat.range(this, p); }
   public boolean canDismountKind(Piece p) { return scenario.option("WOTR") && p.kind != null && Wotr.footOf(p.kind) != null; }
   public boolean canRecall(Piece p) { return phase == Phase.MOVE && (canBattlefield(active, Inspired.Battlefield.RECALL) || recallLeft > 0) && Moves.canRecall(this, p); }
   public Map<Hex, Integer> recallDestinations(Piece p) { return Moves.recallDestinations(this, p); }
@@ -750,7 +754,7 @@ public final class Game {
     }
     if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120
     p.hex = null;
-    if (!scenario.treacheries.isEmpty()) Wotr.afterElimination(this, p);   // Mortimer's Cross: the mercenaries may leave
+    if (scenario.option("WOTR")) Wotr.afterElimination(this, p);   // Mortimer's Cross: the mercenaries may leave; Tewkesbury: Prince Edward
   }
   /** Taken off without a banner (a leader evading off the battlefield, a war machine crew that escaped). */
   void removeNoBanner(Piece p, String key) {

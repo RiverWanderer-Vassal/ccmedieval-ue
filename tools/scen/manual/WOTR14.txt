@@ -1,0 +1,6 @@
+# The Siege of London: the two camps are each a Lancastrian banner while a Lancastrian unit holds them; the Lancastrian
+# fleet (artillery on the river) moves 1 or 2 hexes along the river; London's walls and gates are scalable walls.
+hold: 1 side=TOP 5,9
+hold: 1 side=TOP 8,9
+option: FLEET:TOP SCALABLE_WALLS
+resolves: all

@@ -1,0 +1,7 @@
+# Stoke Field: the two marked Irish auxilia ignore 1 flag. Both armies use the Crusader sheet (Wars of the Roses).
+drop: side: TOP
+drop: side: BOTTOM
+side: TOP Yorkist_Rebels cards=5 tokens=4 first commander=Francis_Lovell colour=red sheet=CRUSADER
+side: BOTTOM Tudor cards=5 tokens=4 commander=Henry_Tudor colour=white sheet=CRUSADER
+option: MARK_FLAG_AMBUSH
+resolves: all

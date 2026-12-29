@@ -1,0 +1,12 @@
+# Bosworth Field: the Stanleys (A, B: Lancastrian until they declare) and Northumberland (C: Yorkist until he declares).
+# Dice: Lancastrians first, Yorkists second.
+noble: A dice=3,1 name=Thomas_Stanley
+noble: B dice=6,2 name=William_Stanley
+noble: C dice=1,1 name=Northumberland
+drop: leader: TOP W._Stanley
+drop: leader: TOP T._Stanley
+drop: leader: BOTTOM Northumberland
+leader: TOP W._Stanley 12,9 art=lan_leader3 mark=B
+leader: TOP T._Stanley 2,6 art=lan_leader3 mark=A
+leader: BOTTOM Northumberland 2,10 art=york_leader3 mark=C
+resolves: all

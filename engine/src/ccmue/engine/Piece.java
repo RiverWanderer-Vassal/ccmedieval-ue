@@ -34,6 +34,12 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public int retreatPerFlag;
   /** Wars of the Roses: called in by a discarded card (Clifford's force): ordered outside the card played. */
   public boolean freeOrder;
+  /** Wars of the Roses low morale (Hedgeley Moor, Hexham, Edgcote, Losecoat): Retreat and Panic for this unit alone. */
+  public boolean panicky;
+  /** Wars of the Roses (Tewkesbury): Queen Margaret, a leader who may not join a unit and supports her whole section. */
+  public boolean queen;
+  /** Wars of the Roses (Bosworth): the noble group (A, B, C) this piece waits with until the noble declares; null once he has. */
+  public String noble;
 
   // ---- per-turn state (reset at the start of each turn) ----
   public boolean ordered;
@@ -78,6 +84,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
     p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
+    p.panicky = panicky; p.queen = queen; p.noble = noble;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;

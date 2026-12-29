@@ -1,5 +1,25 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.43 (29 Dec 2026) - Wars of the Roses: all sixteen battles
+- The other nine Wars of the Roses battles are now playable with their special rules (Mark 29 Dec 2026: "Yes"):
+  Hedgeley Moor, Hexham, Edgcote Moor, Losecoat Field, Barnet, Tewkesbury, the Siege of London, Bosworth Field and
+  Stoke Field.
+- Low morale (Hedgeley Moor, Hexham, Edgcote, Losecoat): the marked units retreat one extra hex for each flag and are
+  subject to Retreat and Panic. Hexham marks three units, as its map shows.
+- Barnet: thick fog (no fire beyond 2 hexes); Treason!, where Oxford's marked units roll 2 dice when they attack next to
+  an unmarked friend, and on a leader symbol they attack that friend instead, which battles back; the Barnet camp is a
+  Lancastrian banner while they hold it.
+- Tewkesbury: the Yorkist ambush may not be attacked until ordered; Queen Margaret (crowned) supports every friendly unit
+  in her section, may not join a unit and can be attacked as a lone leader; destroying the unit with Prince Edward (crowned)
+  gives the Yorkists an extra banner.
+- The Siege of London: two camps, each a Lancastrian banner while held; the Lancastrian fleet moves 1 or 2 hexes along
+  the river; London's walls and gates are scalable walls (on or off only from the next hex, and stop there; 2 dice into
+  or out of a wall; defenders on the wall strike first and ignore a sword and a flag; no cavalry or artillery).
+- Bosworth Field: ordering a unit of the Stanleys or Northumberland makes the noble declare. Both players may pay
+  tokens in secret for extra dice, the commander next to the noble adds a die, and the most leader symbols wins him and
+  his troops for good; a tie means none of his troops may be ordered that turn. Until then they may not be attacked.
+- Stoke Field: the two Irish auxilia ignore a flag; the rebels are "Yorkist Rebels", and both sides use the Crusader sheet.
+
 0.0.42 (29 Dec 2026) - Tournaments: MT08 Fall of the King
 - Tournaments in the scenario list (Mark 29 Dec 2026: "a good time to pilot tournament mode"). The first is MT08
   Fall of the King (Mark McG's mini-tournament on commandsandcolors.net): each round's battle in order, with the
