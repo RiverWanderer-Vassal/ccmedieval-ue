@@ -37,7 +37,7 @@ public final class RandomPlayer {
       }
       case BONUS_DIE: return r.nextInt(2) == 0 ? new Action(Action.Type.DECLINE) : new Action(Action.Type.SPEND, d.options.get(0));
       case AMBUSH:
-        if (r.nextInt(2) == 0) return new Action(Action.Type.DECLINE);
+        if (d.pieces.isEmpty() || r.nextInt(2) == 0) return new Action(Action.Type.DECLINE);   // (hidden hands: no Ambush in the seen hand)
         return new Action(Action.Type.SELECT_PIECE, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))), r.nextInt(3) == 0 ? "BB" : "");
       case ORDER:
         if (d.options.contains("RALLY_ON_LEADER") && r.nextInt(4) == 0) {

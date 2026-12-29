@@ -42,9 +42,15 @@ public enum Card {
   LINE_COMMAND("Line Command",                 2, Group.TACTIC),
   MOVE_FIRE_MOVE("Move Fire Move",             1, Group.TACTIC),
   MOUNTED_CHARGE("Mounted Charge",             2, Group.TACTIC),
-  RALLY("Rally",                               1, Group.TACTIC);
+  RALLY("Rally",                               1, Group.TACTIC),
+  // Hidden hands (cc-ue-core docs/fair-play.md rule 13; as CCN, CCA and Neptune UE): a card the fair play service dealt
+  // locked to its seat, as every computer's game holds it until it is played or revealed. Never in a deck (counts 0);
+  // HiddenHands binds each to a dealt card. 60: more than the 60-card deck could ever leave unseen.
+  H01("Hidden card", 0, Group.HIDDEN), H02("Hidden card", 0, Group.HIDDEN), H03("Hidden card", 0, Group.HIDDEN), H04("Hidden card", 0, Group.HIDDEN), H05("Hidden card", 0, Group.HIDDEN), H06("Hidden card", 0, Group.HIDDEN), H07("Hidden card", 0, Group.HIDDEN), H08("Hidden card", 0, Group.HIDDEN), H09("Hidden card", 0, Group.HIDDEN), H10("Hidden card", 0, Group.HIDDEN), H11("Hidden card", 0, Group.HIDDEN), H12("Hidden card", 0, Group.HIDDEN), H13("Hidden card", 0, Group.HIDDEN), H14("Hidden card", 0, Group.HIDDEN), H15("Hidden card", 0, Group.HIDDEN), H16("Hidden card", 0, Group.HIDDEN), H17("Hidden card", 0, Group.HIDDEN), H18("Hidden card", 0, Group.HIDDEN), H19("Hidden card", 0, Group.HIDDEN), H20("Hidden card", 0, Group.HIDDEN), H21("Hidden card", 0, Group.HIDDEN), H22("Hidden card", 0, Group.HIDDEN), H23("Hidden card", 0, Group.HIDDEN), H24("Hidden card", 0, Group.HIDDEN), H25("Hidden card", 0, Group.HIDDEN), H26("Hidden card", 0, Group.HIDDEN), H27("Hidden card", 0, Group.HIDDEN), H28("Hidden card", 0, Group.HIDDEN), H29("Hidden card", 0, Group.HIDDEN), H30("Hidden card", 0, Group.HIDDEN), H31("Hidden card", 0, Group.HIDDEN), H32("Hidden card", 0, Group.HIDDEN), H33("Hidden card", 0, Group.HIDDEN), H34("Hidden card", 0, Group.HIDDEN), H35("Hidden card", 0, Group.HIDDEN), H36("Hidden card", 0, Group.HIDDEN), H37("Hidden card", 0, Group.HIDDEN), H38("Hidden card", 0, Group.HIDDEN), H39("Hidden card", 0, Group.HIDDEN), H40("Hidden card", 0, Group.HIDDEN), H41("Hidden card", 0, Group.HIDDEN), H42("Hidden card", 0, Group.HIDDEN), H43("Hidden card", 0, Group.HIDDEN), H44("Hidden card", 0, Group.HIDDEN), H45("Hidden card", 0, Group.HIDDEN), H46("Hidden card", 0, Group.HIDDEN), H47("Hidden card", 0, Group.HIDDEN), H48("Hidden card", 0, Group.HIDDEN), H49("Hidden card", 0, Group.HIDDEN), H50("Hidden card", 0, Group.HIDDEN), H51("Hidden card", 0, Group.HIDDEN), H52("Hidden card", 0, Group.HIDDEN), H53("Hidden card", 0, Group.HIDDEN), H54("Hidden card", 0, Group.HIDDEN), H55("Hidden card", 0, Group.HIDDEN), H56("Hidden card", 0, Group.HIDDEN), H57("Hidden card", 0, Group.HIDDEN), H58("Hidden card", 0, Group.HIDDEN), H59("Hidden card", 0, Group.HIDDEN), H60("Hidden card", 0, Group.HIDDEN);
 
-  public enum Group { SECTION, TROOP, LEADERSHIP, TACTIC }
+  public enum Group { SECTION, TROOP, LEADERSHIP, TACTIC, HIDDEN }
+  /** A hidden card's stand-in (hidden hands): its identity is known only to its owner's computer. */
+  public boolean isHidden() { return group == Group.HIDDEN; }
 
   public final String title; public final int count; public final Group group;
   private final int left, center, right;

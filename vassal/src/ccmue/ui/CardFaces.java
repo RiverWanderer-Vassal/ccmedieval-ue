@@ -21,6 +21,6 @@ public final class CardFaces {
       default: return "card_" + c.title.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]", "") + ".gif";   // card_scout.gif, card_firststrike.gif ...
     }
   }
-  public static BufferedImage image(Card c) { return c == null ? null : Art.get(file(c)); }
+  public static BufferedImage image(Card c) { return c == null ? null : c.isHidden() ? back() : Art.get(file(c)); }   // (hidden hands: a card this computer may not see)
   public static BufferedImage back() { return Art.get("card_00_back.gif"); }
 }

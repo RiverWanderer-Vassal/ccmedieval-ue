@@ -1,5 +1,15 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.54 (29 Dec 2026) - Hidden hands (built in, switched off for now)
+- Hidden hands, as in the other Ultimate Edition modules: with online dice the Command cards are dealt online, so
+  neither computer holds the other player's hand, and your opponent's cards show only their backs until played. When
+  the game ends, both hands are shown and checked against the cards as they were dealt. Not used against the computer,
+  in solo games, or in battles whose special rules look at a hand's cards or put a drawn card back in the deck.
+- It stays switched off until a game has been played with it between two real computers, as in Napoleonics; the
+  Hidden hands tick box appears beside Online dice once it is switched on.
+- Behind the scenes: after taking an action back, the end of the turn now always works on the game as it is, not on
+  an earlier copy of it.
+
 0.0.53 (29 Dec 2026) - Game logs keep every step
 - A change of seat (and a resync) now always reaches the game's log. Before, the second half of these was lost from
   the log once it had been saved more than once, so a film or report of that game could fail.

@@ -311,6 +311,7 @@ public final class GamePanel extends JPanel {
   /** The game's step when a hand card's enlargement was last checked. */
   private int zoomStep = -1;
   public void refresh() {
+    c.beforeRefresh();
     Game g = c.game();
     if (g == null) return;
     if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
