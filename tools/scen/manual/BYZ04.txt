@@ -1,0 +1,5 @@
+# The heavy cavalry and leader hidden in the woods (Byzantine.java WoodsAmbush): a token at the start of the turn places them in a vacant woods hex; the leader is bound to that unit.
+replace: unit: BOTTOM HC off reserve=BOTTOM art=byz_cav_hc bow => unit: BOTTOM HC off reserve=WOODS art=byz_cav_hc bow
+replace: leader: BOTTOM - off reserve=BOTTOM art=byz_leader => leader: BOTTOM - off reserve=WOODS art=byz_leader
+option: WOODS_AMBUSH:BOTTOM ORDER_LEADER:BOTTOM
+resolves: 3 4 reserves

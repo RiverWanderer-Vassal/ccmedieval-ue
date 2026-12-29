@@ -745,7 +745,8 @@ public final class Game {
     turnStartRules();
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
     cardDecision();
-    if (Byzantine.diceReinforce(this)) push(new Byzantine.DiceReinforce());   // BYZ06: the Sassanid die before the card
+    if (Byzantine.diceReinforce(this)) push(new Byzantine.DiceReinforce());
+    if (Byzantine.woodsAmbush(this)) push(new Byzantine.WoodsAmbush());   // BYZ04: the hidden horsemen may come out of the woods   // BYZ06: the Sassanid die before the card
   }
   void cardDecision() {
     decision = dec(Kind.PLAY_CARD, active, "prompt.playCard", active);
@@ -1111,8 +1112,10 @@ public final class Game {
     }
     if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120
     if (p.cardLoss) cardsToLose.merge(p.side, 1, Integer::sum);   // BYZ05: Khosrow eliminated
+    Hex at = p.hex;
     p.hex = null;
     if (scenario.option("WOTR")) Wotr.afterElimination(this, p);   // Mortimer's Cross: the mercenaries may leave; Tewkesbury: Prince Edward
+    if (!p.isLeader() && at != null && phase != Phase.OVER) { Piece l = leaderAt(at); if (l != null && l.bound && l.side == p.side) eliminate(l, why); }   // BYZ04: the leader falls with his unit
   }
   /** Taken off without a banner (a leader evading off the battlefield, a war machine crew that escaped). */
   void removeNoBanner(Piece p, String key) {

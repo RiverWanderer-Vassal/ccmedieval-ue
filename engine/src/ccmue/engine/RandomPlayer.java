@@ -44,6 +44,10 @@ public final class RandomPlayer {
           List<Piece> ls = Battlefield.rallyLeaders(g);
           return new Action(Action.Type.SPEND, "RALLY_ON_LEADER", String.valueOf(ls.get(r.nextInt(ls.size())).id));
         }
+        if (d.options.contains("ORDER_LEADER") && r.nextInt(4) == 0) {   // BYZ04
+          List<Piece> ls = Byzantine.leaderOrders(g);
+          return new Action(Action.Type.SPEND, "ORDER_LEADER", String.valueOf(ls.get(r.nextInt(ls.size())).id));
+        }
         if (d.options.contains("CAMP") && r.nextInt(3) == 0) {
           List<Piece> cs = Orders.campHosts(g);
           return new Action(Action.Type.SPEND, "CAMP", String.valueOf(cs.get(r.nextInt(cs.size())).id));

@@ -277,7 +277,7 @@ public final class Scenario {
     for (Side sd : Side.values()) { s.cards.putIfAbsent(sd, 5); s.sideName.putIfAbsent(sd, sd.name()); s.tokens.putIfAbsent(sd, 0); s.sheet.putIfAbsent(sd, sd == Side.TOP ? "SAS" : "BYZ"); }
     Set<Hex> seen = new HashSet<>();
     for (UnitDef u : s.units) {
-      if (u.hex == null) { if (u.reserve == null || s.reserve(u.reserve) == null) s.problems.add("unit off the battlefield without a reserve rule"); continue; }
+      if (u.hex == null) { if ((u.reserve == null || s.reserve(u.reserve) == null) && !("WOODS".equals(u.reserve) && s.options.contains("WOODS_AMBUSH:" + u.side))) s.problems.add("unit off the battlefield without a reserve rule"); continue; }
       Terrain t = s.terrain.get(u.hex);
       if (t != null && t.impassable() && !(t == Terrain.CITY_WALL && (s.options.contains("WALLS_AS_FORDABLE") || s.options.contains("SCALABLE_WALLS"))) && !(t == Terrain.RIVER && u.kind == Kind.ART && (s.options.contains("FLEET:" + u.side) || s.options.contains("FLEET:BOTH")))) s.problems.add("unit on " + t + " at " + u.hex);
       if (s.impassable.contains(u.hex)) s.problems.add("unit on an impassable hex at " + u.hex);

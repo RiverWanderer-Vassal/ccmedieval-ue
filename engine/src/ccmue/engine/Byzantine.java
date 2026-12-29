@@ -14,7 +14,7 @@ import java.util.*;
  * Leader, or light bow cavalry once 3 of its Leaders are on the battlefield; a sword lets one unit next to an enemy battle
  * without moving (Close Combat); a flag lets one unit retreat 1 hex at once (no panic roll). Each is optional.
  */
-final class Byzantine {
+public final class Byzantine {
   private Byzantine() {}
 
   static boolean diceReinforce(Game g) { return g.scenario.option("DICE_REINFORCE", g.active); }
@@ -136,5 +136,58 @@ final class Byzantine {
   static String artSet(Game g, Side s) {
     for (Piece p : g.pieces) if (p.side == s && p.art != null && p.art.contains("_")) return p.art.substring(0, p.art.indexOf('_'));
     return s == Side.TOP ? "hun" : "byz";
+  }
+
+  // ---------------------------------------------------------------- BYZ04 Ophlimus
+  /** WOODS_AMBUSH:SIDE: at the start of that side's turn, a token (the turn's token use) places its waiting heavy
+   *  cavalry and leader (reserve=WOODS) in any vacant woods hex; the leader is bound to that unit. */
+  static boolean woodsAmbush(Game g) {
+    return g.scenario.option("WOODS_AMBUSH", g.active) && g.canSpend(g.active) && !woodsPieces(g, g.active).isEmpty() && !woodsHexes(g).isEmpty();
+  }
+  static List<Piece> woodsPieces(Game g, Side s) {
+    List<Piece> l = new ArrayList<>();
+    for (Piece p : g.pieces) if (!p.gone && p.hex == null && p.side == s && "WOODS".equals(p.reserve)) l.add(p);
+    return l;
+  }
+  static List<Hex> woodsHexes(Game g) {
+    List<Hex> l = new ArrayList<>();
+    for (Hex h : g.board.allHexes()) if (g.board.terrain(h) == Terrain.FOREST && !g.occupied(h)) l.add(h);
+    return l;
+  }
+  static final class WoodsAmbush implements Game.Proc {
+    boolean done;
+    @Override public Decision run(Game g) {
+      if (done || !woodsAmbush(g)) return null;
+      Decision d = g.dec(Decision.Kind.ADVANCE, g.active, "prompt.woodsAmbush", g.active);
+      d.hexes.addAll(woodsHexes(g)); d.canDecline = true;
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (a.type == Action.Type.DECLINE) { done = true; return true; }
+      if (a.type != Action.Type.ADVANCE) return false;
+      Hex h = Board.parse(a.arg(0));
+      if (!woodsHexes(g).contains(h)) return false;
+      g.spend(g.active, Msg.k("bfa.WOODS_AMBUSH"));
+      for (Piece p : woodsPieces(g, g.active)) { p.hex = h; if (p.isLeader()) p.bound = true; else if (p.kind.mounted()) p.bow = true; }
+      Piece u = g.unitAt(h);
+      g.log("log.woodsAmbush", u == null ? (Object) g.active : Msg.p(u), h);
+      done = true; return true;
+    }
+  }
+  /** ORDER_LEADER:SIDE (Byzantine Battlefield Action): in the order phase a token (the turn's token use) orders a leader
+   *  and any unit with him, besides the card's orders. */
+  public static List<Piece> leaderOrders(Game g) {
+    List<Piece> l = new ArrayList<>();
+    if (!g.scenario.option("ORDER_LEADER", g.active) || !g.canSpend(g.active)) return l;
+    for (Piece p : g.own(g.active)) if (p.isLeader() && p.hex != null && !p.ordered && !p.detached && !p.royal) { Piece u = g.unitAt(p.hex); if (u == null || (!u.ordered && !u.detached)) l.add(p); }
+    return l;
+  }
+  static void orderLeader(Game g, Piece l) {
+    g.need(leaderOrders(g).contains(l), "err.notLegalNow");
+    g.spend(g.active, Msg.k("bfa.ORDER_LEADER"));
+    l.ordered = true; l.freeOrder = true;
+    Piece u = g.unitAt(l.hex);
+    if (u != null) { u.ordered = true; u.freeOrder = true; g.log("log.orderedWith", Msg.p(l), Msg.p(u)); }
+    else g.log("log.ordered", Msg.p(l));
   }
 }

@@ -46,6 +46,8 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public boolean family;
   /** BYZ05: the side discards a random Command card when this leader is eliminated. */
   public boolean cardLoss;
+  /** BYZ04: a leader bound to his unit (never leaves it, falls with it). */
+  public boolean bound;
   /** Battle of Tours: Frankish foot armed with the francisca, a 2-hex missile (FRANCISCA:SIDE). */
   public boolean francisca;
 
@@ -92,7 +94,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
     p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
-    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family; p.cardLoss = cardLoss; p.francisca = francisca;
+    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family; p.cardLoss = cardLoss; p.bound = bound; p.francisca = francisca;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;
