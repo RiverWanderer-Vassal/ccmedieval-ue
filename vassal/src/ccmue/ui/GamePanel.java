@@ -330,6 +330,11 @@ public final class GamePanel extends JPanel {
       { Game hg = c.game(); JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(I18n.t("ui.correct.tip"));
         hc.setEnabled(hg != null && hg.historySize() > 0 && hg.phase() != Game.Phase.OVER && !hg.hiddenHands() && !c.isObserver() && !c.replayingLog());
         hc.addActionListener(ev -> handCorrection()); m.add(hc); }
+      { Game mg = c.game();   // Manual: the rules off (core RulesOff; from CCA UE #32); while it is on, simply Back to the rules
+        if (mg != null && mg.historySize() > 0 && mg.phase() != Game.Phase.OVER && !c.isObserver() && !c.replayingLog()) {
+          if (canTurnRulesOn(mg)) { JMenuItem back = new JMenuItem(I18n.t("ui.manual.backPlain")); back.setToolTipText(I18n.t("ui.manual.backPlainTip")); back.addActionListener(ev -> offerRulesBack()); m.add(back); }
+          m.add(manualMenu(mg));
+        } }
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
@@ -655,9 +660,121 @@ public final class GamePanel extends JPanel {
     promptButtons.removeAll();
     for (JButton b : ccue.ui.PromptKit.ordered(bs)) promptButtons.add(b);
     for (Component x : rest) promptButtons.add(x);
+    manualBadge();
     bubbleUpdate();
     wrapPrompt(); prompt.revalidate(); prompt.repaint();
   }
+  /** Manual: the prompt starts with "[Rules OFF]" (or "[Army: Rules OFF]" for each army playing in Manual). */
+  void manualBadge() {
+    Game g = c.game(); if (g == null || !g.anyManual() || flashText != null) return;
+    StringBuilder b = new StringBuilder();
+    if (g.allManual()) { boolean sup = false; for (Side s : Side.values()) sup |= g.supervised(s); b.append('[').append(I18n.t("ui.manual.badgeAll")).append(sup ? " · " + I18n.t("ui.manual.supervised") : "").append("] "); }
+    else for (Side s : Side.values()) if (g.manual(s)) b.append('[').append(I18n.t("ui.manual.badge", I18n.side(g, s))).append(g.supervised(s) ? " · " + I18n.t("ui.manual.supervised") : "").append("] ");
+    String t = promptText.getText(); boolean html = t.startsWith("<html>");
+    if (!t.contains(BattleNotes.esc(b.toString().trim()))) promptText.setText((html ? "<html>" : "") + (html ? BattleNotes.esc(b.toString()) : b.toString()) + (html ? t.substring(6) : t));
+  }
+
+  // ---------------------------------------------------------------- Manual: the rules off (core RulesOff, OffBoardPalette; from CCA UE #32)
+  JMenu manualMenu(Game g) {
+    boolean anyOn = g.anyManual();
+    JMenu mm = new JMenu(I18n.t(anyOn ? "ui.manual.tools" : "ui.manual.menu"));
+    if (!g.allManual()) {
+      JMenuItem on = new JMenuItem(I18n.t("ui.manual.playInAll")); on.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manual.playInAllTip")));
+      on.setEnabled(c.canAct(Side.TOP) || c.canAct(Side.BOTTOM)); on.addActionListener(ev -> playInManual()); mm.add(on);
+    }
+    Side ms = null; for (Side s : Side.values()) if (c.canCorrect(s)) { ms = s; break; }
+    final Side tool = ms;
+    mm.addSeparator();
+    JCheckBoxMenuItem ob = new JCheckBoxMenuItem(I18n.t("ui.rulesOff.offBoard"), board.offBoard.isOpen());
+    ob.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.rulesOff.offBoardTip"))); ob.setEnabled(tool != null); ob.addActionListener(ev -> board.offBoard.toggle(this)); mm.add(ob);
+    JMenuItem roll = new JMenuItem(I18n.t("ui.manual.rollDice")); roll.addActionListener(ev -> { Integer n = askDice(null, null); if (n != null) manualAct(manualAction("ROLL", String.valueOf(n))); });
+    JMenuItem draw = new JMenuItem(I18n.t("ui.manual.draw")); draw.addActionListener(ev -> manualAct(manualAction("DRAWC", tool.name())));
+    JMenuItem take = new JMenuItem(I18n.t("ui.manual.takeDiscard")); take.addActionListener(ev -> {
+      List<Card> d = new ArrayList<>(new LinkedHashSet<>(g.discardPile())); if (d.isEmpty()) { flash(I18n.t("ui.manual.noDiscards")); return; }
+      Object[] names = d.stream().map(I18n::card).toArray();
+      Object pick = JOptionPane.showInputDialog(this, I18n.t("ui.manual.takeDiscard"), I18n.t("ui.manual.menu"), JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+      if (pick != null) manualAct(manualAction("TAKEDISC", tool.name(), d.get(Arrays.asList(names).indexOf(pick)).name()));
+    });
+    JMenuItem disc = new JMenuItem(I18n.t("ui.manual.discardRandom")); disc.addActionListener(ev -> manualAct(manualAction("DISCARDR", tool.name())));
+    roll.setEnabled(tool != null); mm.add(roll);
+    for (JMenuItem it : new JMenuItem[] { draw, take, disc }) { it.setEnabled(tool != null && !g.hiddenHands()); mm.add(it); }   // a hand stays its commander's
+    mm.addSeparator();
+    for (Side s : Side.values()) {
+      JMenuItem plus = new JMenuItem(I18n.t("ui.manual.bannerPlus", I18n.side(g, s))); plus.addActionListener(ev -> manualAct(manualAction("BANNERS", s.name(), String.valueOf(g.banners(s) + 1))));
+      JMenuItem minus = new JMenuItem(I18n.t("ui.manual.bannerMinus", I18n.side(g, s))); minus.addActionListener(ev -> manualAct(manualAction("BANNERS", s.name(), String.valueOf(Math.max(0, g.banners(s) - 1)))));
+      plus.setEnabled(tool != null); minus.setEnabled(tool != null && g.banners(s) > 0); mm.add(plus); mm.add(minus);
+    }
+    return mm;
+  }
+  static Action manualAction(String op, String... args) { List<String> a = new ArrayList<>(); a.add(op); a.addAll(Arrays.asList(args)); a.add("Manual"); return new Action(Action.Type.OVERRIDE, a.toArray(new String[0])); }
+  void manualAct(Action a) { try { c.act(a); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); } refresh(); }
+  /** How many dice (1–16): the rules' count offered first when there is one. */
+  Integer askDice(Integer byRules, String why) {
+    SpinnerNumberModel sm = new SpinnerNumberModel(byRules == null || byRules < 1 ? 1 : Math.min(16, byRules), 1, 16, 1);
+    JPanel p = new JPanel(new BorderLayout(6, 6));
+    if (why != null) p.add(new JLabel("<html><body style='width:300px'>" + BattleNotes.esc(why) + "</body></html>"), BorderLayout.NORTH);
+    p.add(new JLabel(I18n.t("ui.manual.howMany")), BorderLayout.WEST); p.add(new JSpinner(sm), BorderLayout.CENTER);
+    int k = JOptionPane.showConfirmDialog(this, p, I18n.t("ui.manual.rollDice"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    return k == JOptionPane.OK_OPTION ? (Integer) sm.getValue() : null;
+  }
+  /** Combat by hand: the dice the rules give, Roll N dice (through the module's dice), then the hits and flags counted
+   *  against the target, with Apply hits and the Leader check; Cancel rolls nothing. */
+  void manualCombat(Piece a, Piece t) {
+    Game g = c.game(); int n = g.diceByRules(a, t);
+    Integer k = askDice(n, I18n.t("ui.manual.combatHead", I18n.piece(g, a), I18n.piece(g, t), n));
+    if (k == null) { note(I18n.t("ui.manual.noBattle")); return; }
+    int before = g.rolls.size();
+    manualAct(manualAction("ROLL", String.valueOf(k), String.valueOf(a.id), String.valueOf(t.id)));
+    SwingUtilities.invokeLater(() -> manualResult(a.id, t.id, before, 0));
+  }
+  void manualResult(int att, int tgt, int before, int tries) {
+    Game g = c.game(); if (g == null) return;
+    if (g.rolls.size() <= before) { if (tries < 60) { javax.swing.Timer w = new javax.swing.Timer(400, e -> manualResult(att, tgt, before, tries + 1)); w.setRepeats(false); w.start(); } return; }   // online dice: they come back shortly
+    Game.Roll r = g.rolls.get(g.rolls.size() - 1); Piece t = g.piece(tgt);
+    List<Object> opts = new ArrayList<>(); List<Runnable> runs = new ArrayList<>();
+    if (r.hits > 0 && !t.gone) { opts.add(I18n.t("ui.manual.applyHits", r.hits)); runs.add(() -> manualAct(t.isLeader() || r.hits >= t.blocks ? manualAction("REMOVE", String.valueOf(t.id)) : manualAction("BLOCKS", String.valueOf(t.id), String.valueOf(t.blocks - r.hits)))); }
+    Piece ld = t.isLeader() || t.hex == null ? null : g.leaderAt(t.hex);
+    if (ld != null && r.hits > 0) { opts.add(I18n.t("ui.manual.leaderCheck")); runs.add(() -> manualAct(manualAction("ROLL", "2", String.valueOf(att), String.valueOf(ld.id)))); }
+    opts.add(I18n.t("ui.module.close")); runs.add(() -> { });
+    String msg = I18n.t("ui.manual.result", Math.max(0, r.hits), Math.max(0, r.flags)) + (r.flags > 0 ? " " + I18n.t("ui.manual.flagsDrag") : "");
+    int k = JOptionPane.showOptionDialog(this, msg, I18n.t("ui.manual.combat"), JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opts.toArray(), opts.get(0));
+    if (k >= 0) runs.get(k).run();
+  }
+  /** Play with the rules off, the whole table (a reason asked; Supervised: the log says what the rules would have allowed). */
+  void playInManual() {
+    JTextField why = new JTextField(30); JCheckBox sup = new JCheckBox(I18n.t("ui.manual.supervisedTick"));
+    sup.setToolTipText(I18n.t("ui.manual.supervisedTip"));
+    JPanel p = new JPanel(new BorderLayout(4, 6)); p.add(new JLabel("<html><body style='width:340px'>" + I18n.t("ui.manual.whyAll") + "</body></html>"), BorderLayout.NORTH); p.add(why, BorderLayout.CENTER); p.add(sup, BorderLayout.SOUTH);
+    int k = JOptionPane.showConfirmDialog(this, p, I18n.t("ui.manual.menu"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (k != JOptionPane.OK_OPTION || why.getText().trim().isEmpty()) return;
+    try { c.requestOverride(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", sup.isSelected() ? "2" : "1", why.getText().trim().replace('|', '/'))); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); }
+    refresh();
+  }
+  /** May this player turn the rules back on now? */
+  boolean canTurnRulesOn(Game g) {
+    if (g == null || g.phase() == Game.Phase.OVER || !g.anyManual()) return false;
+    for (Side s : Side.values()) if (g.manual(s) && c.canAct(s)) return true;
+    return false;
+  }
+  /** A click on the Rules OFF strip, or More › Back to the rules: the return check of each army in Manual, then one
+   *  OK / Cancel saying where play goes on (as it stands; with a battle half fought, from the start of the active side's turn). */
+  void offerRulesBack() {
+    Game g = c.game(); if (!canTurnRulesOn(g)) return;
+    List<Msg> bad = new ArrayList<>(); for (Side s : Side.values()) if (g.manual(s)) bad.addAll(g.returnCheck(s));
+    if (!bad.isEmpty()) {
+      StringBuilder b = new StringBuilder("<html><body style='width:380px'>" + I18n.t("ui.manual.putRight") + "<ul>");
+      for (Msg m : bad) b.append("<li>").append(BattleNotes.esc(I18n.r(g, m))).append("</li>");
+      JOptionPane.showMessageDialog(this, b.append("</ul></body></html>").toString(), I18n.t("ui.manual.backTitle"), JOptionPane.WARNING_MESSAGE); return;
+    }
+    boolean half = g.halfFought();
+    String text = half ? I18n.t("ui.manual.rulesOnTurn", I18n.side(g, g.active())) : I18n.t("ui.manual.rulesOn");
+    int k = JOptionPane.showConfirmDialog(this, "<html><body style='width:340px'>" + text + "</body></html>", I18n.t("ui.manual.backTitle"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (k != JOptionPane.OK_OPTION) return;
+    String at = half ? "TURN:" + g.active().name() : "STAND";
+    manualAct(new Action(Action.Type.OVERRIDE, "MANUAL", g.allManual() ? "ALL" : manualSide(g), "0", "-", at));
+    board.offBoard.close();
+  }
+  String manualSide(Game g) { for (Side s : Side.values()) if (g.manual(s)) return s.name(); return "ALL"; }
   /** Card activation's follow-up (core standard): the card just played stays ahead of the step, with Cancel taking
    *  the play back, until dice are rolled or a hidden card is drawn. */
   void cardAhead(Game g, Decision d) {

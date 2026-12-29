@@ -110,6 +110,47 @@ public final class Game {
   Card played, effective; int command;
   Decision decision;
   int overrides;
+  /** The sides playing in Manual (the rules off; core RulesOff, from CCA UE #32 and CCN UE #282), and those of them
+   *  Supervised (the rules monitor says in the log whether each change could have been made by the rules). */
+  final EnumSet<Side> manual = EnumSet.noneOf(Side.class), supervised = EnumSet.noneOf(Side.class);
+  /** Is side s playing in Manual? */
+  public boolean manual(Side s) { return s != null && manual.contains(s); }
+  /** Is any side in Manual (the computer does not play then)? */
+  public boolean anyManual() { return !manual.isEmpty(); }
+  /** The whole table in Manual (every army). */
+  public boolean allManual() { return manual.size() == Side.values().length; }
+  public boolean supervised(Side s) { return s != null && supervised.contains(s); }
+  /** When each side went into Manual (its first action, 1-based). */
+  final Map<Side, Integer> manualFrom = new EnumMap<>(Side.class);
+  /** The spans of actions played with the rules off, [first, last] (1-based), for the log and the results. */
+  final List<int[]> manualSpans = new ArrayList<>();
+  public List<int[]> manualSpans() { List<int[]> l = new ArrayList<>(); for (int[] x : manualSpans) l.add(x.clone()); if (!manual.isEmpty()) { int f = Integer.MAX_VALUE; for (int v : manualFrom.values()) f = Math.min(f, v); l.add(new int[] { f, history.size() }); } return l; }
+  /** A battle (or other procedure) is part-way through: turning the rules on then resumes from the start of the active side's turn. */
+  public boolean halfFought() { return !procs.isEmpty(); }
+  /** Back to the rules: what must be put right first (empty when the position is sound): one unit and one Leader a hex,
+   *  blocks within strength, and the hand the Command gives (less the card in play on the side's own turn). */
+  public List<Msg> returnCheck(Side s) {
+    List<Msg> l = new ArrayList<>(); Map<Hex, Integer> units = new HashMap<>(), leaders = new HashMap<>();
+    for (Piece p : pieces) {
+      if (p.gone || p.hex == null) continue;
+      (p.isLeader() ? leaders : units).merge(p.hex, 1, Integer::sum);
+      if (!p.isLeader() && (p.blocks < 1 || p.blocks > Math.max(p.kind.blocks, p.startBlocks))) l.add(Msg.of("check.blocks", Msg.p(p), p.blocks));
+    }
+    for (Map.Entry<Hex, Integer> e : units.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackUnits", e.getKey()));
+    for (Map.Entry<Hex, Integer> e : leaders.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackLeaders", e.getKey()));
+    if (hh == null) {   // hidden hands: the service holds the cards, the count is its own
+      int n = hands.get(s).size(), want = scenario.cards.get(s) - (s == active && played != null && !hands.get(s).contains(played) ? 1 : 0);
+      if (n != want) l.add(Msg.of("check.cardsCommand", s, n, want));
+    }
+    return l;
+  }
+  /** Play resumes at the start of a side's turn: the card in play goes back to its hand, the turn begins again. */
+  void resumeTurn(Side s) {
+    if (played != null && active != null && !hands.get(active).contains(played) && !discard.contains(played)) hands.get(active).add(played);
+    procs.clear(); active = s;
+    log("log.resumeTurn", s);
+    turnStart();
+  }
   /** Leadership: the leader the card was issued to (0: none chosen yet; -1: the one-unit alternative). */
   int leadershipLeader;
   /** Cry Havoc and Rally: the dice rolled, and those still to use (light, medium, heavy, leader, flag). */

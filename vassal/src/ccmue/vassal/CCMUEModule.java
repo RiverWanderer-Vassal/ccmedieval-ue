@@ -823,7 +823,13 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     } else game.applyRecorded(start);
     startedHere = true; afterStart();
   }
+  /** Manual start (the browser's tick): once the game has begun, the whole table plays with the rules off. */
+  boolean startManual;
   void afterStart() {
+    if (startManual) { startManual = false; SwingUtilities.invokeLater(() -> {
+      if (game != null && !game.allManual()) try { requestOverride(new Action(Action.Type.OVERRIDE, "MANUAL", "ALL", "1", I18n.t("ui.manual.startedIn"))); } catch (IllegalArgumentException e) { }
+      if (panel != null) panel.refresh();
+    }); }
     Tours.played(scenarioName);
     sendAndLogEach(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
     showGame();
@@ -1296,6 +1302,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   String describeOverride(String enc) {
     Action a = Action.decode(enc);
+    if ("MANUAL".equals(a.arg(0)) && "ALL".equals(a.arg(1)) && game != null) return I18n.t("ui.manual.askAll", a.args.size() > 3 ? a.arg(3) : "");
+    if ("MANUAL".equals(a.arg(0)) && game != null) return I18n.t("ui.manual.ask", I18n.side(game, Side.valueOf(a.arg(1))), a.args.size() > 3 ? a.arg(3) : "");
     return I18n.t("ui.module.overrideDetail", String.join(" ", a.args.subList(0, Math.max(0, a.args.size() - 1))), a.args.isEmpty() ? "" : a.args.get(a.args.size() - 1));
   }
   void onReply(ReplyCmd r) {
@@ -1380,6 +1388,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     Decision d = g.decision();
     if (d == null || d.side != ai || d.kind == Decision.Kind.GAME_OVER || g.phase() == Game.Phase.OVER) return null;
     if (mySide() != ai.other() || opponentPresent()) return null;   // a person holds the computer's side: never play for them
+    if (g.manual(ai)) return null;   // the rules off for the computer's army (Manual): it waits until they are back on (CCA #32)
     if (computerSeatFor != g || computerSeat == null || !c.level.equals(computerSeatLevel)) {
       ccue.seat.SeatPlayer<Game, Action> p = c.player();
       if (p == null) {

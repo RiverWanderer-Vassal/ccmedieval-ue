@@ -20,6 +20,8 @@ public interface Controller {
   default boolean canRedo() { return false; }
   default int redoSteps() { return canRedo() ? 1 : 0; }
   default void requestRedo() { }
+  /** May this player change that army's pieces by hand now (it plays in Manual, the rules off, and is this player's)? */
+  default boolean canCorrect(Side s) { Game g = game(); return g != null && g.manual(s) && canAct(s); }
   /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
   void requestOverride(Action overrideAction);
   /** Take back this turn's card play (core standard "Card activation": Cancel returns the card to the hand). */
