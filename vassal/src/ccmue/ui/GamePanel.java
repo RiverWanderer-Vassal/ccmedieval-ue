@@ -772,6 +772,11 @@ public final class GamePanel extends JPanel {
           button(I18n.t("ui.panel.nobleNoBid"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
           break;
         }
+        if (!d.options.isEmpty() && d.options.get(0).startsWith("DUEL:")) {   // VIK12: Personal Combat, tokens for extra dice
+          for (String o : d.options) { int k = Integer.parseInt(o.substring(5)); button(k == 0 ? I18n.t(d.canDecline ? "ui.panel.duel0" : "ui.panel.duelAnswer0") : I18n.t(d.canDecline ? "ui.panel.duel" : "ui.panel.duelAnswer", k), () -> act(new Action(Action.Type.SPEND, o)), d.canDecline ? ccue.ui.PromptKit.Role.OPTIONAL : ccue.ui.PromptKit.Role.GO, k > 0 ? tokenIcon(k) : null); }
+          if (d.canDecline) button(I18n.t("ui.panel.noDuel"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
+          break;
+        }
         for (String o : d.options) button(I18n.t("ui.panel.spend." + o, g.sheet(d.side).battleBonus), () -> act(new Action(Action.Type.SPEND, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;

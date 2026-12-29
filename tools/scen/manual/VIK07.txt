@@ -1,0 +1,9 @@
+# Cynwit: the Vikings are surprised (2 cards, drawn up to 4 after their second turn; no armour superiority); the Raven (the red unit) is worth 2 banners.
+drop: side:
+side: TOP SAXONS cards=5 tokens=4 first commander=Odda,_Ealdorman_of_Devon colour=tan sheet=BYZ
+side: BOTTOM VIKINGS cards=2 tokens=1 commander=Ubba colour=purple sheet=ALL
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT NO_ARMOUR:BOTTOM
+handgrow: BOTTOM 4 after=2
+drop: unit: BOTTOM H 6,8
+unit: BOTTOM H 6,8 art=byz_inf_hi worth=2 special=The_Raven
+resolves: all

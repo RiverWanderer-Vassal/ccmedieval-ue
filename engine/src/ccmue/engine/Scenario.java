@@ -49,12 +49,18 @@ public final class Scenario {
   public final Map<Hex, String[]> tiles = new LinkedHashMap<>();
   /** Ramparts: hex -> forward-facing hexsides (screen directions E, NE, NW, W, SW, SE). */
   public final Map<Hex, List<String>> ramparts = new LinkedHashMap<>();
-  public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve, mark; public int blocks; public boolean noRanged, bow, relic; }
-  public static final class LeaderDef { public Side side; public String name, art = "", reserve, mark; public Hex hex; public boolean royal, queen; }
+  public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve, mark; public int blocks, worth = 1; public boolean noRanged, bow, relic; }
+  public static final class LeaderDef { public Side side; public String name, art = "", reserve, mark; public Hex hex; public boolean royal, queen, family; public int worth = 1; }
   /** Scenario rules: impassable hexes; hand growth (draw 2 a turn up to N cards); extra cards at a banner count;
    *  the leader whose loss loses the battle; exits for banners; captures for banners; reserves entering by a card. */
   public final Set<Hex> impassable = new LinkedHashSet<>();
   public final EnumMap<Side, Integer> handGrow = new EnumMap<>(Side.class);
+  /** VIK07: the hand grows only from the end of this round of the side's ("after the first 2 Viking turns, draw to 4"): all at once. */
+  public final EnumMap<Side, Integer> handGrowAfter = new EnumMap<>(Side.class);
+  /** VIK14: Victory Banners a side holds at the start. */
+  public final EnumMap<Side, Integer> startBanners = new EnumMap<>(Side.class);
+  /** VIK14: banner markers of a side on the battlefield (each one of its starting banners); an enemy unit ordered onto one takes it. */
+  public final Map<Hex, Side> bannerMarkers = new LinkedHashMap<>();
   /** 120: the fewest Command cards a side can be brought down to by losses. */
   public final EnumMap<Side, Integer> handMin = new EnumMap<>(Side.class);
   public final EnumMap<Side, int[]> bannerCards = new EnumMap<>(Side.class);
@@ -174,19 +180,22 @@ public final class Scenario {
             else if (w[i].equals("relic")) { u.relic = true; if (u.blocks == u.kind.blocks) u.blocks = 5; }
             else if (w[i].startsWith("reserve=")) u.reserve = w[i].substring(8);
             else if (w[i].startsWith("mark=")) u.mark = w[i].substring(5);
+            else if (w[i].startsWith("worth=")) u.worth = Integer.parseInt(w[i].substring(6));
           }
           s.units.add(u);
           break;
         }
         case "leader": {
           LeaderDef l = new LeaderDef(); l.side = Side.valueOf(w[0]); l.name = w[1].replace('_', ' '); l.hex = w[2].equals("off") ? null : Board.parse(w[2]);
-          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; else if (w[i].equals("queen")) l.queen = true; else if (w[i].startsWith("mark=")) l.mark = w[i].substring(5); }
+          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; else if (w[i].equals("queen")) l.queen = true; else if (w[i].startsWith("mark=")) l.mark = w[i].substring(5); else if (w[i].startsWith("worth=")) l.worth = Integer.parseInt(w[i].substring(6)); else if (w[i].equals("family")) l.family = true; }
           s.leaders.add(l);
           break;
         }
         case "option": s.options.addAll(Arrays.asList(w)); break;
         case "impassable": for (String x : w) s.impassable.add(Board.parse(x)); break;
-        case "handgrow": s.handGrow.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
+        case "handgrow": s.handGrow.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); if (w.length > 2 && w[2].startsWith("after=")) s.handGrowAfter.put(Side.valueOf(w[0]), Integer.parseInt(w[2].substring(6))); break;
+        case "startbanners": s.startBanners.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
+        case "bannermarker": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.bannerMarkers.put(Board.parse(w[i]), sd); break; }
         case "handmin": s.handMin.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
         case "bannercards": s.bannerCards.put(Side.valueOf(w[0]), new int[] { Integer.parseInt(w[1]), Integer.parseInt(w[2]) }); break;
         case "losewith": s.loseWith.put(Side.valueOf(w[0]), val.substring(val.indexOf(' ') + 1).replace('_', ' ')); break;

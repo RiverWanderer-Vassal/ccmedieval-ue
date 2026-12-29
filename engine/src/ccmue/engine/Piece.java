@@ -40,6 +40,10 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public boolean queen;
   /** Wars of the Roses (Bosworth): the noble group (A, B, C) this piece waits with until the noble declares; null once he has. */
   public String noble;
+  /** Norse invasions: Victory Banners the enemy gains for eliminating it (VIK07 the Raven, VIK12 Aethelwold, VIK11 the Family: 2). */
+  public int worth = 1;
+  /** VIK11: Hastein's family, a leader block that moves 1 hex, gives no leader-symbol hits and is captured when an enemy unit moves in. */
+  public boolean family;
 
   // ---- per-turn state (reset at the start of each turn) ----
   public boolean ordered;
@@ -84,7 +88,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
     p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
-    p.panicky = panicky; p.queen = queen; p.noble = noble;
+    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;

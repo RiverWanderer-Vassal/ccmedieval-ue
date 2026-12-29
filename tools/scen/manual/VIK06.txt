@@ -1,0 +1,6 @@
+# Ethandun.
+drop: side:
+side: TOP SAXONS cards=6 tokens=4 first commander=King_Alfred_of_Wessex colour=tan sheet=BYZ
+side: BOTTOM VIKINGS cards=5 tokens=3 commander=Guthrum_the_Old colour=purple sheet=ALL
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+resolves: all

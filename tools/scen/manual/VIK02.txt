@@ -1,0 +1,6 @@
+# Reading: the walls and gates belong to the Vikings (owners), the river is impassable (river tiles).
+drop: side:
+side: TOP SAXONS cards=5 tokens=3 first commander=King_Æthelred_of_Wessex colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=5 tokens=3 commander=Halfdan_Ragnarsson colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+resolves: all

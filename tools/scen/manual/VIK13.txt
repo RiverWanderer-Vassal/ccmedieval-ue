@@ -1,0 +1,7 @@
+# Tettenhall: Vikings leaving by their own baseline gain a banner each.
+drop: side:
+side: TOP SAXONS cards=6 tokens=4 first commander=Aethelflaed,_Lady_of_the_Mercians colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=5 tokens=3 commander=Eowils,_Halfdan_and_Ingwær colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+exit: BOTTOM own
+resolves: all

@@ -1,0 +1,8 @@
+# Tempsford: the Saxons gain a banner for each gate stormed; the Vikings start with 3 banners, one on each Viking banner marker.
+drop: side:
+side: TOP SAXONS cards=5 tokens=4 first commander=King_Edward_the_Elder colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=6 tokens=3 commander=Guthrum_II colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT GATE_BANNERS:TOP
+startbanners: BOTTOM 3
+resolves: all
+todo: the 3 Viking banner markers: their hexes are not in the converted save yet

@@ -35,7 +35,7 @@ public final class RandomPlayer {
         List<Hex> hs = new ArrayList<>(Moves.leaderDestinations(g, l, 5).keySet());
         return new Action(Action.Type.MOVE, String.valueOf(l.id), hs.get(r.nextInt(hs.size())).toString());
       }
-      case BONUS_DIE: return r.nextInt(2) == 0 ? new Action(Action.Type.DECLINE) : new Action(Action.Type.SPEND, d.options.get(0));
+      case BONUS_DIE: return d.canDecline && r.nextInt(2) == 0 ? new Action(Action.Type.DECLINE) : new Action(Action.Type.SPEND, d.options.get(r.nextInt(d.options.size())));   // (VIK12: the answer to a challenge cannot be declined)
       case AMBUSH:
         if (d.pieces.isEmpty() || r.nextInt(2) == 0) return new Action(Action.Type.DECLINE);   // (hidden hands: no Ambush in the seen hand)
         return new Action(Action.Type.SELECT_PIECE, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))), r.nextInt(3) == 0 ? "BB" : "");

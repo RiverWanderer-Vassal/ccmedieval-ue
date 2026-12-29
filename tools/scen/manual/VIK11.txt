@@ -1,0 +1,8 @@
+# Benfleet: Hastein's family (a leader block) moves 1 hex, gives no leader-symbol hits and is captured by a Saxon unit moving in: 2 banners.
+drop: side:
+side: TOP SAXONS cards=5 tokens=3 commander=Edward_the_Elder colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=4 tokens=1 first commander=Hastein_the_Black colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+drop: leader: BOTTOM Family
+leader: BOTTOM Family 9,9 art=vik_leader2 family worth=2
+resolves: all

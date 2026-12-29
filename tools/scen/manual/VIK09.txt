@@ -1,0 +1,7 @@
+# Farnham (no Boar's Snout in this battle): Vikings ordered off the Saxon baseline gain a banner each; Saxon medium cavalry ending a turn next to a Viking unit become medium infantry.
+drop: side:
+side: TOP SAXONS cards=5 tokens=2 first commander=Prince_Edward_of_Wessex colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=5 tokens=1 colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH DISMOUNT_NEAR:TOP
+exit: BOTTOM start
+resolves: all

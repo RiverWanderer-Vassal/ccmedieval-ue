@@ -658,7 +658,7 @@ final class Combat {
   static final class Strike implements Game.Proc {
     enum Type { RANGED, CLOSE, BONUS, BATTLE_BACK, FIRST_STRIKE, EVADE, FEIGN, PARTHIAN, AMBUSH }
     final Seq seq; final int att, def; final Type type;
-    int stage, flags, ignored, maxIgnore, hitsDone, extra; boolean braveryOffered, bravery;
+    int stage, flags, ignored, maxIgnore, hitsDone, extra; boolean braveryOffered, bravery, duelAsked;
     Hex defHex;
 
     Strike(Seq seq, Piece a, Piece d, Type t) { this.seq = seq; att = a.id; def = d.id; type = t; }
@@ -681,6 +681,7 @@ final class Combat {
       Piece a = g.piece(att), d = g.piece(def);
       switch (stage) {
         case 0: {
+          if (!duelAsked && !a.gone && !d.gone && Norse.duelApplies(g, this, a, d)) { duelAsked = true; g.push(new Norse.Duel(g.attachedLeader(a), g.attachedLeader(d))); return null; }   // VIK12: Personal Combat first
           stage = 1;
           if (a.gone || d.gone) { stage = 9; return null; }
           defHex = d.hex;
@@ -701,10 +702,12 @@ final class Combat {
           boolean flagsAreSwords = type == Type.BATTLE_BACK && dm == Mode.BERSERK;
           boolean flagsIgnored = (type == Type.BATTLE_BACK && (dm == Mode.DIVINE || backVsHitRun));
           boolean leaderHit = false;
+          // Shield Wall (Norse invasions): a supported foot unit of the side that played it ignores 1 symbol hit in each attack on it
+          int shield = !d.isLeader() && d.side != g.active && a.side == g.active && g.shieldWall(d.side) && d.kind.foot && supported(g, d) ? 1 : 0, shield0 = shield;
           for (Face f : faces) {
             if (d.isLeader()) { if (f == Face.LEADER) leaderHit = true; continue; }
-            if (symbolsOnly()) { if (f.weight() == d.kind.weight) weightHits++; continue; }
-            if (f.weight() != null) { if (f.weight() == d.kind.weight) weightHits++; continue; }
+            if (symbolsOnly()) { if (f.weight() == d.kind.weight) { if (shield > 0) { shield--; continue; } weightHits++; } continue; }
+            if (f.weight() != null) { if (f.weight() == d.kind.weight) { if (shield > 0) { shield--; continue; } weightHits++; } continue; }
             Face ff = (f == Face.FLAG && flagsAreSwords) ? Face.SWORD : f;
             if (ff == Face.SWORD) {
               if (backVsHitRun || !(swords || flagsAreSwords)) continue;
@@ -741,6 +744,7 @@ final class Combat {
             Piece king = royalNear(g, a);
             g.log(king != null ? "log.why.noLeaderKing" : "log.why.noLeader", leaderFaces, Msg.p(a));
           }
+          if (shield0 > shield) g.log("log.why.shieldWall", Msg.p(d));
           List<String> why = swordIgnoreReasons(g, a, d);
           for (int i = 0; i < swordIgnore0 - swordIgnore && i < why.size(); i++) g.log("log.why.sword." + why.get(i), Msg.p(d));
           Piece led = g.attachedLeader(d);
@@ -841,14 +845,14 @@ final class Combat {
           if (ta == Terrain.HILL) cap = Math.min(cap, a.kind.foot ? 3 : 2);
           else if (td == Terrain.HILL) cap = Math.min(cap, 2);
           if (ta == Terrain.FOREST || td == Terrain.FOREST) cap = Math.min(cap, 2);
-          if (ta == Terrain.FORDABLE_RIVER || td == Terrain.FORDABLE_RIVER) cap = Math.min(cap, 2);
+          if ((ta == Terrain.FORDABLE_RIVER || td == Terrain.FORDABLE_RIVER) && !g.scenario.option("FORD_NO_COMBAT")) cap = Math.min(cap, 2);   // VIK12: the ford has no combat effects
           if (ta == Terrain.MARSH || td == Terrain.MARSH) cap = Math.min(cap, 2);
           if (ta == Terrain.BRIDGE || td == Terrain.BRIDGE) cap = Math.min(cap, 2);
           if (Moves.wall(g, a.hex) || Moves.wall(g, d.hex)) cap = Math.min(cap, 2);   // London: into or out of a scalable wall
         } else {
           if (td == Terrain.FOREST) cap = Math.min(cap, 1);
-          if (ta == Terrain.FORDABLE_RIVER || ta == Terrain.MARSH || ta == Terrain.BRIDGE) cap = Math.min(cap, 1);
-          if (td == Terrain.FORDABLE_RIVER) cap = Math.min(cap, 2);
+          if ((ta == Terrain.FORDABLE_RIVER && !g.scenario.option("FORD_NO_COMBAT")) || ta == Terrain.MARSH || ta == Terrain.BRIDGE) cap = Math.min(cap, 1);
+          if (td == Terrain.FORDABLE_RIVER && !g.scenario.option("FORD_NO_COMBAT")) cap = Math.min(cap, 2);
         }
         if (ta == Terrain.BROKEN || td == Terrain.BROKEN) cap = Math.min(cap, 2);
         if (td == Terrain.CAMP) cap = Math.min(cap, 2);
@@ -868,6 +872,7 @@ final class Combat {
       if (close() && a.relic) n += 1;
       if (type == Type.AMBUSH) n += 2;
       if (type == Type.BATTLE_BACK && dm == Mode.DIVINE) n -= 2;
+      if (type == Type.BATTLE_BACK && a.kind == Kind.A && g.scenario.option("AUX_BATTLEBACK", a.side)) n += 1;   // Norse invasions: auxilia battle back with 1 extra die
       n += extra;   // Battle Bonus, Shower Shooting
       return Math.max(0, n);
     }
@@ -881,7 +886,7 @@ final class Combat {
     /** Superior armour class (first sword from a lower class) and superior stature (cavalry against foot); at most two. */
     private int swordIgnores(Game g, Piece a, Piece d) {
       int n = 0;
-      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART) n++;   // artillery never ignores a sword for its armour
+      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART && !g.scenario.option("NO_ARMOUR", d.side)) n++;   // artillery never ignores a sword for its armour; NO_ARMOUR:SIDE surprised (VIK07, BYZ07)
       if (stakes(g, d)) n++;
       if (Moves.wall(g, d.hex)) n++;   // London: a defender on a scalable wall ignores a sword
       if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) n++;
@@ -890,7 +895,7 @@ final class Combat {
     /** The reasons swordIgnores counts, in its order (armour, stakes, wall, stature), capped as it is. */
     private List<String> swordIgnoreReasons(Game g, Piece a, Piece d) {
       List<String> l = new ArrayList<>();
-      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART) l.add("armour");
+      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART && !g.scenario.option("NO_ARMOUR", d.side)) l.add("armour");
       if (stakes(g, d)) l.add("stakes");
       if (Moves.wall(g, d.hex)) l.add("wall");
       if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) l.add("stature");
@@ -905,8 +910,9 @@ final class Combat {
     /** Hits on leader helmets: a friendly leader attached or adjacent; the Military Orders always. */
     private boolean leaderHelmets(Game g, Piece a) {
       if (a.kind.militaryOrder()) return true;
-      if (g.attachedLeader(a) != null) return true;
-      for (Hex n : g.board.neighbours(a.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == a.side) return true; }
+      Piece al = g.attachedLeader(a);
+      if (al != null && !al.family) return true;   // VIK11: the family block gives no hits on leader symbols
+      for (Hex n : g.board.neighbours(a.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == a.side && !l.family) return true; }
       return false;
     }
     /** Flags the target may ignore (rule book, Bolster Morale; Expansion #1 units and relic): cumulative. */
@@ -915,19 +921,7 @@ final class Combat {
       Piece led = g.attachedLeader(d);
       Piece king = g.royalAt(d.hex);
       if (led != null || (king != null && king.side == d.side)) n++;   // Wars of the Roses: King Henry counts as a leader with his own side's unit
-      int sup = 0;
-      for (Hex h : g.board.neighbours(d.hex)) {
-        Piece u = g.unitAt(h), l = g.leaderAt(h);
-        if (u != null && u.side == d.side) sup++;
-        else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
-        else if (u == null && l == null && led == null && g.royalAt(h) != null && g.royalAt(h).side == d.side) sup++;
-      }
-      if (led == null) for (Piece q : g.pieces) {   // Tewkesbury: Queen Margaret supports every friendly unit in her section(s) as if adjacent
-        if (!q.queen || q.gone || q.hex == null || q.side != d.side || g.board.adjacent(q.hex, d.hex)) continue;
-        EnumSet<Board.Section> qs = g.board.screenSections(q.hex); qs.retainAll(g.board.screenSections(d.hex));
-        if (!qs.isEmpty()) { sup++; break; }
-      }
-      if (sup >= 2) n++;
+      if (supported(g, d)) n++;
       Terrain t = g.board.terrain(d.hex);
       if (t == Terrain.CAMP && g.board.owner(d.hex) == d.side) n++;
       if (t == Terrain.BRIDGE && d.kind.foot) n++;
@@ -944,6 +938,26 @@ final class Combat {
       if (d.mark != null && g.scenario.option("MARK_FLAG_" + d.mark)) n++;   // Second St Albans: the Scots mercenaries ignore one flag
       return n;
     }
+  }
+
+  /** Supported (rule book, Bolster Morale): two or more friendly units next to it (a lone leader counts as one for a unit
+   *  without its own leader; Wars of the Roses: King Henry, Queen Margaret). Also Boar's Snout and Shield Wall. */
+  static boolean supported(Game g, Piece d) {
+    if (d.isLeader() || d.hex == null) return false;
+    Piece led = g.attachedLeader(d);
+    int sup = 0;
+    for (Hex h : g.board.neighbours(d.hex)) {
+      Piece u = g.unitAt(h), l = g.leaderAt(h);
+      if (u != null && u.side == d.side) sup++;
+      else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
+      else if (u == null && l == null && led == null && g.royalAt(h) != null && g.royalAt(h).side == d.side) sup++;
+    }
+    if (led == null) for (Piece q : g.pieces) {   // Tewkesbury: Queen Margaret supports every friendly unit in her section(s) as if adjacent
+      if (!q.queen || q.gone || q.hex == null || q.side != d.side || g.board.adjacent(q.hex, d.hex)) continue;
+      EnumSet<Board.Section> qs = g.board.screenSections(q.hex); qs.retainAll(g.board.screenSections(d.hex));
+      if (!qs.isEmpty()) { sup++; break; }
+    }
+    return sup >= 2;
   }
 
   /** Blore Heath (STAKES:SIDE): that side's light bow infantry on broken ground are behind stakes (one sword in Close Combat, one flag). */

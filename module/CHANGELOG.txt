@@ -1,5 +1,18 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.79 (29 Dec 2026) - The Viking battles
+- 13 of the 14 Norse invasions of England battles (commandsandcolors.net) are now ready to play: before, 13 were
+  hidden as not ready and in Tettenhall the two armies stood on each other's side. The Saxons are now at the top, as on
+  the maps, with each side's cards, tokens and first move from the briefings.
+- Their special rules: Shield Wall (one Inspired Action token: this turn your supported foot units ignore one symbol
+  hit in each attack on them), Boar's Snout (Mounted Charge may order up to three foot units in a wedge, which attack
+  with Onslaught), personal combat between Leaders in Close Combat (each side may spend tokens for extra dice), auxilia
+  battle back with an extra die, family members who move one hex and are captured when an enemy unit moves in, units
+  worth two banners (the Raven banner, Aethelwold), banners held from the start, unarmoured Saxons, Viking cavalry who
+  dismount when caught next to the enemy, fords with no combat, and Inspired Actions from the battlefield only.
+- Vikings and Byzantines show in purple.
+- Tempsford stays hidden until its three Viking banner markers are placed.
+
 0.0.78 (29 Dec 2026) - Figures larger, Leaders on standards
 - Figures are larger and spread over the hex in two staggered rows (back and front), as in Ancients; cavalry stand a
   little taller than foot.

@@ -62,6 +62,12 @@ public final class Inspired {
     sheet("SAXON", Arrays.asList(Leadership.FOOT_ONSLAUGHT, Leadership.RALLY, Leadership.DIVINE_LIGHT, Leadership.LINE_COMMAND),
         Arrays.asList(Battlefield.MOVE_A_LEADER, Battlefield.BATTLE_BONUS, Battlefield.SHIELD_WALL, Battlefield.BRAVERY), false, false, 1, false);
   }
+  static {
+    // Norse invasions (VIK05-07): "Vikings use all Inspired Actions": every action of the core game's two sheets
+    List<Leadership> all = new ArrayList<>(SHEETS.get("BYZ").leadership);
+    for (Leadership l : SHEETS.get("SAS").leadership) if (!all.contains(l)) all.add(l);
+    sheet("ALL", all, SHEETS.get("BYZ").battlefield, true, false, 1, false);
+  }
   public static Sheet sheet(String id) { Sheet s = SHEETS.get(id == null ? "BYZ" : id); return s != null ? s : SHEETS.get("BYZ"); }
   public static Set<String> sheetIds() { return SHEETS.keySet(); }
 
@@ -70,5 +76,5 @@ public final class Inspired {
       Leadership.RALLY, Leadership.FIRE_AND_CLOSE, Leadership.DARKEN_THE_SKY, Leadership.MOVE_FIRE_MOVE, Leadership.REDEPLOY,
       Leadership.FIGHTING_MARCH, Leadership.LINE_COMMAND, Leadership.HIT_AND_RUN, Leadership.BERSERK, Leadership.DIVINE_LIGHT);
   public static final EnumSet<Battlefield> BATTLEFIELD_DONE = EnumSet.of(Battlefield.MOVE_A_LEADER, Battlefield.BATTLE_BONUS,
-      Battlefield.BRAVERY, Battlefield.SHOWER_SHOOTING, Battlefield.RECALL, Battlefield.RALLY_ON_LEADER);
+      Battlefield.BRAVERY, Battlefield.SHOWER_SHOOTING, Battlefield.RECALL, Battlefield.RALLY_ON_LEADER, Battlefield.SHIELD_WALL);
 }

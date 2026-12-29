@@ -1,0 +1,6 @@
+# Marton: Saxons use the Byzantine sheet, Vikings "all Inspired Actions" (sheet ALL: both core sheets).
+drop: side:
+side: TOP SAXONS cards=4 tokens=2 commander=King_Æthelred_of_Wessex colour=tan sheet=BYZ
+side: BOTTOM VIKINGS cards=5 tokens=3 first commander=Halfdan_Ragnarsson colour=purple sheet=ALL
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+resolves: all
