@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.63 (29 Dec 2026) - Undo and Redo arrows; bigger published notes
+- Undo and Redo are a pair of drawn turning arrows, as in the other UE modules, beside Reset. Redo puts back the steps
+  you undid, one at a time, exactly as they were played, until a new step is made. Their hovers say what each would do
+  now, or why it can't. Keys: Cmd+Z / Ctrl+Z or Page Up undo; Cmd+Shift+Z / Ctrl+Y, or Page Down, redo.
+- Battle notes: the published notes are at the same size as the rest of the notes (they were too small to read).
+- In all 11 languages.
+
 0.0.61 (29 Dec 2026) - Passwords out of finished game logs
 - When a game ends, its log no longer holds the players' Vassal passwords: each is replaced by the side it played, as in
   the other UE modules, so a finished log is safe to share. A replay is unchanged; a game still in progress (an email
