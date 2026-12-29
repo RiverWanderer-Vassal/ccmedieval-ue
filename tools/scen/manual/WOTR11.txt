@@ -1,0 +1,3 @@
+# Losecoat Field: Rebel Rabble, the four marked auxilia retreat 2 hexes a flag and panic.
+option: LOW_MORALE_AMBUSH
+resolves: all

@@ -1,0 +1,3 @@
+# Hedgeley Moor: the seven marked Lancastrian units have low morale: one extra hex for each flag, and Retreat and Panic.
+option: LOW_MORALE_AMBUSH
+resolves: all

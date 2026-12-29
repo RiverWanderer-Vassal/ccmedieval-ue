@@ -100,7 +100,7 @@ public class CCMHarness {
     File logs = ccue.vassal.LogFolders.forGame("Medieval", "CCMUE Logs");
     // a log and its companions: in the scenario folder (Game NNN, before 0.0.10) or a game folder inside it (core LogNames)
     List<File> comp = new ArrayList<>();
-    for (File d : logs.listFiles()) if (d.isDirectory()) for (File f : d.listFiles()) { if (f.isDirectory()) { for (File g2 : f.listFiles()) comp.add(g2); } else comp.add(f); }
+    for (File d : logs.listFiles() == null ? new File[0] : logs.listFiles()) if (d.isDirectory()) for (File f : d.listFiles()) { if (f.isDirectory()) { for (File g2 : f.listFiles()) comp.add(g2); } else comp.add(f); }
     for (File f : comp) if (f.getName().endsWith(" chat.txt")) log.println("CHAT FILE " + f.getParentFile().getName() + "/" + f.getName() + " " + f.length() + " bytes");
     byte[] snd = null; try (java.io.InputStream in = ccmue.ui.Art.stream("roll_dice.wav")) { snd = in == null ? null : in.readAllBytes(); }
     log.println("SOUND roll_dice.wav " + (snd == null ? "NOT FOUND" : snd.length + " bytes"));

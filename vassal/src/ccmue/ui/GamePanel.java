@@ -526,6 +526,11 @@ public final class GamePanel extends JPanel {
         endButton(I18n.t("ui.panel.endTurn"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);
         break;
       case BONUS_DIE:
+        if (!d.options.isEmpty() && d.options.get(0).startsWith("BID:")) {   // Bosworth: tokens paid in secret for a noble's roll
+          for (String o : d.options) { int k = Integer.parseInt(o.substring(4)); button(I18n.t("ui.panel.nobleBid", k), () -> act(new Action(Action.Type.SPEND, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(k)); }
+          button(I18n.t("ui.panel.nobleNoBid"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
+          break;
+        }
         for (String o : d.options) button(I18n.t("ui.panel.spend." + o, g.sheet(d.side).battleBonus), () -> act(new Action(Action.Type.SPEND, o)), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;

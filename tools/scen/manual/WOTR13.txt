@@ -1,0 +1,9 @@
+# Tewkesbury: the Yorkist ambush may not be attacked until ordered; Queen Margaret supports her whole section, may not
+# join a unit and is attacked as a lone leader; Prince Edward is with Wenlock's medium infantry (an extra Yorkist banner
+# if it is destroyed).
+option: AMBUSH_HIDDEN:BOTTOM
+drop: leader: TOP Queen_Margaret
+leader: TOP Queen_Margaret 7,3 art=lan_leader3 queen
+drop: unit: TOP M 8,3
+unit: TOP M 8,3 art=lan_inf_mi4 mark=PRINCE
+resolves: all

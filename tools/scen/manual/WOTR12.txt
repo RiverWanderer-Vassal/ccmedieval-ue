@@ -1,0 +1,5 @@
+# Barnet: thick fog (no fire beyond 2 hexes); Treason! for Oxford's five marked units; the camp at Barnet on the Yorkist
+# baseline is a Lancastrian banner while a Lancastrian unit holds it.
+option: RANGE_MAX:2 TREASON_A
+hold: 1 side=TOP 7,11
+resolves: all

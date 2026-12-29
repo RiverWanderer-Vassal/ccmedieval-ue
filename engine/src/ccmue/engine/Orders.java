@@ -92,6 +92,7 @@ final class Orders {
     for (Piece p : g.own(g.active)) {
       if (p.ordered || p.detached || !canAdd(g, p)) continue;
       if (p.isLeader() && !g.isLoneLeader(p)) { attached = true; continue; }
+      if (p.noble != null) { orderDecision(g); return; }   // Bosworth: ordering a noble's troops is a choice (it rolls)
       units.add(p);
     }
     if (units.isEmpty()) { orderDecision(g); return; }
@@ -232,7 +233,7 @@ final class Orders {
   static int orderedCount(Game g) { return orderedPieces(g).size(); }
 
   static boolean canAdd(Game g, Piece p) {
-    if (p.ordered || p.detached || p.hex == null || p.royal) return false;
+    if (p.ordered || p.detached || p.hex == null || p.royal || Wotr.nobleBlocked(g, p)) return false;
     if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) return crySymbol(g, p) >= 0;
     if (p.isLeader() && !g.isLoneLeader(p)) { p.detached = true; } else { p.ordered = true; }
     boolean ok;
@@ -427,6 +428,7 @@ final class Orders {
           Moves.begin(g); return;
         }
         g.need(canAdd(g, p), "err.cannotOrder", Msg.p(p), g.effective);
+        if (p.noble != null) { g.push(new Wotr.NobleRoll(p)); return; }   // Bosworth: the noble must declare first
         if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) {
           int sym = crySymbol(g, p);
           g.symbolsLeft[sym]--; g.cryUse.put(p.id, sym);

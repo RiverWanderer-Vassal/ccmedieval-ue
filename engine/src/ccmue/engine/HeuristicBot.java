@@ -174,7 +174,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       for (Piece e : g.pieces()) {
         if (e.gone || e.hex == null || e.side == p.side || (e.isLeader() && !g.isLoneLeader(e))) continue;
         int dist = Board.distance(h, e.hex);
-        if (dist < 2 || dist > p.range() || !Combat.los(g, h, e.hex)) continue;
+        if (dist < 2 || dist > Combat.range(g, p) || !Combat.los(g, h, e.hex)) continue;
         p.hex = ph; double v = attackValue(g, p, h, e); p.hex = h;
         if (v > best) { best = v; if (at != null) at[0] = e; }
       }
@@ -191,7 +191,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       for (Piece e : units(g, p.side.other())) {
         int dist = Board.distance(e.hex, h); double hits;
         if (dist == 1) { int n = dice(g, e, e.hex, p, Combat.Strike.Type.CLOSE); hits = n * hitP(g, e, p, true); t += Math.min(hits, p.blocks) + W_BANNER * atLeast(n, hitP(g, e, p, true), p.blocks); continue; }
-        if (e.missile() && dist <= e.range() && Combat.los(g, e.hex, h)) { hits = 2 / 6.0; t += 0.8 * hits; continue; }
+        if (e.missile() && dist <= Combat.range(g, e) && Combat.los(g, e.hex, h)) { hits = 2 / 6.0; t += 0.8 * hits; continue; }
         int reach = e.kind.moveBattle + 1;
         if (dist <= reach && e.kind.cc > 0) { hits = e.kind.cc * hitP(g, e, p, true); t += 0.45 * (Math.min(hits, p.blocks) + W_BANNER * atLeast(e.kind.cc, hitP(g, e, p, true), p.blocks)); }
       }
@@ -205,7 +205,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
   double hexValue(Game g, Piece p, Hex h, boolean mayBattle) {
     double v = bestShot(g, p, h, mayBattle, null) - W_DANGER * danger(g, p, h) + W_SUPPORT * Math.min(2, friends(g, h, p.side, p));
     int de = distEnemy(g, h, p.side);
-    if (!(p.missile() && de >= 2 && de <= p.range())) v -= closer(g, p.side) * Math.min(8, de);
+    if (!(p.missile() && de >= 2 && de <= Combat.range(g, p))) v -= closer(g, p.side) * Math.min(8, de);
     if (p.blocks <= 1) v -= 0.3 * Math.max(0, 4 - de);   // a unit near its end keeps away
     return v;
   }
@@ -223,7 +223,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
         double v = 0.75 * p.kind.cc * hitP(g, p, e, true) + W_BANNER * 0.5 * atLeast(p.kind.cc, hitP(g, p, e, true), e.blocks);
         best = Math.max(best, v);
       }
-      if (p.missile() && dist > p.range() && dist <= p.range() + p.kind.move) best = Math.max(best, 0.6 / 6.0);
+      if (p.missile() && dist > Combat.range(g, p) && dist <= Combat.range(g, p) + p.kind.move) best = Math.max(best, 0.6 / 6.0);
     }
     double esc = p.blocks <= 2 ? 0.4 * danger(g, p, p.hex) : 0;
     return Math.max(best, esc) + 0.1;

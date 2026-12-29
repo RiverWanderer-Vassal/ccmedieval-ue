@@ -1,0 +1,6 @@
+# Hexham: three marked units have low morale (the save marks two; the map in the PDF marks the medium infantry beside
+# them too): one extra hex for each flag, and Retreat and Panic.
+drop: unit: TOP M 3,5
+unit: TOP M 3,5 art=lan_inf_mi4 mark=AMBUSH
+option: LOW_MORALE_AMBUSH
+resolves: all

@@ -69,6 +69,7 @@ final class Wotr {
   /** A unit was eliminated: Mortimer's Cross, the reluctant mercenaries (elim=SIDE). */
   static void afterElimination(Game g, Piece p) {
     if (p.isLeader() || g.phase == Game.Phase.OVER) return;
+    if ("PRINCE".equals(p.mark)) { g.log("log.princeKilled", Msg.p(p)); g.gainBanner(p.side.other(), Msg.of("banner.prince")); if (g.phase == Game.Phase.OVER) return; }   // Tewkesbury: Edward, Prince of Wales
     for (Scenario.Treachery t : g.scenario.treacheries) if ("elim".equals(t.trigger) && t.by == p.side && !done(g, t)) roll(g, t);
   }
   private static boolean done(Game g, Scenario.Treachery t) {
@@ -116,6 +117,98 @@ final class Wotr {
       else g.removeNoBanner(led, "log.leaderOff");
     }
   }
+
+  // =============================================================== treason (Barnet)
+
+  /** Oxford's marked units: the unmarked friendly units next to the attacker, which a treason roll would turn the attack on. */
+  static List<Piece> treasonTargets(Game g, Piece a) {
+    List<Piece> l = new ArrayList<>();
+    for (Hex n : g.board.neighbours(a.hex)) { Piece u = g.unitAt(n); if (u != null && u.side == a.side && u.mark == null) l.add(u); }
+    return l;
+  }
+  /** Two dice: a leader symbol and the attack falls on a friendly unit instead. */
+  static boolean treasonRoll(Game g, Piece a) {
+    List<Face> f = g.rollDice(2);
+    boolean hit = false; for (Face x : f) if (x == Face.LEADER) hit = true;
+    Game.Roll r = g.showRoll(a.side.other(), Msg.of("roll.treason", Msg.p(a)), f, a.id);
+    r.result = Msg.of(hit ? "result.treason" : "result.loyal");
+    g.log("log.treasonRoll", Msg.p(a), Msg.dice(f));
+    return hit;
+  }
+
+  // =============================================================== nobles who wait to declare (Bosworth)
+
+  /** Ordering a piece of a noble who has not declared: both sides may pay tokens in secret, then both roll. */
+  static final class NobleRoll implements Game.Proc {
+    final int id; final String group; int stage, bidOwn, bidOther;
+    NobleRoll(Piece p) { id = p.id; group = p.noble; }
+    @Override public Decision run(Game g) {
+      Piece p = g.piece(id);
+      Side own = p.side, other = own.other();
+      if (stage == 0) { stage = 1; Decision d = bid(g, own); if (d != null) return d; }
+      if (stage == 1) { stage = 2; Decision d = bid(g, other); if (d != null) return d; }
+      if (stage != 2) return null;
+      stage = 3;
+      Scenario.Noble n = g.scenario.noble(group);
+      Object who = n.name != null ? n.name : group;
+      if (bidOwn + bidOther > 0) g.log("log.nobleBids", own, bidOwn, other, bidOther);
+      for (int i = 0; i < bidOwn; i++) pay(g, own, who);
+      for (int i = 0; i < bidOther; i++) pay(g, other, who);
+      int lo = rollFor(g, n, own, bidOwn, who), lx = rollFor(g, n, other, bidOther, who);
+      if (lo == lx) {
+        g.scored.add("nobleTie:" + group + ":" + g.turn);
+        g.log("log.nobleWaits", who);
+        return null;
+      }
+      Side to = lo > lx ? own : other;
+      for (Piece q : new ArrayList<>(g.pieces())) {
+        if (q.gone || !group.equals(q.noble)) continue;
+        q.noble = null; q.mark = null;
+        if (q.side != to) {
+          q.side = to; q.ordered = false; q.moveDone = true; q.battled = true;
+          if (q.art != null) q.art = q.art.startsWith("york_") ? "lan_" + q.art.substring(5) : q.art.startsWith("lan_") ? "york_" + q.art.substring(4) : q.art;
+        }
+      }
+      g.log("log.nobleDeclares", who, to);
+      if (to == own && !p.gone && Orders.canAdd(g, p)) Orders.accept(g, new Action(Action.Type.ORDER, String.valueOf(p.id)));   // the order goes ahead
+      return null;
+    }
+    private Decision bid(Game g, Side s) {
+      if (g.tokens(s) <= 0) return null;
+      Decision d = g.dec(Decision.Kind.BONUS_DIE, s, "prompt.nobleBid", nobleName(g, group));
+      for (int i = 1; i <= g.tokens(s); i++) d.options.add("BID:" + i);
+      d.canDecline = true; d.subject = id;
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (stage != 1 && stage != 2) return false;
+      int v = 0;
+      if (a.type == Action.Type.SPEND && a.arg(0) != null && a.arg(0).startsWith("BID:")) v = Integer.parseInt(a.arg(0).substring(4));
+      else if (a.type != Action.Type.DECLINE) return false;
+      Side s = g.decision.side;
+      if (v < 0 || v > g.tokens(s)) return false;
+      if (stage == 1) bidOwn = v; else bidOther = v;
+      return true;
+    }
+  }
+  static String nobleName(Game g, String group) { Scenario.Noble n = g.scenario.noble(group); return n != null && n.name != null ? n.name : group; }
+  /** Tokens paid for a noble's roll come out of the side's stock (outside the turn's Inspired Action limit). */
+  private static void pay(Game g, Side s, Object who) { g.tokens.put(s, g.tokens.get(s) - 1); }
+  /** The side's dice for the noble (+1 with its commander next to the noble, + tokens paid): the leader symbols rolled. */
+  private static int rollFor(Game g, Scenario.Noble n, Side s, int bid, Object who) {
+    int dice = n.dice.getOrDefault(s, 1) + bid;
+    Piece lord = null; for (Piece q : g.pieces()) if (!q.gone && q.hex != null && q.isLeader() && n.group.equals(q.noble)) lord = q;
+    String cmd = g.scenario.commander.get(s);
+    if (lord != null && cmd != null) for (Piece q : g.pieces()) if (!q.gone && q.hex != null && q.isLeader() && q.side == s && cmd.equals(q.name) && g.board.adjacent(q.hex, lord.hex)) dice++;
+    List<Face> f = g.rollDice(dice);
+    int l = 0; for (Face x : f) if (x == Face.LEADER) l++;
+    Game.Roll r = g.showRoll(s, Msg.of("roll.noble", who), f, lord == null ? -1 : lord.id);
+    r.result = Msg.of("result.nobleSymbols", l);
+    g.log("log.nobleRoll", s, who, Msg.dice(f), l);
+    return l;
+  }
+  /** A noble's tie this turn: none of his troops may be ordered. */
+  static boolean nobleBlocked(Game g, Piece p) { return p.noble != null && g.scored.contains("nobleTie:" + p.noble + ":" + g.turn); }
 
   // =============================================================== dismount
 

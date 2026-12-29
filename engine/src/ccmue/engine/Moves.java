@@ -86,7 +86,7 @@ final class Moves {
         default: break;
       }
     }
-    if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = Math.min(a, 1);   // artillery: one hex, whatever the card
+    if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = fleet(g, p) ? 2 : Math.min(a, 1);   // artillery: one hex, whatever the card (London's fleet: 2 along the river)
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only
     return a;
@@ -120,13 +120,31 @@ final class Moves {
     Terrain t = g.board.terrain(h);
     if (t == Terrain.FORDABLE_RIVER && g.scenario.option("STREAM")) return false;   // 013: the stream does not stop movement
     if (t == Terrain.FOREST || t == Terrain.MARSH || t == Terrain.FORDABLE_RIVER || t == Terrain.CAMP) return true;
+    if (wall(g, h) || wall(g, p.hex)) return true;   // onto or off a scalable wall: no further movement
     if (t == Terrain.BROKEN && (p.isLeader() || p.kind.mounted())) return true;
     if (t == Terrain.HILL && g.scenario.option("RUGGED_HILLS")) return true;   // 014: rugged hills stop movement
     return false;
   }
+  /** The Siege of London (SCALABLE_WALLS): city walls and gates are hexes foot may scale, as in C&C: Ancients. */
+  static boolean wall(Game g, Hex h) {
+    if (h == null || !g.scenario.option("SCALABLE_WALLS")) return false;
+    Terrain t = g.board.terrain(h); return t == Terrain.CITY_WALL || t == Terrain.CITY_GATE;
+  }
+  /** The Siege of London: the Lancastrian fleet, artillery on the river, which moves 1 or 2 hexes along the river only. */
+  static boolean fleet(Game g, Piece p) {
+    return !p.isLeader() && p.kind == Kind.ART && p.hex != null && g.board.terrain(p.hex) == Terrain.RIVER && g.scenario.option("FLEET", p.side);
+  }
   static boolean enterable(Game g, Piece p, Hex h) {
-    if (!g.board.onBoard(h) || g.board.impassable(h)) return false;
+    if (!g.board.onBoard(h)) return false;
+    if (fleet(g, p)) return g.board.terrain(h) == Terrain.RIVER;   // the fleet keeps to the river
+    if (wall(g, h)) {   // scalable walls: never cavalry or siege engines; gates do not stop foot climbing the walls
+      if (!p.isLeader() && (p.kind.mounted() || p.kind == Kind.ART)) return false;
+      if (!p.isLeader()) { Piece q = g.leaderAt(h); if (q != null && q.queen && q.side == p.side) return false; }
+      return true;
+    }
+    if (g.board.impassable(h)) return false;
     if (g.board.terrain(h) == Terrain.CITY_GATE && g.board.owner(h) != null && g.board.owner(h) != p.side) return false;   // a closed gate
+    if (!p.isLeader()) { Piece q = g.leaderAt(h); if (q != null && q.queen && q.side == p.side) return false; }   // Tewkesbury: Queen Margaret may not be joined
     return true;
   }
 
@@ -168,14 +186,16 @@ final class Moves {
       Hex h = q.poll(); int d = dist.get(h);
       if (d >= max) continue;
       if (d > 0 && stops(g, p, h)) continue;
+      if (d > 0 && wall(g, start)) continue;   // off a scalable wall: an adjacent hex only
       for (Hex n : g.board.neighbours(h)) {
         if (dist.containsKey(n) || !enterable(g, p, n)) continue;
+        if (d > 0 && wall(g, n)) continue;   // onto a scalable wall: only from the hex next to it
         Piece u = g.unitAt(n), l = g.leaderAt(n);
         if (leader) {
           if (u != null && u.side != p.side) continue;
           if (u == null && l != null && l.side != p.side) continue;
           dist.put(n, d + 1);
-          boolean end = (l == null || l == p);   // may not end on another friendly leader
+          boolean end = (l == null || l == p) && !(p.queen && u != null);   // may not end on another friendly leader (nor the Queen on a unit)
           if (end && !(u != null && g.attachedLeader(u) != null && g.attachedLeader(u) != p)) out.putIfAbsent(n, d + 1);
           q.add(n);   // leaders move through friendly units and leaders
           continue;
@@ -380,7 +400,7 @@ final class Moves {
         if (u != null && u.side != l.side) continue;
         if (u == null && ld != null && ld.side != l.side) continue;
         dist.put(n, d + 1); q.add(n);
-        if (ld == null) out.put(n, d + 1);
+        if (ld == null && !(l.queen && u != null)) out.put(n, d + 1);
       }
     }
     out.remove(l.hex);

@@ -50,7 +50,7 @@ public final class Scenario {
   /** Ramparts: hex -> forward-facing hexsides (screen directions E, NE, NW, W, SW, SE). */
   public final Map<Hex, List<String>> ramparts = new LinkedHashMap<>();
   public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve, mark; public int blocks; public boolean noRanged, bow, relic; }
-  public static final class LeaderDef { public Side side; public String name, art = "", reserve; public Hex hex; public boolean royal; }
+  public static final class LeaderDef { public Side side; public String name, art = "", reserve, mark; public Hex hex; public boolean royal, queen; }
   /** Scenario rules: impassable hexes; hand growth (draw 2 a turn up to N cards); extra cards at a banner count;
    *  the leader whose loss loses the battle; exits for banners; captures for banners; reserves entering by a card. */
   public final Set<Hex> impassable = new LinkedHashSet<>();
@@ -155,7 +155,7 @@ public final class Scenario {
         }
         case "leader": {
           LeaderDef l = new LeaderDef(); l.side = Side.valueOf(w[0]); l.name = w[1].replace('_', ' '); l.hex = w[2].equals("off") ? null : Board.parse(w[2]);
-          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; }
+          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; else if (w[i].equals("queen")) l.queen = true; else if (w[i].startsWith("mark=")) l.mark = w[i].substring(5); }
           s.leaders.add(l);
           break;
         }
@@ -210,6 +210,14 @@ public final class Scenario {
           }
           s.treacheries.add(t); break;
         }
+        case "noble": {   // Wars of the Roses (Bosworth): noble A dice=3,1 (TOP's dice, BOTTOM's dice) name=T._Stanley
+          Noble n = new Noble(); n.group = w[0];
+          for (int i = 1; i < w.length; i++) {
+            if (w[i].startsWith("dice=")) { String[] d = w[i].substring(5).split(","); n.dice.put(Side.TOP, Integer.parseInt(d[0])); n.dice.put(Side.BOTTOM, Integer.parseInt(d[1])); }
+            else if (w[i].startsWith("name=")) n.name = w[i].substring(5).replace('_', ' ');
+          }
+          s.nobles.add(n); break;
+        }
         case "owner": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.owners.put(Board.parse(w[i]), sd); break; }
         default: break;   // unknown keys are kept in the source only (forward compatible)
       }
@@ -219,7 +227,7 @@ public final class Scenario {
     for (UnitDef u : s.units) {
       if (u.hex == null) { if (u.reserve == null || s.reserve(u.reserve) == null) s.problems.add("unit off the battlefield without a reserve rule"); continue; }
       Terrain t = s.terrain.get(u.hex);
-      if (t != null && t.impassable() && !(t == Terrain.CITY_WALL && s.options.contains("WALLS_AS_FORDABLE"))) s.problems.add("unit on " + t + " at " + u.hex);
+      if (t != null && t.impassable() && !(t == Terrain.CITY_WALL && (s.options.contains("WALLS_AS_FORDABLE") || s.options.contains("SCALABLE_WALLS"))) && !(t == Terrain.RIVER && u.kind == Kind.ART && (s.options.contains("FLEET:" + u.side) || s.options.contains("FLEET:BOTH")))) s.problems.add("unit on " + t + " at " + u.hex);
       if (s.impassable.contains(u.hex)) s.problems.add("unit on an impassable hex at " + u.hex);
       if (!seen.add(u.hex)) s.problems.add("two units at " + u.hex);
     }
@@ -238,6 +246,10 @@ public final class Scenario {
    */
   public static final class Treachery { public String group, effect, trigger, name, on = "COLOUR"; public Side by; public int dice = 1; public final List<Hex> hexes = new ArrayList<>(); }
   public final List<Treachery> treacheries = new ArrayList<>();
+  /** Wars of the Roses (Bosworth): a noble whose marked troops wait until a roll makes him declare for one side. */
+  public static final class Noble { public String group, name; public final EnumMap<Side, Integer> dice = new EnumMap<>(Side.class); }
+  public final List<Noble> nobles = new ArrayList<>();
+  public Noble noble(String g) { for (Noble n : nobles) if (n.group.equals(g)) return n; return null; }
   public final List<Hold> holds = new ArrayList<>();
   public Board buildBoard() {
     Board b = new Board(cols, rows);

@@ -67,6 +67,12 @@ final class Combat {
     if ((p.kind.crossbow() || p.kind.gunpowder()) && p.moved > 0) return false;   // a crossbow (artillery, hand gunners) that moved may not fire
     return true;
   }
+  /** The unit's fire range on this battlefield: Barnet's thick fog (RANGE_MAX:N) shortens every range to N. */
+  static int range(Game g, Piece p) {
+    int r = p.range();
+    for (String o : g.scenario.options) if (o.startsWith("RANGE_MAX:")) r = Math.min(r, Integer.parseInt(o.substring(10)));
+    return r;
+  }
   static boolean closeAllowed(Game g, Piece p) {
     if (g.phase == Phase.FIRE) return false;
     return !Modes.noClose(Modes.mode(g, p));
@@ -82,15 +88,15 @@ final class Combat {
       for (Hex n : g.board.neighbours(p.hex)) {
         Piece e = enemyAt(g, n, p.side);
         if (m == Mode.FIRE_CLOSE && (e == null || e.id != p.closeTarget)) continue;   // Fire and Close: only the unit it fired on
-        if (e != null) { if (!e.hidden) l.add(n); }   // Towton: the ambush may not be attacked until ordered
+        if (e != null) { if (!e.hidden && e.noble == null) l.add(n); }   // Towton: the ambush may not be attacked until ordered
         else if (m != Mode.FIRE_CLOSE && gateToStorm(g, p, n)) l.add(n);
       }
     }
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
-      if (e.gone || e.hex == null || e.side == p.side || e.hidden || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      if (e.gone || e.hex == null || e.side == p.side || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
       int d = Board.distance(p.hex, e.hex);
-      if (d >= 2 && d <= p.range() && los(g, p.hex, e.hex)) l.add(e.hex);
+      if (d >= 2 && d <= range(g, p) && los(g, p.hex, e.hex)) l.add(e.hex);
     }
     return l;
   }
@@ -271,8 +277,8 @@ final class Combat {
 
   /** A battle: Ranged Combat, or Close Combat with its responses, advance, Ambush, bonus combat and Battle Back. */
   static final class Battle implements Game.Proc {
-    final int att; final Hex target; final boolean bonus; final Seq seq = new Seq();
-    int stage, attBonus; Strike strike, firstStrike, back, ambush; int defId, ambusherId; boolean ranged, evaded, feigned, cavExtraOffered, ambushOffered, ambushed;
+    final int att; Hex target; final boolean bonus; final Seq seq = new Seq();
+    int stage, attBonus; Strike strike, firstStrike, back, ambush; int defId, ambusherId; boolean ranged, evaded, feigned, cavExtraOffered, ambushOffered, ambushed, treason, treasonChecked;
     Hex vacated, attHex; boolean gateStormed;
     /** Bonus Close Combat after an Ambush: only against the ambushing unit. */
     int onlyTarget;
@@ -283,10 +289,29 @@ final class Combat {
       Piece a = g.piece(att);
       switch (stage) {
         case 0: {
-          Piece d = enemyAt(g, target, a.side);
+          if (!treasonChecked && a.mark != null && g.scenario.option("TREASON_" + a.mark)) {   // Barnet: Oxford's men may strike their own side
+            treasonChecked = true;
+            List<Piece> fr = Wotr.treasonTargets(g, a);
+            if (!fr.isEmpty() && Wotr.treasonRoll(g, a)) {
+              if (fr.size() > 1) {
+                stage = 20;
+                Decision dd = g.dec(Decision.Kind.SELECT_PIECE, a.side, "prompt.treasonTarget", Msg.p(a));
+                for (Piece f : fr) dd.pieces.add(f.id);
+                dd.subject = a.id;
+                return dd;
+              }
+              treason = true; defId = fr.get(0).id; target = fr.get(0).hex;
+            }
+          }
+          Piece d = treason ? g.piece(defId) : enemyAt(g, target, a.side);
           if (d == null) return null;
           defId = d.id; attHex = a.hex;
-          ranged = Board.distance(a.hex, target) > 1;
+          ranged = !treason && Board.distance(a.hex, target) > 1;
+          if (treason) {   // the friendly unit takes the attack and must battle back: no response, no momentum
+            a.battled = true; seq.full(a); seq.full(d);
+            g.log("log.treasonAttack", Msg.p(a), Msg.p(d));
+            stage = 2; return run(g);
+          }
           a.battled = true;
           if (ranged) {
             a.fires++; seq.full(a); if (!d.isLeader()) seq.full(d);
@@ -297,6 +322,11 @@ final class Combat {
           seq.full(a); if (!d.isLeader()) seq.full(d);
           g.log(bonus ? "log.bonusCombat" : "log.closeCombat", Msg.p(a), Msg.p(d));
           if (d.isLeader()) { strike = new Strike(seq, a, d, Strike.Type.CLOSE); strike.extra = attBonus; stage = 9; g.push(strike); return null; }
+          if (Moves.wall(g, d.hex)) {   // London: a unit defending on a scalable wall strikes first
+            g.log("log.wallStrikesFirst", Msg.p(d));
+            firstStrike = new Strike(seq, d, a, Strike.Type.FIRST_STRIKE);
+            stage = 10; g.push(firstStrike); return null;
+          }
           stage = 1;
           List<String> opts = responses(g, a, d);
           if (opts.size() > 1 || respondPossible(g, a, d)) {   // pause whenever a First Strike could be held (hidden hands)
@@ -322,6 +352,7 @@ final class Combat {
           Piece d = g.piece(defId);
           if (a.gone || evaded) return null;
           // a feigned retreat: the pursuit roll; with no pursuit the attacker may not enter the hex (FAQ, 2 Dec 2024), as after an Evade
+          if (treason && (d.gone || !target.equals(d.hex))) return null;
           if (feigned) { stage = 8; if (!d.gone) g.push(new Pursuit(a.id, d.id, attHex, target)); else if (canAdvance(g, a, target)) { stage = 4; vacated = target; Decision dd = g.dec(Decision.Kind.ADVANCE, a.side, "prompt.advance", Msg.p(a), target); dd.hexes.add(target); dd.canDecline = true; dd.subject = a.id; return dd; } return null; }
           if (d.gone || !target.equals(d.hex)) {   // eliminated or retreated: successful Close Combat
             if (Modes.mode(g, a) == Mode.HIT_RUN || !canAdvance(g, a, target)) return null;
@@ -425,6 +456,12 @@ final class Combat {
             stage = 10; g.push(firstStrike); return true;
           }
           stage = 2; return true;
+        }
+        case 20: {   // Barnet: which friendly unit Oxford's men turn on
+          if (a.type != Action.Type.SELECT_PIECE || !g.decision.pieces.contains(a.intArg(0))) return false;
+          Piece f = g.piece(a.intArg(0));
+          treason = true; defId = f.id; target = f.hex; stage = 0;
+          return true;
         }
         case 4: {
           if (a.type == Action.Type.DECLINE) { stage = 8; return true; }
@@ -760,6 +797,7 @@ final class Combat {
           if (ta == Terrain.FORDABLE_RIVER || td == Terrain.FORDABLE_RIVER) cap = Math.min(cap, 2);
           if (ta == Terrain.MARSH || td == Terrain.MARSH) cap = Math.min(cap, 2);
           if (ta == Terrain.BRIDGE || td == Terrain.BRIDGE) cap = Math.min(cap, 2);
+          if (Moves.wall(g, a.hex) || Moves.wall(g, d.hex)) cap = Math.min(cap, 2);   // London: into or out of a scalable wall
         } else {
           if (td == Terrain.FOREST) cap = Math.min(cap, 1);
           if (ta == Terrain.FORDABLE_RIVER || ta == Terrain.MARSH || ta == Terrain.BRIDGE) cap = Math.min(cap, 1);
@@ -798,6 +836,7 @@ final class Combat {
       int n = 0;
       if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART) n++;   // artillery never ignores a sword for its armour
       if (stakes(g, d)) n++;
+      if (Moves.wall(g, d.hex)) n++;   // London: a defender on a scalable wall ignores a sword
       if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) n++;
       return Math.min(2, n);
     }
@@ -821,6 +860,11 @@ final class Combat {
         else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
         else if (u == null && l == null && led == null && g.royalAt(h) != null && g.royalAt(h).side == d.side) sup++;
       }
+      if (led == null) for (Piece q : g.pieces) {   // Tewkesbury: Queen Margaret supports every friendly unit in her section(s) as if adjacent
+        if (!q.queen || q.gone || q.hex == null || q.side != d.side || g.board.adjacent(q.hex, d.hex)) continue;
+        EnumSet<Board.Section> qs = g.board.screenSections(q.hex); qs.retainAll(g.board.screenSections(d.hex));
+        if (!qs.isEmpty()) { sup++; break; }
+      }
       if (sup >= 2) n++;
       Terrain t = g.board.terrain(d.hex);
       if (t == Terrain.CAMP && g.board.owner(d.hex) == d.side) n++;
@@ -834,6 +878,7 @@ final class Combat {
       if (relic) n++;
       if (g.scenario.flagZone.get(d.hex) == d.side) n++;   // 017: inside the walls
       if (stakes(g, d)) n++;   // Blore Heath: archers behind stakes
+      if (Moves.wall(g, d.hex)) n++;   // London: a defender on a scalable wall ignores a flag
       if (d.mark != null && g.scenario.option("MARK_FLAG_" + d.mark)) n++;   // Second St Albans: the Scots mercenaries ignore one flag
       return n;
     }
@@ -995,7 +1040,7 @@ final class Combat {
     }
   }
   /** Retreat & Panic in effect for this unit: its army (PANIC:SIDE) or its army's infantry (PANIC_FOOT:SIDE). */
-  static boolean panics(Game g, Piece u) { return g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)); }
+  static boolean panics(Game g, Piece u) { return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)); }
   /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
   static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
     List<Hex> steps = evadeSteps(g, u, from);
@@ -1152,7 +1197,7 @@ final class Combat {
         List<Hex> p2 = new ArrayList<>(path); p2.add(n);
         boolean enemy = (u != null && u.side != l.side) || (u == null && ld != null && ld.side != l.side);
         boolean friendLeader = ld != null && ld.side == l.side && ld != l;
-        if (!enemy && !friendLeader) {
+        if (!enemy && !friendLeader && !(l.queen && u != null)) {   // Tewkesbury: the Queen may not join a unit
           List<Hex> cur = dests.get(n);
           if (cur == null || escapes(g, l, p2) < escapes(g, l, cur)) dests.put(n, p2);
         }
