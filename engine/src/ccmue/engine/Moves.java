@@ -481,6 +481,7 @@ final class Moves {
     return null;
   }
   static Map<Hex, Integer> leaderDestinations(Game g, Piece l, int max, Map<Hex, Hex> prev) {
+    if (l.bound) return new LinkedHashMap<>();   // BYZ04: the leader never leaves his unit
     if (l.family) max = Math.min(max, 1);   // VIK11: the family moves 1 hex (Move a Leader too)
     Map<Hex, Integer> out = new LinkedHashMap<>();
     Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>();

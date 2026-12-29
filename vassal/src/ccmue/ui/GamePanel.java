@@ -905,6 +905,7 @@ public final class GamePanel extends JPanel {
         cardAhead(g, d);
         int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
         button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), ccue.ui.PromptKit.Role.GO).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
+        if (d.options.contains("ORDER_LEADER")) button(I18n.t("ui.panel.orderLeader"), () -> orderLeader(), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));   // BYZ04
         if (d.options.contains("RALLY_ON_LEADER")) button(I18n.t("ui.panel.rallyOnLeader"), () -> rallyOnLeader(), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
         for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
@@ -1013,6 +1014,17 @@ public final class GamePanel extends JPanel {
     Object o = ls.size() == 1 ? names[0] : JOptionPane.showInputDialog(this, I18n.t("ui.panel.placeCampWho"), I18n.t("ui.panel.placeCamp"), JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
     if (o == null) return;
     for (int i = 0; i < names.length; i++) if (names[i].equals(o)) { act(new Action(Action.Type.SPEND, "CAMP", String.valueOf(ls.get(i).id))); return; }
+  }
+  /** BYZ04: a token orders a leader (and his unit) besides the card. */
+  void orderLeader() {
+    Game g = c.game();
+    List<Piece> ls = ccmue.engine.Byzantine.leaderOrders(g);
+    if (ls.isEmpty()) return;
+    if (ls.size() == 1) { act(new Action(Action.Type.SPEND, "ORDER_LEADER", String.valueOf(ls.get(0).id))); return; }
+    Object[] names = new Object[ls.size()]; for (int i = 0; i < ls.size(); i++) names[i] = I18n.piece(g, ls.get(i));
+    Object o = JOptionPane.showInputDialog(this, I18n.t("ui.panel.orderLeaderWho"), I18n.t("ui.panel.orderLeader"), JOptionPane.QUESTION_MESSAGE, null, names, names[0]);
+    if (o == null) return;
+    act(new Action(Action.Type.SPEND, "ORDER_LEADER", String.valueOf(ls.get(java.util.Arrays.asList(names).indexOf(o)).id)));
   }
   void rallyOnLeader() {
     Game g = c.game();

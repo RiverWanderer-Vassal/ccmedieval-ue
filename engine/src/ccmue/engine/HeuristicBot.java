@@ -487,6 +487,13 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   Action advance(Game g, Decision d) {
     Piece u = d.subject > 0 ? g.piece(d.subject) : null;
+    if (u == null && g.procs.peek() instanceof Byzantine.WoodsAmbush && !d.hexes.isEmpty()) {   // BYZ04: out of the woods nearest the enemy
+      Hex best = null; int bd = Integer.MAX_VALUE;
+      for (Hex h : d.hexes) { int dd = distEnemy(g, h, d.side); if (dd < bd && dd >= 2) { bd = dd; best = h; } }
+      if (best == null) { reason = "keeps the horsemen in the woods"; return new Action(Action.Type.DECLINE); }
+      reason = "brings the horsemen out of the woods at " + best;
+      return new Action(Action.Type.ADVANCE, best.toString());
+    }
     if (u == null && g.procs.peek() instanceof Byzantine.DiceReinforce && !d.hexes.isEmpty()) {   // BYZ06: always take the new unit, nearest the middle
       Hex best = null; int bd = Integer.MAX_VALUE; int mid = (g.board.cols + 1) / 2;
       for (Hex h : d.hexes) { int dd = Math.abs(h.c - mid); if (dd < bd) { bd = dd; best = h; } }

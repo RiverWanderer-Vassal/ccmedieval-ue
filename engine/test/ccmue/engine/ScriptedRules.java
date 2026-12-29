@@ -50,6 +50,7 @@ public final class ScriptedRules {
     confirmedRolls();
     diceReinforce();
     emesa();
+    ophlimus();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -1089,5 +1090,31 @@ public final class ScriptedRules {
     yes("Rain of Arrows: range 5 without line of sight", Combat.targets(g, lb).contains(Board.parse("6,4")));
     attack(g, lb, "6,4", "L");
     eq("Rain of Arrows: 1 die", 1, lastDice(g));
+  }
+
+  /** BYZ04 Ophlimus: horsemen out of the woods for a token (the leader bound to them), a token to order a leader. */
+  static void ophlimus() {
+    Game g = game("option: WOODS_AMBUSH:BOTTOM ORDER_LEADER:BOTTOM", "terrain: FOREST 4,6 9,6", "unit: BOTTOM M 6,9", "unit: TOP M 6,3",
+        "unit: BOTTOM HC off reserve=WOODS art=byz_cav_hc", "leader: BOTTOM Hidden off reserve=WOODS art=byz_leader", "leader: BOTTOM Heraclius 6,9");
+    eq("woods: offered at the turn start", Decision.Kind.ADVANCE, dk(g));
+    yes("woods: only woods hexes", g.decision().hexes.size() == 2);
+    int tk = g.tokens(Side.BOTTOM);
+    g.apply(new Action(Action.Type.ADVANCE, "9,6"));
+    Piece hc = at(g, "9,6"), ld = g.leaderAt(Board.parse("9,6"));
+    yes("woods: heavy cavalry and leader placed", hc != null && hc.kind == Kind.HC && ld != null && ld.bound);
+    eq("woods: a token spent", tk - 1, g.tokens(Side.BOTTOM));
+    eq("woods: then the card", Decision.Kind.PLAY_CARD, dk(g));
+    yes("bound leader: no move of his own", Moves.leaderDestinations(g, ld, 5).isEmpty());
+    hc.blocks = 1; g.eliminate(hc, null);
+    yes("bound leader: falls with his unit", ld.gone);
+    // order a leader with a token besides the card
+    g = game("option: ORDER_LEADER:BOTTOM", "unit: BOTTOM M 6,9", "unit: BOTTOM M 7,9", "unit: BOTTOM M 8,9", "unit: BOTTOM M 2,9", "leader: BOTTOM Heraclius 2,9", "unit: TOP M 6,3");
+    play(g, Card.ORDER_2_CENTER);
+    if (dk(g) == Decision.Kind.INSPIRE) g.apply(new Action(Action.Type.DECLINE));
+    yes("order a leader: offered", g.decision().options.contains("ORDER_LEADER"));
+    Piece her = g.leaderAt(Board.parse("2,9")), mu = at(g, "2,9");
+    g.apply(new Action(Action.Type.SPEND, "ORDER_LEADER", "" + her.id));
+    yes("order a leader: leader and unit ordered", her.ordered && mu.ordered);
+    eq("order a leader: the card's orders untouched", 2, Orders.remaining(g));
   }
 }

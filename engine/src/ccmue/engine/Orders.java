@@ -172,6 +172,7 @@ final class Orders {
     }
     if (orderedCount(g) == 0 && g.canBattlefield(g.active, Inspired.Battlefield.RALLY_ON_LEADER) && !Battlefield.rallyLeaders(g).isEmpty()) g.decision.options.add("RALLY_ON_LEADER");
     if (!campHosts(g).isEmpty()) g.decision.options.add("CAMP");
+    if (!Byzantine.leaderOrders(g).isEmpty()) g.decision.options.add("ORDER_LEADER");   // BYZ04
     for (Scenario.Reserve r : g.scenario.reserves) for (Card c : Wotr.discardsFor(g, r)) g.decision.options.add("CALL:" + r.group + ":" + c.name());
     g.decision.max = remaining(g);
   }
@@ -235,6 +236,7 @@ final class Orders {
 
   static boolean canAdd(Game g, Piece p) {
     if (p.ordered || p.detached || p.hex == null || p.royal || Wotr.nobleBlocked(g, p)) return false;
+    if (p.bound && p.isLeader() && !g.isLoneLeader(p) && !(g.effective != null && g.effective.group == Card.Group.LEADERSHIP && !g.oneUnitChoice)) return false;   // BYZ04: never ordered apart from his unit
     if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) return crySymbol(g, p) >= 0;
     if (p.isLeader() && !g.isLoneLeader(p)) { p.detached = true; } else { p.ordered = true; }
     boolean ok;
@@ -472,6 +474,7 @@ final class Orders {
       }
       case SPEND: {
         if ("CAMP".equals(a.arg(0))) { placeCamp(g, g.piece(a.intArg(1))); break; }
+        if ("ORDER_LEADER".equals(a.arg(0))) { Byzantine.orderLeader(g, g.piece(a.intArg(1))); orderDecision(g); break; }
         if ("CALL".equals(a.arg(0))) { Wotr.callByDiscard(g, a.arg(1), Card.valueOf(a.arg(2))); orderDecision(g); break; }
         g.need("RALLY_ON_LEADER".equals(a.arg(0)) && orderedCount(g) == 0, "err.notLegalNow");
         Battlefield.rallyOnLeader(g, g.piece(a.intArg(1)));
