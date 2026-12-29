@@ -114,7 +114,7 @@ public final class Game {
   int rollsAtOrders;
 
   private final Random rng;
-  private Action current;
+  Action current;   // package: GameCopy reads it
   private Consumer<String> logListener;
 
   /** Dice shown to the players: who rolled, why, the faces, and the result once known. */
@@ -454,7 +454,7 @@ public final class Game {
         int m = f.getModifiers();
         if (Modifier.isStatic(m)) continue;
         String n = f.getName();
-        if (n.equals("scenario") || n.equals("board") || n.equals("rng") || n.equals("current") || n.equals("logListener")) continue;
+        if (n.equals("scenario") || n.equals("board") || n.equals("rng") || n.equals("current") || n.equals("logListener") || n.startsWith("steer")) continue;
         if (n.equals("this$0")) continue;
         f.setAccessible(true);
         Object v = f.get(g);
@@ -472,10 +472,40 @@ public final class Game {
     if (hh != null) hh.keep(oldHh);   // hidden hands: this computer's key and side stay
   }
 
-  int rand(int n) {
+  /** Steering for a game rebuilt from a classic module's log (ccmue.legacy.ClassicReplay, from CCA's V4Replay; null in
+   *  play): the card the next draw should take and the face the next die should show, as that log has them. A steered
+   *  draw is recorded as the action's roll, so the game replays without the steering (and without any seed). */
+  public transient java.util.function.Supplier<Card> steerCard;
+  public transient java.util.function.Supplier<Face> steerDie;
+  /** An import: the roll stops short here (the log's players rolled fewer dice than the rules give). */
+  public transient java.util.function.BooleanSupplier steerNone;
+  /** The dice an imported log's players left unrolled, so far, and the rules' count of the last such roll. */
+  public transient int shortDice, shortOf;
+  /** While steering, every draw is recorded (the wish or, without one, the game's own generator). */
+  public transient boolean steering;
+  /** The dice the rules give a attacking d (ranged when not adjacent): an import's check of the log's rolls. */
+  public int diceByRules(Piece a, Piece d) { return Combat.diceByRules(this, a, d); }
+  /** Hexes a unit retreats for each flag. */
+  public int retreatHexes(Piece u) { return u.retreat(); }
+  /** A copy of the game as it stands (null while a step is applied). */
+  public Game copy() { return GameCopy.of(this); }
+  /** A copy, else a replay of the record. */
+  public Game copyOrReplay() { Game c = copy(); return c != null ? c : replay(scenario, encodedHistory()); }
+  int rand(int n) { return rand(n, null, false); }
+  int rand(int n, java.util.function.IntSupplier wish) { return rand(n, wish, false); }
+  /** none: the value n may stand for "no die" (an imported log whose players rolled fewer dice than the rules give). */
+  int rand(int n, java.util.function.IntSupplier wish, boolean none) {
+    if (steering && current != null && current.rollCursor >= current.rolls.size()) {
+      if (none && steerNone != null && steerNone.getAsBoolean()) { current.rolls.add(n); current.rollCursor++; return n; }
+      int w = wish == null ? -1 : wish.getAsInt();
+      int v = w >= 0 && w < n ? w : current.seed != null ? current.next(n) : rng.nextInt(n);
+      current.rolls.add(v); current.rollCursor++;
+      return v;
+    }
     int v;
     if (current != null && current.rollCursor < current.rolls.size()) {
       v = current.rolls.get(current.rollCursor++);
+      if (none && v == n) return v;
       if (v < 0 || v >= n) throw new IllegalArgumentException("Recorded random value out of range");
     } else if (current != null && (current.seed != null || options.contains(SEEDED))) {
       if (current.seed == null) { byte[] b = new byte[32]; for (int i = 0; i < 32; i++) b[i] = (byte) rng.nextInt(256); current.withSeed('L', Fair.hex(b), null); }
@@ -487,8 +517,13 @@ public final class Game {
     }
     return v;
   }
-  Face rollDie() { return Face.DIE[rand(6)]; }
-  List<Face> rollDice(int n) { List<Face> l = new ArrayList<>(); for (int i = 0; i < n; i++) l.add(rollDie()); return l; }
+  Face rollDie() { return Face.DIE[rand(6, () -> { Face f = steerDie == null ? null : steerDie.get(); return f == null ? -1 : f.ordinal(); })]; }
+  /** A roll of n dice; an imported log's short roll has fewer (rand's none). */
+  List<Face> rollDice(int n) {
+    List<Face> l = new ArrayList<>();
+    for (int i = 0; i < n; i++) { int v = rand(6, () -> { Face f = steerDie == null ? null : steerDie.get(); return f == null ? -1 : f.ordinal(); }, true); if (v < 6) l.add(Face.DIE[v]); else { shortDice++; shortOf = n; } }
+    return l;
+  }
   Roll showRoll(Side s, Msg title, List<Face> f, int target) { Roll r = new Roll(s, title, f, target); rolls.add(r); return r; }
 
   void log(String key, Object... args) { log(new Msg(key, args)); }
@@ -611,7 +646,7 @@ public final class Game {
       deck.remove(deck.size() - 1);
       return c;
     }
-    return deck.remove(rand(deck.size()));
+    return deck.remove(rand(deck.size(), () -> { Card c = steerCard == null ? null : steerCard.get(); return c == null ? -1 : deck.indexOf(c); }));
   }
   Card drawCard(Side s) { return drawCard(s, 1); }
   /** The discards go back into the Command deck (hidden hands: back to the service's deck first). */

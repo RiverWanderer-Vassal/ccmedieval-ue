@@ -214,6 +214,12 @@ final class Combat {
   }
 
   /** Shared by the steps of one combat sequence: one leader casualty check per leader; units' strength at its start. */
+  /** The dice the rules give a attacking d (ranged when not adjacent), for a classic log's import. */
+  static int diceByRules(Game g, Piece a, Piece d) {
+    if (a == null || d == null || a.hex == null || d.hex == null) return 0;
+    boolean ranged = Board.distance(a.hex, d.hex) > 1;
+    try { return Math.max(0, new Strike(new Seq(), a, d, ranged ? Strike.Type.RANGED : Strike.Type.CLOSE).dice(g, a, d)); } catch (RuntimeException e) { return 0; }
+  }
   static final class Seq {
     final Set<Integer> checked = new HashSet<>();
     final Map<Integer, Boolean> fullAtStart = new HashMap<>();

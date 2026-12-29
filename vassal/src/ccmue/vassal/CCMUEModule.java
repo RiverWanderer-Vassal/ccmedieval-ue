@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.58";
+  public static final String VERSION = "0.0.59";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -1345,6 +1345,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (!Edition.GUEST) {   // the Guest makes no reports
         javax.swing.JMenuItem rep = new javax.swing.JMenuItem(StartScreen.st("start.report") + "…"); rep.setToolTipText(ccue.ui.BrowserLook.tip(StartScreen.st("start.reportTip")));
         rep.addActionListener(e -> showReportDialog(null)); tools.add(rep);
+        javax.swing.JMenuItem imp = new javax.swing.JMenuItem(I18n.t("ui.classic.menu")); imp.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.classic.menuTip")));
+        imp.addActionListener(e -> importClassic()); tools.add(imp);
       }
       // Vassal's Load Continuation, Refresh Counters and Debug Window hidden, as CCN, CCA and CCSB; Vassal builds the
       // menu itself, so they are hidden again each time it opens
@@ -1357,6 +1359,43 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       });
     } catch (RuntimeException e) { /* the browser's ‹ Start Screen button has it too */ }
   }
+  /** Tools › Import a classic game log… (core: classic logs import and film; as CCA's v4.3 import): a log of the classic
+   *  Medieval module is played again as a UE game (ClassicImport) off the Swing thread, saved as a UE .vsav beside it,
+   *  then made into a report and video, or opened in the module. */
+  void importClassic() {
+    java.awt.Component owner = GameModule.getGameModule().getPlayerWindow();
+    java.util.prefs.Preferences fp = java.util.prefs.Preferences.userRoot().node("ccmue/classicimport");
+    File log = ccue.ui.FilePicker.openOne(owner, I18n.t("ui.classic.menu"), new File(fp.get("dir", System.getProperty("user.home"))), I18n.t("ui.classic.filter"), "vlog");
+    if (log == null) return;
+    fp.put("dir", log.getAbsoluteFile().getParent());
+    javax.swing.JProgressBar bar = new javax.swing.JProgressBar(); bar.setIndeterminate(true); bar.setString(I18n.t("ui.classic.working", log.getName())); bar.setStringPainted(true);
+    bar.setPreferredSize(new java.awt.Dimension(420, 24));
+    javax.swing.JDialog dlg = new javax.swing.JDialog(SwingUtilities.getWindowAncestor(owner), I18n.t("ui.classic.title"), java.awt.Dialog.ModalityType.MODELESS);
+    javax.swing.JPanel pp = new javax.swing.JPanel(new java.awt.BorderLayout()); pp.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 12, 12)); pp.add(bar); dlg.setContentPane(pp);
+    dlg.pack(); dlg.setLocationRelativeTo(owner); dlg.setVisible(true);
+    String vmod = GameModule.getGameModule().getDataArchive().getName();
+    Thread t = new Thread(() -> {
+      ClassicImport.Made m = null; String err = null;
+      try {
+        String md = null;
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(vmod)) { java.util.zip.ZipEntry e = z.getEntry("moduledata"); if (e != null) md = new String(z.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); } catch (IOException e) { }
+        m = ClassicImport.convert(log, null, md);
+      } catch (Exception | Error e) { err = e.getMessage() == null ? e.toString() : e.getMessage(); }
+      final ClassicImport.Made made = m; final String error = err;
+      SwingUtilities.invokeLater(() -> {
+        dlg.dispose();
+        if (made == null) { JOptionPane.showMessageDialog(owner, "<html><body style='width:380px'>" + esc(I18n.t("ui.classic.failed", error)) + "</body></html>", I18n.t("ui.classic.title"), JOptionPane.WARNING_MESSAGE); return; }
+        String scen = made.result.scenario == null || made.result.scenario.name.isEmpty() ? made.code : made.code + " " + made.result.scenario.name;
+        String msg = I18n.t("ui.classic.done", scen, made.result.turns, made.result.ruleTurns, made.result.correctedTurns, made.result.corrections, made.save.getName());
+        Object[] opts = { I18n.t("ui.classic.video"), I18n.t("ui.classic.open"), I18n.t("ui.classic.close") };
+        int k = JOptionPane.showOptionDialog(owner, "<html><body style='width:420px'>" + esc(msg).replace("\n", "<br>") + "</body></html>", I18n.t("ui.classic.title"),
+            JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opts, opts[0]);
+        if (k == 0) runReport(made.save, made.save, made.save.getName().replaceAll("\\.vsav$", ""), "overview", GameFilm.available(), null, ClassicImport.players(made.result), null, false);
+        else if (k == 1) GameModule.getGameModule().getGameState().loadGameInBackground(made.save);
+      });
+    }, "CCMUE classic import"); t.setDaemon(true); t.start();
+  }
+  static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
   /** Vassal's Tools entries the module does not use: hidden (not removed: Vassal may look for them). As CCSB. */
   static void hideVassalTools(javax.swing.JMenu tools) {
     java.util.Set<String> hide = new java.util.HashSet<>();
