@@ -1,5 +1,9 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.53 (29 Dec 2026) - Game logs keep every step
+- A change of seat (and a resync) now always reaches the game's log. Before, the second half of these was lost from
+  the log once it had been saved more than once, so a film or report of that game could fail.
+
 0.0.52 (29 Dec 2026) - GMT's boxes
 - The Quick setup now asks which boxes you own: the Base Game and Expansion #1: Crusades Mid-Eastern Battles I. GMT asks
   that one player in each game owns the game. Please answer accurately.

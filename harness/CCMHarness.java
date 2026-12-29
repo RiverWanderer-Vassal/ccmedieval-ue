@@ -134,6 +134,7 @@ public class CCMHarness {
       log.println("DICE RECORD rows " + rows.size() + (rows.isEmpty() ? "" : ": first " + desc(rows.get(0)) + " | last " + desc(rows.get(rows.size() - 1))));
       if (rows.isEmpty()) throw new AssertionError("Dice record empty after " + done + " actions");
     }
+    logCheck(gm, m, rp);   // a Back and a seat change reach the .vlog (core LogSaver kept only a compound command's first part, CCSB 0.0.45)
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
         + m.game().banners(Side.TOP) + "-" + m.game().banners(Side.BOTTOM) + "; phase " + m.game().phase());
@@ -173,6 +174,58 @@ public class CCMHarness {
     log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
+  }
+  /**
+   * The game's .vlog against the game: plays on to a step that may be taken back, presses Back, changes seat, writes the
+   * log twice more, then reads the log: its last state plus the actions after it must be the game's history, and the
+   * seat change must be in it. Prints LOGCHECK OK or LOGCHECK MISMATCH.
+   */
+  static void logCheck(GameModule gm, CCMUEModule m, RandomPlayer rp) throws Exception {
+    boolean backed = false;
+    for (int i = 0; i < 200 && !backed && m.game().phase() != Game.Phase.OVER; i++) {
+      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+      idle();
+      final int n = m.game().historySize();
+      if (n > 2 && !m.game().lastStepRevealed()) { SwingUtilities.invokeAndWait(m::requestUndo); idle(); backed = m.game().historySize() == n - 1; }
+    }
+    java.lang.reflect.Method cs = CCMUEModule.class.getDeclaredMethod("claimSide", String.class); cs.setAccessible(true);
+    SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, ccmue.ui.ScenarioBrowser.TOP); } catch (Exception e) { e.printStackTrace(log); } });
+    idle();
+    for (int i = 0; i < 3; i++) { SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } }); idle(); }
+    Class<?> al = Class.forName("ccmue.vassal.AutoLog");
+    java.lang.reflect.Method fl = al.getDeclaredMethod("flush"); fl.setAccessible(true);
+    java.lang.reflect.Field cur = al.getDeclaredField("current"); cur.setAccessible(true);
+    SwingUtilities.invokeAndWait(() -> { try { fl.invoke(null); fl.invoke(null); } catch (Exception e) { e.printStackTrace(log); } });
+    File f = (File) cur.get(null);
+    if (f == null || !f.isFile()) { log.println("LOGCHECK MISMATCH: no log file (" + f + ")"); return; }
+    String text;
+    try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f); InputStream in = new VASSAL.tools.io.DeobfuscatingInputStream(z.getInputStream(z.getEntry("savedGame")))) { text = new String(in.readAllBytes(), "UTF-8"); }
+    List<String> enc = new ArrayList<>();
+    walk(gm, gm.decode(text), enc);
+    List<String> hist = null; int adds = 0;
+    for (String e : enc) {
+      if (e.startsWith("CCMUES\t")) { String[] p = e.substring(7).split("\t", 2); hist = new ArrayList<>(p.length < 2 || p[1].isEmpty() ? List.of() : Arrays.asList(p[1].split("\u0001"))); }
+      else if (e.startsWith("CCMUEA\t") && hist != null) hist.add(e.substring(7).split("\t", 2)[1]);
+      else if (e.startsWith("PLAYER\t")) adds++;
+    }
+    List<String> game = m.game().encodedHistory();
+    boolean ok = backed && game.equals(hist) && adds > 0;
+    log.println("LOGCHECK " + (ok ? "OK" : "MISMATCH") + ": back=" + backed + " log steps=" + (hist == null ? "none" : hist.size()) + " game steps=" + game.size() + " seat changes in log=" + adds + " commands=" + enc.size());
+  }
+  static void walk(GameModule gm, VASSAL.command.Command c, List<String> out) {
+    if (c == null) return;
+    VASSAL.command.Command inner = c instanceof VASSAL.build.module.BasicLogger.LogCommand ? ((VASSAL.build.module.BasicLogger.LogCommand) c).getLoggedCommand() : null;
+    if (inner != null) walk(gm, inner, out);
+    else { String e = encodeAlone(gm, c); if (e != null) out.add(e); }
+    for (VASSAL.command.Command s : c.getSubCommands()) walk(gm, s, out);
+  }
+  @SuppressWarnings("unchecked")
+  static String encodeAlone(GameModule gm, VASSAL.command.Command c) {   // the command alone, not what is appended to it
+    try { java.lang.reflect.Field f = VASSAL.command.Command.class.getDeclaredField("seq"); f.setAccessible(true);
+      Object seq = f.get(c); if (!(seq instanceof List) || ((List<?>) seq).isEmpty()) return gm.encode(c);
+      List<Object> keep = new ArrayList<>((List<Object>) seq); ((List<Object>) seq).clear();
+      try { return gm.encode(c); } finally { ((List<Object>) seq).addAll(keep); } }
+    catch (Exception e) { return gm.encode(c); }
   }
   /** Help › Report an issue…: the dialog (no GitHub button, no Add…), then a report sent to a stand-in relay: its zip (log, save, debug details) and picture (core v0.93.0). */
   static void reportTest(GameModule gm, String out) throws Exception {
