@@ -2,7 +2,7 @@ Commands & Colors: Medieval Ultimate Edition - change log
 
 0.0.97 (29 Dec 2026) - Objective banners in the summary; same-password guard; Like the classic Vassal module
 - The game over window counts Objective banners (it showed none: report 213). The Wars of the Roses battles whose
-  banners are held "as long as a unit occupies the hex" (St Albans, Northampton, Mortimer's Cross, Hexham) now give the
+  banners are held "as long as a unit occupies the hex" (St Albans, Northampton, Mortimer's Cross, Barnet) now give the
   banner the moment a unit moves in and take it back the moment it leaves, instead of at the start of the next turn.
 - Seats are recorded by name and kept with the game. When Vassal gives you a seat only because your Vassal password
   matches its holder's, you watch instead (the holder is in the room) or are asked whether you are that player, as in
@@ -10,6 +10,12 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - Quick setup: "Like the classic Vassal module" on How would you like to play? (the board game's pace, a clean board,
   dice in the tray, the classic labels), and the units page offers Blocks, Labels and Figures.
 - In all 11 languages.
+
+0.0.96 (29 Dec 2026) - Azaz
+- New battle from commandsandcolors.net: Azaz (JB02). Leo I of Armenia gives leader support only to the Armenian units
+  (light bow infantry, auxilia, medium infantry and Turcopoles). The marked Seljuk bowmen are low on arrows: after each
+  Ranged Combat they roll a die, and a green symbol, sword or helmet leaves them out of arrows for the rest of the
+  battle (no Parthian Shot either). Once the Crusaders hold 4 banners the whole Seljuk army is under Retreat & Panic.
 
 0.0.95 (29 Dec 2026) - Length filter and Orders used
 - Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3

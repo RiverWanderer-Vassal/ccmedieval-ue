@@ -247,6 +247,7 @@ public final class Scenario {
           if (p.length == 3) s.faqs.add(new String[] { p[0].trim(), p[1].trim(), p[2].trim() }); else s.faqs.add(new String[] { "", "", val.trim() });
           break;
         }
+        case "panicat": s.panicAt.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;   // JB02
         case "rally": { Side rs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.rally.computeIfAbsent(rs, x -> new ArrayList<>()).add(Board.parse(w[i])); break; }   // 2C04
         case "caltrops": { Side cs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.caltrops.put(Board.parse(w[i]), cs); break; }   // MS07: the Wadi stream
         case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else if (w[i].equals("instant")) h.instant = true; else if (w[i].equals("keep")) h.keep = true; else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
@@ -294,6 +295,8 @@ public final class Scenario {
   public final Map<Hex, Side> caltrops = new HashMap<>();
   /** 2C04 Rally Points: that side retreats, feigns and evades toward its closest rally point (each step nearer to it). */
   public final Map<Side, List<Hex>> rally = new EnumMap<>(Side.class);
+  /** JB02 (panicat: SIDE N): that side is under Retreat & Panic once the enemy holds N banners. */
+  public final Map<Side, Integer> panicAt = new EnumMap<>(Side.class);
   public static final class Hold { public int banners; public Side side; public boolean instant, keep; public final List<Hex> hexes = new ArrayList<>(); }
   /**
    * Wars of the Roses treachery: the units with marker {@code group} leave the battle (remove; no banners) or change sides

@@ -1222,5 +1222,25 @@ public final class ScriptedRules {
     w = g.wagonAt(Board.parse("7,10"));
     play(g, Card.ORDER_2_CENTER); order(g, w);
     yes("wagon: may leave by the centre of its own baseline", g.canExit(w));
+    // JB02: short of arrows
+    g = game("option: LOW_ARROWS_LOW", "unit: BOTTOM LB 6,9 mark=LOW", "unit: TOP M 6,7");
+    Piece lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    attack(g, lb, "6,7", "HHS");
+    yes("arrows: a sword and the unit is out of arrows", lb.noRanged && lb.range() == 0);
+    g = game("option: LOW_ARROWS_LOW", "unit: BOTTOM LB 6,9 mark=LOW", "unit: TOP M 6,7");
+    lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    attack(g, lb, "6,7", "HHM");
+    yes("arrows: a blue symbol and it keeps them", !lb.noRanged);
+    // JB02: Leo I supports only the Armenians
+    g = game("option: ALLY_LEADER_ARMENIAN", "unit: BOTTOM M 6,9", "unit: BOTTOM M 8,9 mark=ARMENIAN", "leader: BOTTOM Leo 6,9 mark=ARMENIAN", "leader: BOTTOM Leo2 8,9 mark=ARMENIAN", "unit: TOP M 1,1");
+    yes("ally leader: no support for others", !Combat.helps(g, at(g, "6,9") == null ? null : g.attachedLeader(g.unitAt(Board.parse("6,9"))), g.unitAt(Board.parse("6,9"))));
+    yes("ally leader: supports his own", Combat.helps(g, g.attachedLeader(g.unitAt(Board.parse("8,9"))), g.unitAt(Board.parse("8,9"))));
+    // JB02: Retreat & Panic from the enemy's 4th banner
+    g = game("panicat: TOP 4", "unit: TOP M 6,3", "unit: BOTTOM M 1,11");
+    yes("panic at 4: not before", !Combat.panics(g, at(g, "6,3")));
+    for (int i = 0; i < 4; i++) g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.hold"));
+    yes("panic at 4: from the 4th banner", Combat.panics(g, at(g, "6,3")));
   }
 }
