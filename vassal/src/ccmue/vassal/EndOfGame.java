@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
+package ccmue.vassal;
+
+import VASSAL.build.GameModule;
+import ccmue.engine.Action;
+import ccmue.engine.Game;
+import ccmue.engine.Text;
+import ccmue.results.GameFigures;
+import ccmue.ui.Edition;
+import ccmue.ui.I18n;
+import ccue.engine.Msg;
+import ccue.engine.Side;
+import ccue.results.MatchScore;
+import ccue.ui.GameOver;
+import ccue.vassal.GameFiles;
+import java.awt.Component;
+import java.io.File;
+import java.util.*;
+
+/**
+ * The end of a game (core GameOver and GameFiles, v0.121.0; Fable's review of Mark's first Medieval game, 29 Dec 2026:
+ * "Nothing happens when the game ends" and "The game folder is missing three files"): the game-over window once the
+ * board has shown the deciding step, with Play again, Swap sides (a Match of two games) and Save and exit, the Match
+ * window after the return game, and the diagnostic files beside the log (battle.txt, .why, .undo).
+ */
+final class EndOfGame implements GameOver.Host {
+  final CCMUEModule m;
+  final GameOver over = new GameOver(this);
+  /** The four Match tie-breaks, ticked in the module's settings (as CCN's Game Setup). */
+  final Map<MatchScore.Tie, VASSAL.configure.BooleanConfigurer> ties = new EnumMap<>(MatchScore.Tie.class);
+  /** An action was made or received since the game was loaded: a game that is over now has just ended here. */
+  boolean acted;
+
+  EndOfGame(CCMUEModule m) { this.m = m; }
+
+  void prefs(GameModule gm, String tab) {
+    for (MatchScore.Tie t : MatchScore.Tie.values()) {
+      VASSAL.configure.BooleanConfigurer b = new VASSAL.configure.BooleanConfigurer("ccmue.MATCH_TIE_" + t.name(), text(t == MatchScore.Tie.LEADERS ? "ui.flow.tie.LEADERS_ONLY" : "ui.flow.tie." + t.name()), Boolean.TRUE);
+      gm.getPrefs().addOption(tab, b); ties.put(t, b);
+    }
+    GameFiles.log = () -> AutoLog.current;
+  }
+
+  /** After each refresh: the game has just ended here (not loaded finished, not a log stepped through). */
+  void afterRefresh() {
+    Game g = m.game;
+    if (g == null || g.phase() != Game.Phase.OVER || !acted || m.replayingLog()) return;
+    if (over.gameEnded(key(g))) battleLog();
+  }
+
+  static String key(Game g) { return g.historySize() == 0 ? null : g.scenario.code + "/" + Integer.toHexString(g.encodedHistory().get(0).hashCode()); }
+
+  /** The game's battle log in English, each line with its action index, beside the game's log (core GameFiles). */
+  void battleLog() {
+    Game g = m.game; File log = AutoLog.current;
+    if (g == null || log == null) return;
+    Text en = Text.of("en"); StringBuilder b = new StringBuilder();
+    List<Msg> ms = g.logMsgs();
+    for (int i = 0; i < ms.size(); i++) {
+      String line; try { line = en.render(g, ms.get(i)).replaceAll("<[^>]+>", "").trim(); } catch (RuntimeException e) { continue; }
+      b.append('[').append(g.logStep(i)).append("] ").append(line).append('\n');
+    }
+    GameFiles.battleLog(log, b.toString());
+  }
+
+  // ---------------------------------------------------------------- GameOver.Host
+
+  @Override public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
+  @Override public Component owner() { return m.holder; }
+  static Side side(int i) { return i == 0 ? Side.TOP : Side.BOTTOM; }
+  @Override public String sideName(int s) { return m.game == null ? "" : I18n.side(m.game, side(s)); }
+  @Override public String player(int s) { String p = m.playerName(side(s)); return p == null || p.isEmpty() ? null : p; }
+  @Override public String winsLine(int s) { return I18n.t("ui.greport.wins", sideName(s)); }
+  @Override public String endLine() {
+    Game g = m.game; if (g == null) return null;
+    List<Msg> ms = g.logMsgs();
+    for (int i = ms.size() - 1; i >= 0; i--) if (ccmue.results.BattleReport.END.contains(ms.get(i).key)) return I18n.r(g, ms.get(i)).replaceAll("<[^>]+>", "");
+    return null;
+  }
+  @Override public int turns() { return m.game == null ? 0 : m.game.turn(); }
+  @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
+  @Override public MatchScore.Figures figures() { return GameFigures.of(m.game); }
+  @Override public int bannersNeeded() { return m.game == null ? 0 : m.game.scenario.banners; }
+  @Override public Collection<String> options() { return m.game == null ? Collections.emptySet() : m.game.options(); }
+  @Override public boolean canStart() { return !Edition.GUEST; }
+  @Override public boolean busy() { return m.panel != null && m.panel.board().busy(); }
+  @Override public boolean tie(MatchScore.Tie t) { VASSAL.configure.BooleanConfigurer b = ties.get(t); return b == null || Boolean.TRUE.equals(b.booleanValue()); }
+  @Override public void setTie(MatchScore.Tie t, boolean on) { VASSAL.configure.BooleanConfigurer b = ties.get(t); if (b != null) b.setValue(on); }
+
+  /** Play again, Swap sides, or the next game of a Match: the same battle with the same choices, started at once. */
+  @Override public void restart(boolean swap, boolean asMatch) {
+    Game g = m.game; if (g == null || m.scenarioName == null) return;
+    if (Edition.GUEST) { m.panelFlash(I18n.t("ui.guest.cannotStart")); return; }
+    if (swap && m.opponentPresent()) { m.panelFlash(I18n.t("ui.flow.swapOnline")); return; }   // online: the players change seats themselves first
+    Set<String> o = new TreeSet<>();
+    for (String x : g.options()) if (!x.startsWith("DICE:") && !x.startsWith(MatchScore.OPTION) && !x.equals(ccmue.engine.HiddenHands.OPTION)) o.add(x);
+    ccue.seat.SeatPlayers.Choice ai = ccue.seat.SeatPlayers.choice(g.options());
+    if (swap && ai != null) {   // the computer takes the side the player leaves
+      o.removeIf(x -> x.startsWith("AI:"));
+      for (String x : g.options()) if (x.startsWith("AI:")) o.add("AI:" + Side.valueOf(ai.side).other().name() + x.substring(3 + ai.side.length()));
+    }
+    if (asMatch) {
+      o.removeIf(x -> x.startsWith(MatchScore.OPTION));
+      o.add(GameOver.nextMatchOption(g.options(), Integer.toHexString(g.encodedHistory().get(0).hashCode() & 0x7fffffff), GameFigures.of(g)));
+    }
+    if (g.diceGame() != null) o.add("SECURE_DICE");   // the new game gets its own dice from the service, as this one did
+    Side mine = m.mySide();
+    over.close();
+    AutoLog.flush(); battleLog();
+    if (swap && mine != null && !m.isHotSeat()) m.claimSide(CCMUEModule.toChoice(CCMUEModule.rosterName(mine.other())));
+    acted = false;
+    m.startNew(m.scenarioName, o);
+    m.startGame();
+  }
+
+  /** Save and exit: Vassal's own Save As (a .vsav beside the log by default), then the game closes. */
+  @Override public void saveAndExit() {
+    over.close();
+    AutoLog.flush(); battleLog();
+    try {
+      VASSAL.build.module.GameState gs = GameModule.getGameModule().getGameState();
+      javax.swing.Action save = (javax.swing.Action) ccue.vassal.VassalHooks.field("VASSAL.build.module.GameState", "saveGameAs").get(gs);
+      javax.swing.Action close = (javax.swing.Action) ccue.vassal.VassalHooks.field("VASSAL.build.module.GameState", "closeGame").get(gs);
+      if (save != null) save.actionPerformed(new java.awt.event.ActionEvent(m.holder, 0, "save"));
+      if (close != null) close.actionPerformed(new java.awt.event.ActionEvent(m.holder, 0, "close"));
+    } catch (Exception | LinkageError e) { m.panelFlash(String.valueOf(e.getMessage())); }
+  }
+}

@@ -19,9 +19,9 @@ import javax.swing.*;
  *   xvfb-run java -cp <VASSAL lib>/*:build/harness CCMHarness <vmod> <out dir> <steps>   (-Dscen=001 -Dw=1440 -Dh=810)
  */
 public class CCMHarness {
-  static PrintStream log;
+  static PrintStream log; static String OUT;
   public static void main(String[] a) throws Exception {
-    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]);
+    String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]); OUT = out;
     new File(out).mkdirs();
     log = new PrintStream(new FileOutputStream(out + "/harness.log"), true, "UTF-8");
     killDialogs();
@@ -232,6 +232,30 @@ public class CCMHarness {
     boolean kept = false; for (String id : before) if (!id.isEmpty() && after.contains("PLAYER\t" + id + "\t")) kept = true;
     boolean scrubbed = m.game().phase() == Game.Phase.OVER && !before.isEmpty() && !kept;
     log.println("SCRUBCHECK " + (scrubbed ? "OK" : "MISMATCH") + ": over=" + (m.game().phase() == Game.Phase.OVER) + " passwords before=" + before.size() + " ids after=" + left + " any password kept=" + kept);
+    // the game-over window once the board has settled (core GameOver), battle.txt beside the log (core GameFiles), Play again
+    javax.swing.JDialog over = null;
+    for (int i = 0; i < 80 && over == null; i++) {
+      Thread.sleep(250);
+      for (Window w : Window.getWindows()) if (w instanceof javax.swing.JDialog && w.isShowing() && "Game over".equals(((javax.swing.JDialog) w).getTitle())) over = (javax.swing.JDialog) w;
+    }
+    File battle = ccue.vassal.LogNames.beside(f, " battle.txt");
+    log.println("GAMEOVERCHECK " + (over != null && battle.isFile() ? "OK" : "MISMATCH") + ": window=" + (over != null) + " battle.txt=" + battle.isFile() + (battle.isFile() ? " lines=" + java.nio.file.Files.readAllLines(battle.toPath()).size() : ""));
+    if (over != null) {
+      { final javax.swing.JDialog d2 = over; BufferedImage im = new BufferedImage(d2.getWidth(), d2.getHeight(), BufferedImage.TYPE_INT_RGB);
+        SwingUtilities.invokeAndWait(() -> { Graphics2D g = im.createGraphics(); d2.paint(g); g.dispose(); }); ImageIO.write(im, "png", new File(OUT + "/8_game_over.png")); }
+      javax.swing.AbstractButton again = findButton(over, "Play again");
+      if (again != null) SwingUtilities.invokeAndWait(again::doClick);
+      for (int i = 0; i < 40 && (m.game() == null || m.game().phase() == Game.Phase.OVER); i++) { Thread.sleep(250); idle(); }
+      boolean fresh = m.game() != null && m.game().phase() != Game.Phase.OVER && m.game().historySize() <= 3;
+      log.println("RESTARTCHECK " + (again != null && fresh ? "OK" : "MISMATCH") + ": button=" + (again != null) + " new game steps=" + (m.game() == null ? -1 : m.game().historySize()));
+    }
+  }
+  static javax.swing.AbstractButton findButton(Container c, String text) {
+    for (Component x : c.getComponents()) {
+      if (x instanceof javax.swing.AbstractButton && text.equals(((javax.swing.AbstractButton) x).getText())) return (javax.swing.AbstractButton) x;
+      if (x instanceof Container) { javax.swing.AbstractButton b = findButton((Container) x, text); if (b != null) return b; }
+    }
+    return null;
   }
   static void walk(GameModule gm, VASSAL.command.Command c, List<String> out) {
     if (c == null) return;
@@ -343,7 +367,7 @@ public class CCMHarness {
       while (true) {
         try {
           Thread.sleep(300);
-          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle())) {
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle())) {
             JDialog d = (JDialog) w;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");

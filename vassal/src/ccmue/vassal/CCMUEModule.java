@@ -249,6 +249,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     });
     I18n.setLanguage(VASSAL.i18n.Resources.getLocale().getLanguage());
     PREFS_TAB = I18n.t("ui.prefs.tab");
+    end.prefs(gm, PREFS_TAB);   // the Match tie-breaks; the diagnostic files follow the log (core GameOver, GameFiles)
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
     // images from images/; sounds from sounds/ (core repo standard "Sounds in sounds/"), or images/ in a module built before it
@@ -540,6 +541,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void setup(boolean gameStarting) {
     resetSecure();
     if (!gameStarting) {
+      end.battleLog();   // <log> battle.txt (core GameFiles), at close as at the game's end
       AutoLog.flush();   // the game closed: its log written at once, as CCA (the last action's background write may not have landed)
       // its test report offered, over or not, when actions were taken in it here (Mark, 6 Dec 2026: "Wait for the close of
       // the game or the module itself"); modal: Vassal waits for it, quitting too
@@ -686,7 +688,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   void loadState(String scen, List<String> history) {
     rebuildWhy = null;
-    if (!undoing) clearRedo();   // a save, a resync, the other player's undo: nothing can be redone
+    if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
     try {
@@ -707,6 +709,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void receive(ActionCmd c) {
     refusedWhy = null;
     clearRedo();   // another player's step: nothing here can be redone
+    end.acted = true;
     if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
     try {
       Action a = Action.decode(c.action);
@@ -1021,6 +1024,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       catch (HiddenHands.Need n) { hidden.resolve(game, game.hiddenGame(), a, n, () -> { try { actLocal(a); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage())))); return; }
     } else
     game.apply(a);   // throws if illegal; on success a carries its recorded dice and draws
+    end.acted = true;
     clearRedo();   // a new step: what was undone can't be redone
     timelineAction(true);
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), a.encode()));
@@ -1036,7 +1040,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   ccue.engine.PlayerClocks clocks;
   /** The game the clocks (or their absence) belong to: its first step; and the step they last saw. */
   String clocksGame; int clocksStep = -1;
-  @Override public void afterRefresh() { tickClocks(); }
+  @Override public void afterRefresh() { tickClocks(); end.afterRefresh(); }
+  /** The game-over window, the Match and the files beside the log (core GameOver and GameFiles, v0.121.0). */
+  final EndOfGame end = new EndOfGame(this);
   void tickClocks() {
     if (game == null || game.historySize() == 0) return;
     String key = game.scenario.code + "/" + game.encodedHistory().get(0);
@@ -1108,6 +1114,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (bd == null || bd.side == null || !canAct(bd.side)) { panelFlash(I18n.t("ui.module.undoOwnOnly")); return; }
     String first = h.get(0);
     redo.undone(h.get(h.size() - 1), h.size());
+    ccue.vassal.GameFiles.undone(back.size(), Collections.singletonList(h.get(h.size() - 1)), bd.side.name());   // <log>.undo (core GameFiles)
     undoing = true;
     try { loadState(scenarioName, back); } finally { undoing = false; }
     redoGame = first;
@@ -1136,6 +1143,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     Decision d = game.decision();
     try { game.applyRecorded(Action.decode(step)); }
     catch (IllegalArgumentException ex) { clearRedo(); panelFlash(I18n.err(game, ex)); return; }
+    end.acted = true;
     Side actor = game.stepActor(game.historySize() - 1);
     String sd = actor != null ? actor.name() : d == null || d.side == null ? "" : d.side.name();
     timelineAction(true);
@@ -1225,6 +1233,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   };
   @Override public ccue.ui.BotStepBar.Host botSteps() { return computer == null ? null : botStepHost; }
   boolean computerUnavailableSaid;
+  VASSAL.configure.BooleanConfigurer aiWhyPref;
   void computerSeatSetUp(GameModule gm) {
     try { Class.forName("ccmue.vassal.ComputerPlayers").getDeclaredMethod("registerBuiltIn", String.class).invoke(null, VERSION); }   // a Guest build carries no computer players
     catch (ReflectiveOperationException | LinkageError e) { return; }
@@ -1238,7 +1247,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ap.run(); pc.addPropertyChangeListener(e -> ap.run());
     VASSAL.configure.BooleanConfigurer why = new VASSAL.configure.BooleanConfigurer("ccmue.AI_WHY", I18n.t("ui.prefs.aiWhy"), Boolean.FALSE);
     gm.getPrefs().addOption(PREFS_TAB, why);
-    ccue.seat.SeatPlayers.sayWhy = () -> Boolean.TRUE.equals(why.booleanValue());
+    ccue.seat.SeatPlayers.sayWhy = () -> true;   // every reason is kept in <log>.why (core GameFiles); the chat has them when ticked
+    aiWhyPref = why;
     computer = new ccue.ui.ComputerSeatTimer<>(new ccue.seat.ComputerSeat.Host<Game, Action>() {
       public Game game() { return game; }
       public ccue.seat.SeatPlayer.Seat<Game, Action> seatFor(Game g) { return computerSeatNow(g); }
@@ -1248,7 +1258,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
       public void changed() { if (panel != null) panel.refresh(); }
-      public void said(String reason) { GameModule.getGameModule().warn(I18n.t("ui.ai.why", BOT_NAME, reason)); }
+      public void said(String reason) {
+        Game g = game; if (g != null && g.historySize() > 0) { ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options()); ccue.vassal.GameFiles.why(EndOfGame.key(g), g.historySize() - 1, c == null ? "" : c.side, g.encodedHistory().get(g.historySize() - 1), reason); }
+        if (aiWhyPref != null && Boolean.TRUE.equals(aiWhyPref.booleanValue())) GameModule.getGameModule().warn(I18n.t("ui.ai.why", BOT_NAME, reason));
+      }
       public void failed(Throwable x) { panelFlash(I18n.t("ui.ai.failed", String.valueOf(x))); }
     }, "ccmue-ai");
     computer.start();
