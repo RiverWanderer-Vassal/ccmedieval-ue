@@ -154,7 +154,7 @@ public class CCMHarness {
         Component gp = findC(gm.getPlayerWindow(), "GamePanel");
         java.lang.reflect.Field f = gp.getClass().getDeclaredField("diceTray"); f.setAccessible(true); ccue.ui.DiceTrayWindow<?> t = (ccue.ui.DiceTrayWindow<?>) f.get(gp);
         t.open(); tr[0] = t.isOpen(); tr[1] = t.shown().size();
-        for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) w).getTitle())) tr[2] = w;
+        for (Window ww : Window.getWindows()) if (ww instanceof JDialog && ww.isVisible() && ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) ww).getTitle())) tr[2] = ww;
       } catch (Exception ex) { tr[0] = ex; } });
       idle(); Thread.sleep(400);
       if (tr[2] instanceof Window) snapWindow((Window) tr[2], out + "/5b_dice_tray.png");
