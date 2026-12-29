@@ -1,5 +1,14 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.59 (29 Dec 2026) - Import classic game logs
+- Tools › Import a classic game log…: pick a log of the classic Commands & Colors: Medieval module (1.9 to 2.2) and it is
+  played again as an Ultimate Edition game, following its cards, draws, dice, orders and moves, with corrections where
+  the old game was not played by the rules. The game is saved beside the log as "<log> (UE).vsav": it opens, replays
+  and can be played on here. Then make its video, or open it.
+- A report made straight from a classic log (Tools › Report a game…) imports it first, so the video comes from the
+  classic log in one step, with the players' names and the date the game was played.
+- In all 11 languages.
+
 0.0.58 (29 Dec 2026) - Film music at the right level
 - The films' music now plays at a level you can hear under the dice and the fighting (it was about 10 dB too quiet).
 

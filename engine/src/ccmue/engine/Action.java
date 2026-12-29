@@ -47,6 +47,7 @@ public final class Action {
 
   public String arg(int i) { return i < args.size() ? args.get(i) : null; }
   public int intArg(int i) { return Integer.parseInt(args.get(i)); }
+  public Board.Hex hex(int i) { return Board.parse(args.get(i)); }
 
   public String encode() {
     String w = ccue.engine.Wire.encode(type.name(), args, rolls, seed, prov, proof);

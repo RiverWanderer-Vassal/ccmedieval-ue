@@ -62,6 +62,13 @@ public final class GameReport {
     String level = System.getProperty("report", "overview"), video = System.getProperty("video", "none");
     File gameFile = new File(a[0]), dir = new File(a[1]); dir.mkdirs();
     File log1 = System.getProperty("vlog") != null ? new File(System.getProperty("vlog")) : gameFile;
+    if (ccmue.vassal.ClassicImport.isClassic(gameFile)) {   // a classic module's log: made into a UE game first, saved beside it
+      ccmue.vassal.ClassicImport.Made m = ccmue.vassal.ClassicImport.convert(gameFile, null, null);
+      System.out.println("NOTE " + m.code + ": " + m.result.summary());
+      if (System.getProperty("players") == null && ccmue.vassal.ClassicImport.players(m.result) != null) System.setProperty("players", ccmue.vassal.ClassicImport.players(m.result));
+      long played = ccmue.vassal.ClassicImport.savedAt(gameFile); if (played > 0 && System.getProperty("played") == null) System.setProperty("played", String.valueOf(played));
+      gameFile = m.save;
+    }
     List<One> games = new ArrayList<>();
     games.add(load(gameFile, log1, System.getProperty("players")));
     if (System.getProperty("return") != null) games.add(load(new File(System.getProperty("return")), new File(System.getProperty("return")), null));
