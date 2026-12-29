@@ -11,6 +11,7 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - Battle Bonus and Shower Shooting: once chosen, the button turns gold with a tick and "+1 die" (or "+2 dice"), and the
   dice shown on each target go up, with a gold ring and "+1", so you can see the bonus is counted.
 - In 11 languages.
+
 0.0.104 (29 Dec 2026) - Jaffa
 - Two new battles from commandsandcolors.net: Jaffa, 1 August 1192 (JB04, The Relief of Jaffa) and 5 August 1192
   (JB05, Saladin's Counterattack).
