@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.111: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.114: module description and reuse guide
 
 Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.158.0 (0d8b3f3)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.111; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Version:** 0.0.114; **library description:** Ultimate Edition - taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.158.0 (0d8b3f3))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,19 +18,20 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.111
+### What is new in 0.0.114
 
 ```
-0.0.111 (29 Dec 2026) - Battle log like Napoleonics, Chat in the Window menu
-- Battle log: dice show as die faces, each entry opens with a mark for its kind of action and the unit's own block, each turn opens with a bar in the side's colour, side and unit names are in their army's colour, losses are in red, and an action that rolled or drew ends with its small grey index, as in the Dice record.
-- Window menu: Chat comes first and shows the chat ready to type in, wherever it sits; F4 does the same. Greyed on the Start Screen and in the browser, which have no chat.
+0.0.114 (29 Dec 2026) - Leaders as standards, Varrobot by name
+- Leaders: in every view a Leader is a standard carrying his head, sized against the unit's block as in Ancients, so leaders no longer crowd the hex. They stand up in the tilted battlefield like the blocks.
+- Wars of the Roses: King Henry VI's Royalty marker (and Queen Margaret's at Tewkesbury) is much bigger, about the size of the standard.
+- Army bar: when Varrobot plays a side, a small robot knight's head and "Varrobot" sit in the player's place under the leader's name. The gold coin at the bar's edge is gone.
 ```
 
 ### Materials in the module
 
 Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-name prefix before the first `_`.
 
-**Images:** 526 files, 52.0 MB
+**Images:** 530 files, 56.0 MB
 
 | Family | Files | MB | Examples |
 |---|---:|---:|---|
@@ -43,8 +44,8 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 | `crus` | 25 | 0.28 | `crus_banner.png`, `crus_cav_HHKC.png`, `crus_cav_HHKC2.png` |
 | `unittype` | 24 | 0.02 | `unittype-A.png`, `unittype-AB.png`, `unittype-E.png` |
 | `ia` | 17 | 4.82 | `ia_darken_the_sky.png`, `ia_fightingmarch.png`, `ia_fire_and_close.png` |
+| `aid` | 16 | 15.25 | `aid_ia_ayy.jpg`, `aid_ia_byz.jpg`, `aid_ia_crus.jpg` |
 | `terrain` | 16 | 0.74 | `terrain-bridge-corner.png`, `terrain-bridge.png`, `terrain-brokenground.png` |
-| `aid` | 12 | 11.33 | `aid_ia_ayy.jpg`, `aid_ia_byz.jpg`, `aid_ia_crus.jpg` |
 | `byz` | 12 | 0.16 | `byz_cav_hc.png`, `byz_cav_lbc.png`, `byz_cav_lc.png` |
 | `hits` | 12 | 0.01 | `hits-0-blocks.png`, `hits-0.png`, `hits-1-blocks.png` |
 | `hun` | 12 | 0.16 | `hun_cav_hc.png`, `hun_cav_lbc.png`, `hun_cav_lc.png` |
