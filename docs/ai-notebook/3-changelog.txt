@@ -2,6 +2,12 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.85 (29 Dec 2026) - Confirmed rolls
+- New game option "Confirmed rolls", for a game against a person (as in Napoleonics): the attacker presses Ready (its
+  dice are shown) before each Close or Ranged Combat, the defender always answers (Stand, or its Evade or First Strike),
+  and the other side sees a fire, a First Strike or a Battle Back coming ("Seen") before the dice fall.
+- The computer answers these at once; in a solo game they pass by themselves.
+
 0.0.84 (29 Dec 2026) - Manual play: the rules off
 - More > Manual > Play in Manual... turns the rules off for the whole table (a reason is asked; online, your opponent is
   asked to agree). A red edge and a "RULES OFF" strip show it; a click on the strip turns the rules back on.
