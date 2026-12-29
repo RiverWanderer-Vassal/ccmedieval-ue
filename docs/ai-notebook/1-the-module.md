@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.99: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.106: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.152.0 (681b62b)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.157.0 (4d54bb9)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.99; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.152.0 (681b62b))
+- **Version:** 0.0.106; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.157.0 (4d54bb9))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,23 +18,26 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.99
+### What is new in 0.0.106
 
 ```
-0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
-- Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
-  full would cost blocks, it ignores by itself the fewest flags that save them, then retreats as far as it can for
-  free; it never holds where falling back costs nothing. Where a full retreat costs nothing, ignoring is your choice,
-  and Bravery is always yours to spend. Games started earlier keep their rule. Shared core v0.152.0.
-- Quicker first start of a new version: the pictures are kept where Vassal does not cut them into tiles (it did 468
-  of them; now only the module's icon).
+0.0.106 (29 Dec 2026) - The browser's map buttons and Game pieces list
+- Scenario browser: a column of buttons under the map's zoom buttons, as in Napoleonics:
+  - Swap the view, so the other side's army is at the bottom.
+  - Tilted 3D view or flat.
+  - Terrain only (this replaces the tick box).
+  - Game pieces: the list of what to set out, each side's units by type with counts and its Leaders, then the terrain
+    tiles by kind. Point at a piece for its name. Another button saves the list as a text file.
+  - The battlefield in a window of its own (F6 switches windows). The game you start carries on in that window.
+- Tours light their hexes on the tilted and swapped views too.
+- In 11 languages.
 ```
 
 ### Materials in the module
 
 Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-name prefix before the first `_`.
 
-**Images:** 468 files, 25.0 MB
+**Images:** 472 files, 26.9 MB
 
 | Family | Files | MB | Examples |
 |---|---:|---:|---|
@@ -60,6 +63,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 | `ccm` | 5 | 1.31 | `CCM.Terrain.Chart.v1.0.png`, `ccm-ref-sheet-base1.jpg`, `ccm-ref-sheet-base2.jpg` |
 | `highlight` | 5 | 0.01 | `highlight-new-block-large.png`, `highlight-new-block-med.png`, `highlight-new-block-rect.png` |
 | `victrack` | 5 | 0.19 | `victrack-5.png`, `victrack-6.png`, `victrack-7.png` |
+| `aid` | 4 | 1.88 | `aid_reference-1.png`, `aid_reference-2.png`, `aid_terrain-1.png` |
 | `mide` | 4 | 0.03 | `mide_banner.png`, `mide_inf_auxbow.png`, `mide_inf_auxbow2.png` |
 | `purp` | 3 | 0.00 | `Purp_all.png`, `Purp_byz.png`, `Purp_crus.png` |
 | `exp1` | 2 | 1.97 | `Exp1 Foot Unit Reference.png`, `Exp1 Mounted Unit Reference.png` |
@@ -75,11 +79,11 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 |---|---:|---:|---|
 | `film` | 5 | 18.11 | `film_call.wav`, `film_end.wav`, `film_intro_ce_fut_en_mai.wav` |
 
-**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 225
+**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 231
 
-**Translations (keys per language):** da 2301, de 2301, en 2287, es 2301, fr 2301, it 2301, ja 2301, ko 2301, nl 2301, pl 2301, scen_da 1325, scen_de 1325, scen_es 1325, scen_fr 1325, scen_it 1325, scen_ja 1325, scen_ko 1325, scen_nl 1325, scen_pl 1325, scen_zh 1325, zh 2301
+**Translations (keys per language):** da 2407, de 2407, en 2393, es 2407, fr 2407, it 2407, ja 2407, ko 2407, nl 2407, pl 2407, scen_da 1356, scen_de 1356, scen_es 1356, scen_fr 1356, scen_it 1356, scen_ja 1356, scen_ko 1356, scen_nl 1356, scen_pl 1356, scen_zh 1356, zh 2407
 
-**Scenario catalogue** (`scenarios/catalogue.tsv`): 121 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
+**Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
 <details><summary>CREDITS.txt</summary>
 
@@ -90,7 +94,7 @@ Commands & Colors: Medieval Ultimate Edition (CCM UE) - credits (licence terms: 
   (c) GMT Games. GMT's material is used under GMT's own terms for electronic versions of its games (see LICENSE.txt).
 - CCM UE: module by Mark Benson (rules engine and interface, after his Commands & Colors: Napoleonics and Ancients
   Ultimate Editions).
-- VarRobot, the computer opponent: a rules-based player built for the UE modules (no AI service is used in games).
+- Varrobot, the computer opponent: a rules-based player built for the UE modules (no AI service is used in games).
 - The CCMedieval 2.2.0 VASSAL module and its extensions, whose art, scenario set-ups and sounds this module uses,
   and the community scenarios published via commandsandcolors.net, with thanks to their authors.
 - Card flip, dice, shuffle, marching and bell sounds from the CCMedieval VASSAL module.
