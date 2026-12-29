@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.47";
+  public static final String VERSION = "0.0.48";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -130,7 +130,6 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   Game game;
   GamePanel panel;
   JPanel holder;
-  JSplitPane chatSplit;   // the game above VASSAL's chat
   JPanel startCard;
   int requestSeq;
   /** This session's prefix for request ids: random, never GameModule.getUserId(), which is the player's VASSAL password
@@ -261,15 +260,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     holder = new JPanel(new CardLayout());
     holder.setMinimumSize(new Dimension(300, 200));
     holder.add(new JPanel(), "empty");
-    // the game above, VASSAL's chat (server play, PBEM messages) below it: a slim strip until playing online
+    // VASSAL's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
+    // folded to the typing line (core ChatPlace, standard "Where the chat sits", as CCN and CCA)
     JComponent chat = gm.getChatter();
-    if (chat != null) {
-      if (chat.getParent() != null) chat.getParent().remove(chat);
-      chat.setPreferredSize(new Dimension(300, CHAT_SLIM)); chat.setMinimumSize(new Dimension(100, 0));
-      JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, holder, chat); chatSplit = split;
-      split.setResizeWeight(1.0); split.setOneTouchExpandable(true); split.setBorder(null); split.setMinimumSize(new Dimension(300, 200));
-      gm.getPlayerWindow().getControlPanel().add(split, BorderLayout.CENTER);
-    } else gm.getPlayerWindow().getControlPanel().add(holder, BorderLayout.CENTER);
+    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccmue", PREFS_TAB, I18n::t, holder), BorderLayout.CENTER);
+    ScreenLayoutsCcm.install(gm);   // a layout for each set of screens (core ScreenLayouts)
     // the chat indexed with the game's position ([t3.2.57]) and saved beside the game's log (core ChatLog, v0.10.0)
     ccue.vassal.ChatLog.position = () -> game == null || game.historySize() == 0 ? null : "t" + game.turn() + "." + game.phase().ordinal() + "." + (game.historySize() - 1);
     if (chat != null) ccue.vassal.ChatLog.install(chat);
@@ -393,11 +388,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   static final int CHAT_SLIM = 58, CHAT_ONLINE = 130;
-  void openChat(int h) {
-    if (chatSplit == null) return;
-    int want = chatSplit.getHeight() - chatSplit.getDividerSize() - h;
-    if (chatSplit.getDividerLocation() > want && want > 200) chatSplit.setDividerLocation(want);
-  }
+  /** Open a chat strip below the game to at least h pixels (core ChatPlace: a column, window or folded line stays). */
+  void openChat(int h) { ccue.ui.ChatPlace.openAtLeast(h); }
 
   /** One button for online play: shows VASSAL's server panel beside the game, connects, and says what to do next. */
   void playOnline() {

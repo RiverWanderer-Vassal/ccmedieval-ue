@@ -266,6 +266,7 @@ public final class GamePanel extends JPanel {
       }
       m.add(dbl);
       Game gm = c.game();
+      if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
       { JMenuItem dr = new JMenuItem(I18n.t("ui.dice.menu")); dr.setEnabled(gm != null); dr.addActionListener(ev -> diceRecord()); m.add(dr); }
       if (gm != null && gm.diceGame() != null) { JMenuItem au = new JMenuItem(I18n.t("ui.panel.diceAudit")); au.addActionListener(ev -> c.openDiceAudit(gm.diceGame())); m.add(au); }
       if (copyDebug != null || reportIssue != null) m.addSeparator();
