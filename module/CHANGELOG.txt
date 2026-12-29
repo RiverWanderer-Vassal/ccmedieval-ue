@@ -1,5 +1,14 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.70 (29 Dec 2026) - The army bars, as they should look
+- The two army bars always share the strip half and half, and look alike (both shortened only on a narrow window).
+- The Inspired Action tokens show on each bar as the 2.2 module's token and number again, with its victory track,
+  turn soldier, battle markers and strength numbers (their pictures were missing from the last builds).
+- Wars of the Roses: the Lancastrians show the red rose and the Yorkists the white rose (both showed the same emblem).
+- The card prompt says it once: "Click a Command card in your hand to play it."
+- Play online… and Resync are in the Tools menu, off the game's toolbar; their tips say plainly what they do.
+- A little room above the Victory Banners heading. In all 11 languages.
+
 0.0.69 (29 Dec 2026) - Flags ignored by themselves when the retreat is blocked
 - When a unit may ignore every flag rolled against it and retreating would cost it a block (its way out blocked in
   part or in full), it ignores them without asking, as in the other UE modules; the log says why. With no room to
