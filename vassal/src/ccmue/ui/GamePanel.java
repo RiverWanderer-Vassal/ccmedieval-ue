@@ -334,6 +334,8 @@ public final class GamePanel extends JPanel {
         if (mg != null && mg.historySize() > 0 && mg.phase() != Game.Phase.OVER && !c.isObserver() && !c.replayingLog()) {
           if (canTurnRulesOn(mg)) { JMenuItem back = new JMenuItem(I18n.t("ui.manual.backPlain")); back.setToolTipText(I18n.t("ui.manual.backPlainTip")); back.addActionListener(ev -> offerRulesBack()); m.add(back); }
           m.add(manualMenu(mg));
+        } else if (mg != null && mg.historySize() == 0 && c.canSaveScenario()) {   // set out, not started: Save scenario on its own sub-menu
+          JMenu man = new JMenu(I18n.t("ui.manual.menu")); man.add(saveScenarioItem(mg)); m.add(man);
         } }
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
@@ -675,6 +677,10 @@ public final class GamePanel extends JPanel {
   }
 
   // ---------------------------------------------------------------- Manual: the rules off (core RulesOff, OffBoardPalette; from CCA UE #32)
+  JMenuItem saveScenarioItem(Game g) {
+    JMenuItem ss = new JMenuItem(I18n.t("ui.scenario.save")); ss.setToolTipText(ccue.ui.Tip.wrap(I18n.t(g.beforeFirstCard() ? "ui.scenario.saveTip" : "ui.scenario.saveLate")));
+    ss.setEnabled(g.beforeFirstCard()); ss.addActionListener(ev -> c.saveScenario()); return ss;
+  }
   JMenu manualMenu(Game g) {
     boolean anyOn = g.anyManual();
     JMenu mm = new JMenu(I18n.t(anyOn ? "ui.manual.tools" : "ui.manual.menu"));
@@ -682,6 +688,9 @@ public final class GamePanel extends JPanel {
       JMenuItem on = new JMenuItem(I18n.t("ui.manual.playInAll")); on.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.manual.playInAllTip")));
       on.setEnabled(c.canAct(Side.TOP) || c.canAct(Side.BOTTOM)); on.addActionListener(ev -> playInManual()); mm.add(on);
     }
+    // Save scenario (core standards; "adjacent to manual before a game starts, saves without players"; Full module only):
+    // the battle as it stands, with any changes made in Manual, as a scenario of the player's own
+    if (c.canSaveScenario()) mm.add(saveScenarioItem(g));
     Side ms = null; for (Side s : Side.values()) if (c.canCorrect(s)) { ms = s; break; }
     final Side tool = ms;
     mm.addSeparator();

@@ -36,8 +36,17 @@ public final class Scenarios {
       String t = read("ccmue/scenarios/" + f[0] + ".txt");
       if (t != null) texts.put(f[0], t);
     }
+    for (String t : userTexts.get()) {   // the player's own (Save scenario; Full module only), after the module's
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^\\s*code:\\s*(\\S+)").matcher(t);
+      if (m.find() && !texts.containsKey(m.group(1))) texts.put(m.group(1), t);
+    }
     return texts;
   }
+  /** The player's own scenario texts (the module sets it: none in the Guest Module). */
+  private static java.util.function.Supplier<List<String>> userTexts = Collections::emptyList;
+  public static synchronized void setUserTexts(java.util.function.Supplier<List<String>> s) { userTexts = s; texts = null; }
+  /** Read the scenarios again (after Save scenario). */
+  public static synchronized void reload() { texts = null; }
   /** The scenario's text by its code, or null. */
   public static String text(String code) { return all().get(code); }
   /** The published battle notes of a scenario ("" if none). */

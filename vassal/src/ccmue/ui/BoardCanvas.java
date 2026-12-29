@@ -291,6 +291,21 @@ public final class BoardCanvas extends JComponent {
   final javax.swing.Timer hoverTimer = new javax.swing.Timer(450, e -> showHover());
 
   /** Render a scenario's opening position as a picture (scenario browser preview). */
+  /** A sized battlefield that is never shown, to find the hex under a point of a preview picture of the same width
+   *  (the scenario editor; from CCA UE). */
+  public static BoardCanvas probe(Game g, int width) {
+    Controller stub = new Controller() {
+      public Game game() { return g; }
+      public boolean canAct(Side s) { return false; }
+      public Side viewSide() { return Side.BOTTOM; }
+      public void act(Action a) { }
+      public void requestUndo() { }
+      public void requestOverride(Action a) { }
+    };
+    BoardCanvas bc = new BoardCanvas(null, stub);
+    bc.setSize(width, (int) Math.round(width * bc.boardH() / bc.boardW()));
+    return bc;
+  }
   public static BufferedImage preview(Game g, int width) {
     Controller stub = new Controller() {
       public Game game() { return g; }

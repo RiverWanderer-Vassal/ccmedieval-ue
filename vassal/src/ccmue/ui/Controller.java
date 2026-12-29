@@ -44,6 +44,10 @@ public interface Controller {
   default boolean opponentPresent() { return false; }
   /** Watching, not playing (the only case where the battlefield may be turned by hand). */
   default boolean isObserver() { return false; }
+  /** Save scenario (Full module only; core standards): may this player save the battle as it stands? */
+  default boolean canSaveScenario() { return false; }
+  /** Save scenario: asks for a name and writes the battle as a scenario of the player's own. */
+  default void saveScenario() { }
   /** Is a Vassal log being stepped through (no live decisions)? */
   default boolean replayingLog() { return false; }
   /** The photo of the battlefield as it stands now (the map's camera button), or null when there is none to take. */
