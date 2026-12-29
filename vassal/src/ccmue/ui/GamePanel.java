@@ -620,6 +620,14 @@ public final class GamePanel extends JPanel {
         break;
       default:
     }
+    if (d.kind == Kind.GAME_OVER && !c.isObserver()) {   // a tournament game: its result as the tournament's forum asks for it
+      String post = Tournaments.forumPost(g);
+      JButton[] cp = new JButton[1];
+      if (post != null) (cp[0] = button(I18n.t("ui.tourn.copyPost"), () -> {
+        java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(post), null);
+        cp[0].setText(I18n.t("ui.tourn.copiedShort")); cp[0].setToolTipText(I18n.t("ui.tourn.copied")); wrapPrompt();
+      }, ccue.ui.PromptKit.Role.OPTIONAL)).setToolTipText(I18n.t("ui.tourn.copyPostTip"));
+    }
     donePrompt();
   }
   /** Bravery: one more flag ignored, or all of them (Expansion #1 sheets). */
