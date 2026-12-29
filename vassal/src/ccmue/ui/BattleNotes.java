@@ -5,6 +5,7 @@ import ccue.engine.Side;
 import ccmue.engine.*;
 import ccmue.engine.Types.*;
 import java.awt.*;
+import java.util.List;
 import javax.swing.*;
 
 /** The scenario's Battle Notes: armies, commanders, cards, who moves first, victory, special rules and the published notes. */
@@ -35,9 +36,12 @@ public final class BattleNotes {
       sb.append("</td>");
     }
     sb.append("</tr></table><h3>").append(I18n.t("ui.notes.victory")).append("</h3>").append(I18n.t("ui.notes.banners", sc.banners));
-    sb.append("<h3>").append(I18n.t("ui.notes.specialRules")).append("</h3>");
+    // commandsandcolors.net's special-rule tags: each at the end of the rule it covers, the rest in the lead-in (core RuleTags)
+    List<List<String>> tags = placeTags(sc);
+    sb.append("<h3>").append(I18n.t("ui.notes.specialRules")).append(tagsHtml(tags.get(0), 0)).append("</h3>");
     if (sc.specialRules.isEmpty()) sb.append(I18n.t("ui.notes.none"));
-    else { sb.append("<ul>"); for (int i = 1; i <= sc.specialRules.size(); i++) sb.append("<li>").append(esc(t.scenarioPart(sc, "rule." + i))).append("</li>"); sb.append("</ul>"); }
+    else { sb.append("<ul>"); for (int i = 1; i <= sc.specialRules.size(); i++) sb.append("<li>").append(esc(t.scenarioPart(sc, "rule." + i))).append(tagsHtml(tags.get(i), i)).append("</li>"); sb.append("</ul>"); }
+    sb.append(ccue.ui.RuleTags.faqHtml(esc(I18n.t("ui.notes.faq")), sc.faqs, i -> esc(t.scenarioText(sc, "faq." + i, sc.faqs.get(i - 1)[2])), (a, d) -> esc(d.isEmpty() ? a : I18n.t("ui.notes.faqBy", a, d))));
     String notes = Scenarios.notes(sc.code);
     if (!notes.isEmpty()) {
       sb.append("<h3>").append(I18n.t("ui.notes.published")).append("</h3>");   // at the body's size (Mark's first game, 29 Dec 2026: "too small")
@@ -48,6 +52,20 @@ public final class BattleNotes {
     if (url != null) sb.append("<p><a href='").append(url).append("'>").append(I18n.t("ui.notes.online")).append("</a></p>");
     return sb.append("</body></html>").toString();
   }
+  /** Medieval's tag kinds: core's common ones (a game adds its own after them). */
+  static final List<ccue.ui.RuleTags.Kind> KINDS = ccue.ui.RuleTags.COMMON;
+  static List<List<String>> placeTags(Scenario sc) { return ccue.ui.RuleTags.place(ccue.ui.RuleTags.tags(sc.ruleTags), sc.specialRules, KINDS); }
+  static String tagsHtml(List<String> tags, int rule) {
+    StringBuilder sb = new StringBuilder();
+    for (String tg : tags) { String k = ccue.ui.RuleTags.nameKey(tg); sb.append(ccue.ui.RuleTags.html(tg, esc(I18n.has(k) ? I18n.t(k) : tg), rule)); }
+    return sb.toString();
+  }
+  /** A tag's hover: its kind's words, else the rule it covers in full. */
+  static String tagHover(Scenario sc, String tag, int rule) {
+    String k = ccue.ui.RuleTags.tipKey(KINDS, tag);
+    String text = k != null && I18n.has(k) ? I18n.t(k, tag.replaceFirst("(?i)^designer:\\s*", "")) : rule > 0 && rule <= sc.specialRules.size() ? I18n.text().scenarioPart(sc, "rule." + rule) : tag;
+    return "<html><body style='width:320px'>" + esc(text) + "</body></html>";
+  }
   static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
   /** commandsandcolors.net scenario page (by the scenario's code), or null. */
   static String scenarioUrl(Scenario sc) {
@@ -56,7 +74,8 @@ public final class BattleNotes {
   }
   static JEditorPane pane(Scenario sc, Game g) {
     JEditorPane ep = new JEditorPane("text/html", html(sc, g)); ep.setEditable(false); ep.setCaretPosition(0);
-    ep.addHyperlinkListener(e -> { if (e.getEventType() == javax.swing.event.HyperlinkEvent.EventType.ACTIVATED) try { Desktop.getDesktop().browse(e.getURL().toURI()); } catch (Exception ignored) { } });
+    ccue.ui.RuleTags.hover(ep, (tag, rule) -> tagHover(sc, tag, rule));   // the special-rule tags: their rule on hover
+    ep.addHyperlinkListener(e -> { if (e.getEventType() == javax.swing.event.HyperlinkEvent.EventType.ACTIVATED && e.getURL() != null) try { Desktop.getDesktop().browse(e.getURL().toURI()); } catch (Exception ignored) { } });
     return ep;
   }
 

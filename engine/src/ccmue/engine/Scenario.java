@@ -87,6 +87,11 @@ public final class Scenario {
   /** Scenario rule switches, e.g. MARIAN_LEGIONS:BOTTOM, SACRED_BAND, FORDABLE_RIVERS. */
   public final Set<String> options = new TreeSet<>();
   public final List<String> specialRules = new ArrayList<>();
+  /** commandsandcolors.net's special-rule tags ("Special Rule: Temporary VB; Special Rule: Reinforcements"), or null
+   *  (core RuleTags, v0.144.0: shown at the end of the rule each covers, or in the lead-in). */
+  public String ruleTags;
+  /** The scenario's FAQ rulings: {author, date, text} (core RuleTags.faqHtml, after the special rules). */
+  public final List<String[]> faqs = new ArrayList<>();
   /** What still needs encoding by hand before the scenario plays as published (TODO lines, odd set-ups). */
   public final List<String> problems = new ArrayList<>();
   /** The scenario plays as published: no TODO left in its conversion, a set-up the rules engine accepts. */
@@ -215,6 +220,12 @@ public final class Scenario {
         }
         case "flagzone": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.flagZone.put(Board.parse(w[i]), sd); break; }
         case "rule": s.specialRules.add(val); break;
+        case "tags": s.ruleTags = val; break;   // tags: commandsandcolors.net's special-rule tags, as its catalogue lists them
+        case "faq": {   // faq: author | date | text (the date may be empty): a ruling on this scenario, shown after its special rules
+          String[] p = val.split("\\|", 3);
+          if (p.length == 3) s.faqs.add(new String[] { p[0].trim(), p[1].trim(), p[2].trim() }); else s.faqs.add(new String[] { "", "", val.trim() });
+          break;
+        }
         case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
         case "treachery": {   // Wars of the Roses: treachery A remove|switch trigger=...; see Treachery
           Treachery t = new Treachery(); t.group = w[0]; t.effect = w[1];

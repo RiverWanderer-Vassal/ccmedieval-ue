@@ -1186,7 +1186,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     return I18n.t("ui.askNb.context", sc, side == null ? "" : side, g.turn(), ccmue.ui.GamePanel.phaseText(g));
   }
 
-  boolean opponentPresent() {
+  @Override public boolean opponentPresent() {
     Side m = mySide();
     if (m == null || GameModule.getGameModule().getServer() == null || !GameModule.getGameModule().getServer().isConnected()) return false;
     for (PlayerRoster pr : GameModule.getGameModule().getComponentsOf(PlayerRoster.class))
@@ -1197,6 +1197,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void requestUndo() {
     showAll();   // Back takes back the last step received too, never one still waiting its turn
     if (game == null || game.historySize() <= 1) return;
+    if (game.touchMove()) { panelFlash(I18n.t("ui.module.touchMove")); return; }   // touch move: nothing taken back
     if (game.lastStepRevealed()) { panelFlash(I18n.t("ui.module.undoRevealed")); return; }
     List<String> h = game.encodedHistory();
     List<String> back = new ArrayList<>(h.subList(0, h.size() - 1));

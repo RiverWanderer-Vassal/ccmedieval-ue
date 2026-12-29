@@ -27,6 +27,10 @@ public final class ViewOptions {
     /** Stop and No Battle signs on the hexes a picked unit may reach (core standards "Movement signs"; CCA, CCN). */
     MOVE_SIGNS(true),
     MOVE_ANIM(true),
+    /** Clicks move on to the next step (core PlayFlow, v0.143.0; standard, as CCN): with every order given a click on an
+     *  ordered unit starts movement with it (on an unordered one, a swap); in movement a click on an enemy ends movement
+     *  and battles it, the units still to move outlined first. */
+    CLICK_THROUGH(true),
     /** Choices beside the unit: a decision about one unit (a reaction, flags, a bonus attack, taking ground, a Leader
      *  check) shows its buttons in a bubble beside it on the battlefield (core ChoiceBubble, v0.140.0; as CCN, off by default). */
     CHOICE_BUBBLE(false),
