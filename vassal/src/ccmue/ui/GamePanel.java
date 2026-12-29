@@ -232,8 +232,12 @@ public final class GamePanel extends JPanel {
       if (reportIssue != null) { JMenuItem ri = new JMenuItem(I18n.t("ui.module.menuReportIssue")); ri.addActionListener(ev -> reportIssue.run()); m.add(ri); }
       m.show(more, 0, -m.getPreferredSize().height);
     });
-    JPanel ur = new JPanel(new GridLayout(1, 2, 3, 0)); ur.setOpaque(false); ur.add(undo); ur.add(reset);
-    p.add(ur); p.add(aids); p.add(notes); p.add(more);
+    // Undo | Reset, Player Aids | Battle notes, then More: each button half the column or more, so no label is cut
+    // short (core standard "Wrap, never truncate"; Undo and Reset were cut in every language, 29 Dec 2026)
+    p.setLayout(new GridLayout(3, 1, 4, 4));
+    JPanel ur = new JPanel(new GridLayout(1, 2, 4, 0)); ur.setOpaque(false); ur.add(undo); ur.add(reset);
+    JPanel an = new JPanel(new GridLayout(1, 2, 4, 0)); an.setOpaque(false); an.add(aids); an.add(notes);
+    p.add(ur); p.add(an); p.add(more);
     return p;
   }
 
