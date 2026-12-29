@@ -256,11 +256,14 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     end.prefs(gm, PREFS_TAB);   // the Match tie-breaks; the diagnostic files follow the log (core GameOver, GameFiles)
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
-    // images from images/; sounds from sounds/ (core repo standard "Sounds in sounds/"), or images/ in a module built before it
+    // pictures from art/ and sounds from sounds/, never images/: Vassal slices every picture in images/ into tiles on a
+    // new version's first opening, and nothing here draws from its tiles (core standards, "Art outside images/"; 0.0.98).
+    // A module built before keeps them in images/, which is read too.
     Art.setLoader(name -> {
       boolean sound = name.matches("(?i).+\\.(wav|mp3|ogg|aiff?)");
-      if (sound) try { return gm.getDataArchive().getInputStream("sounds/" + name); } catch (IOException e) { /* an older module: images/ */ }
-      try { return gm.getDataArchive().getInputStream("images/" + name); } catch (IOException e) { return null; }
+      for (String dir : sound ? new String[] { "sounds/", "images/" } : new String[] { "art/", "images/" })
+        try { return gm.getDataArchive().getInputStream(dir + name); } catch (IOException e) { }
+      return null;
     });
     holder = new JPanel(new CardLayout());
     holder.setMinimumSize(new Dimension(300, 200));

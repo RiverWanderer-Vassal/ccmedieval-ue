@@ -877,7 +877,18 @@ final class Combat {
           // in a game steered by a classic log (its player chose: the question is asked and the log answers).
           // Core FlagIgnore decides (standard "Flags a blocked retreat would cost are ignored by themselves", v0.132.0);
           // Bravery only matters while some flags could not be ignored for free.
-          if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {
+          if (maxIgnore > 0 && offMap(g, d)) { /* JB06: a retreat off the baseline goes to the box on a die roll, not a block: the player chooses */ }
+          else if (maxIgnore > 0 && g.option(FEWEST_IGNORE)) {
+            // games from 0.0.98 (Mark's ruling, 29 Dec 2026; core FlagIgnore.fewest, v0.152.0): the unit ignores, without
+            // asking, the fewest of its free flags (support, a leader, the unit itself, terrain) that lose no more blocks
+            // than ignoring them all, then retreats as far as is free. Where a full retreat costs nothing, ignoring is the
+            // player's choice; Bravery (spent) is always theirs, so its offer keeps the question.
+            int[] lost = new int[maxIgnore + 1];
+            if (!g.steering) for (int k = 0; k <= maxIgnore; k++) { int need = (flags - k) * d.retreat(); lost[k] = need <= 0 ? 0 : Math.min(d.blocks, need - reach(g, d, d.hex, need)); }
+            int auto = ccue.engine.FlagIgnore.fewest(lost, canBrave, g.steering);
+            if (auto != ccue.engine.FlagIgnore.ASK && auto >= flags) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
+            if (auto != ccue.engine.FlagIgnore.ASK && auto > 0) { ignored = auto; stage = 3; g.log("log.autoIgnore", Msg.p(d), auto); return run(g); }
+          } else if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {
             int need = flags * d.retreat(), reach = g.steering ? need : reach(g, d, d.hex, need);
             int auto = ccue.engine.FlagIgnore.auto(flags, maxIgnore, reach < need, canBrave && maxIgnore < flags, g.steering);
             if (auto >= flags) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
@@ -1312,6 +1323,8 @@ final class Combat {
   /** Retreat & Panic in effect for this unit: its army (PANIC:SIDE) or its army's infantry (PANIC_FOOT:SIDE). */
   /** Games from 0.0.69: flags ignored without asking where a retreat would cost a block (as CCN's AUTO_IGNORE). */
   static final String AUTO_IGNORE = "AUTO_IGNORE";
+  /** Games from 0.0.98: the fewest free flags that lose no more blocks than ignoring all (core FlagIgnore.fewest). */
+  static final String FEWEST_IGNORE = "FEWEST_IGNORE";
   static boolean panics(Game g, Piece u) {
     Integer at = g.scenario.panicAt.get(u.side);   // JB02: Retreat & Panic once the enemy has that many banners
     return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)) || (at != null && g.banners(u.side.other()) >= at);
