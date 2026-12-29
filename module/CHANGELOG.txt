@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.48 (29 Dec 2026) - Where the chat sits, a layout for each set of screens
+- The chat can sit below the battlefield, on the right or left, in its own window, or as just the typing line
+  (Settings, or More… › Where the chat sits). F4 goes to the typing line.
+- The module remembers the chat's place, the main window and the battlefield's own window for each set of screens
+  (a laptop alone, a laptop with a monitor...) and puts them back when you use that set again.
+
 0.0.47 (29 Dec 2026) - Player clocks, rules notes, Ask AI
 - Player clocks in online games: each side's thinking time shows beside the player's name and runs while the game waits
   on that army. Click a clock to pause both for a break; playing on starts them again.
