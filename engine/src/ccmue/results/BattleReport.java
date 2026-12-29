@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.results;
+import ccue.results.MatchScore;
 
 import ccue.engine.Msg;
 import ccue.engine.Side;
@@ -58,7 +59,7 @@ public final class BattleReport {
   static void row(StringBuilder b, String label, String a, String c) { b.append("| ").append(label).append(" | ").append(a).append(" | ").append(c).append(" |\n"); }
   static String luck(MatchScore.Figures f, int s) {
     if (f.expected[s] <= 0) return "–";
-    return MatchScore.round(f.hits[s]) + " / " + MatchScore.round(f.expected[s]) + " (" + Math.round(100 * f.hits[s] / f.expected[s]) + "%)";
+    return GameFigures.round(f.hits[s]) + " / " + GameFigures.round(f.expected[s]) + " (" + Math.round(100 * f.hits[s] / f.expected[s]) + "%)";
   }
   static void flush(StringBuilder b, String turn, List<String> items) {
     if (turn == null && items.isEmpty()) return;

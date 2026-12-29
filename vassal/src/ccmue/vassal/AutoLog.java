@@ -110,6 +110,7 @@ final class AutoLog {
       set(bl, "metadata", new VASSAL.build.module.metadata.SaveMetaData());
       try { if (prompt != null) gm.getPrefs().setValue("promptLogComment", prompt); } catch (RuntimeException ignored) { }
       current = f;
+      ccue.vassal.GameFiles.newGame();   // the computer's reasons and the undos noted are this game's
       ChatLog.saveTo(LogNames.beside(f, " chat.txt").toPath());   // the chat, indexed, saved beside the log as it goes
       CCMUEModule m = CCMUEModule.getInstance(); if (m != null) m.timelineBegin(f);
       tellMoved(gm);

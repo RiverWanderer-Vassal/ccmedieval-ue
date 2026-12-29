@@ -4,7 +4,7 @@ package ccmue.ui;
 import ccmue.engine.*;
 import ccmue.results.BattleReport;
 import ccmue.results.GameFigures;
-import ccmue.results.MatchScore;
+import ccue.results.MatchScore;
 import ccue.engine.Msg;
 import ccue.engine.Side;
 import ccue.results.GameLog;
@@ -140,7 +140,7 @@ public final class GameReport {
   static void row(StringBuilder b, String l, String x, String y) { b.append("<tr><td>").append(esc(l)).append("</td><td>").append(esc(x)).append("</td><td>").append(esc(y)).append("</td></tr>"); }
   static String luck(MatchScore.Figures f, int s) {
     if (f.expected[s] <= 0) return "–";
-    return MatchScore.round(f.hits[s]) + " / " + MatchScore.round(f.expected[s]) + " (" + Math.round(100 * f.hits[s] / f.expected[s]) + "%)";
+    return GameFigures.round(f.hits[s]) + " / " + GameFigures.round(f.expected[s]) + " (" + Math.round(100 * f.hits[s] / f.expected[s]) + "%)";
   }
   /** Both games of a match: each player's banners added up, when both games name both players. */
   static String matchLine(List<One> games) {

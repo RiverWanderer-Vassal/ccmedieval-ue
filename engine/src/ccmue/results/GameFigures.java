@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.results;
+import ccue.results.MatchScore;
 
 import ccue.engine.Msg;
 import ccue.engine.Side;
@@ -16,6 +17,8 @@ public final class GameFigures {
   private GameFigures() {}
   static final Side[] SIDES = { Side.TOP, Side.BOTTOM };
 
+  /** Two decimals, as the Match figures are kept (core MatchScore). */
+  public static String round(double v) { return String.valueOf(Math.round(v * 100) / 100.0); }
   public static MatchScore.Figures of(Game g) {
     MatchScore.Figures f = new MatchScore.Figures();
     for (int i = 0; i < 2; i++) {

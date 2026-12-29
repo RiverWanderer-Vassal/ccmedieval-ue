@@ -1,5 +1,15 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.64 (29 Dec 2026) - Game over window and Match; files beside the log
+- When a game ends, a Game over window shows once the board has shown the deciding step: who won and how, turns and
+  actions, and the score (Victory Banners, dice luck, objective banners, Leaders and blocks lost). Play again, Swap
+  sides (a Match of two games, the players changing sides) or Save and exit. After the return game, the Match window
+  adds both games up; its tie-breaks are ticked in the module's settings. Online, change seats first, then Play again.
+- Beside each game's log: "<log> battle.txt" (the battle log in English, at the end and when the game closes),
+  "<log>.why" (VarRobot's reasons for each choice) and "<log>.undo" (each step taken back). Reports carry them.
+- Shared core v0.122.0 (game over and Match, diagnostic files, and the earlier tournament and hidden-hands fixes).
+- In all 11 languages.
+
 0.0.63 (29 Dec 2026) - Undo and Redo arrows; bigger published notes
 - Undo and Redo are a pair of drawn turning arrows, as in the other UE modules, beside Reset. Redo puts back the steps
   you undid, one at a time, exactly as they were played, until a new step is made. Their hovers say what each would do
