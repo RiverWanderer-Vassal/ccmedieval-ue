@@ -56,7 +56,7 @@ final class Combat {
     if (p.isLeader() || p.gone || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
     Mode m = Modes.mode(g, p);
     if (g.phase == Phase.FIRE) return m == Mode.FIRE_CLOSE && p.fires == 0;
-    if (p.battled) return m == Mode.DARKEN && p.fires < 2;
+    if (p.battled) return m == Mode.DARKEN && p.fires < (g.scenario.option("DARKEN_ONE") ? 1 : 2);   // JB06: Darken the Sky gives one shot
     return true;
   }
   static boolean rangedAllowed(Game g, Piece p) {
@@ -77,10 +77,12 @@ final class Combat {
     int r = p.range();
     if (rainOfArrows(g, p)) r = 5;
     for (String o : g.scenario.options) if (o.startsWith("RANGE_MAX:")) r = Math.min(r, Integer.parseInt(o.substring(10)));
+    if (!p.isLeader() && p.kind.crossbow()) for (String o : g.scenario.options) if (o.startsWith("XBOW_RANGE_MAX:")) r = Math.min(r, Integer.parseInt(o.substring(15)));   // JB06: crossbows 3 hexes
     return r;
   }
   static boolean closeAllowed(Game g, Piece p) {
     if (g.phase == Phase.FIRE) return false;
+    if (g.skirmishLimited && g.skirmishUnit != 0 && g.skirmishUnit != p.id) return false;   // JB06: one unit's Close Combat this turn
     return !Modes.noClose(Modes.mode(g, p));
   }
 
@@ -411,6 +413,7 @@ final class Combat {
             return null;
           }
           seq.full(a); if (!d.isLeader()) seq.full(d);
+          if (g.skirmishLimited && g.skirmishUnit == 0 && a.side == g.active) g.skirmishUnit = a.id;   // JB06: this unit takes the turn's one Close Combat
           g.log(bonus ? "log.bonusCombat" : "log.closeCombat", Msg.p(a), Msg.p(d));
           if (d.isLeader()) { strike = new Strike(seq, a, d, Strike.Type.CLOSE); strike.extra = attBonus; stage = 9; g.push(strike); return null; }
           if (Moves.wall(g, d.hex)) {   // London: a unit defending on a scalable wall strikes first
@@ -706,6 +709,10 @@ final class Combat {
   }
   /** An evade needs two hexes toward its own side (one is enough when it reaches a lone friendly leader). */
   static boolean evadeRoom(Game g, Piece d) {
+    if (offMap(g, d) && (g.board.isBaseline(d.hex, d.side) || g.board.baselineRow(d.side) == d.hex.r - d.side.homeStep())) {   // JB06: off its baseline into the box
+      if (g.board.isBaseline(d.hex, d.side)) return true;
+      for (Hex h : evadeSteps(g, d, d.hex)) if (g.board.isBaseline(h, d.side)) return true;
+    }
     for (Hex h : evadeSteps(g, d, d.hex)) {
       Piece l = g.leaderAt(h);
       if (l != null && l.side == d.side && l != g.attachedLeader(d)) return true;
@@ -870,7 +877,8 @@ final class Combat {
           // in a game steered by a classic log (its player chose: the question is asked and the log answers).
           // Core FlagIgnore decides (standard "Flags a blocked retreat would cost are ignored by themselves", v0.132.0);
           // Bravery only matters while some flags could not be ignored for free.
-          if (maxIgnore > 0 && g.option(FEWEST_IGNORE)) {
+          if (maxIgnore > 0 && offMap(g, d)) { /* JB06: a retreat off the baseline goes to the box on a die roll, not a block: the player chooses */ }
+          else if (maxIgnore > 0 && g.option(FEWEST_IGNORE)) {
             // games from 0.0.98 (Mark's ruling, 29 Dec 2026; core FlagIgnore.fewest, v0.152.0): the unit ignores, without
             // asking, the fewest of its free flags (support, a leader, the unit itself, terrain) that lose no more blocks
             // than ignoring them all, then retreats as far as is free. Where a full retreat costs nothing, ignoring is the
@@ -1069,6 +1077,22 @@ final class Combat {
     for (Hex n : g.board.neighbours(d.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == d.side && helps(g, l, d)) return true; }
     return false;
   }
+  /** JB06 (OFFMAP:SIDE): that side's units and leaders retreat and evade off their baseline into the off-map box. */
+  static final String BOX = "BOX";
+  static boolean offMap(Game g, Piece p) { return p.hex != null && g.scenario.option("OFFMAP", p.side) && g.scenario.reserve(BOX) != null; }
+  /** A unit leaving by its baseline: one die, a sword eliminates it (the enemy's banner); otherwise it waits in the box at
+   *  full strength, its leader with it. A leader is never lost going off. */
+  static void toBox(Game g, Piece u) {
+    Piece l = g.attachedLeader(u);
+    List<Face> f = g.rollDice(1);
+    boolean lost = f.get(0) == Face.SWORD;
+    Game.Roll r = g.showRoll(u.side, Msg.of("roll.offMap", Msg.p(u)), f, -1);
+    r.hitsOn(EnumSet.of(Face.SWORD)); r.result = Msg.of(lost ? "result.offMapLost" : "result.offMapSafe");
+    if (l != null) { l.hex = null; l.reserve = BOX; l.boxWith = lost ? 0 : u.id; }
+    if (lost) { g.log("log.offMapLost", Msg.p(u)); g.removeBlocks(u, u.blocks, null); if (l != null) g.log("log.leaderToBox", Msg.p(l)); return; }
+    u.blocks = Math.max(u.blocks, u.startBlocks); u.hex = null; u.reserve = BOX;
+    g.log("log.toBox", Msg.p(u));
+  }
   /** JB02 (ALLY_LEADER_<mark>): a leader marked <mark> (Leo I of Armenia) gives leader support only to units with the same mark. */
   static boolean helps(Game g, Piece l, Piece u) { return l == null || l.mark == null || !g.scenario.option("ALLY_LEADER_" + l.mark) || l.mark.equals(u.mark); }
 
@@ -1234,6 +1258,7 @@ final class Combat {
       if (!started) { started = true; g.log("log.mustRetreat", Msg.p(u), left); }
       while (left > 0) {
         List<Hex> opts = bestSteps(g, u, u.hex, left);
+        if (opts.isEmpty() && offMap(g, u) && g.board.isBaseline(u.hex, u.side)) { left = 0; toBox(g, u); return null; }   // JB06: off the baseline
         if (opts.isEmpty()) {
           Piece l = g.attachedLeader(u);
           if (panics(g, u) && g.board.isBaseline(u.hex, u.side)) {
@@ -1370,10 +1395,11 @@ final class Combat {
       while (done < 2) {
         List<Hex> opts = new ArrayList<>();
         for (Hex h : evadeSteps(g, u, u.hex)) {
-          if (done == 0) { Piece l = g.leaderAt(h); boolean stop = l != null && l != g.attachedLeader(u); if (stop || !evadeSteps(g, u, h).isEmpty()) opts.add(h); }
+          if (done == 0) { Piece l = g.leaderAt(h); boolean stop = l != null && l != g.attachedLeader(u); if (stop || !evadeSteps(g, u, h).isEmpty() || (offMap(g, u) && g.board.isBaseline(h, u.side))) opts.add(h); }
           else opts.add(h);
         }
         if (opts.isEmpty() && done == 0) opts.addAll(evadeSteps(g, u, u.hex));
+        if (opts.isEmpty() && !u.gone && offMap(g, u) && g.board.isBaseline(u.hex, u.side)) { done = 2; finished = true; toBox(g, u); return null; }   // JB06: evades off into the box
         if (opts.isEmpty() || u.gone) break;
         if (opts.size() > 1) { Decision d = g.dec(Decision.Kind.EVADE, u.side, "prompt.evade", Msg.p(u)); d.hexes.addAll(opts); d.subject = u.id; return d; }
         if (step(g, u, opts.get(0))) done = 2;
@@ -1456,6 +1482,7 @@ final class Combat {
           if (l.gone) return true;
         }
       }
+      if (off && offMap(g, l)) { l.hex = null; l.reserve = BOX; l.boxWith = 0; g.log("log.leaderToBox", Msg.p(l)); return true; }   // JB06: never lost off the map
       if (off) { g.removeNoBanner(l, "log.leaderOff"); return true; }
       g.log("log.leaderEvades", Msg.p(l), from, l.hex);
       Piece u = g.unitAt(l.hex);

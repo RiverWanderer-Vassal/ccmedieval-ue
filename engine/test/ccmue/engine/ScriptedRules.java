@@ -1242,5 +1242,36 @@ public final class ScriptedRules {
     yes("panic at 4: not before", !Combat.panics(g, at(g, "6,3")));
     for (int i = 0; i < 4; i++) g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.hold"));
     yes("panic at 4: from the 4th banner", Combat.panics(g, at(g, "6,3")));
+    // JB06: win by two; both one past the target is a draw
+    g = game("option: WIN_BY_2", "unit: TOP M 6,3", "unit: BOTTOM M 1,11");
+    for (int i = 0; i < 8; i++) { g.gainBanner(Side.TOP, ccue.engine.Msg.of("banner.hold")); g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.hold")); }
+    g.gainBanner(Side.TOP, ccue.engine.Msg.of("banner.hold"));
+    yes("win by 2: 9 to 8 goes on", g.phase() != Game.Phase.OVER);
+    g.gainBanner(Side.TOP, ccue.engine.Msg.of("banner.hold"));
+    yes("win by 2: 10 to 8 wins", g.phase() == Game.Phase.OVER && g.winner() == Side.TOP);
+    g = game("option: WIN_BY_2", "unit: TOP M 6,3", "unit: BOTTOM M 1,11");
+    for (int i = 0; i < 10; i++) { g.gainBanner(Side.TOP, ccue.engine.Msg.of("banner.hold")); g.gainBanner(Side.BOTTOM, ccue.engine.Msg.of("banner.hold")); }
+    yes("win by 2: both at 10 is a draw", g.isDraw());
+    // JB06: crossbows 3 hexes
+    g = game("option: XBOW_RANGE_MAX:3", "unit: BOTTOM MXBC 6,9", "unit: BOTTOM LB 7,9", "unit: TOP M 1,1");
+    eq("crossbow range 3", 3, g.fireRange(at(g, "6,9")));
+    eq("other bows keep theirs", 4, g.fireRange(at(g, "7,9")));
+    // JB06: the running skirmish, one unit's Close Combat
+    g = game("unit: BOTTOM M 6,9", "unit: BOTTOM M 8,9", "unit: TOP W 6,8", "unit: TOP W 8,8");
+    Piece s1 = at(g, "6,9"), s2 = at(g, "8,9");
+    play(g, Card.ORDER_2_CENTER); order(g, s1, s2); movesDone(g);
+    g.skirmishLimited = true; g.skirmishUnit = 0;
+    attackStand(g, s1, "6,8", "HHH");
+    yes("skirmish: the first unit takes the turn's Close Combat", g.skirmishUnit == s1.id && !Combat.closeAllowed(g, s2) && Combat.closeAllowed(g, s1));
+    // JB06: off the baseline into the box
+    g = game("option: OFFMAP:TOP", "reserve: BOX TOP single after=0 section token sectioned free enter=5,1;6,1;7,1", "unit: TOP M 6,1", "unit: BOTTOM M 6,2", "unit: BOTTOM M 1,11");
+    Piece seljuk = at(g, "6,1"), cru = at(g, "6,2");
+    play(g, Card.ORDER_2_CENTER); order(g, cru); movesDone(g);
+    attackStand(g, cru, "6,1", "FHH");
+    if (dk(g) == Decision.Kind.IGNORE_FLAGS) act(g, "IGNORE_FLAGS|0", "M");
+    yes("box: a flag on the baseline sends it off the map, back to full strength", seljuk.hex == null && "BOX".equals(seljuk.reserve) && !seljuk.gone && seljuk.blocks == seljuk.startBlocks);
+    // JB06: a special banner once
+    g = game("onceat: BOTTOM 2 rows=1 name=Blockade", "unit: BOTTOM M 3,1", "unit: BOTTOM M 9,1", "unit: TOP M 6,6");
+    eq("once: a banner for 2 units on row 1", 1, g.banners(Side.BOTTOM));
   }
 }
