@@ -34,6 +34,8 @@ public final class Game {
   final List<Card> deck = new ArrayList<>(), discard = new ArrayList<>();
   final EnumMap<Side, Integer> banners = new EnumMap<>(Side.class);
   final EnumMap<Side, List<Msg>> bannerLog = new EnumMap<>(Side.class);
+  /** The turn each banner in {@link #bannerLog} was won (the Victory Banner track shows it under the banner). */
+  final EnumMap<Side, List<Integer>> bannerTurns = new EnumMap<>(Side.class);
   /** The card each side played last (as it took effect), and the section a Leadership Any Section leader was in. */
   final EnumMap<Side, Card> lastPlayed = new EnumMap<>(Side.class);
   final EnumMap<Side, Set<Section>> lastLeadershipSections = new EnumMap<>(Side.class);
@@ -136,7 +138,7 @@ public final class Game {
   public Game(Scenario s) { this(s, new SecureRandom()); }
   public Game(Scenario s, Random rng) {
     this.scenario = s; this.board = s.buildBoard(); this.rng = rng;
-    for (Side sd : Side.values()) { hands.put(sd, new ArrayList<>()); banners.put(sd, 0); bannerLog.put(sd, new ArrayList<>()); }
+    for (Side sd : Side.values()) { hands.put(sd, new ArrayList<>()); banners.put(sd, 0); bannerLog.put(sd, new ArrayList<>()); bannerTurns.put(sd, new ArrayList<>()); }
     int id = 1;
     for (Scenario.UnitDef u : s.units) {
       Piece p = new Piece(id++, u.side, u.kind, null, u.art, u.hex);
@@ -315,7 +317,21 @@ public final class Game {
   public int discardSize() { return discard.size(); }
   public List<Card> discardPile() { return Collections.unmodifiableList(discard); }
   public int banners(Side s) { return banners.get(s); }
+  /** An ordered unit or Leader of the side to act with nothing left to do this turn, from the board and the units' own
+   *  state only (core standard: its outline goes grey; as CCN's Game.isSpent): from the combat phase on, a unit that can
+   *  no longer battle (fought, or no target) and is not asked to act; a Leader with the unit he is with, or alone. */
+  public boolean isSpent(Piece p) {
+    if (p == null || p.gone || !(p.ordered || p.detached) || p.side != active) return false;
+    if (phase == Phase.END || phase == Phase.OVER) return true;
+    if (phase != Phase.COMBAT && phase != Phase.MOVE2) return false;
+    if (decision != null && decision.side == p.side && decision.pieces.contains(p.id)) return false;
+    if (p.isLeader()) { Piece u = p.hex == null ? null : unitAt(p.hex); return u == null || u.side != p.side || !u.ordered || isSpent(u); }
+    if (phase == Phase.MOVE2) return true;
+    return !Combat.canBattle(this, p) || Combat.targets(this, p).isEmpty();
+  }
   public List<Msg> bannerLog(Side s) { return Collections.unmodifiableList(bannerLog.get(s)); }
+  /** The turn (as {@link #turnLabel}) each banner of {@link #bannerLog} was won. */
+  public List<Integer> bannerTurns(Side s) { return Collections.unmodifiableList(bannerTurns.get(s)); }
   public int bannersNeeded() { return scenario.banners; }
   public List<String> log() { return Collections.unmodifiableList(log); }
   public List<Msg> logMsgs() { return Collections.unmodifiableList(logMsgs); }
@@ -877,7 +893,7 @@ public final class Game {
 
   /** A unit or leader of side s.other()'s enemy was eliminated: side s gains a Victory Banner. */
   void gainBanner(Side s, Msg why) {
-    banners.put(s, banners.get(s) + 1); bannerLog.get(s).add(why);
+    banners.put(s, banners.get(s) + 1); bannerLog.get(s).add(why); bannerTurns.get(s).add((turn + 1) / 2);
     log("log.banner", s, banners.get(s), scenario.banners);
     bannerCards(s);
     checkVictory();
@@ -912,7 +928,7 @@ public final class Game {
     p.gone = true; p.blocks = 0;
     log(p.isLeader() ? "log.leaderEliminated" : "log.eliminated", Msg.p(p));
     leaderLost(p);
-    if (holdVictory) { banners.put(p.side.other(), banners.get(p.side.other()) + 1); bannerLog.get(p.side.other()).add(Msg.of("banner.piece", Msg.p(p))); log("log.banner", p.side.other(), banners.get(p.side.other()), scenario.banners); }
+    if (holdVictory) { banners.put(p.side.other(), banners.get(p.side.other()) + 1); bannerLog.get(p.side.other()).add(Msg.of("banner.piece", Msg.p(p))); bannerTurns.get(p.side.other()).add((turn + 1) / 2); log("log.banner", p.side.other(), banners.get(p.side.other()), scenario.banners); }
     else {
       gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));
       if (p.isLeader() && scenario.option("LEADER_BANNERS2", p.side) && phase != Phase.OVER) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // 109

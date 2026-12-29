@@ -552,6 +552,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void setup(boolean gameStarting) {
     resetSecure();
     if (!gameStarting) {
+      ccue.ui.BannerTrack.closeAll();   // the Victory Banner track windows go with the game
       end.battleLog();   // <log> battle.txt (core GameFiles), at close as at the game's end
       AutoLog.flush();   // the game closed: its log written at once, as CCA (the last action's background write may not have landed)
       // its test report offered, over or not, when actions were taken in it here (Mark, 6 Dec 2026: "Wait for the close of
@@ -699,7 +700,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   void loadState(String scen, List<String> history) {
     rebuildWhy = null;
-    showQueue.clear(); queued.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
+    showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
@@ -740,26 +741,26 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       notTakenSince[0] = 0;
       return b.animating() || ccmue.ui.Sounds.pending();
     };
-    return new ccue.show.StepQueue<ActionCmd>(gate, c -> { notTakenSince[0] = 0; queued.remove(c); if (game != null) applyReceived(c); }, 24, 300, System::currentTimeMillis).maxWait(9000);
+    return new ccue.show.StepQueue<ActionCmd>(gate, c -> { notTakenSince[0] = 0; if (game != null) applyReceived(c); }, 24, 300, System::currentTimeMillis).maxWait(9000);
   }
   /** Steps are waiting their turn (the board counts as busy meanwhile: BoardCanvas.stepsWaiting). */
   boolean stepsWaiting() { return showQueue.waiting(); }
   /** Every step waiting applied now, in order: before a save, an undo, a restart or this player's own step. */
   void showAll() { if (SwingUtilities.isEventDispatchThread()) showQueue.flush(); }
-  /** The steps waiting in {@link #showQueue}, in order: a save or a log written meanwhile holds them without applying them
-   *  (Vassal asks for the state on every log write, GameState.setModified, so flushing there emptied the queue at once). */
-  final java.util.ArrayDeque<ActionCmd> queued = new java.util.ArrayDeque<>();
-  /** The game's steps with those still waiting their turn. */
+  /** The game's steps with those still waiting their turn (core StepQueue.pending, v0.126.0): a save or a log written
+   *  meanwhile holds them without applying them (Vassal asks for the state on every log write, GameState.setModified, so
+   *  flushing there emptied the queue at once). */
   List<String> historyWithQueued() {
+    List<ActionCmd> q = showQueue.pending();
     List<String> h = game.encodedHistory();
-    if (queued.isEmpty()) return h;
-    h = new ArrayList<>(h); for (ActionCmd c : queued) h.add(c.action);
+    if (q.isEmpty()) return h;
+    h = new ArrayList<>(h); for (ActionCmd c : q) h.add(c.action);
     return h;
   }
 
   void receive(ActionCmd c) {
     if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
-    if (panel != null && SwingUtilities.isEventDispatchThread() && ccmue.ui.ViewOptions.on(ccmue.ui.ViewOptions.Opt.ANIMATION)) { queued.add(c); showQueue.offer(c); return; }
+    if (panel != null && SwingUtilities.isEventDispatchThread() && ccmue.ui.ViewOptions.on(ccmue.ui.ViewOptions.Opt.ANIMATION)) { showQueue.offer(c); return; }
     showAll();
     applyReceived(c);
   }

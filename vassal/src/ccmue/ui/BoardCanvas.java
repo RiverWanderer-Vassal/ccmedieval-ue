@@ -444,6 +444,11 @@ public final class BoardCanvas extends JComponent {
     if (!tilting()) return toBoard(sx, sy);
     tiltSetup(); return tilt.toBoardUpright((sx - ox) / scale, (sy - oy) / scale, a);
   }
+  /** Is the canvas point (sx, sy) over rectangle r, drawn in board units upright at its centre (a card played, landed)? */
+  boolean hitsUpright(Rectangle2D r, double sx, double sy) {
+    if (r == null) return false;
+    return r.contains(toBoardUpright(sx, sy, new Point2D.Double(r.getCenterX(), r.getCenterY())));
+  }
   /** What paintBoard reads that can change: the warped picture is made again when this does. */
   Object boardKey() {
     Game gm = g(); long sig = 1;
@@ -1068,12 +1073,26 @@ public final class BoardCanvas extends JComponent {
     } finally { if (g != g0) g.dispose(); }
   }
 
+  /** The pieces shown done for the turn (Game.isSpent), taken only while the board is not showing a step: a unit's ring
+   *  never goes grey before its combat has been shown, dice, hits and moves included (core "The board never runs ahead
+   *  of the game"). */
+  private Set<Integer> spentShown = Collections.emptySet(); private int spentStep = -1; private Game spentGame;
+  boolean spentShown(Piece p) {
+    Game gm = g(); if (gm == null) return false;
+    if ((gm != spentGame || gm.historySize() != spentStep) && !animating()) {
+      Set<Integer> s = new HashSet<>(); for (Piece q : gm.pieces()) if (gm.isSpent(q)) s.add(q.id);
+      spentShown = s; spentStep = gm.historySize(); spentGame = gm;
+    }
+    return spentShown.contains(p.id);
+  }
   /** The base cue: the front half of an elliptical base, outlined by state (ordered, can act, selected). */
   void base(Graphics2D g, Piece p, Point2D c0, double w, double hgt, Decision d) {
     Arc2D front = new Arc2D.Double(c0.getX() - w / 2, c0.getY() - hgt / 2, w, hgt, 180, 180, Arc2D.OPEN);
     boolean cand = d != null && d.pieces.contains(p.id) && c.canAct(d.side) && ViewOptions.on(Opt.ORDER_HINTS);
     boolean sel = selected != null && selected == p.id;
-    if (p.ordered || p.detached) { g.setColor(new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
+    if (p.ordered || p.detached) {   // gold while it has something left to do this turn, grey once done (as CCN; Mark, 29 Dec 2026)
+      g.setColor(spentShown(p) ? new Color(150, 150, 150) : new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front);
+    }
     if (cand && !p.ordered) { g.setColor(new Color(255, 255, 255, 230)); g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 8, 5 }, 0)); g.draw(front); }
     if (sel) { g.setColor(new Color(255, 250, 120)); g.setStroke(new BasicStroke(6.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
   }

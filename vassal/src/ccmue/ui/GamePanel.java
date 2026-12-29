@@ -332,7 +332,7 @@ public final class GamePanel extends JPanel {
     }
     if (botBar != null) botBar.refresh();
     if (ccue.ui.RollPreview.up() && g.historySize() != board.previewAt) ccue.ui.RollPreview.close();   // the game moved on: the preview goes
-    Sounds.update(g); board.animateNewRolls(); board.animateMoves(); board.cards.update(g, c.replayingLog());
+    Sounds.update(g); board.animateNewRolls(); board.animateMoves(); board.cards.update(g, c.replayingLog()); BannerTrackCcm.refreshAll();
     if (!tourShown && g.historySize() == 0 && c.tourWanted()) { tourShown = true; tourStep = 0; }   // set out for its tour, not yet started
     if (g.historySize() > 0 && wasSetOut) tourStep = -1;   // started (from the tour or not): the tour has done its job
     wasSetOut = g.historySize() == 0;
@@ -823,6 +823,8 @@ public final class GamePanel extends JPanel {
     Game g; Side s; boolean compact;
     /** Where this bar's clock is drawn (a click pauses or resumes both clocks), or null. */
     Rectangle clockArea;
+    /** Where the Victory Banner count and slots were drawn: a click opens the track. */
+    Rectangle vbArea;
     /** Laid out right to left (emblem at the right edge); the banners still fill left to right. */
     boolean mirror;
     StatusBar() {
@@ -831,6 +833,7 @@ public final class GamePanel extends JPanel {
         @Override public void mousePressed(MouseEvent e) {   // show (or stop showing) this side's hand
           if (g == null) return;
           if (clockArea != null && clockArea.contains(e.getPoint())) { c.toggleClocks(); leftBar.repaint(); rightBar.repaint(); return; }   // Pause / Resume
+          if (vbArea != null && vbArea.contains(e.getPoint())) { BannerTrackCcm.toggle(StatusBar.this, GamePanel.this, s); return; }   // the Victory Banner track (core BannerTrack)
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
         }
@@ -906,6 +909,7 @@ public final class GamePanel extends JPanel {
       gr.setFont(lab); gr.setColor(Color.WHITE);
       String bl = clip(gr, compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need), Math.max(40, avail));
       gr.drawString(bl, bx, compact ? 15 : 13);
+      vbArea = new Rectangle(bx - 4, 0, Math.max(gr.getFontMetrics().stringWidth(bl), slots * step - (step - iw)) + 8, by + ih + 4);
       BufferedImage track = slots == need && need >= 5 && need <= 9 ? trackImage(need) : null;   // the 2.2.0 module's victory track
       if (track != null) gr.drawImage(track, bx - 1, by - 1, slots * step - (step - iw) + 2, ih + 2, null);
       for (int i = 0; i < slots; i++) {
@@ -917,7 +921,7 @@ public final class GamePanel extends JPanel {
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
-      setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("</i></html>").toString());
+      setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("<br>").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
     }
     /** The Inspired Action token of the 2.2.0 module: its disc (the image also carries the piece's + and - buttons). */

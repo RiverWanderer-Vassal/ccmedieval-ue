@@ -222,6 +222,13 @@ public class CCMHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = backed && game.equals(hist) && adds > 0;
     log.println("LOGCHECK " + (ok ? "OK" : "MISMATCH") + ": back=" + backed + " log steps=" + (hist == null ? "none" : hist.size()) + " game steps=" + game.size() + " seat changes in log=" + adds + " commands=" + enc.size());
+    for (int i = 0; i < 400 && m.game().phase() != Game.Phase.OVER && m.game().banners(Side.TOP) + m.game().banners(Side.BOTTOM) < 2; i++) {   // play on to a banner or two
+      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+      if (i % 10 == 0) idle();
+    }
+    idle();
+    log.println(ccmue.vassal.StepQueueProbe.track(m));   // the Victory Banner track (core BannerTrack)
+    log.println(ccmue.vassal.StepQueueProbe.cards(m));   // a landed card clicked away on a zoomed battlefield (core CardLanding)
     // a finished game's log keeps no Vassal password (core RosterScrub, fair-play.md rule 11): concede, then read the log
     java.util.Set<String> before = ccue.vassal.RosterScrub.passwords(text).keySet();
     SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (RuntimeException e) { e.printStackTrace(log); } });
