@@ -962,13 +962,30 @@ public final class BoardCanvas extends JComponent {
   static BufferedImage art(Piece p) { BufferedImage im = Art.get(p.art + ".png"); return im; }
   /** Blocks drawn for a unit: one, with its strength shown by the 2.2.0 module's number marker (Mark, 18 Nov 2026: the
    *  VASSAL module's own presentation and tokens). */
-  static int shownBlocks(Piece u) { return 1; }
+  static int shownBlocks(Piece u) { return ViewOptions.pieces() == ViewOptions.Pieces.BLOCKS ? Math.max(1, Math.min(u.blocks, 6)) : 1; }
+  /** A block for each block of strength: one fixed size whatever the unit, about a third of the hex across as on the GMT
+   *  board (core "True-scale blocks"), arranged to fit the hex, never shrunk (as CCN). */
+  static final double MULTI_BLOCK = R * 0.60;
+  /** Block places for 1 to 6 blocks (fractions of R), back row first (CCN's formations). */
+  static final double[][][] FORM = {
+    {}, { {0, 0} }, { {-.25, 0}, {.25, 0} }, { {0, -.24}, {-.27, .16}, {.27, .16} }, { {-.25, -.22}, {.25, -.22}, {-.25, .18}, {.25, .18} },
+    { {-.25, -.24}, {.25, -.24}, {-.42, .17}, {0, .17}, {.42, .17} }, { {-.42, -.24}, {0, -.24}, {.42, -.24}, {-.42, .17}, {0, .17}, {.42, .17} } };
+  static boolean multi() { return ViewOptions.pieces() == ViewOptions.Pieces.BLOCKS; }
+  static boolean labels() { return ViewOptions.pieces() == ViewOptions.Pieces.LABELS; }
+  /** The width (board units) a full-size Leader block is drawn at: a unit's block in the style shown. */
+  static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
+  /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
+  static double leaderScale(BufferedImage im, boolean attached) {
+    if (ViewOptions.on(Opt.LEADER_BLOCKS)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
+    return attached ? LEADER_ATTACHED : LEADER_ALONE;
+  }
   /** Two files side by side: not with one block drawn. */
   static boolean twoUp(Piece u) { return false; }
   static final double FILE_DX = 0.27, FILE_DY = 0.21, TWO_UP_GAP = 0.98;
   /** The size (board units) a unit's blocks are drawn at: the art's own proportions, smaller if the formation would
    *  not fit the hex. */
   static double blockScale(Piece u, BufferedImage im) {
+    if (multi()) return MULTI_BLOCK / im.getWidth();
     int n = shownBlocks(u); boolean two = twoUp(u);
     int deep = two ? (n + 1) / 2 : n;
     double across = two ? 1 + TWO_UP_GAP : 1;
@@ -978,6 +995,7 @@ public final class BoardCanvas extends JComponent {
   /** Block centres (board units, from the hex centre), back block first. */
   static double[][] formation(Piece u, double bw, double bh) {
     int n = shownBlocks(u);
+    if (multi()) { double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R, FORM[n][i][1] * R }; return f; }
     double dx = bw * FILE_DX, dy = bh * FILE_DY;
     if (twoUp(u)) {
       int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
@@ -994,9 +1012,12 @@ public final class BoardCanvas extends JComponent {
   Point2D leaderOffset(Piece u) {
     BufferedImage im = art(u);
     if (im == null) return new Point2D.Double(-R * 0.45, -R * 0.42);
+    if (multi()) return new Point2D.Double(-R * 0.50, -R * 0.52);   // behind the back row, at its left (as CCN)
+    if (labels()) return new Point2D.Double(-R * 0.50, -R * 0.55);
     double sc = blockScale(u, im), iw = im.getWidth() * sc, ih = im.getHeight() * sc;
     int n = shownBlocks(u);
     double dx = iw * FILE_DX, dy = ih * FILE_DY;
+    if (ViewOptions.on(Opt.LEADER_BLOCKS)) return new Point2D.Double(-iw * 0.40, -ih * 0.42);   // a full-size Leader block, its top left showing behind the unit
     if (twoUp(u)) {
       int deep = (n + 1) / 2; double gap = iw * TWO_UP_GAP, cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
       return new Point2D.Double(deep * dx - cx - iw * 0.35, -deep * dy - cy - ih * 0.30);
@@ -1016,7 +1037,7 @@ public final class BoardCanvas extends JComponent {
       Piece u = g().unitAt(l.hex); if (u == null) continue;
       Point2D c0 = leaderSpot(centre(l.hex), u);
       Point2D b0 = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = b0.getX(), y = b0.getY();
-      BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2;
+      BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2;
       if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1) return l.hex;   // the leader's visible top only: the rest is the unit
     }
     return null;
@@ -1027,7 +1048,7 @@ public final class BoardCanvas extends JComponent {
     if (l == null) return false;
     if (u == null) return true;
     Point2D c0 = leaderSpot(centre(h), u);
-    BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * LEADER_ATTACHED / 2 + 3;
+    BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2 + 3;
     Point2D b0 = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = b0.getX(), y = b0.getY();
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
   }
@@ -1106,6 +1127,7 @@ public final class BoardCanvas extends JComponent {
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u);
     int n = u.blocks;
+    if (labels()) { paintLabel(g, u, p, d, im); return; }
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
@@ -1130,17 +1152,37 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
-    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count: the 2.2.0 module's strength number, where it puts it
-      BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;
+    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
+      // a small block up the block's side for each block of strength (core PieceLook.strengthIcons, as CCN's classic
+      // blocks; Mark, 29 Dec 2026: "Block icons up the side of a single block should also be an option"); the sticker's
+      // front face is its left 88% and lower 88%, its right side face the rest
+      double faceW = iw * 0.88, faceH = ih * 0.88, dep = iw * 0.12;
+      ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
+    } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && !multi()) {   // the block count: the 2.2.0 module's strength number, where it puts it
+      BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;   // core PieceLook.faceNumber (v0.137.0)
       double sc2 = iw / (im == null ? 100 : im.getWidth());
-      if (num != null) { double w2 = num.getWidth() * sc2, h2 = num.getHeight() * sc2; g.drawImage(num, (int) (frontX + 22 * sc2 - w2 / 2), (int) (frontY + 32 * sc2 - h2 / 2), (int) w2, (int) h2, null); }
-      else {
-        double px = frontX + iw / 2 - 8, py = frontY + ih / 2 - 8;
-        g.setFont(new Font("SansSerif", Font.BOLD, 12));
-        g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
-        g.setColor(Color.WHITE); drawCentred(g, String.valueOf(n), px, py + 4, 0);
-      }
+      ccue.ui.PieceLook.faceNumber(g, num, n, frontX + 22 * sc2, frontY + 32 * sc2, sc2, frontX + iw / 2 - 8, frontY + ih / 2 - 8);
     }
+  }
+  /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its
+   *  mnemonic in the top band and its strength on a white disc (Mark, 29 Dec 2026: "I would like the label ... options
+   *  too"). */
+  void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im) {
+    double w = R * 1.05, h = w, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;
+    base(g, u, new Point2D.Double(p.getX(), p.getY() + h * 0.5), w * 1.25, R * 0.4, d);
+    BufferedImage face = im == null || im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88));
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    ccue.ui.PieceLook.labelCounter(g, face, sideColor(u.side), x, y, w, h, side, band, null);
+    g.setComposite(old);
+    ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
+    double mx = x + side + 1, my = y + band + 1;
+    if (u.special != null) { star(g, mx + 8, my + 8, 8); mx += 16; }
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
+    }
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceLook.labelStrength(g, u.blocks, x + w - h * 0.17, y + h - h * 0.17, h * 0.14);
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
@@ -1151,7 +1193,7 @@ public final class BoardCanvas extends JComponent {
 
   void paintLeader(Graphics2D g, Piece l, Point2D p, boolean attached, Decision d) {
     BufferedImage im = art(l);
-    double sc = attached ? LEADER_ATTACHED : LEADER_ALONE;
+    double sc = leaderScale(im, attached);
     double iw = (im == null ? 57 : im.getWidth()) * sc, ih = (im == null ? 57 : im.getHeight()) * sc;
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))

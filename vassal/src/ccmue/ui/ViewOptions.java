@@ -30,6 +30,9 @@ public final class ViewOptions {
     PASS_AND_PLAY(false),
     SOLO_RANDOM_FIRST_STRIKE(false),
     LEADER_NAMES(true),
+    /** Leaders on full-size blocks, the size of a unit's block (Mark, 29 Dec 2026: "leaders on full blocks is more
+     *  immersive too", as CCN); off: the 2.2 module's smaller Leader blocks. */
+    LEADER_BLOCKS(true),
     AUTO_LOG(true),
     PLACE_LABELS(true),
     TOOLTIPS(true),
@@ -99,6 +102,23 @@ public final class ViewOptions {
   public static void setDoubleClick(String m, boolean save) { doubleClick = m; if (save && dcSaver != null) dcSaver.accept(m); }
   public static void setDoubleClickSaver(java.util.function.Consumer<String> s) { dcSaver = s; }
   public static void addListener(Runnable r) { listeners.add(r); }
+
+  // ---- Pieces (core PieceLook, standard "Piece display options"; Mark, 29 Dec 2026, on 0.0.70: "I would like the label
+  // and multi block options too ... your strength count on the single block is excellent ... Block icons up the side of
+  // a single block should also be an option")
+
+  /** How units are shown: one block with the 2.2 module's strength number (0.0.70's look); one block with a small block
+   *  icon up its side for each block of strength; a block for each block of strength; the classic module's labels. */
+  public enum Pieces { BLOCK_NUMBER, BLOCK_ICONS, BLOCKS, LABELS }
+  private static Pieces pieces = Pieces.BLOCK_NUMBER;
+  private static java.util.function.Consumer<Pieces> pcSaver;
+  public static Pieces pieces() { return pieces; }
+  public static void setPieces(Pieces p, boolean save) {
+    if (p == null || p == pieces) return;
+    pieces = p; if (save && pcSaver != null) pcSaver.accept(p);
+    for (Runnable r : new ArrayList<>(listeners)) r.run();
+  }
+  public static void setPiecesSaver(java.util.function.Consumer<Pieces> s) { pcSaver = s; }
 
   /** Accessibility defaults follow the operating system's high-contrast setting. */
   static final class HighContrast {

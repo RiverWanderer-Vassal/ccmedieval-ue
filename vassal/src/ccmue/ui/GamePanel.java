@@ -259,6 +259,12 @@ public final class GamePanel extends JPanel {
         it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it);
       }
       m.add(opts);
+      JMenu pcs = new JMenu(I18n.t("ui.pieces")); ButtonGroup pg = new ButtonGroup();
+      for (ViewOptions.Pieces pv : ViewOptions.Pieces.values()) {
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.pieces." + pv.name()), pv == ViewOptions.pieces());
+        it.addActionListener(ev -> { ViewOptions.setPieces(pv, true); board.repaint(); }); pg.add(it); pcs.add(it);
+      }
+      m.add(pcs);
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {

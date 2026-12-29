@@ -81,6 +81,13 @@ public class CCMHarness {
     idle(); Thread.sleep(800); idle();
     log.println("STARTED: decision " + m.game().decision());
     snap(gm, out + "/3_opening.png");
+    if (Boolean.getBoolean("pieceShots")) {   // each Pieces style (core PieceLook), then back to the default
+      for (ccmue.ui.ViewOptions.Pieces pv : ccmue.ui.ViewOptions.Pieces.values()) {
+        SwingUtilities.invokeAndWait(() -> { ccmue.ui.ViewOptions.setPieces(pv, false); gm.getPlayerWindow().repaint(); });
+        idle(); Thread.sleep(500); idle(); snap(gm, out + "/3_pieces_" + pv.name() + ".png");
+      }
+      SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setPieces(ccmue.ui.ViewOptions.Pieces.BLOCK_NUMBER, false));
+    }
     Random r = new Random(Long.getLong("seed", 42)); final RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false, signsShot = false;
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
