@@ -1,5 +1,8 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.112 (29 Dec 2026) - Sharp Crusades unit sheets
+- Player Aids: the two Crusades unit reference sheets (foot and mounted) are redrawn sharp, with GMT's wording set again in clear type.
+
 0.0.111 (29 Dec 2026) - Battle log like Napoleonics, Chat in the Window menu
 - Battle log: dice show as die faces, each entry opens with a mark for its kind of action and the unit's own block, each turn opens with a bar in the side's colour, side and unit names are in their army's colour, losses are in red, and an action that rolled or drew ends with its small grey index, as in the Dice record.
 - Window menu: Chat comes first and shows the chat ready to type in, wherever it sits; F4 does the same. Greyed on the Start Screen and in the browser, which have no chat.

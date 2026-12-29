@@ -74,7 +74,7 @@ public final class PlayerAids {
     }
     add(tabs, I18n.t("ui.aids.reference"), pages(sharp("aid_ref_base1.jpg", "ccm-ref-sheet-base1.jpg"), sharp("aid_ref_base2.jpg", "ccm-ref-sheet-base2.jpg")));
     add(tabs, I18n.t("ui.aids.terrain"), pages(sharp("aid_terrain-1.png", "CCM.Terrain.Chart.v1.0.png"), sharp("aid_terrain-2.png", "Chart.Terrain.Gates.v1.0.png")));
-    add(tabs, I18n.t("ui.aids.exp1"), pages("Exp1 Foot Unit Reference.png", "Exp1 Mounted Unit Reference.png"));
+    add(tabs, I18n.t("ui.aids.exp1"), pages(sharp("aid_ref_crus1.jpg", "Exp1 Foot Unit Reference.png"), sharp("aid_ref_crus2.jpg", "Exp1 Mounted Unit Reference.png")));
     add(tabs, I18n.t("ui.aids.card"), pages("aid_reference-1.png", "aid_reference-2.png"));   // Douglas Triggs' CCM reference card (community)
     if (tabs.getTabCount() == 0) tabs.addTab(I18n.t("ui.aids.tab"), new JLabel(I18n.t("ui.aids.missing"), SwingConstants.CENTER));
     frame.add(tabs);
