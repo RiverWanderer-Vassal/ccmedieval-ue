@@ -1273,5 +1273,37 @@ public final class ScriptedRules {
     // JB06: a special banner once
     g = game("onceat: BOTTOM 2 rows=1 name=Blockade", "unit: BOTTOM M 3,1", "unit: BOTTOM M 9,1", "unit: TOP M 6,6");
     eq("once: a banner for 2 units on row 1", 1, g.banners(Side.BOTTOM));
+    // JB03: baggage trains move 1, from any section on a Section card
+    g = game("option: BAGGAGE_TRAIN:BOTTOM", "unit: BOTTOM WAGON 6,9", "unit: BOTTOM M 1,9", "unit: TOP M 1,1");
+    w = g.wagonAt(Board.parse("6,9"));
+    play(g, Card.ORDER_2_LEFT);
+    if (g.phase() == Game.Phase.ORDER) order(g, w);
+    yes("baggage: a left section card orders a centre baggage train", w.ordered);
+    wd = g.destinations(w);
+    yes("baggage: moves 1", wd.containsKey(Board.parse("6,8")) && !wd.containsKey(Board.parse("6,7")));
+    // JB03: no Close Combat in the side's first turn
+    g = game("option: NO_CLOSE_FIRST:BOTTOM", "unit: BOTTOM M 6,9", "unit: TOP M 6,8", "unit: TOP M 1,1");
+    m = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    yes("first turn: no Close Combat", g.targets(m).isEmpty());
+    endTurn(g); pass(g);
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    yes("first turn: Close Combat from the second turn", g.targets(m).contains(Board.parse("6,8")));
+    // JB03: missile fire on a lone baggage train; a sword or helmet stops it next turn
+    g = game("unit: TOP WAGON 6,6", "unit: BOTTOM LB 6,9", "unit: TOP M 1,1");
+    lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("baggage fire: never a target without the rule", !g.targets(lb).contains(Board.parse("6,6")));
+    for (String f : new String[] { "S", "E", "M" }) {
+      g = game("option: WAGON_TARGET:TOP", "unit: TOP WAGON 6,6", "unit: BOTTOM LB 6,9", "unit: TOP M 1,1");
+      lb = at(g, "6,9"); w = g.wagonAt(Board.parse("6,6"));
+      play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+      yes("baggage fire: a target with the rule", g.targets(lb).contains(Board.parse("6,6")));
+      int n = Math.max(1, Combat.diceByRules(g, lb, w));
+      attack(g, lb, "6,6", f + "M".repeat(n - 1));
+      yes("baggage fire: the unit has fired", lb.battled);
+      if (f.equals("M")) yes("baggage fire: no sword or helmet, no hit", w.stallUntil == 0 && !Orders.stalled(g, w));
+      else yes("baggage fire: a " + (f.equals("S") ? "sword" : "helmet") + " hits; not ordered next turn", Orders.stalled(g, w) && !w.gone);
+    }
   }
 }

@@ -384,14 +384,16 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
         Piece e = Combat.enemyAt(g, t, p.side);
         double v;
         if (e == null) {   // MS05: a camp or gate worth two banners is worth a roll
-          if (t.equals(p.hex) || (Combat.gateToStorm(g, p, t) && g.scenario.option("GATE_BANNERS2", p.side))) v = 40; else continue;
+          if (t.equals(p.hex) || (Combat.gateToStorm(g, p, t) && g.scenario.option("GATE_BANNERS2", p.side))) v = 40;
+          else if (g.wagonAt(t) != null) v = 6;   // JB03: fire on a baggage train to stop it moving
+          else continue;
         } else v = attackValue(g, p, p.hex, e) + (must ? 100 : 0);
         if (v > bv) { bv = v; ba = p; bt = t; }
       }
     }
     if (ba == null || bv < MIN_ATTACK) { reason = "combat done"; return new Action(Action.Type.COMBAT_DONE); }
     Piece e = Combat.enemyAt(g, bt, ba.side);
-    reason = e == null ? label(ba) + " storms " + bt : String.format(Locale.ROOT, "%s battles %s (worth %.1f)", label(ba), label(e), bv >= 50 ? bv - 100 : bv);
+    reason = e == null ? label(ba) + (g.wagonAt(bt) != null ? " fires on the baggage at " : " storms ") + bt : String.format(Locale.ROOT, "%s battles %s (worth %.1f)", label(ba), label(e), bv >= 50 ? bv - 100 : bv);
     return new Action(Action.Type.ATTACK, String.valueOf(ba.id), bt.toString());
   }
 
