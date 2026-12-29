@@ -217,8 +217,11 @@ public final class GamePanel extends JPanel {
       if (t.equals(I18n.t("ui.panel.finishMovement")) || t.equals(I18n.t("ui.panel.finishCombat")) || t.equals(I18n.t("ui.panel.endTurn")) || !done.isEmpty() && t.startsWith(done)) { ((JButton) x).doClick(); return; }
     }
   }
-  @Override public void addNotify() { super.addNotify(); if (fnKeys == null) installKeys(); fnKeys.start(); KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
-  @Override public void removeNotify() { if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
+  /** The clocks tick each second (online games only; core PlayerClocks). */
+  final javax.swing.Timer clockTimer = new javax.swing.Timer(1000, e -> clockTick());
+  void clockTick() { if (c.game() != null && c.clockText(Side.TOP) != null) { c.afterClockTick(); leftBar.repaint(); rightBar.repaint(); } }
+  @Override public void addNotify() { super.addNotify(); clockTimer.start(); if (fnKeys == null) installKeys(); fnKeys.start(); KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
+  @Override public void removeNotify() { clockTimer.stop(); if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
 
   JPanel toolStrip() {
     JPanel p = new JPanel(new GridLayout(2, 2, 4, 4)); p.setBackground(DARK); p.setBorder(new EmptyBorder(6, 6, 6, 6));
@@ -341,6 +344,7 @@ public final class GamePanel extends JPanel {
     undo.setToolTipText(I18n.t(revealed ? "ui.panel.noUndo" : "ui.panel.undoTip"));
     refreshReset(g);
     refreshPrompt();
+    c.afterRefresh();   // the player clocks follow the game
     hand.repaint(); table.repaint(); board.repaint(); leftBar.repaint(); rightBar.repaint();
     appendLog(g);
     if (ccue.ui.OneWindow.get(DICE_KEY) != null) ccue.ui.DiceRecord.refresh(DICE_KEY, () -> diceRows(c.game()));
@@ -370,6 +374,7 @@ public final class GamePanel extends JPanel {
 
   /** A message in the prompt bar for a few seconds, without the error beep. */
   public void note(String s) { flashText = s; flashUntil = System.currentTimeMillis() + 5000; if (c.game() != null) refreshPrompt(); }
+  { ccue.engine.RulesNote.prefix = I18n.t("ui.rulesNote.prefix"); }   // core rules notes in the game's words
   void flash(String s) { flashText = s; flashUntil = System.currentTimeMillis() + 4000; if (c.game() != null) refreshPrompt(); Toolkit.getDefaultToolkit().beep(); }
 
   /** The log shows which rolls and draws were secured once the game has any (online play, the dice service). */
@@ -807,6 +812,8 @@ public final class GamePanel extends JPanel {
   final class StatusBar extends JComponent {
     static final int H = 50;
     Game g; Side s; boolean compact;
+    /** Where this bar's clock is drawn (a click pauses or resumes both clocks), or null. */
+    Rectangle clockArea;
     /** Laid out right to left (emblem at the right edge); the banners still fill left to right. */
     boolean mirror;
     StatusBar() {
@@ -814,6 +821,7 @@ public final class GamePanel extends JPanel {
       addMouseListener(new MouseAdapter() {
         @Override public void mousePressed(MouseEvent e) {   // show (or stop showing) this side's hand
           if (g == null) return;
+          if (clockArea != null && clockArea.contains(e.getPoint())) { c.toggleClocks(); leftBar.repaint(); rightBar.repaint(); return; }   // Pause / Resume
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
         }
@@ -846,7 +854,10 @@ public final class GamePanel extends JPanel {
       String name = I18n.side(g, s) + (cmd != null && !cmd.trim().isEmpty() && !cmd.equalsIgnoreCase("unknown") ? " — " + cmd : "");
       String pl = c.playerName(s);
       // the Inspired Action tokens as the 2.2.0 module shows them (its token and white number), after the line below
-      String sub = (pl != null ? pl + " · " : "") + (active ? I18n.t("ui.panel.toPlay", phaseText(g)) : g.historySize() == 0 ? (g.scenario.first == s ? I18n.t("ui.panel.movesFirst") : "") : I18n.t("ui.panel.waiting"));
+      String clock = c.clockText(s);   // the side's thinking time (online games): after the player, before the state
+      String clockShown = clock == null ? null : c.clocksPaused() ? I18n.t("ui.clock.paused", clock) : clock;
+      String pre = (pl != null ? pl + " · " : "");
+      String sub = pre + (clockShown != null ? clockShown + " · " : "") + (active ? I18n.t("ui.panel.toPlay", phaseText(g)) : g.historySize() == 0 ? (g.scenario.first == s ? I18n.t("ui.panel.movesFirst") : "") : I18n.t("ui.panel.waiting"));
       String tokensText = I18n.t("ui.panel.tokens", g.tokens(s));
       int need = g.bannersNeeded(), have = g.bannersShown(s);   // before the battle: the objectives held on the set-up
       int iw = compact ? 18 : 24, ih = iw, step0 = iw + (compact ? 2 : 4);
@@ -859,6 +870,13 @@ public final class GamePanel extends JPanel {
       int nw = gr.getFontMetrics(nf).stringWidth(shown), sw = gr.getFontMetrics(subF).stringWidth(subShown), textW = Math.max(nw, sw);
       gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(shown, mirror ? textEdge - nw : textEdge, compact ? 22 : 24);
       gr.setFont(subF); gr.setColor(new Color(255, 255, 255, 215)); gr.drawString(subShown, mirror ? textEdge - sw : textEdge, compact ? 38 : 42);
+      clockArea = null;
+      if (clockShown != null && subShown.startsWith(pre + clockShown)) {
+        FontMetrics sfm = gr.getFontMetrics(subF);
+        int cx = (mirror ? textEdge - sw : textEdge) + sfm.stringWidth(pre), cw = sfm.stringWidth(clockShown), base = compact ? 38 : 42;
+        clockArea = new Rectangle(cx - 3, base - sfm.getAscent() - 2, cw + 6, sfm.getHeight() + 4);
+        if (c.clocksPaused()) { gr.setColor(new Color(255, 255, 255, 120)); gr.drawRoundRect(clockArea.x, clockArea.y, clockArea.width, clockArea.height, 6, 6); }
+      }
       BufferedImage tok = tokenImage(), num = g.tokens(s) >= 0 && g.tokens(s) <= 9 ? Art.get("number-white-" + g.tokens(s) + ".png") : null;
       if (tok != null) {
         int th = compact ? 13 : 16, tx = mirror ? textEdge - sw - 8 - tokW : textEdge + sw + 8, ty = (compact ? 38 : 42) - th + 2;
@@ -888,6 +906,7 @@ public final class GamePanel extends JPanel {
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
       StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
+      if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("</i></html>").toString());
       gr.dispose();
@@ -917,7 +936,7 @@ public final class GamePanel extends JPanel {
       return t.trim() + "…";
     }
   }
-  static String phaseText(Game g) {
+  public static String phaseText(Game g) {
     switch (g.phase()) { case CARD: case ORDER: case FIRE: case MOVE: case COMBAT: case MOVE2: case END: return I18n.t("ui.panel.phase." + g.phase().name()); default: return ""; }
   }
 
