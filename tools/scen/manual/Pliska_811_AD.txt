@@ -1,0 +1,7 @@
+# The notes' only rule: the river is fordable (the two "rules" were the author's sources).
+drop: side:
+side: TOP Bulgarians cards=5 tokens=4 first commander=Khan_Krum colour=tan sheet=SAS
+side: BOTTOM Byzantines cards=3 tokens=3 commander=Emperor_Nicephorus_I colour=purple sheet=BYZ
+drop: rule:
+rule: The river is fordable.
+resolves: all

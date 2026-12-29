@@ -149,14 +149,15 @@ public final class Game {
       p.blocks = u.blocks; p.startBlocks = u.blocks;   // a scenario may field a unit above or below the normal strength
       p.noRanged = u.noRanged; p.bow = u.bow; p.special = u.special; p.reserve = u.reserve; p.relic = u.relic;
       p.mark = u.mark; p.worth = u.worth;
+      p.francisca = s.option("FRANCISCA", u.side) && (u.kind == Types.Kind.W || u.kind == Types.Kind.M || u.kind == Types.Kind.H);   // Tours: the francisca
       if (s.option("WOTR") && u.kind == Types.Kind.A) { p.noRanged = true; p.retreatPerFlag = 1; }   // Wars of the Roses auxilia: 1 hex a flag, no ranged attack
       if ("AMBUSH".equals(u.mark) && s.option("AMBUSH_HIDDEN", u.side)) p.hidden = true;     // Towton: may not be attacked until ordered
       if (u.mark != null && s.option("LOW_MORALE_" + u.mark)) { p.retreatPerFlag = p.retreat() + 1; p.panicky = true; }   // Hedgeley Moor: low morale, 1 extra hex a flag and panic
       if (u.mark != null && s.noble(u.mark) != null) p.noble = u.mark;   // Bosworth: waits for its noble to declare
       pieces.add(p);
     }
-    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; p.queen = l.queen; p.mark = l.mark; p.worth = l.worth; p.family = l.family; if (l.mark != null && s.noble(l.mark) != null) p.noble = l.mark; pieces.add(p); }
-    for (Card c : Card.values()) for (int i = 0; i < c.count; i++) deck.add(c);
+    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; p.queen = l.queen; p.mark = l.mark; p.worth = l.worth; p.family = l.family; p.cardLoss = l.cardLoss; if (l.mark != null && s.noble(l.mark) != null) p.noble = l.mark; pieces.add(p); }
+    for (Card c : Card.values()) if (!s.noCards.contains(c)) for (int i = 0; i < c.count; i++) deck.add(c);   // nocards: (BYZ07, night)
     for (Side sd : Side.values()) { tokens.put(sd, s.tokens.getOrDefault(sd, 0)); spentThisTurn.put(sd, 0); }
     for (Side sd : Side.values()) for (int i = 0; i < s.startBanners.getOrDefault(sd, 0); i++) { banners.merge(sd, 1, Integer::sum); bannerLog.get(sd).add(Msg.of("banner.start")); bannerTurns.get(sd).add(0); }   // VIK14
   }
@@ -641,7 +642,11 @@ public final class Game {
       need(diceGame() != null && HiddenHands.supported(this), "err.notLegalNow");
       hh = new HiddenHands(Fair.SERVICE_MODULE, diceGame(), true); hh.keep(hhBefore); hh.begin(this, current);
     }
-    for (Side s : Side.values()) { int n = scenario.cards.get(s); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i)); }
+    for (Side s : Side.values()) {   // startcard: those cards first (MK02: the Franks begin with Line Command), the rest drawn
+      List<Card> first = scenario.startCards.getOrDefault(s, Collections.emptyList());
+      for (Card c : first) if (deck.remove(c)) hands.get(s).add(c);
+      int n = scenario.cards.get(s) - hands.get(s).size(); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i));
+    }
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
     if (competitive()) log("log.optCompetitive");
@@ -854,6 +859,8 @@ public final class Game {
         u.kind = Types.Kind.M; if (u.art != null) u.art = u.art.replace("_cav_mc", "_inf_mi");
         log("log.dismountedNear", Msg.p(u));
       }
+      int[] hl = scenario.handLoss.get(active);   // MS01: fatigued, a card lost at the end of the side's Kth turn
+      if (hl != null && sideTurns.getOrDefault(active, 0) + 1 == hl[1]) cardsToLose.merge(active, hl[0], Integer::sum);
       for (Side s : Side.values()) {
         int n = cardsToLose.getOrDefault(s, 0); cardsToLose.remove(s);
         int min = scenario.handMin.getOrDefault(s, 0);
@@ -877,10 +884,12 @@ public final class Game {
   void turnStartRules() {
     // reinforcements: once the side has the banners, its reinforcements are placed at the start of its next turn (013)
     for (Scenario.Reserve r : scenario.reserves) {
+      if (r.lead > 0) continue;
       if (r.atBanners <= 0 || r.side != active || banners.get(active) < r.atBanners || !scored.add("reinforce:" + r.group)) continue;
       List<Hex> free = new ArrayList<>(); for (Hex h : r.enter) if (!occupied(h) && !board.impassable(h)) free.add(h);
       for (Piece p : pieces) if (!p.gone && p.hex == null && r.group.equals(p.reserve) && !free.isEmpty()) { p.hex = free.remove(0); p.reserve = null; log("log.reinforces", Msg.p(p), p.hex); }
     }
+    leadReinforcements();
     // HILL_MAJORITY:SIDE - sudden death: at the start of its turn the side has more units on the hills than the enemy (019)
     if (scenario.option("HILL_MAJORITY", active)) {
       int mine = 0, theirs = 0;
@@ -908,7 +917,41 @@ public final class Game {
         if (phase == Phase.OVER) return;
       }
     }
+    // CAMP_ONCE:SIDE (GI06) - the first time a unit of that side is on an enemy camp at the start of its turn: one banner, kept
+    if (scenario.option("CAMP_ONCE", active) && !scored.contains("campOnce")) for (Piece u : units(active)) {
+      Hex h = u.hex;
+      if (board.terrain(h) == Terrain.CAMP && board.owner(h) != null && board.owner(h) != active) {
+        scored.add("campOnce"); log("log.campOnce", Msg.p(u), h);
+        gainBanner(active, Msg.of("banner.camp", h));
+        if (phase == Phase.OVER) return;
+        break;
+      }
+    }
     scoreHolds();
+  }
+  /** reinforce lead=N (GI03, the Heruli): the moment the side leads by N banners, its force is placed on its own baseline
+   *  in the section named (flank=), or on the hexes listed (enter=); a leader joins the first unit placed. Checked after
+   *  every banner and at each turn's start. */
+  void leadReinforcements() {
+    if (phase == Phase.OVER) return;
+    for (Scenario.Reserve r : scenario.reserves) {
+      if (r.lead <= 0 || banners.get(r.side) - banners.get(r.side.other()) < r.lead || !scored.add("reinforce:" + r.group)) continue;
+      List<Hex> free = new ArrayList<>();
+      if (!r.enter.isEmpty()) { for (Hex h : r.enter) if (!occupied(h) && !board.impassable(h)) free.add(h); }
+      else for (Hex h : board.allHexes()) if (board.isBaseline(h, r.side) && !occupied(h) && !board.impassable(h) && (r.flank == null || board.flanks(h, r.side).contains(r.flank))) free.add(h);
+      if (r.flank == Board.Flank.CENTER && free.size() > 1) {   // the middle of the section first
+        double mid = 0; for (Hex h : free) mid += h.x(); final double m = mid / free.size();
+        free.sort(Comparator.comparingDouble(h -> Math.abs(h.x() - m)));
+      }
+      Hex first = null;
+      for (Piece p : pieces) if (!p.gone && p.hex == null && !p.isLeader() && r.group.equals(p.reserve) && !free.isEmpty()) { p.hex = free.remove(0); if (first == null) first = p.hex; p.reserve = null; log("log.reinforces", Msg.p(p), p.hex); }
+      for (Piece p : pieces) if (!p.gone && p.hex == null && p.isLeader() && r.group.equals(p.reserve)) {
+        Hex h = first != null && leaderAt(first) == null ? first : null;
+        if (h == null) for (Hex x : free) if (leaderAt(x) == null) { h = x; break; }
+        if (h == null) continue;
+        p.hex = h; p.reserve = null; log("log.reinforces", Msg.p(p), p.hex);
+      }
+    }
   }
   /** Hold objectives ("at the start of a player's turn"): the banners go to the side holding the group (units there,
    *  none of the opponent's); they can be lost again. Also run as the battle begins, on the set-up itself. */
@@ -963,6 +1006,7 @@ public final class Game {
     log("log.banner", s, banners.get(s), scenario.banners);
     bannerCards(s);
     checkVictory();
+    leadReinforcements();   // GI03: the Heruli arrive the moment the lead is reached
   }
   /** VIK14: banner markers taken (each was one of its side's starting banners). */
   final Set<Hex> takenMarkers = new HashSet<>();
@@ -1014,6 +1058,7 @@ public final class Game {
       if (p.isLeader() && scenario.option("LEADER_BANNERS2", p.side) && phase != Phase.OVER) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // 109
     }
     if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120
+    if (p.cardLoss) cardsToLose.merge(p.side, 1, Integer::sum);   // BYZ05: Khosrow eliminated
     p.hex = null;
     if (scenario.option("WOTR")) Wotr.afterElimination(this, p);   // Mortimer's Cross: the mercenaries may leave; Tewkesbury: Prince Edward
   }

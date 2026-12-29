@@ -44,6 +44,10 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public int worth = 1;
   /** VIK11: Hastein's family, a leader block that moves 1 hex, gives no leader-symbol hits and is captured when an enemy unit moves in. */
   public boolean family;
+  /** BYZ05: the side discards a random Command card when this leader is eliminated. */
+  public boolean cardLoss;
+  /** Battle of Tours: Frankish foot armed with the francisca, a 2-hex missile (FRANCISCA:SIDE). */
+  public boolean francisca;
 
   // ---- per-turn state (reset at the start of each turn) ----
   public boolean ordered;
@@ -78,7 +82,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
   /** Ranged weapons (scenario flags may take them away, or add them to auxilia bows). */
   public boolean missile() { return range() > 0; }
   /** Fire range: the unit type's, or 3 hexes for medium, heavy and super heavy cavalry the scenario arms with bows. */
-  public int range() { if (kind == null || noRanged) return 0; if (kind.range > 0) return kind.range; return bow && kind.mounted() ? 3 : 0; }
+  public int range() { if (kind == null || noRanged) return 0; if (kind.range > 0) return kind.range; if (francisca) return 2; return bow && kind.mounted() ? 3 : 0; }
   public void resetTurn() {
     ordered = false; moved = 0; moveDone = battled = noBattle = mustBattle = detached = leaderJoined = false;
     fires = 0; extraDice = 0; secondMoveDone = false; firstMove = 0; enteredMarshThisMove = false;
@@ -88,7 +92,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
     p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
-    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family;
+    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family; p.cardLoss = cardLoss; p.francisca = francisca;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;

@@ -1,0 +1,3 @@
+# Mounted Crossbowmen as the rule says: move 3, 2 dice in Close Combat, fire only standing, range 4 on swords (engine kind MXBC).
+resolves: all
+todo: a Mongol light bow cavalry unit is set up on the river at 6,1 and the notes do not say whether the river is fordable

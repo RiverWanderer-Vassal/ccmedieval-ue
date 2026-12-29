@@ -1,0 +1,3 @@
+# The Amone is fordable; Ostrogoths raid the Byzantine camp for a banner.
+option: FORDABLE_RIVERS CAMP_RAID:TOP
+resolves: 2 3

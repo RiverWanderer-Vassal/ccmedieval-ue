@@ -1,0 +1,7 @@
+# The springs are a fordable river; the Sassanids lose a card after their second turn; the Strength of Chains.
+drop: side:
+side: TOP Sassanids cards=4 tokens=1 commander=Hormozd colour=tan sheet=SAS
+side: BOTTOM Arabs cards=5 tokens=4 first commander=Khalid_ibn_al-Walid colour=purple sheet=SAS
+option: FORDABLE_RIVERS CHAINS:TOP
+handloss: TOP 1 after=2
+resolves: 1 2 3

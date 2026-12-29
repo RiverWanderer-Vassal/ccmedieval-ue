@@ -1,0 +1,3 @@
+# The Heruli (2 warriors and Sinduald) enter on the Byzantine baseline's central section once the Byzantines lead by 2 banners.
+reinforce: BOTTOM BOTTOM lead=2 flank=CENTER
+resolves: 1 reserves

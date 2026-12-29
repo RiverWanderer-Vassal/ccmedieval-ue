@@ -50,13 +50,19 @@ public final class Scenario {
   /** Ramparts: hex -> forward-facing hexsides (screen directions E, NE, NW, W, SW, SE). */
   public final Map<Hex, List<String>> ramparts = new LinkedHashMap<>();
   public static final class UnitDef { public Side side; public Kind kind; public Hex hex; public String art = "", special, reserve, mark; public int blocks, worth = 1; public boolean noRanged, bow, relic; }
-  public static final class LeaderDef { public Side side; public String name, art = "", reserve, mark; public Hex hex; public boolean royal, queen, family; public int worth = 1; }
+  public static final class LeaderDef { public Side side; public String name, art = "", reserve, mark; public Hex hex; public boolean royal, queen, family, cardLoss; public int worth = 1; }
   /** Scenario rules: impassable hexes; hand growth (draw 2 a turn up to N cards); extra cards at a banner count;
    *  the leader whose loss loses the battle; exits for banners; captures for banners; reserves entering by a card. */
   public final Set<Hex> impassable = new LinkedHashSet<>();
   public final EnumMap<Side, Integer> handGrow = new EnumMap<>(Side.class);
   /** VIK07: the hand grows only from the end of this round of the side's ("after the first 2 Viking turns, draw to 4"): all at once. */
   public final EnumMap<Side, Integer> handGrowAfter = new EnumMap<>(Side.class);
+  /** handloss: SIDE N after=K - the side loses N random Command cards at the end of its Kth turn (MS01: fatigue). */
+  public final EnumMap<Side, int[]> handLoss = new EnumMap<>(Side.class);
+  /** startcard: SIDE CARD... - cards the side takes into its opening hand before drawing the rest (MK02, MS02, MS03). */
+  public final EnumMap<Side, List<Card>> startCards = new EnumMap<>(Side.class);
+  /** nocards: CARD... - Command cards taken out of the deck for this battle (BYZ07: night). */
+  public final Set<Card> noCards = EnumSet.noneOf(Card.class);
   /** VIK14: Victory Banners a side holds at the start. */
   public final EnumMap<Side, Integer> startBanners = new EnumMap<>(Side.class);
   /** VIK14: banner markers of a side on the battlefield (each one of its starting banners); an enemy unit ordered onto one takes it. */
@@ -83,7 +89,9 @@ public final class Scenario {
    * in the section named (flank=). Reinforcements (reinforce:) arrive by themselves once their side has N banners.
    */
   public static final class Reserve { public String group; public Side side; public int afterTurns = 1; public Set<Card> cards = EnumSet.noneOf(Card.class);
-    public boolean single, discard; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners; }
+    public boolean single, discard; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners;
+    /** reinforce lead=N: the force arrives once its side leads by N banners (GI03: the Heruli). */
+    public int lead; }
   public final List<Reserve> reserves = new ArrayList<>();
   /** Hexes where a side's units may ignore 1 flag (017: inside the walls of Onoguris). */
   public final Map<Hex, Side> flagZone = new LinkedHashMap<>();
@@ -187,13 +195,16 @@ public final class Scenario {
         }
         case "leader": {
           LeaderDef l = new LeaderDef(); l.side = Side.valueOf(w[0]); l.name = w[1].replace('_', ' '); l.hex = w[2].equals("off") ? null : Board.parse(w[2]);
-          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; else if (w[i].equals("queen")) l.queen = true; else if (w[i].startsWith("mark=")) l.mark = w[i].substring(5); else if (w[i].startsWith("worth=")) l.worth = Integer.parseInt(w[i].substring(6)); else if (w[i].equals("family")) l.family = true; }
+          for (int i = 3; i < w.length; i++) { if (w[i].startsWith("art=")) l.art = w[i].substring(4); else if (w[i].startsWith("reserve=")) l.reserve = w[i].substring(8); else if (w[i].equals("royal")) l.royal = true; else if (w[i].equals("queen")) l.queen = true; else if (w[i].startsWith("mark=")) l.mark = w[i].substring(5); else if (w[i].startsWith("worth=")) l.worth = Integer.parseInt(w[i].substring(6)); else if (w[i].equals("family")) l.family = true; else if (w[i].equals("cardloss")) l.cardLoss = true; }
           s.leaders.add(l);
           break;
         }
         case "option": s.options.addAll(Arrays.asList(w)); break;
         case "impassable": for (String x : w) s.impassable.add(Board.parse(x)); break;
         case "handgrow": s.handGrow.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); if (w.length > 2 && w[2].startsWith("after=")) s.handGrowAfter.put(Side.valueOf(w[0]), Integer.parseInt(w[2].substring(6))); break;
+        case "handloss": s.handLoss.put(Side.valueOf(w[0]), new int[] { Integer.parseInt(w[1]), w.length > 2 && w[2].startsWith("after=") ? Integer.parseInt(w[2].substring(6)) : 1 }); break;
+        case "startcard": { List<Card> l = s.startCards.computeIfAbsent(Side.valueOf(w[0]), kk -> new ArrayList<>()); for (int i = 1; i < w.length; i++) l.add(Card.valueOf(w[i])); break; }
+        case "nocards": for (String x : w) s.noCards.add(Card.valueOf(x)); break;
         case "startbanners": s.startBanners.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
         case "bannermarker": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.bannerMarkers.put(Board.parse(w[i]), sd); break; }
         case "handmin": s.handMin.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;
@@ -218,13 +229,14 @@ public final class Scenario {
           for (int i = 2; i < w.length; i++) {
             if (w[i].startsWith("after=")) r.afterTurns = Integer.parseInt(w[i].substring(6));
             else if (w[i].startsWith("banners=")) r.atBanners = Integer.parseInt(w[i].substring(8));
+            else if (w[i].startsWith("lead=")) r.lead = Integer.parseInt(w[i].substring(5));
             else if (w[i].startsWith("flank=")) r.flank = Flank.valueOf(w[i].substring(6));
             else if (w[i].startsWith("enter=")) for (String h : w[i].substring(6).split(";")) r.enter.add(Board.parse(h));
             else if (w[i].equals("single")) r.single = true;
             else if (w[i].equals("discard")) r.discard = true;   // Wakefield: called once by discarding one of its cards with the card played
             else for (String c : w[i].split(",")) r.cards.add(Card.valueOf(c));
           }
-          if (key.equals("reinforce") && r.atBanners == 0) r.atBanners = 1;
+          if (key.equals("reinforce") && r.atBanners == 0 && r.lead == 0) r.atBanners = 1;
           s.reserves.add(r); break;
         }
         case "flagzone": { Side sd = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.flagZone.put(Board.parse(w[i]), sd); break; }

@@ -1,0 +1,13 @@
+# The river is impassable (default), the hills impassable, and the wall is an Ancients rampart facing the Byzantines.
+drop: terrain: CITY_WALL
+rampart: 6,3 SW SE
+rampart: 7,3 SW SE
+rampart: 8,3 SW SE
+rampart: 9,3 SW SE
+rampart: 10,3 SW SE
+rampart: 11,3 SW SE
+rampart: 12,3 SW SE
+rampart: 5,4 SW SE
+impassable: 5,3 4,4 4,5 3,6 4,6 4,7 3,8 4,9
+replace: leader: TOP - 9,3 art=hun_leader => leader: TOP Bulgarian_Leader 9,3 art=hun_leader
+resolves: all

@@ -1,0 +1,4 @@
+# Islamic army: Sassanid sheet (side line); free Battle Bonus with an attached leader, free Bravery next to a leader,
+# one die (a helmet) for leader checks in Close Combat.
+option: FREE_BONUS:TOP FREE_BRAVERY:TOP LEADER_CHECK_ONE:TOP
+resolves: 2 3 4 5

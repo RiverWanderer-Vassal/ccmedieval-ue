@@ -1,0 +1,3 @@
+# The first Byzantine unit on a Goth camp at the start of the Byzantine turn: one banner, kept.
+option: CAMP_ONCE:BOTTOM
+resolves: 3

@@ -97,6 +97,7 @@ public final class HiddenHands {
   public static boolean supported(Game g) {
     for (String o : g.scenario.options) if (o.startsWith("SCOUT_BANNER")) return false;
     for (Scenario.Reserve r : g.scenario.reserves) if (r.discard) return false;
+    if (!g.scenario.startCards.isEmpty() || !g.scenario.noCards.isEmpty()) return false;   // opening cards chosen, or a smaller deck
     return true;
   }
 
