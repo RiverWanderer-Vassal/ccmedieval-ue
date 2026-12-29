@@ -91,7 +91,7 @@ public final class GameReport {
     File t = new File(dir, TXT), h = new File(dir, HTML);
     Files.write(t.toPath(), txt.toString().getBytes(StandardCharsets.UTF_8));
     Files.write(h.toPath(), page.toString().getBytes(StandardCharsets.UTF_8));
-    String vid = "none".equals(video) ? null : film(gameFile, dir);
+    String vid = "none".equals(video) ? null : film(gameFile, dir, level);
     System.out.println("FOLDER " + dir.getAbsolutePath());
     System.out.println("REPORT " + t.getAbsolutePath());
     System.out.println("PAGE " + h.getAbsolutePath());
@@ -200,10 +200,13 @@ public final class GameReport {
   /** Extended's lines: banners won, leaders lost and units eliminated (Full: every line). */
   static final Set<String> STORY = new HashSet<>(Arrays.asList("log.banner", "log.leaderEliminated", "log.leaderLostBattle", "log.eliminated"));
 
-  /** GameFilm in a JVM of its own, the whole game, into the report's folder; its progress passed on. */
-  static String film(File gameFile, File dir) throws Exception {
+  /** GameFilm in a JVM of its own, into the report's folder; its progress passed on. The film follows the report's
+   *  length, as CCN's and CCA's: Overview and Extended are highlights films (the turns that won banners, lost Leaders or
+   *  struck first, the rest told in brief between them; Overview the shorter), Full the whole game. */
+  static String film(File gameFile, File dir, String level) throws Exception {
     List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(), "-Xmx1500m", "-Djava.awt.headless=true"));
     for (String k : new String[] { "ccmue.vmod", "ccmue.art", "ccmue.ffmpeg", "players", "version", "played" }) if (System.getProperty(k) != null) cmd.add("-D" + k + "=" + System.getProperty(k));
+    cmd.add("-Dmode=" + ("full".equals(level) ? "full" : "highlights")); cmd.add("-Dlevel=" + level);
     cmd.addAll(Arrays.asList("-cp", System.getProperty("java.class.path"), "ccmue.ui.GameFilm", gameFile.getPath(), new File(dir, VIDEO).getPath()));
     Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
     String video = null;
