@@ -190,4 +190,49 @@ public final class Byzantine {
     if (u != null) { u.ordered = true; u.freeOrder = true; g.log("log.orderedWith", Msg.p(l), Msg.p(u)); }
     else g.log("log.ordered", Msg.p(l));
   }
+
+  // ---------------------------------------------------------------- PR01 Mammes
+  /** CAMEL_CIRCLE:SIDE: before the battle that side rolls a die for each cavalry unit; anything but a helmet turns it into
+   *  a 3-block infantry unit (warrior for medium cavalry, auxilia for light bow cavalry, warrior otherwise) unless it
+   *  spends a token to keep it. */
+  static final class CamelCircle implements Game.Proc {
+    final Side side; final List<Integer> todo = new ArrayList<>(); int current = -1;
+    CamelCircle(Game g, Side s) { side = s; for (Piece p : g.pieces) if (!p.gone && p.hex != null && p.side == s && !p.isLeader() && p.kind.mounted()) todo.add(p.id); }
+    @Override public Decision run(Game g) {
+      while (current >= 0 || !todo.isEmpty()) {
+        if (current < 0) {
+          Piece p = g.piece(todo.remove(0));
+          Face f = g.rollDie();
+          Game.Roll r = g.showRoll(side.other(), Msg.of("roll.camelCircle", Msg.p(p)), Collections.singletonList(f), p.id);
+          boolean hit = f != Face.LEADER;
+          r.hitsOn(EnumSet.complementOf(EnumSet.of(Face.LEADER)));
+          r.result = Msg.of(hit ? "result.camelHit" : "result.none");
+          g.log("log.camelCircle", Msg.p(p), Msg.dice(Collections.singletonList(f)));
+          if (!hit) continue;
+          if (!g.canSpend(side)) { convert(g, p); continue; }
+          current = p.id;
+        }
+        Decision d = g.dec(Decision.Kind.BONUS_DIE, side, "prompt.camelKeep", Msg.p(g.piece(current)));
+        d.options.add("KEEP"); d.canDecline = true; d.subject = current;
+        return d;
+      }
+      return null;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (current < 0) return false;
+      Piece p = g.piece(current);
+      if (a.type == Action.Type.DECLINE) { convert(g, p); current = -1; return true; }
+      if (a.type != Action.Type.SPEND || !"KEEP".equals(a.arg(0)) || !g.canSpend(side)) return false;
+      g.spend(side, Msg.k("bfa.KEEP")); g.spentThisTurn.put(side, 0);   // before the battle: not the turn's token
+      g.log("log.camelKept", Msg.p(p));
+      current = -1; return true;
+    }
+    static void convert(Game g, Piece p) {
+      Kind k = p.kind == Kind.LBC || p.kind == Kind.LC ? Kind.A : Kind.W;
+      String set = p.art != null && p.art.contains("_") ? p.art.substring(0, p.art.indexOf('_')) : "byz";
+      p.kind = k; p.bow = false; p.blocks = 3; p.startBlocks = 3;
+      p.art = set + (k == Kind.A ? "_inf_aux" : "_inf_w");
+      g.log("log.camelConverted", Msg.p(p));
+    }
+  }
 }

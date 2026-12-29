@@ -433,6 +433,8 @@ final class Moves {
     Piece lone = g.leaderAt(to);
     if (lone != null && lone != led) { g.log("log.leaderAttaches", Msg.p(lone), Msg.p(p)); }
     if (g.board.terrain(to) == Terrain.MARSH) Combat.marshCheck(g, p, Msg.of("roll.marsh"));
+    if (!g.scenario.caltrops.isEmpty() && way != null) for (int i = 1; i < way.size() && !p.gone; i++) Combat.caltrops(g, p, way.get(i));   // MS07
+    if (p.gone || g.phase == Phase.OVER) return;
     capture(g, p);
   }
 

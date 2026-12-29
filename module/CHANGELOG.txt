@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.88 (29 Dec 2026) - Seven battles from commandsandcolors.net
+- New battles, set up from the site's maps with their special rules: Hormozdgan (GI01), Nahavand (MS07), Scalae Veteres
+  (MM01), Mammes (PR01), 1st Constantinople (2C01), 2nd Dorylaeum (2C02) and Laodicea (2C03).
+- Nahavand: Arab cavalry entering the Wadi stream rolls 2 dice for the caltrops (a block lost per sword); a Sassanid
+  unit on an Arab camp at the start of its turn gains a banner, kept while it stays.
+- Scalae Veteres: a Byzantine unit on a Rebel camp is worth a banner at once, lost the moment it leaves; the baggage
+  train wall is impassable (drawn shaded and hatched).
+- Mammes: before the battle each Byzantine cavalry unit rolls against the camel circle; anything but a helmet puts it on
+  foot (3 blocks) unless a token keeps it mounted. The Byzantine hand grows from 3 to 5.
+- 2nd Dorylaeum: Crusaders under Retreat & Panic; centre units next to a flank count for that flank's section cards.
+- Laodicea: the river is marsh; a camp may be pitched on a medium or auxilia unit; Crusaders exit for banners.
+
 0.0.87 (29 Dec 2026) - Ophlimus
 - Ophlimus (BYZ04) is playable: at the start of their turn the Byzantines may spend a token to bring their hidden heavy
   cavalry and its Leader out of any vacant woods hex (the Leader never leaves that unit and falls with it), and in the

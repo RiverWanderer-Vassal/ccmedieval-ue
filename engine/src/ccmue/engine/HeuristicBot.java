@@ -448,6 +448,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       reason = "personal combat, " + bid + " token(s)";
       return new Action(Action.Type.SPEND, "DUEL:" + bid);
     }
+    if (d.options.contains("KEEP")) { reason = "keeps the cavalry with a token"; return new Action(Action.Type.SPEND, "KEEP"); }   // PR01
     if (d.options.contains("ESCAPE")) { reason = "saves the leader with a token"; return new Action(Action.Type.SPEND, "ESCAPE"); }   // BYZ01: a leader is worth a token
     if (d.options.contains("SHIELD_WALL")) {   // Shield Wall: only with enemy units close to its supported foot units
       int near = 0;

@@ -896,7 +896,18 @@ public final class BoardCanvas extends JComponent {
       if (base != null && ot == null) tile(g, h, base, 0);
       if (ot != null) tile(g, h, ot[0] + ".png", Integer.parseInt(ot[1]));
       else if (b.hasRamparts(h)) paintRampartSides(g, h);
+      if (b.blocked(h) && t == Terrain.CLEAR && ot == null && rt == null) paintBlocked(g, h);   // MM01's baggage-train wall: an impassable open hex
     }
+  }
+  /** An open hex the scenario makes impassable (no tile of its own): shaded and hatched, so it reads as closed. */
+  void paintBlocked(Graphics2D g, Hex h) {
+    Path2D hp = hexPath(centre(h), R - 2);
+    Shape clip = g.getClip(); Stroke st = g.getStroke();
+    g.setColor(new Color(60, 40, 20, 110)); g.fill(hp);
+    g.clip(hp); g.setStroke(new BasicStroke(5f)); g.setColor(new Color(40, 25, 10, 150));
+    Point2D c = centre(h);
+    for (double d = -2 * R; d <= 2 * R; d += 22) g.draw(new java.awt.geom.Line2D.Double(c.getX() + d - R, c.getY() + R, c.getX() + d + R, c.getY() - R));
+    g.setClip(clip); g.setStroke(st);
   }
   static { ccue.ui.MarkerContrast.palette = new ccue.ui.MarkerContrast.Palette(new Color(0x2a1d0a), new Color(0, 0, 0, 100)); }   // dark brown on CCM's green and tan
   /** Each hold objective's pennant hex: the group's top-left hex. */

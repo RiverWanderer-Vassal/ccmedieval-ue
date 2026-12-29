@@ -51,6 +51,7 @@ public final class ScriptedRules {
     diceReinforce();
     emesa();
     ophlimus();
+    siteBattles1();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -1116,5 +1117,42 @@ public final class ScriptedRules {
     g.apply(new Action(Action.Type.SPEND, "ORDER_LEADER", "" + her.id));
     yes("order a leader: leader and unit ordered", her.ordered && mu.ordered);
     eq("order a leader: the card's orders untouched", 2, Orders.remaining(g));
+  }
+
+  /** commandsandcolors.net battles, batch 1: caltrops (MS07), live holds (MM01 instant, MS07 keep), the camel circle
+   *  (PR01), stretched sections (2C02), camps on medium or auxilia (2C03). */
+  static void siteBattles1() {
+    Game g = game("caltrops: BOTTOM 6,7", "unit: BOTTOM MC 6,9", "unit: BOTTOM M 7,9", "unit: TOP M 6,2");
+    Piece mc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, mc);
+    int r0 = g.rolls.size();
+    act(g, "MOVE|" + mc.id + "|6,7", "SSL");
+    yes("caltrops: 2 dice rolled", g.rolls.size() == r0 + 1 && g.rolls.get(r0).faces.size() == 2);
+    eq("caltrops: a block per sword", mc.startBlocks - 2, mc.blocks);
+    // MM01: banner the moment a unit enters, lost the moment it leaves
+    g = game("terrain: CAMP 6,6", "owner: TOP 6,6", "hold: 1 side=BOTTOM instant 6,6", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    Piece m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m);
+    g.apply(new Action(Action.Type.MOVE, "" + m.id, "6,6"));
+    eq("instant hold: gained on entering", 1, g.banners(Side.BOTTOM));
+    // MS07: kept only while held
+    g = game("hold: 1 side=BOTTOM keep 6,7", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    eq("keep hold: gained at the side's turn start", 1, g.banners(Side.BOTTOM));
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m);
+    g.apply(new Action(Action.Type.MOVE, "" + m.id, "6,8"));
+    eq("keep hold: lost the moment it leaves", 0, g.banners(Side.BOTTOM));
+    // 2C02: a centre unit next to the left section counts for a left card
+    g = game("option: SECTION_STRETCH:BOTTOM", "unit: BOTTOM M 5,9", "unit: TOP M 1,1");
+    Piece c = at(g, "5,9");
+    yes("stretched: a centre hex beside the left section", Orders.stretched(g, c.hex).contains(Board.Flank.LEFT) || Orders.stretched(g, c.hex).contains(Board.Flank.RIGHT));
+    g = game("unit: BOTTOM M 7,9", "unit: TOP M 1,1");
+    yes("not stretched without the rule", !Orders.stretched(g, at(g, "7,9").hex).contains(Board.Flank.LEFT));
+    // 2C03: an auxilia unit may pitch the camp
+    g = game("option: CAMP_PLACE:BOTTOM CAMP_PLACE_MA:BOTTOM", "unit: BOTTOM A 6,9", "unit: BOTTOM M 7,9", "unit: BOTTOM H 8,9", "unit: TOP M 1,1");
+    play(g, Card.ORDER_2_CENTER);
+    if (dk(g) == Decision.Kind.INSPIRE) g.apply(new Action(Action.Type.DECLINE));
+    List<Piece> hosts = Orders.campHosts(g);
+    yes("camp: auxilia and medium may pitch it, heavy may not", hosts.contains(at(g, "6,9")) && hosts.contains(at(g, "7,9")) && !hosts.contains(at(g, "8,9")));
   }
 }
