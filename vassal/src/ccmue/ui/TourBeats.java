@@ -38,17 +38,48 @@ final class TourBeats {
   @SuppressWarnings("unchecked")
   static List<Beat> beats(Game g, String english) {
     List<Beat> l = new ArrayList<>(); if (english == null) return l;
+    // the battlefield's own place names first: a named river lights that whole river, not every river (from Ancients)
+    Map<String, List<Hex>> places = new LinkedHashMap<>();
+    for (Hex h : g.board.allHexes()) { String n = g.board.label(h); if (n != null && !n.isEmpty()) places.computeIfAbsent(n, k -> new ArrayList<>()).add(h); }
+    List<int[]> taken = new ArrayList<>();
+    List<Beat> named = new ArrayList<>();
+    for (Map.Entry<String, List<Hex>> e : places.entrySet()) {
+      String n = e.getKey().trim(); String core = n.replaceAll("(?i)^(the\\s+)?(river\\s+)?", "").replaceAll("(?i)\\s+(river|stream|brook)$", "");
+      if (core.length() < 3) continue;
+      Matcher pm = Pattern.compile("\\b" + Pattern.quote(core) + "(\\s+(river|stream|brook))?\\b", Pattern.CASE_INSENSITIVE).matcher(english);
+      if (!pm.find()) continue;
+      List<Hex> hs = new ArrayList<>(e.getValue());
+      boolean river = false; for (Hex h : hs) river |= isRiver(g.board.terrain(h));
+      if (river) hs = riverFrom(g.board, hs);
+      named.add(new Beat(pm.start(), pm.group(), hs)); taken.add(new int[] { pm.start(), pm.end() });
+    }
     StringBuilder alt = new StringBuilder(); for (Object[] w : WORDS) { if (alt.length() > 0) alt.append('|'); alt.append('(').append(w[0]).append(')'); }
     Matcher m = Pattern.compile("\\b(?:" + alt + ")\\b", Pattern.CASE_INSENSITIVE).matcher(english);
     while (m.find()) {
+      boolean inName = false; for (int[] t : taken) if (m.start() < t[1] && m.end() > t[0]) inName = true;
+      if (inName) continue;   // "the Utus River": the named river, already a beat
       int k = 0; for (int i = 1; i <= WORDS.length; i++) if (m.group(i) != null) { k = i - 1; break; }
       Set<Terrain> ts = (Set<Terrain>) WORDS[k][1];
       List<Hex> hs = new ArrayList<>(); for (Hex h : g.board.allHexes()) if (ts.contains(g.board.terrain(h))) hs.add(h);
       if (hs.isEmpty()) continue;
-      if (!l.isEmpty() && l.get(l.size() - 1).hexes.equals(hs)) continue;   // the same feature named again straight after
       l.add(new Beat(m.start(), m.group(), hs));
     }
-    return l;
+    l.addAll(named);
+    l.sort(Comparator.comparingInt(x -> x.at));
+    List<Beat> out = new ArrayList<>();
+    for (Beat x : l) if (out.isEmpty() || !out.get(out.size() - 1).hexes.equals(x.hexes)) out.add(x);   // the same feature named again straight after
+    return out;
+  }
+  static boolean isRiver(Terrain t) { return t == Terrain.RIVER || t == Terrain.FORDABLE_RIVER; }
+  /** The river hexes joined to these. */
+  static List<Hex> riverFrom(Board b, List<Hex> start) {
+    LinkedHashSet<Hex> seen = new LinkedHashSet<>(); Deque<Hex> q = new ArrayDeque<>();
+    for (Hex h : start) if (isRiver(b.terrain(h)) && seen.add(h)) q.add(h);
+    // the river runs on under its bridges (they join it, but are lit only when a rule names them)
+    while (!q.isEmpty()) { Hex h = q.poll(); for (Hex n : b.neighbours(h)) if ((isRiver(b.terrain(n)) || b.terrain(n) == Terrain.BRIDGE) && seen.add(n)) q.add(n); }
+    for (Hex h : start) seen.add(h);
+    List<Hex> out = new ArrayList<>(); for (Hex h : seen) if (b.terrain(h) != Terrain.BRIDGE || start.contains(h)) out.add(h);
+    return out;
   }
 
   private List<Beat> beats = Collections.emptyList(); private String key; private long at; private int manual;
