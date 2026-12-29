@@ -202,7 +202,13 @@ public final class ScenarioBrowser extends JPanel {
     if (competitive.isSelected() && can) { secureDice.setSelected(true); secureDice.setEnabled(false); }
     else if (!locked()) secureDice.setEnabled(Fair.serviceAvailable());
     if (hiddenHandsOffered) hiddenHands.setEnabled(secureDice.isSelected());
+    playManual.setEnabled(!(secureDice.isSelected() && (secureDice.isEnabled() || locked() || competitive.isSelected()))); if (!playManual.isEnabled()) playManual.setSelected(false);
   }
+  /** Manual start (as CCA UE #32): the battle is set out by the rules, then the whole table plays with the rules off.
+   *  Not with the online dice (a competitive or tournament game keeps the rules). */
+  final JCheckBox playManual = new JCheckBox(I18n.t("ui.browser.playManual"), false);
+  /** Not an engine option: the module takes it out of the start and turns the rules off once the game has begun. */
+  public static final String PLAY_MANUAL = "PLAY_MANUAL";
   public boolean turnBased() { return whereTurn.isSelected() && whereTurn.isEnabled(); }
   void turnBasedEnable() {
     JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
@@ -222,6 +228,7 @@ public final class ScenarioBrowser extends JPanel {
     if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
     if (competitive.isSelected() && competitive.isEnabled() && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
+    if (playManual.isSelected() && playManual.isEnabled() && !o.contains("SECURE_DICE")) o.add(PLAY_MANUAL);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -455,6 +462,9 @@ public final class ScenarioBrowser extends JPanel {
     competitive.setOpaque(false); competitive.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.competitiveTip")));
     competitive.addActionListener(e -> competitiveView());
     opts.add(competitive);
+    playManual.setOpaque(false); playManual.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.playManualTip")));
+    secureDice.addActionListener(e -> competitiveView());
+    opts.add(playManual);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
     JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(whereRow); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);

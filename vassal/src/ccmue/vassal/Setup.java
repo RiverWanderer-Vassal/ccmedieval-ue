@@ -22,6 +22,7 @@ final class Setup implements CCMUEModule.SetupHook {
     if (text == null) return;
     m.scenarioName = code; m.carried.put(code, text); m.game = new Game(Scenario.parse(text));
     m.pendingOptions = new TreeSet<>(options);
+    m.startManual = m.pendingOptions.remove(ccmue.ui.ScenarioBrowser.PLAY_MANUAL);   // Manual start: set out by the rules, then the rules off
     if (m.panel != null) m.panel.resetTour();
     m.showGame();
   }

@@ -46,6 +46,7 @@ public final class ScriptedRules {
     cancelPlay();
     warsOfTheRoses();
     warsOfTheRoses2();
+    manualLevel();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -943,5 +944,40 @@ public final class ScriptedRules {
     act(g, "COMBAT_DONE");
     eq("then movement", Game.Phase.MOVE, g.phase());
     yes("closes adjacent to its target", g.destinations(lb).keySet().stream().allMatch(h -> g.board.adjacent(h, m.hex)));
+  }
+
+  /** Manual (the rules off; core RulesOff, from CCA UE #32): the whole table on, changes by hand, the return check, back
+   *  to the rules as it stands or from the start of a turn. */
+  static void manualLevel() {
+    Game g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,6", "leader: TOP General 6,6");
+    Piece h = at(g, "6,7"), m = at(g, "6,6");
+    act(g, "OVERRIDE|MANUAL|ALL|1|test");
+    yes("Manual: the whole table", g.allManual() && g.manual(Side.TOP) && g.manual(Side.BOTTOM));
+    eq("switching is not a change", 0, g.overrideCount());
+    act(g, "OVERRIDE|ROLL|3|" + h.id + "|" + m.id + "|Manual", "MSF");
+    Game.Roll r = g.rolls.get(g.rolls.size() - 1);
+    eq("dice at a target: medium and sword hit in close combat", 2, r.hits);
+    eq("dice at a target: a flag", 1, r.flags);
+    act(g, "OVERRIDE|PLACE|" + h.id + "|6,6|Manual");
+    yes("two units on a hex: put right first", !g.returnCheck(Side.BOTTOM).isEmpty());
+    boolean refused = false; try { act(g, "OVERRIDE|MANUAL|ALL|0|-|STAND"); } catch (RuntimeException e) { refused = true; }
+    yes("back to the rules refused until the position is sound", refused && g.allManual());
+    h = g.piece(h.id); m = g.piece(m.id);   // a refused action puts the game back by a replay: fresh pieces
+    act(g, "OVERRIDE|REMOVE|" + m.id + "|Manual");
+    act(g, "OVERRIDE|BACK|" + m.id + "|6,3|Manual");
+    eq("brought back at full strength", m.kind.blocks, m.blocks);
+    act(g, "OVERRIDE|ORDER|" + h.id + "|1|Manual");
+    yes("ordered by hand", h.ordered);
+    eq("sound again", 0, g.returnCheck(Side.BOTTOM).size() + g.returnCheck(Side.TOP).size());
+    act(g, "OVERRIDE|MANUAL|ALL|0|-|STAND");
+    yes("back to the rules", !g.anyManual());
+    eq("a span played with the rules off for each army", 2, g.manualSpans().size());
+    act(g, "OVERRIDE|MANUAL|BOTTOM|1|one army");
+    yes("one army in Manual", g.manual(Side.BOTTOM) && !g.manual(Side.TOP));
+    act(g, "OVERRIDE|MANUAL|BOTTOM|0|-|TURN:TOP");
+    eq("from the start of a turn: the top army plays a card", Side.TOP, g.decision().side);
+    eq("from the start of a turn: a card to play", Decision.Kind.PLAY_CARD, dk(g));
+    Game back = Game.replay(g.scenario, g.encodedHistory());
+    eq("replayed alike", g.manualSpans().size(), back.manualSpans().size());
   }
 }
