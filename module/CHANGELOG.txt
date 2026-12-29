@@ -1,5 +1,9 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.49 (29 Dec 2026) - Tilted 3D battlefield
+- Settings › Tilted 3D battlefield: the battlefield as seen from your chair at the table, the blocks standing up.
+  Alt/Option + scroll turns the camera. Everything still works by clicking as before. Off unless ticked.
+
 0.0.48 (29 Dec 2026) - Where the chat sits, a layout for each set of screens
 - The chat can sit below the battlefield, on the right or left, in its own window, or as just the typing line
   (Settings, or More… › Where the chat sits). F4 goes to the typing line.

@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Sound effects",
  "ui.opt.STRENGTH": "Block counts on units",
  "ui.opt.TEST_REPORTS": "Alpha testing: offer a test report (logs and comments, to the issue tracker) when a game is closed or crashes",
+ "ui.opt.TILT": "Tilted 3D battlefield (as seen from your chair at the table; the blocks stand up). Alt/Option + scroll turns the camera",
  "ui.opt.TOOLTIPS": "Hover: enlarged piece and details",
  "ui.opt.WHEEL_ZOOM": "Move and zoom the battlefield: drag or scroll to move it, Ctrl/Cmd + scroll to zoom, Ctrl/Cmd + 0 for the whole battlefield",
  "ui.panel.adjustBanners": "Adjust Victory Banners",

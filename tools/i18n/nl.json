@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Geluidseffecten",
  "ui.opt.STRENGTH": "Aantal blokken op eenheden",
  "ui.opt.TEST_REPORTS": "Alfatest: een testrapport aanbieden (logboeken en opmerkingen, naar de probleemlijst) als een spel wordt gesloten of vastloopt",
+ "ui.opt.TILT": "Gekanteld 3D-slagveld (gezien vanaf je stoel aan tafel; de blokken staan rechtop). Alt/Option + scrollen draait de camera",
  "ui.opt.TOOLTIPS": "Hover: vergroot stuk en details",
  "ui.opt.WHEEL_ZOOM": "Zoomen met het muiswiel op het slagveld (middelste knop of Alt + slepen om te verschuiven, dubbelklik met middelste knop om passend te maken)",
  "ui.panel.adjustBanners": "Overwinningsbanieren aanpassen",
