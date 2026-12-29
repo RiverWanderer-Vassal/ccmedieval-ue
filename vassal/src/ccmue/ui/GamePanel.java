@@ -524,19 +524,46 @@ public final class GamePanel extends JPanel {
     StyledDocument doc = log.getStyledDocument();
     for (int i = logShown; i < l.size(); i++) {
       Msg m = l.get(i);
+      String k = m.key;
       logSpans.add(new int[] { doc.getLength(), i });
-      String k = m.key, s = I18n.r(g, m);
-      char mark = sec && !k.equals("log.turn") ? g.logMark(i) : ' ';
-      if (mark != ' ') {   // secured (padlock) or not (warning) roll or draw
-        SimpleAttributeSet ic = new SimpleAttributeSet(); StyleConstants.setIcon(ic, mark == 'S' ? SecureIcon.LOCK : SecureIcon.WARN);
-        try { doc.insertString(doc.getLength(), " ", ic); doc.insertString(doc.getLength(), " ", new SimpleAttributeSet()); } catch (BadLocationException ignored) { }
-      }
-      SimpleAttributeSet a = new SimpleAttributeSet();
-      if (k.equals("log.turn")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x5a3e10)); s = "\n" + s; }
-      else if (k.startsWith("log.override")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0xb01010)); }
-      else if (k.equals("log.banner") || k.equals("log.wins") || k.equals("log.draw")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x1a5a1a)); }
-      if (LogBands.significant(k)) StyleConstants.setBold(a, true);   // cards played, banners, losses: bold for good (CCN UE #183)
-      try { doc.insertString(doc.getLength(), s + "\n", a); } catch (BadLocationException ignored) { }
+      try {
+        if (k.equals("log.turn")) {   // the turn divider: a bar in the side's colour (as CCA and CCN)
+          Side sd = LogIcons.arg(m, Side.class);
+          SimpleAttributeSet bar = new SimpleAttributeSet();
+          StyleConstants.setIcon(bar, new LogIcons.TurnBar(log, sd == null ? new Color(0x5a3e10) : board.sideColor(sd), I18n.r(g, m)));
+          if (doc.getLength() > 0) doc.insertString(doc.getLength(), "\n", new SimpleAttributeSet());
+          doc.insertString(doc.getLength(), " ", bar);
+          doc.insertString(doc.getLength(), "\n", new SimpleAttributeSet());
+          continue;
+        }
+        char mark = sec ? g.logMark(i) : ' ';
+        int st = g.logStep(i); boolean firstOfStep = st >= 0 && (i == 0 || g.logStep(i - 1) != st);
+        int sn = sec && firstOfStep ? g.serviceNAt(st) : 0;   // the online roll's number after the padlock (core standards "Dice record")
+        if (sn > 0 && mark == ' ') mark = 'S';
+        if (mark != ' ') icon(doc, mark == 'S' ? SecureIcon.LOCK : SecureIcon.WARN);   // secured roll or draw (padlock) or not
+        if (sn > 0) doc.insertString(doc.getLength(), sn + " ", ROLL_STYLE);
+        Icon act = LogIcons.action(g, m), unit = LogIcons.piece(g, m);
+        if (act != null) icon(doc, act);
+        if (unit != null && !k.equals("log.plays")) icon(doc, unit);
+        int lineAt = doc.getLength();
+        SimpleAttributeSet a = new SimpleAttributeSet();
+        if (k.startsWith("log.override")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0xb01010)); }
+        else if (k.equals("log.banner") || k.equals("log.wins") || k.equals("log.draw")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x1a5a1a)); }
+        else if (k.equals("log.eliminated") || k.equals("log.leaderEliminated") || k.equals("log.loses")) { StyleConstants.setBold(a, true); StyleConstants.setForeground(a, new Color(0x8a1a1a)); }
+        else if (k.equals("log.plays")) StyleConstants.setBold(a, true);
+        if (LogBands.significant(k)) StyleConstants.setBold(a, true);   // cards played, banners, losses: bold for good (CCN UE #183)
+        if (hasDice(m)) {   // dice as die faces; the text between them as it is
+          String[] parts = I18n.r(g, withDiceMarks(m)).split("\u0001", -1);
+          for (int j = 0; j < parts.length; j++) {
+            if (j % 2 == 0) { doc.insertString(doc.getLength(), parts[j], a); continue; }
+            for (String f : parts[j].split(",")) if (!f.isEmpty()) icon(doc, LogIcons.die(Face.valueOf(f)));
+          }
+        } else doc.insertString(doc.getLength(), I18n.r(g, m), a);
+        sideColours(doc, g, m, lineAt);
+        // the action's index at the end of the first line of an action that rolled or drew ([t4.57], small and grey), as the Dice record shows it
+        if (firstOfStep && g.randomAt(st) != ' ') { String sx = g.stepIndex(st); if (sx != null) doc.insertString(doc.getLength(), "  [" + sx + "]", INDEX_STYLE); }
+        doc.insertString(doc.getLength(), "\n", new SimpleAttributeSet());
+      } catch (BadLocationException ignored) { }
     }
     logShown = l.size();
     log.setCaretPosition(doc.getLength());
@@ -544,6 +571,60 @@ public final class GamePanel extends JPanel {
     Side viewer = LogBands.viewer(c, g);
     logBands.apply(g, LogBands.hasActed(g, viewer) ? viewer : null, logSpans);
   }
+  static final SimpleAttributeSet ROLL_STYLE = new SimpleAttributeSet(), INDEX_STYLE = new SimpleAttributeSet();
+  static {
+    StyleConstants.setBold(ROLL_STYLE, true); StyleConstants.setForeground(ROLL_STYLE, new Color(0x1a4a1a)); StyleConstants.setFontSize(ROLL_STYLE, 11);
+    StyleConstants.setForeground(INDEX_STYLE, new Color(0x8a8070)); StyleConstants.setFontSize(INDEX_STYLE, 10);
+  }
+  /** Side names and units in the army's colour (as CCA and CCN). */
+  void sideColours(StyledDocument doc, Game g, Msg m, int from) throws BadLocationException {
+    Map<String, Side> names = new LinkedHashMap<>(); collectNames(g, m, names);
+    if (names.isEmpty()) return;
+    String text = doc.getText(from, doc.getLength() - from);
+    List<String> order = new ArrayList<>(names.keySet()); order.sort((x, y) -> y.length() - x.length());   // longest first
+    boolean[] done = new boolean[text.length()];
+    for (String n : order) {
+      if (n.isEmpty()) continue;
+      SimpleAttributeSet a = new SimpleAttributeSet(); StyleConstants.setForeground(a, logColour(names.get(n)));
+      for (int at = text.indexOf(n); at >= 0; at = text.indexOf(n, at + n.length())) {
+        boolean free = true; for (int q = at; q < at + n.length(); q++) if (done[q]) { free = false; break; }
+        if (!free) continue;
+        for (int q = at; q < at + n.length(); q++) done[q] = true;
+        doc.setCharacterAttributes(from + at, n.length(), a, false);
+      }
+    }
+  }
+  void collectNames(Game g, Object o, Map<String, Side> out) {
+    if (o instanceof Msg) { for (Object x : ((Msg) o).args) collectNames(g, x, out); return; }
+    if (o instanceof Msg.Join) { for (Object x : ((Msg.Join) o).parts) collectNames(g, x, out); return; }
+    Piece p = o instanceof Msg.P ? g.piece(((Msg.P) o).id) : o instanceof Piece ? (Piece) o : null;
+    if (p != null) { out.put(I18n.piece(g, p), p.side); return; }
+    if (o instanceof Side) out.put(I18n.side(g, (Side) o), (Side) o);
+  }
+  /** A side's colour, dark enough to read on the log's light paper. */
+  Color logColour(Side s) {
+    Color c = board.sideColor(s);
+    for (int i = 0; i < 5 && (0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue()) > 95; i++) c = c.darker();
+    return c;
+  }
+  static void icon(StyledDocument doc, Icon ic) throws BadLocationException {
+    SimpleAttributeSet a = new SimpleAttributeSet(); StyleConstants.setIcon(a, ic);
+    doc.insertString(doc.getLength(), " ", a);
+  }
+  static boolean hasDice(Object o) {
+    if (o instanceof Msg.Dice) return !((Msg.Dice) o).faces.isEmpty();
+    if (o instanceof Msg) { for (Object x : ((Msg) o).args) if (hasDice(x)) return true; }
+    if (o instanceof Msg.Join) { for (Object x : ((Msg.Join) o).parts) if (hasDice(x)) return true; }
+    return false;
+  }
+  /** The message with each set of dice as \u0001FACE,FACE\u0001 (rendered as icons). */
+  static Object withDiceMarks(Object o) {
+    if (o instanceof Msg.Dice) { StringBuilder b = new StringBuilder("\u0001"); for (Face f : ((Msg.Dice) o).as(Face.class)) b.append(f.name()).append(','); return b.append('\u0001').toString(); }
+    if (o instanceof Msg) { Msg m = (Msg) o; Object[] a = new Object[m.args.length]; for (int i = 0; i < a.length; i++) a[i] = withDiceMarks(m.args[i]); return new Msg(m.key, a); }
+    if (o instanceof Msg.Join) { List<Object> l = new ArrayList<>(); for (Object x : ((Msg.Join) o).parts) l.add(withDiceMarks(x)); return Msg.join(l); }
+    return o;
+  }
+  static Msg withDiceMarks(Msg m) { return (Msg) withDiceMarks((Object) m); }
 
   // ------------------------------------------------------------------ the scenario tour
 
