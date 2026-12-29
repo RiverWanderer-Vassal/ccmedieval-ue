@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "Esta partida se registra automáticamente en {0}",
  "ui.module.autoLogFailed": "No se pudo iniciar el registro automático: {0}",
  "ui.module.close": "Cerrar",
+ "ui.module.competitiveHandFix": "Partida competitiva: una corrección de mano requiere el acuerdo del rival; hazla con él conectado.",
  "ui.module.competitiveSecureOnly": "Partida competitiva: no se puede tirar en el ordenador de un solo jugador. Inténtalo de nuevo cuando tu rival esté conectado o se pueda acceder a los dados en línea.",
  "ui.module.declined": "Tu rival lo ha rechazado.",
  "ui.module.diceUrl": "Dirección del servicio de dados (déjala como está)",

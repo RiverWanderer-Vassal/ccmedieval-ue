@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "このゲームは自動で記録されています：{0}",
  "ui.module.autoLogFailed": "自動記録を開始できませんでした：{0}",
  "ui.module.close": "閉じる",
+ "ui.module.competitiveHandFix": "競技ゲーム：手札の修正には相手の同意が必要です。相手が接続しているときに行ってください。",
  "ui.module.competitiveSecureOnly": "競技ゲーム：片方のプレイヤーのコンピューターだけでダイスを振ることはできません。相手が接続するか、オンラインダイスが使えるようになってから、もう一度お試しください。",
  "ui.module.declined": "相手が拒否しました。",
  "ui.module.diceUrl": "ダイスサービスのアドレス（変更しないでください）",

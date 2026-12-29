@@ -1093,9 +1093,13 @@ public final class GamePanel extends JPanel {
     int i = Arrays.asList(opts).indexOf(o);
     Side s = i < 2 ? Side.TOP : Side.BOTTOM;
     Action a = new Action(Action.Type.OVERRIDE, i % 2 == 0 ? "DRAW" : "DISCARD", s.name());
-    boolean competitive = g.touchMove(); for (String op : g.options()) if (op.startsWith("TOURNAMENT:")) competitive = true;
+    boolean competitive = g.competitive() || g.touchMove(); for (String op : g.options()) if (op.startsWith("TOURNAMENT:")) competitive = true;
+    // a competitive game with the opponent at another computer (not solo, not hot-seat): only by their agreement, so only
+    // while they are connected (as CCN UE, ANSWERS_1110: "allow by agreement")
+    boolean elsewhere = !(c.canAct(Side.TOP) && c.canAct(Side.BOTTOM));
+    if (competitive && elsewhere && !c.opponentPresent()) { flash(I18n.t("ui.module.competitiveHandFix")); return; }
     try {
-      if (ccue.engine.PlayFlow.correction(competitive, c.opponentPresent()) == ccue.engine.PlayFlow.Correction.OPPONENT_APPROVES) c.requestOverride(a);
+      if (ccue.engine.PlayFlow.correction(competitive, elsewhere && c.opponentPresent()) == ccue.engine.PlayFlow.Correction.OPPONENT_APPROVES) c.requestOverride(a);
       else act(a);
     } catch (IllegalArgumentException ex) { flash(I18n.err(g, ex)); }
     refresh();

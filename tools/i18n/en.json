@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "This game is being logged automatically to {0}",
  "ui.module.autoLogFailed": "Automatic log could not be started: {0}",
  "ui.module.close": "Close",
+ "ui.module.competitiveHandFix": "Competitive game: a hand correction needs your opponent's agreement; make it with them connected.",
  "ui.module.competitiveSecureOnly": "Competitive game: the dice can't be rolled on one player's computer alone. Try again when your opponent is connected or the online dice can be reached.",
  "ui.module.declined": "Your opponent declined.",
  "ui.module.diceUrl": "Dice service address (leave as it is)",

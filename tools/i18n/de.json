@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "Diese Partie wird automatisch protokolliert: {0}",
  "ui.module.autoLogFailed": "Das automatische Protokoll konnte nicht gestartet werden: {0}",
  "ui.module.close": "Schließen",
+ "ui.module.competitiveHandFix": "Wettkampfspiel: eine Handkorrektur braucht die Zustimmung des Gegners; mache sie, während er verbunden ist.",
  "ui.module.competitiveSecureOnly": "Wettkampfspiel: Es darf nicht auf dem Computer nur eines Spielers gewürfelt werden. Versuche es erneut, wenn dein Gegner verbunden ist oder die Online-Würfel erreichbar sind.",
  "ui.module.declined": "Der Gegner hat abgelehnt.",
  "ui.module.diceUrl": "Adresse des Würfeldienstes (so lassen)",

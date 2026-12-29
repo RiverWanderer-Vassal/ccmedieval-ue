@@ -1297,6 +1297,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   @Override public void requestOverride(Action a) {
+    // going back to the rules (tighter) needs no one's agreement (as CCN UE #282)
+    if (a.args.size() > 2 && "MANUAL".equals(a.arg(0)) && "0".equals(a.arg(2))) { act(a); return; }
+    // a competitive game: a hand correction only by the opponent's agreement, so only with them connected (as CCN UE)
+    if (game != null && game.competitive() && a.args.size() > 0 && ("DRAW".equals(a.arg(0)) || "DISCARD".equals(a.arg(0))) && !opponentPresent()
+        && !(canAct(Side.TOP) && canAct(Side.BOTTOM))) { panelFlash(I18n.t("ui.module.competitiveHandFix")); return; }
     if (!opponentPresent()) { act(a); return; }
     Game copy = Game.replay(game.scenario, game.encodedHistory());   // legal? (throws if not)
     copy.apply(Action.decode(a.encode()));

@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "Dette spil logges automatisk i {0}",
  "ui.module.autoLogFailed": "Automatisk log kunne ikke startes: {0}",
  "ui.module.close": "Luk",
+ "ui.module.competitiveHandFix": "Konkurrencespil: en håndrettelse kræver modstanderens accept; gør det, mens modstanderen er forbundet.",
  "ui.module.competitiveSecureOnly": "Konkurrencespil: terningerne kan ikke slås på kun den ene spillers computer. Prøv igen, når din modstander er forbundet, eller online-terningerne kan nås.",
  "ui.module.declined": "Din modstander afslog.",
  "ui.module.diceUrl": "Terningetjenestens adresse (lad den være)",

@@ -1609,6 +1609,7 @@
  "ui.module.autoLog": "Dit spel wordt automatisch vastgelegd in {0}",
  "ui.module.autoLogFailed": "Automatisch vastleggen kon niet starten: {0}",
  "ui.module.close": "Sluiten",
+ "ui.module.competitiveHandFix": "Competitiespel: een handcorrectie vraagt instemming van je tegenstander; doe het terwijl hij verbonden is.",
  "ui.module.competitiveSecureOnly": "Competitief spel: er kan niet op de computer van één speler worden gegooid. Probeer het opnieuw als je tegenstander verbonden is of de online dobbelstenen bereikbaar zijn.",
  "ui.module.declined": "Je tegenstander heeft geweigerd.",
  "ui.module.diceUrl": "Adres van de dobbelsteendienst (zo laten)",
