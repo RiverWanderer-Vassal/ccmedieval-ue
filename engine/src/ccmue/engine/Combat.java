@@ -518,7 +518,19 @@ final class Combat {
           dd.hexes.addAll(hs); dd.canDecline = true; dd.subject = a.id;
           return dd;
         }
-        default: return null;   // 1, 4, 7, 11, 14: waiting for input (handled in accept); 8, 9: done
+        case 9: {   // JB02, short of arrows: a marked unit that fired rolls one die; green, sword or helmet and its arrows are spent
+          stage = 8;
+          if (ranged && !a.gone && a.mark != null && g.scenario.option("LOW_ARROWS_" + a.mark) && g.phase != Phase.OVER) {
+            List<Face> f = g.rollDice(1);
+            boolean out = f.get(0) == Face.LIGHT || f.get(0) == Face.SWORD || f.get(0) == Face.LEADER;
+            Game.Roll r = g.showRoll(a.side, Msg.of("roll.arrows", Msg.p(a)), f, -1);
+            r.hitsOn(EnumSet.of(Face.LIGHT, Face.SWORD, Face.LEADER));
+            r.result = Msg.of(out ? "result.arrowsOut" : "result.arrowsLeft");
+            if (out) { a.noRanged = true; a.mark = null; g.log("log.arrowsOut", Msg.p(a)); }
+          }
+          return null;
+        }
+        default: return null;   // 1, 4, 7, 11, 14: waiting for input (handled in accept); 8: done
       }
     }
     Hex lastHex; int backExtra;
@@ -650,7 +662,7 @@ final class Combat {
     }
     private boolean bonusAllowed(Game g, Piece a) {
       if (a.gone || Modes.mode(g, a) == Mode.HIT_RUN) return false;
-      boolean ok = a.kind.bonusWithoutLeader() || (a.kind.foot && g.attachedLeader(a) != null);
+      boolean ok = a.kind.bonusWithoutLeader() || (a.kind.foot && g.attachedLeader(a) != null && helps(g, g.attachedLeader(a), a));
       if (!ok) return false;
       Terrain t = g.board.terrain(a.hex);
       if (t == Terrain.FOREST && !a.kind.forestFighter()) return false;
@@ -841,7 +853,8 @@ final class Combat {
           if (type == Type.EVADE) {
             stage = 9;
             g.push(new EvadeMove(d.id));
-            if (d.kind.parthian()) { g.log("log.parthian", Msg.p(d), Msg.p(a)); g.push(new Strike(seq, d, a, Type.PARTHIAN)); }   // the shot comes before the evade move
+            if (d.kind.parthian() && !d.noRanged) {   // JB02: no Parthian Shot once out of arrows
+            g.log("log.parthian", Msg.p(d), Msg.p(a)); g.push(new Strike(seq, d, a, Type.PARTHIAN)); }   // the shot comes before the evade move
             return null;
           }
           if (type == Type.FEIGN) { stage = 9; g.push(new Retreat(seq, d.id, 4, true)); return null; }
@@ -992,8 +1005,8 @@ final class Combat {
     private boolean leaderHelmets(Game g, Piece a) {
       if (a.kind.militaryOrder()) return true;
       Piece al = g.attachedLeader(a);
-      if (al != null && !al.family) return true;   // VIK11: the family block gives no hits on leader symbols
-      for (Hex n : g.board.neighbours(a.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == a.side && !l.family) return true; }
+      if (al != null && !al.family && helps(g, al, a)) return true;   // VIK11: the family block gives no hits on leader symbols
+      for (Hex n : g.board.neighbours(a.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == a.side && !l.family && helps(g, l, a)) return true; }
       return false;
     }
     /** Flags the target may ignore (rule book, Bolster Morale; Expansion #1 units and relic): cumulative. */
@@ -1001,7 +1014,7 @@ final class Combat {
       int n = 0;
       Piece led = g.attachedLeader(d);
       Piece king = g.royalAt(d.hex);
-      if (led != null || (king != null && king.side == d.side)) n++;   // Wars of the Roses: King Henry counts as a leader with his own side's unit
+      if ((led != null && helps(g, led, d)) || (king != null && king.side == d.side)) n++;   // Wars of the Roses: King Henry counts as a leader with his own side's unit
       if (supported(g, d)) n++;
       Terrain t = g.board.terrain(d.hex);
       if (t == Terrain.CAMP && g.board.owner(d.hex) == d.side) n++;
@@ -1042,10 +1055,12 @@ final class Combat {
   }
   /** A friendly leader with the unit or next to it (Mu'tah, FREE_BRAVERY). */
   static boolean leaderBeside(Game g, Piece d) {
-    if (g.attachedLeader(d) != null) return true;
-    for (Hex n : g.board.neighbours(d.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == d.side) return true; }
+    if (g.attachedLeader(d) != null && helps(g, g.attachedLeader(d), d)) return true;
+    for (Hex n : g.board.neighbours(d.hex)) { Piece l = g.leaderAt(n); if (l != null && l.side == d.side && helps(g, l, d)) return true; }
     return false;
   }
+  /** JB02 (ALLY_LEADER_<mark>): a leader marked <mark> (Leo I of Armenia) gives leader support only to units with the same mark. */
+  static boolean helps(Game g, Piece l, Piece u) { return l == null || l.mark == null || !g.scenario.option("ALLY_LEADER_" + l.mark) || l.mark.equals(u.mark); }
 
   /** Supported (rule book, Bolster Morale): two or more friendly units next to it (a lone leader counts as one for a unit
    *  without its own leader; Wars of the Roses: King Henry, Queen Margaret). Also Boar's Snout and Shield Wall. */
@@ -1056,7 +1071,7 @@ final class Combat {
     for (Hex h : g.board.neighbours(d.hex)) {
       Piece u = g.unitAt(h), l = g.leaderAt(h);
       if (u != null && u.side == d.side) sup++;
-      else if (u == null && l != null && l.side == d.side && led == null) sup++;   // a lone leader supports a unit without its own leader
+      else if (u == null && l != null && l.side == d.side && led == null && helps(g, l, d)) sup++;   // a lone leader supports a unit without its own leader
       else if (u == null && l == null && led == null && g.royalAt(h) != null && g.royalAt(h).side == d.side) sup++;
     }
     if (led == null) for (Piece q : g.pieces) {   // Tewkesbury: Queen Margaret supports every friendly unit in her section(s) as if adjacent
@@ -1273,7 +1288,10 @@ final class Combat {
   /** Retreat & Panic in effect for this unit: its army (PANIC:SIDE) or its army's infantry (PANIC_FOOT:SIDE). */
   /** Games from 0.0.69: flags ignored without asking where a retreat would cost a block (as CCN's AUTO_IGNORE). */
   static final String AUTO_IGNORE = "AUTO_IGNORE";
-  static boolean panics(Game g, Piece u) { return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)); }
+  static boolean panics(Game g, Piece u) {
+    Integer at = g.scenario.panicAt.get(u.side);   // JB02: Retreat & Panic once the enemy has that many banners
+    return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)) || (at != null && g.banners(u.side.other()) >= at);
+  }
   /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
   static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
     List<Hex> steps = evadeSteps(g, u, from);
