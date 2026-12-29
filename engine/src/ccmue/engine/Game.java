@@ -169,7 +169,7 @@ public final class Game {
   private Consumer<String> logListener;
 
   /** Dice shown to the players: who rolled, why, the faces, and the result once known. */
-  public static final class Roll {
+  public static final class Roll implements java.io.Serializable {
     public final Side side; public final Msg title; public final List<Face> faces; public final int targetId; public Msg result;
     /**
      * For the results summary (cc-ue-core results): the faces that would have scored for this roll, as the rules
@@ -1237,7 +1237,7 @@ public final class Game {
 
   // ------------------------------------------------------------------ procedures
 
-  interface Proc {
+  interface Proc extends java.io.Serializable {   // GameCopy copies a half-fought battle by serialization
     /** Advance; return a Decision when input is needed, or null when finished. */
     Decision run(Game g);
     /** Accept input for the current decision; return false if it is not valid. */

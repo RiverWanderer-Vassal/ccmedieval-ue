@@ -28,8 +28,15 @@ public final class Board {
     @Override public int compareTo(Hex o) { return r != o.r ? Integer.compare(r, o.r) : Integer.compare(c, o.c); }
   }
 
-  private static final Map<Long, Hex> HEXES = new HashMap<>();
+  /** Every hex is one object: a table for the usual range (made once, safe to read on any thread, quick: the turn
+   *  planner's rollouts look hexes up millions of times), a synchronized map beyond it. */
+  private static final int GRID_MIN = -16, GRID_SIZE = 144;
+  private static final Hex[][] GRID = new Hex[GRID_SIZE][GRID_SIZE];
+  static { for (int c = 0; c < GRID_SIZE; c++) for (int r = 0; r < GRID_SIZE; r++) GRID[c][r] = new Hex(c + GRID_MIN, r + GRID_MIN); }
+  private static final Map<Long, Hex> HEXES = Collections.synchronizedMap(new HashMap<>());
   public static Hex hex(int c, int r) {
+    int gc = c - GRID_MIN, gr = r - GRID_MIN;
+    if (gc >= 0 && gc < GRID_SIZE && gr >= 0 && gr < GRID_SIZE) return GRID[gc][gr];
     return HEXES.computeIfAbsent(((long) c << 32) | (r & 0xffffffffL), k -> new Hex(c, r));
   }
   public static Hex parse(String s) { String[] p = s.trim().split(","); return hex(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())); }

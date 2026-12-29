@@ -156,8 +156,28 @@ final class Combat {
     double[] a = Board.centre(from), b = Board.centre(to);
     double dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
     double nx = -dy / len * 1e-4, ny = dx / len * 1e-4;
-    return !blockedLine(g, from, to, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny)
-        || !blockedLine(g, from, to, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny);
+    return !blocked(g, from, to, path(g, from, to, 0, a[0] + nx, a[1] + ny, b[0] + nx, b[1] + ny))
+        || !blocked(g, from, to, path(g, from, to, 1, a[0] - nx, a[1] - ny, b[0] - nx, b[1] - ny));
+  }
+  /** The hexes a sight line crosses depend only on the board's size and the two hexes: worked out once and kept (the
+   *  turn planner asks thousands of times a turn). Null in the list: the line leaves the battlefield. */
+  private static final java.util.concurrent.ConcurrentHashMap<Long, Hex[]> PATHS = new java.util.concurrent.ConcurrentHashMap<>();
+  private static Hex[] path(Game g, Hex from, Hex to, int side, double x0, double y0, double x1, double y1) {
+    long key = ((((((((long) (g.board.cols & 0xff) << 8 | (g.board.rows & 0xff)) << 8 | (from.c & 0xff)) << 8 | (from.r & 0xff)) << 8 | (to.c & 0xff)) << 8 | (to.r & 0xff)) << 1) | side);
+    boolean small = from.c >= 0 && from.c < 256 && from.r >= 0 && from.r < 256 && to.c >= 0 && to.c < 256 && to.r >= 0 && to.r < 256;
+    if (!small) return linePath(g, from, to, x0, y0, x1, y1);
+    return PATHS.computeIfAbsent(key, k -> linePath(g, from, to, x0, y0, x1, y1));
+  }
+  private static Hex[] linePath(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
+    int steps = 200;
+    Set<Hex> seen = new LinkedHashSet<>();
+    for (int i = 1; i < steps; i++) {
+      double t = (double) i / steps;
+      Hex h = g.board.hexAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+      if (h == null) return new Hex[] { null };   // the edge of the battlefield
+      if (!h.equals(from) && !h.equals(to)) seen.add(h);
+    }
+    return seen.toArray(new Hex[0]);
   }
   /**
    * The hexes that block the line of sight from one hex to another (the line of sight thread on the battlefield, as CCA
@@ -187,15 +207,8 @@ final class Combat {
     }
     return out;
   }
-  private static boolean blockedLine(Game g, Hex from, Hex to, double x0, double y0, double x1, double y1) {
-    int steps = 200;
-    Set<Hex> seen = new LinkedHashSet<>();
-    for (int i = 1; i < steps; i++) {
-      double t = (double) i / steps;
-      Hex h = g.board.hexAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
-      if (h == null) return true;   // the edge of the battlefield
-      if (!h.equals(from) && !h.equals(to)) seen.add(h);
-    }
+  private static boolean blocked(Game g, Hex from, Hex to, Hex[] seen) {
+    if (seen.length == 1 && seen[0] == null) return true;   // the edge of the battlefield
     boolean fromHill = g.board.terrain(from) == Terrain.HILL, toHill = g.board.terrain(to) == Terrain.HILL;
     for (Hex h : seen) {
       Terrain t = g.board.terrain(h);
@@ -258,7 +271,7 @@ final class Combat {
     boolean ranged = Board.distance(a.hex, d.hex) > 1;
     try { return Math.max(0, new Strike(new Seq(), a, d, ranged ? Strike.Type.RANGED : Strike.Type.CLOSE).dice(g, a, d)); } catch (RuntimeException e) { return 0; }
   }
-  static final class Seq {
+  static final class Seq implements java.io.Serializable {
     final Set<Integer> checked = new HashSet<>();
     final Map<Integer, Boolean> fullAtStart = new HashMap<>();
     /** A Ranged Combat (leader checks after it are not "in Close Combat": LEADER_CHECK_ONE). */
