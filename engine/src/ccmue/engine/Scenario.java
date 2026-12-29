@@ -259,13 +259,20 @@ public final class Scenario {
             else if (w[i].startsWith("rows=")) { for (String r : w[i].substring(5).split(",")) o.rows.add(Integer.parseInt(r)); }
             else if (w[i].startsWith("name=")) o.name = w[i].substring(5).replace('_', ' ');
             else if (w[i].equals("adj")) o.adj = true; else if (w[i].equals("mounted")) o.mounted = true; else if (w[i].equals("clear")) o.clear = true;
+            else if (w[i].equals("moved")) o.moved = true;   // JB04: scored when an ordered unit ends its move there
           }
           s.onces.add(o); break;
         }
         case "panicat": s.panicAt.put(Side.valueOf(w[0]), Integer.parseInt(w[1])); break;   // JB02
+        case "panicwhile": s.panicWhile.put(Side.valueOf(w[0]), w[1]); break;   // JB04: Retreat & Panic while the enemy leader with that mark lives
+        case "zone": { Set<Hex> z = s.zones.computeIfAbsent(w[0], x -> new LinkedHashSet<>()); for (int i = 1; i < w.length; i++) z.add(Board.parse(w[i])); break; }   // JB04: named hex groups
+        case "enforcer": { Enforcer e = new Enforcer(); e.side = Side.valueOf(w[0]); e.faces = w[1]; e.mark = w[2];
+          for (int i = 3; i < w.length; i++) if (w[i].startsWith("exclude=")) e.exclude = w[i].substring(8);
+          s.enforcer = e; break; }   // JB04: the Sudanese
+        case "sailors": { Sailors x = new Sailors(); x.side = Side.valueOf(w[0]); x.group = w[1]; x.mark = w[2]; x.faces = w[3]; s.sailors = x; break; }   // JB04: the Genoese
         case "rally": { Side rs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.rally.computeIfAbsent(rs, x -> new ArrayList<>()).add(Board.parse(w[i])); break; }   // 2C04
         case "caltrops": { Side cs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.caltrops.put(Board.parse(w[i]), cs); break; }   // MS07: the Wadi stream
-        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else if (w[i].equals("instant")) h.instant = true; else if (w[i].equals("keep")) h.keep = true; else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
+        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else if (w[i].equals("instant")) h.instant = true; else if (w[i].equals("keep")) h.keep = true; else if (w[i].equals("all")) h.all = true; else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
         case "treachery": {   // Wars of the Roses: treachery A remove|switch trigger=...; see Treachery
           Treachery t = new Treachery(); t.group = w[0]; t.effect = w[1];
           for (int i = 2; i < w.length; i++) {
@@ -316,9 +323,20 @@ public final class Scenario {
    *  start a Close Combat that turn. */
   public final Map<Side, String> skirmish = new EnumMap<>(Side.class);
   /** JB06 (onceat:): special banners scored once. */
-  public static final class Once { public Side side; public int n; public final Set<Hex> hexes = new LinkedHashSet<>(); public final Set<Integer> rows = new TreeSet<>(); public boolean adj, mounted, clear; public String name = ""; }
+  public static final class Once { public Side side; public int n; public final Set<Hex> hexes = new LinkedHashSet<>(); public final Set<Integer> rows = new TreeSet<>(); public boolean adj, mounted, clear, moved; public String name = ""; }
   public final List<Once> onces = new ArrayList<>();
-  public static final class Hold { public int banners; public Side side; public boolean instant, keep; public final List<Hex> hexes = new ArrayList<>(); }
+  /** JB04 (panicwhile: SIDE MARK): that side is under Retreat & Panic while the enemy leader with that mark is not eliminated. */
+  public final Map<Side, String> panicWhile = new EnumMap<>(Side.class);
+  /** JB04 (zone: NAME hexes): named groups of hexes the scenario's special rules speak of (TOWN, CITADEL, GAP, JAFFA). */
+  public final Map<String, Set<Hex>> zones = new LinkedHashMap<>();
+  /** JB04 (enforcer: SIDE faces MARK [exclude=MARK]): at the end of the side's turn a die; on those faces it takes one enemy
+   *  unit with that mark, moves it a hex and makes it strike a neighbouring unit of its own army (Jaffa.Enforcer). */
+  public static final class Enforcer { public Side side; public String faces, mark, exclude; }
+  public Enforcer enforcer;
+  /** JB04 (sailors: SIDE GROUP MARK faces): the leader with that mark may rally the reserve group (Jaffa.sailors). */
+  public static final class Sailors { public Side side; public String group, mark, faces; }
+  public Sailors sailors;
+  public static final class Hold { public int banners; public Side side; public boolean instant, keep, all; public final List<Hex> hexes = new ArrayList<>(); }
   /**
    * Wars of the Roses treachery: the units with marker {@code group} leave the battle (remove; no banners) or change sides
    * (switch), when a roll of {@code dice} dice shows {@code on} (COLOUR: any coloured symbol; FLAG; SWORD). Triggers:

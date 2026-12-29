@@ -460,7 +460,7 @@ public final class Game {
   public boolean behindStakes(Piece p) { return p.hex != null && Combat.stakes(this, p); }
   /** Fire range on this battlefield (Barnet's fog shortens it). */
   public int fireRange(Piece p) { return Combat.range(this, p); }
-  public boolean canDismountKind(Piece p) { return scenario.option("WOTR") && p.kind != null && Wotr.footOf(p.kind) != null; }
+  public boolean canDismountKind(Piece p) { return (scenario.option("WOTR") && p.kind != null && Wotr.footOf(p.kind) != null) || Jaffa.footOf(this, p) != null || (p.mountedKind != null && p.kind != Types.Kind.K); }
   public boolean canRecall(Piece p) { return phase == Phase.MOVE && (canBattlefield(active, Inspired.Battlefield.RECALL) || recallLeft > 0) && Moves.canRecall(this, p); }
   public Map<Hex, Integer> recallDestinations(Piece p) { return Moves.recallDestinations(this, p); }
   /** Move a Leader (end of turn): where the leader may go. */
@@ -557,7 +557,7 @@ public final class Game {
     // the end of turn is the one procedure bound to its game: the replayed game's own is rebuilt for this one (an action
     // refused part-way through the end of a turn, as a draw refused for its deal is, would otherwise go on in the replay)
     List<Proc> ps = new ArrayList<>(procs); procs.clear();
-    for (int i = ps.size() - 1; i >= 0; i--) { Proc p = ps.get(i); if (p instanceof EndTurn) { EndTurn o = (EndTurn) p, n = new EndTurn(); n.stage = o.stage; n.a = o.a; n.b = o.b; p = n; } procs.push(p); }
+    for (int i = ps.size() - 1; i >= 0; i--) { Proc p = ps.get(i); if (p instanceof EndTurn) { EndTurn o = (EndTurn) p, n = new EndTurn(); n.stage = o.stage; n.a = o.a; n.b = o.b; n.endWorkDone = o.endWorkDone; p = n; } procs.push(p); }
     if (hh != null) hh.keep(oldHh);   // hidden hands: this computer's key and side stay
   }
 
@@ -662,7 +662,8 @@ public final class Game {
         break;
       case COMBAT:
         if (a.type == Action.Type.SPEND && "SWARM".equals(a.arg(0))) { Combat.swarm(this, a); break; }
-        if (a.type == Action.Type.SPEND && "DISMOUNT".equals(a.arg(0))) { Wotr.dismount(this, piece(a.intArg(1))); Combat.decision(this); break; }
+        if (a.type == Action.Type.SPEND && "DISMOUNT".equals(a.arg(0))) { Piece dp = piece(a.intArg(1)); if (Jaffa.canDismount(this, dp)) Jaffa.dismount(this, dp); else Wotr.dismount(this, dp); Combat.decision(this); break; }
+        if (a.type == Action.Type.SPEND && "MOUNT".equals(a.arg(0))) { Jaffa.mount(this, piece(a.intArg(1))); Combat.decision(this); break; }   // JB04
         if (a.type == Action.Type.COMBAT_DONE) { Combat.finish(this); break; }
         if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
         need(a.type == Action.Type.ATTACK, "err.battleOrFinish");
@@ -858,7 +859,7 @@ public final class Game {
     push(new EndTurn());
   }
   final class EndTurn implements Proc {
-    int stage; Card a, b; boolean askOnly;
+    int stage; Card a, b; boolean askOnly, endWorkDone;
     @Override public Decision run(Game g) {
       if (stage == 0) {
         stage = 1;
@@ -875,6 +876,7 @@ public final class Game {
           return d;
         }
       }
+      if (stage == 1 && !endWorkDone) { endWorkDone = true; if (Jaffa.endOfTurn(g)) return null; }   // JB04: the Sudanese, Richard back from the sea
       if (stage == 1) {
         stage = 2;
         if (played != null) {
@@ -1011,7 +1013,7 @@ public final class Game {
     // JB06: special banners, once each
     for (int i = 0; i < scenario.onces.size(); i++) {
       Scenario.Once o = scenario.onces.get(i);
-      if (o.side != active || scored.contains("once:" + i)) continue;
+      if (o.side != active || o.moved || scored.contains("once:" + i)) continue;
       int n = 0;
       for (Piece u : units(active)) {
         if (o.mounted && !u.kind.mounted()) continue;
@@ -1108,6 +1110,11 @@ public final class Game {
   /** The side holding a hold objective on the board as it stands (units there, none of the opponent's), or null. */
   public Side groupHolder(Scenario.Hold hd) {
     boolean top = false, bottom = false;
+    if (hd.all) {   // JB04: every hex held by one side's units at once
+      Side s = null;
+      for (Hex h : hd.hexes) { Piece u = unitAt(h); if (u == null || (s != null && u.side != s)) return null; s = u.side; }
+      return s;
+    }
     for (Hex h : hd.hexes) { Piece u = unitAt(h); if (u != null) { if (u.side == Side.TOP) top = true; else bottom = true; } }
     return top && !bottom ? Side.TOP : bottom && !top ? Side.BOTTOM : null;
   }

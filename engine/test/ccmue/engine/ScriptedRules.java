@@ -1348,5 +1348,73 @@ public final class ScriptedRules {
       if (f.equals("M")) yes("baggage fire: no sword or helmet, no hit", w.stallUntil == 0 && !Orders.stalled(g, w));
       else yes("baggage fire: a " + (f.equals("S") ? "sword" : "helmet") + " hits; not ordered next turn", Orders.stalled(g, w) && !w.gone);
     }
+    // JB04/JB05 Jaffa: dismount instead of moving or firing, mount again on a later turn
+    g = game("option: MOUNT_SWAP:BOTTOM", "unit: BOTTOM LC 6,9", "unit: TOP M 6,1");
+    Piece lc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lc); movesDone(g);
+    yes("jaffa: may dismount", g.decision().options.contains("DISMOUNT:" + lc.id));
+    act(g, "SPEND|DISMOUNT|" + lc.id);
+    yes("jaffa: light cavalry becomes auxilia", lc.kind == Types.Kind.A && lc.noBattle && "sar_inf_aux".equals(lc.art) || lc.kind == Types.Kind.A && lc.noBattle);
+    endTurn(g); pass(g);
+    play(g, Card.ORDER_2_CENTER); order(g, lc); movesDone(g);
+    yes("jaffa: may mount again", g.decision().options.contains("MOUNT:" + lc.id));
+    act(g, "SPEND|MOUNT|" + lc.id);
+    yes("jaffa: mounted again", lc.kind == Types.Kind.LC && lc.mountedKind == null);
+    g = game("option: MOUNT_SWAP:BOTTOM", "unit: BOTTOM LC 6,9", "unit: TOP M 6,7");
+    lc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lc); movesDone(g);
+    yes("jaffa: no dismount within 2 hexes of the enemy", !g.decision().options.contains("DISMOUNT:" + lc.id));
+    g = game("option: MOUNT_SWAP:TOP NO_DISMOUNT_HC:TOP", "unit: TOP HC 6,1", "unit: BOTTOM M 6,11");
+    yes("jaffa: Ayyubid heavy cavalry never dismount", Jaffa.footOf(g, at(g, "6,1")) == null);
+    // Saladin's reluctance
+    g = game("option: RELUCTANT_S", "unit: BOTTOM LC 6,9", "leader: BOTTOM X 6,9 mark=S", "unit: TOP M 6,6");
+    lc = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lc);
+    Map<Board.Hex, Integer> rd = g.destinations(lc); boolean near = false; for (Board.Hex h : rd.keySet()) if (g.adjacentEnemyUnit(h, Side.BOTTOM)) near = true;
+    yes("reluctance: never next to an enemy unit", !rd.isEmpty() && !near);
+    // Richard's ferocity: a die more in Close Combat, a hex more of movement
+    g = game("option: FEROCITY_R", "unit: BOTTOM M 6,9", "leader: BOTTOM R 6,9 mark=R", "unit: BOTTOM M 8,9", "unit: TOP M 6,8", "unit: TOP M 8,8");
+    eq("ferocity: one die more", Combat.diceByRules(g, at(g, "8,9"), at(g, "8,8")) + 1, Combat.diceByRules(g, at(g, "6,9"), at(g, "6,8")));
+    g = game("option: FEROCITY_R", "unit: BOTTOM M 6,10", "leader: BOTTOM R 6,10 mark=R", "unit: TOP M 1,1");
+    m = at(g, "6,10");
+    play(g, Card.ORDER_2_CENTER); order(g, m);
+    yes("ferocity: a hex further", g.destinations(m).containsKey(Board.parse("6,7")));
+    // Retreat & Panic while Richard lives
+    g = game("panicwhile: TOP R", "leader: BOTTOM R 1,11 mark=R", "unit: TOP M 6,1");
+    yes("panic: while Richard lives", Combat.panics(g, at(g, "6,1")));
+    g.eliminate(at(g, "1,11"), null);
+    yes("panic: not once he is eliminated", !Combat.panics(g, at(g, "6,1")));
+    // all three town hexes at once
+    g = game("hold: 1 side=TOP all instant 6,5 7,5 8,5", "unit: TOP M 6,5", "unit: TOP M 7,5", "unit: BOTTOM M 6,11");
+    eq("town: not all held, no banner", 0, g.banners(Side.TOP));
+    g = game("hold: 1 side=TOP all instant 6,5 7,5 8,5", "unit: TOP M 6,5", "unit: TOP M 7,5", "unit: TOP M 8,5", "unit: BOTTOM M 6,11");
+    eq("town: all three held, a banner", 1, g.banners(Side.TOP));
+    // the baseline banner for an ordered move that ends there
+    g = game("onceat: BOTTOM 1 rows=1 moved name=Baseline", "unit: BOTTOM LC 6,3", "unit: TOP M 12,5");
+    lc = at(g, "6,3");
+    play(g, Card.ORDER_2_CENTER); order(g, lc);
+    act(g, "MOVE|" + lc.id + "|6,1"); movesDone(g);
+    eq("baseline: a banner for ending a move there", 1, g.banners(Side.BOTTOM));
+    // the Sudanese: a sword at the end of the Crusader turn, one of them strikes its own army
+    g = game("enforcer: BOTTOM S SUD", "unit: TOP M 6,5 mark=SUD", "unit: TOP LC 7,5", "unit: BOTTOM M 6,11");
+    play(g, Card.ORDER_2_LEFT); if (g.phase() == Game.Phase.ORDER) act(g, "ORDERS_DONE", "S");
+    for (int k = 0; k < 4 && dk(g) != Decision.Kind.SELECT_PIECE && g.phase() != Game.Phase.CARD; k++) {
+      if (g.phase() == Game.Phase.MOVE) act(g, "MOVES_DONE", "S"); else if (g.phase() == Game.Phase.COMBAT) act(g, "COMBAT_DONE", "S"); else if (dk(g) == Decision.Kind.END_ACTIONS) act(g, "DECLINE", "S");
+    }
+    yes("sudanese: a sword gives the Crusaders a Sudanese unit", dk(g) == Decision.Kind.SELECT_PIECE && g.decision().side == Side.BOTTOM);
+    if (dk(g) == Decision.Kind.SELECT_PIECE) {
+      Piece sud = at(g, "6,5"), lcx = at(g, "7,5");
+      act(g, "SELECT_PIECE|" + sud.id);
+      act(g, "ADVANCE|6,5");
+      act(g, "BONUS_ATTACK|7,5", "LLL");
+      eq("sudanese: the light cavalry takes the hits", 1, lcx.blocks);
+    }
+    // Richard back from the sea at the end of his side's second turn
+    g = game("option: SEA_R", "leader: BOTTOM R 6,11 mark=R", "unit: BOTTOM M 3,9", "unit: TOP M 1,1");
+    Piece rich = at(g, "6,11");
+    rich.hex = null; rich.reserve = "SEA"; rich.seaReturn = g.sideTurns(Side.BOTTOM) + 1;
+    pass(g);
+    yes("sea: Richard lands on his own baseline", dk(g) == Decision.Kind.ADVANCE && g.decision().subject == rich.id);
+    if (dk(g) == Decision.Kind.ADVANCE) { act(g, "ADVANCE|7,11"); yes("sea: landed", Board.parse("7,11").equals(rich.hex) && rich.seaReturn == 0); }
   }
 }
