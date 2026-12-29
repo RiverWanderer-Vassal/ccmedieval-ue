@@ -240,6 +240,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     Fair.SERVICE_MODULE = "CCMue";   // this module's label on the Fair Play dice service (core docs/fair-play.md)
     ccue.vassal.HangWatch.start("CCM UE " + VERSION, AutoLog::base);   // a stuck event thread: every thread's stack written to the logs folder (core HangWatch)
     ccue.ui.WindowRules.install();   // no window of the module above another program's (core WindowRules)
+    ccmue.ui.BoardCanvas.stepsWaiting = this::stepsWaiting;   // the board is busy while received steps wait their turn
     BugReports.install(); BugReports.installFeedback();   // errors in this module's code come to its own issue form first (VASSAL 3.8 bug handlers)
     GameModule gm = GameModule.getGameModule();
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
@@ -566,6 +567,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   @Override public Command getRestoreCommand() {
     if (game == null) return new NullCommand();
+    showAll();   // a save holds every step received, shown or not
     Command c = withText(new StateCmd(scenarioName, game.encodedHistory()));
     if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too
     return c;
@@ -698,6 +700,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   void loadState(String scen, List<String> history) {
     rebuildWhy = null;
+    showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
@@ -716,11 +719,46 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     SwingUtilities.invokeLater(() -> { showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); } });
   }
 
+  // ---------------------------------------------------------------- steps shown in turn (cause before effect)
+  /**
+   * Steps from the other player and from a log being stepped through wait their turn: each is applied only once the board
+   * has taken in and shown the one before (its dice landed, hits fallen, moves made, sounds heard), as the game rooms'
+   * steps already were (ServerPlay.startPlayer). Core's ccue.show.StepQueue (standards "A cause is seen before its
+   * effect"), with this board as the gate: a step not yet taken in is given 1.5 s, more than 24 waiting are applied at
+   * once, a step never waits more than 9 s. On the event thread.
+   */
+  final ccue.show.StepQueue<ActionCmd> showQueue = stepQueue();
+  ccue.show.StepQueue<ActionCmd> stepQueue() {
+    long[] notTakenSince = { 0 };
+    ccue.show.StepQueue.Gate gate = () -> {
+      if (panel == null || game == null) return false;
+      ccmue.ui.BoardCanvas b = panel.board();
+      if (!b.caughtUp()) {
+        long now = System.currentTimeMillis();
+        if (notTakenSince[0] == 0) notTakenSince[0] = now;
+        return now - notTakenSince[0] < 1500;
+      }
+      notTakenSince[0] = 0;
+      return b.animating() || ccmue.ui.Sounds.pending();
+    };
+    return new ccue.show.StepQueue<ActionCmd>(gate, c -> { notTakenSince[0] = 0; if (game != null) applyReceived(c); }, 24, 300, System::currentTimeMillis).maxWait(9000);
+  }
+  /** Steps are waiting their turn (the board counts as busy meanwhile: BoardCanvas.stepsWaiting). */
+  boolean stepsWaiting() { return showQueue.waiting(); }
+  /** Every step waiting applied now, in order: before a save, an undo, a restart or this player's own step. */
+  void showAll() { if (SwingUtilities.isEventDispatchThread()) showQueue.flush(); }
+
   void receive(ActionCmd c) {
+    if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
+    if (panel != null && SwingUtilities.isEventDispatchThread() && ccmue.ui.ViewOptions.on(ccmue.ui.ViewOptions.Opt.ANIMATION)) { showQueue.offer(c); return; }
+    showAll();
+    applyReceived(c);
+  }
+  /** One step from the other player or a log, applied here. */
+  void applyReceived(ActionCmd c) {
     refusedWhy = null;
     clearRedo();   // another player's step: nothing here can be redone
     end.acted = true;
-    if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
     try {
       Action a = Action.decode(c.action);
       game.applyRecorded(a);
@@ -1045,6 +1083,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   /** Apply here and send to everyone (randomness, if any, made by this client: unsecured). */
   void actLocal(Action a) {
+    showAll();   // never on a position missing a step already received
     Decision d = game.decision();
     if (game.hiddenHands()) {   // hidden hands: own cards named are shown; what the service must do first is asked, then the action is made again
       hidden.attach(game, mySide());
@@ -1135,6 +1174,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   @Override public void requestUndo() {
+    showAll();   // Back takes back the last step received too, never one still waiting its turn
     if (game == null || game.historySize() <= 1) return;
     if (game.lastStepRevealed()) { panelFlash(I18n.t("ui.module.undoRevealed")); return; }
     List<String> h = game.encodedHistory();
@@ -1165,6 +1205,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public int redoSteps() { return canRedo() ? redo.size() : 0; }
   /** Redo: the next undone step put back as it was played, with its recorded results (nothing new is rolled or drawn). */
   @Override public void requestRedo() {
+    showAll();
     if (!canRedo()) return;
     if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
     String step = redo.redo(game.historySize());
@@ -1276,7 +1317,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ap.run(); pc.addPropertyChangeListener(e -> ap.run());
     VASSAL.configure.BooleanConfigurer why = new VASSAL.configure.BooleanConfigurer("ccmue.AI_WHY", I18n.t("ui.prefs.aiWhy"), Boolean.FALSE);
     gm.getPrefs().addOption(PREFS_TAB, why);
-    ccue.seat.SeatPlayers.sayWhy = () -> true;   // every reason is kept in <log>.why (core GameFiles); the chat has them when ticked
+    ccue.seat.SeatPlayers.sayWhy = () -> Boolean.TRUE.equals(why.booleanValue());   // the chat has the reasons when ticked; <log>.why always (reasoned)
     aiWhyPref = why;
     computer = new ccue.ui.ComputerSeatTimer<>(new ccue.seat.ComputerSeat.Host<Game, Action>() {
       public Game game() { return game; }
@@ -1287,10 +1328,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
       public void changed() { if (panel != null) panel.refresh(); }
-      public void said(String reason) {
-        Game g = game; if (g != null && g.historySize() > 0) { ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options()); ccue.vassal.GameFiles.why(EndOfGame.key(g), g.historySize() - 1, c == null ? "" : c.side, g.encodedHistory().get(g.historySize() - 1), reason); }
-        if (aiWhyPref != null && Boolean.TRUE.equals(aiWhyPref.booleanValue())) GameModule.getGameModule().warn(I18n.t("ui.ai.why", BOT_NAME, reason));
+      public void reasoned(Game g, Action a, int index, String reason) {   // every move's reason in <log>.why (core GameFiles, v0.123.0)
+        if (g == null || index < 0 || index >= g.historySize()) return;
+        ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options());
+        ccue.vassal.GameFiles.why(EndOfGame.key(g), index, c == null ? "" : c.side, g.encodedHistory().get(index), reason);
       }
+      public void said(String reason) { GameModule.getGameModule().warn(I18n.t("ui.ai.why", BOT_NAME, reason)); }
       public void failed(Throwable x) { panelFlash(I18n.t("ui.ai.failed", String.valueOf(x))); }
     }, "ccmue-ai");
     computer.start();

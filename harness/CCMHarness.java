@@ -134,6 +134,7 @@ public class CCMHarness {
       log.println("DICE RECORD rows " + rows.size() + (rows.isEmpty() ? "" : ": first " + desc(rows.get(0)) + " | last " + desc(rows.get(rows.size() - 1))));
       if (rows.isEmpty()) throw new AssertionError("Dice record empty after " + done + " actions");
     }
+    log.println(ccmue.vassal.StepQueueProbe.run(m));   // received steps shown one by one (core StepQueue)
     logCheck(gm, m, rp);   // a Back and a seat change reach the .vlog (core LogSaver kept only a compound command's first part, CCSB 0.0.45)
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
