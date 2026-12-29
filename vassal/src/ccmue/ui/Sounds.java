@@ -42,7 +42,12 @@ public final class Sounds {
     int at = delay + gap; play(name, at); return at;
   }
 
+  /** While a film is made (GameFilm): every sound heard, {time on the film clock, name, gain dB}, for its sound track
+   *  (core FilmRun.Host.heard); nothing is played aloud. */
+  public static volatile List<Object[]> heardInFilm;
   public static void play(String name, int delayMs) {
+    List<Object[]> film = heardInFilm;
+    if (film != null) { synchronized (film) { film.add(new Object[] { ccue.show.Clock.now() + Math.max(0, delayMs), name, 0f }); } return; }
     pendingUntil = Math.max(pendingUntil, System.currentTimeMillis() + Math.max(0, delayMs) + 150);
     if (delayMs <= 0) { start(name); return; }
     javax.swing.Timer t = new javax.swing.Timer(delayMs, e -> start(name)); t.setRepeats(false); t.start();
@@ -61,6 +66,8 @@ public final class Sounds {
       } catch (Exception | LinkageError ignored) { }   // no audio device: stay silent
     }, "ccmue-sound").start();
   }
+  /** A sound's bytes (a .wav in the art), or null. */
+  static byte[] data(String name) { return bytes(name); }
   private static synchronized byte[] bytes(String name) {
     return DATA.computeIfAbsent(name, n -> {
       try (InputStream in = Art.stream(n)) { return in == null ? null : in.readAllBytes(); } catch (Exception e) { return null; }

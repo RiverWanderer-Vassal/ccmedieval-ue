@@ -203,14 +203,14 @@ public final class GameReport {
   /** GameFilm in a JVM of its own, the whole game, into the report's folder; its progress passed on. */
   static String film(File gameFile, File dir) throws Exception {
     List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(), "-Xmx1500m", "-Djava.awt.headless=true"));
-    for (String k : new String[] { "ccmue.vmod", "ccmue.art", "ccmue.ffmpeg" }) if (System.getProperty(k) != null) cmd.add("-D" + k + "=" + System.getProperty(k));
+    for (String k : new String[] { "ccmue.vmod", "ccmue.art", "ccmue.ffmpeg", "players", "version", "played" }) if (System.getProperty(k) != null) cmd.add("-D" + k + "=" + System.getProperty(k));
     cmd.addAll(Arrays.asList("-cp", System.getProperty("java.class.path"), "ccmue.ui.GameFilm", gameFile.getPath(), new File(dir, VIDEO).getPath()));
     Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
     String video = null;
     try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
       String l;
       while ((l = r.readLine()) != null) {
-        if (l.startsWith("PROGRESS ")) System.out.println("VPROGRESS " + l.substring(9));
+        if (l.startsWith("PROGRESS ") || l.startsWith("TURN ") || l.startsWith("STAGE ")) System.out.println("V" + l);   // core FilmProgress reads all three
         else if (l.startsWith("VIDEO ")) video = l.substring(6).replaceAll(" \\d+ s$", "");
         else if (l.startsWith("ERROR ")) System.out.println("NOTE video: " + l.substring(6));
       }

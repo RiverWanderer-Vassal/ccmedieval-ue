@@ -1,5 +1,18 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.55 (29 Dec 2026) - Battle films on the shared film maker
+- Make video now uses the film maker the other Ultimate Edition modules use: a title card (the battle, its date, the
+  armies, the banners to win, the scenario's designer and box, when it was played and by whom), then the battle step
+  by step with every move, roll and lost block played out at its true speed, the battle log below and the game's
+  sounds, then the result, the battle in figures and the credits.
+- The battle in figures: turns, First Strikes, battle dice rolled by each side (close combat and ranged), the luckiest
+  side, hits scored against those expected, blocks and Leaders lost.
+- The special rules as they played out, with the odds where the dice decide: reserves called in and reinforcements,
+  Wars of the Roses treachery and nobles declaring, treason, artillery misfires, relics kept or lost, Retreat and
+  Panic, camps taken, city gates stormed, units dismounting, Prince Edward's fall.
+- The film's progress window now shows the turn being filmed and each stage.
+- Not yet in Medieval's films: music, the battlefield tour, highlights films, callouts and headlines.
+
 0.0.54 (29 Dec 2026) - Hidden hands (built in, switched off for now)
 - Hidden hands, as in the other Ultimate Edition modules: with online dice the Command cards are dealt online, so
   neither computer holds the other player's hand, and your opponent's cards show only their backs until played. When

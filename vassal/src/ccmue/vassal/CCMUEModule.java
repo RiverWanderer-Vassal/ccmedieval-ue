@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.54";
+  public static final String VERSION = "0.0.55";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -1566,7 +1566,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(filming.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
           String l;
           while ((l = r.readLine()) != null) {
-            if (fp != null && (l.startsWith("PROGRESS ") || l.startsWith("VPROGRESS "))) { if (l.startsWith("V")) fp.feed(l.substring(1)); continue; }   // the film's steps only
+            if (fp != null && (l.startsWith("PROGRESS ") || l.startsWith("VPROGRESS ") || l.startsWith("VTURN ") || l.startsWith("VSTAGE "))) { if (l.startsWith("V")) fp.feed(l.substring(1)); continue; }   // the film's steps, turns and stages
             if (l.startsWith("PROGRESS ") || l.startsWith("VPROGRESS ")) { String[] p = l.split(" "); int d = Integer.parseInt(p[1]), n = Integer.parseInt(p[2]); String key = l.startsWith("V") ? "ui.greport.makingVideo" : "ui.greport.making";
               SwingUtilities.invokeLater(() -> { bar.setIndeterminate(false); bar.setMaximum(Math.max(1, n)); bar.setValue(d); bar.setString(I18n.t(key, d, n)); }); }
             else if (l.startsWith("FOLDER ")) folder = l.substring(7);
