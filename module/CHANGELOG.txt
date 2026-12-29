@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.89 (29 Dec 2026) - Meander Valley
+- New battle from commandsandcolors.net: Meander Valley (2C04). Seljuq units retreat, feign retreat and evade toward
+  their closest Rally Point (a map corner), each step nearer to it; a step they cannot make costs a block. The river is
+  impassable except at the two fords.
+- 1st Constantinople, 2nd Dorylaeum and Laodicea now play under the Crusades expansion rules, as the site's Second
+  Crusade battles intend: Seljuq light cavalry may feign retreat, and mounted units may pass through friends.
+
 0.0.88 (29 Dec 2026) - Seven battles from commandsandcolors.net
 - New battles, set up from the site's maps with their special rules: Hormozdgan (GI01), Nahavand (MS07), Scalae Veteres
   (MM01), Mammes (PR01), 1st Constantinople (2C01), 2nd Dorylaeum (2C02) and Laodicea (2C03).

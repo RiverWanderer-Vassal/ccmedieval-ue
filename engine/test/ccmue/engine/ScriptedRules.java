@@ -52,6 +52,7 @@ public final class ScriptedRules {
     emesa();
     ophlimus();
     siteBattles1();
+    siteBattles2();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -1154,5 +1155,14 @@ public final class ScriptedRules {
     if (dk(g) == Decision.Kind.INSPIRE) g.apply(new Action(Action.Type.DECLINE));
     List<Piece> hosts = Orders.campHosts(g);
     yes("camp: auxilia and medium may pitch it, heavy may not", hosts.contains(at(g, "6,9")) && hosts.contains(at(g, "7,9")) && !hosts.contains(at(g, "8,9")));
+  }
+  static void siteBattles2() {
+    // 2C04: Rally Points; each step must bring the unit nearer its closest rally point, even toward the enemy's side
+    Game g = game("rally: TOP 1,1 1,11", "unit: TOP LC 2,9", "unit: TOP LC 6,4", "unit: TOP LC 1,1", "unit: BOTTOM M 6,9");
+    for (Board.Hex h : Combat.evadeSteps(g, at(g, "2,9"), at(g, "2,9").hex)) yes("rally: a step nearer 1,11 (" + h + ")", Board.distance(h, Board.parse("1,11")) < Board.distance(Board.parse("2,9"), Board.parse("1,11")));
+    yes("rally: retreats toward the enemy's side when that is nearer", !Combat.evadeSteps(g, at(g, "2,9"), at(g, "2,9").hex).isEmpty());
+    for (Board.Hex h : Combat.evadeSteps(g, at(g, "6,4"), at(g, "6,4").hex)) yes("rally: nearer 1,1 (" + h + ")", Board.distance(h, Board.parse("1,1")) < Board.distance(Board.parse("6,4"), Board.parse("1,1")));
+    yes("rally: none from the rally point itself", Combat.evadeSteps(g, at(g, "1,1"), at(g, "1,1").hex).isEmpty());
+    eq("rally: the other side retreats as usual", g.board.rearNeighbours(Board.parse("6,9"), Side.BOTTOM).size(), Combat.evadeSteps(g, at(g, "6,9"), at(g, "6,9").hex).size());
   }
 }
