@@ -33,7 +33,30 @@ public final class GamePanel extends JPanel {
   final BoardCanvas board;
   final StatusBar leftBar = new StatusBar(), rightBar = new StatusBar();
   { rightBar.mirror = true; }   // the right-hand bar mirrors the left: emblem at the outer edge
-  final JPanel prompt = new JPanel(new BorderLayout(8, 0));
+  final JPanel prompt = new JPanel(new BorderLayout(8, 0)) {
+    // the gold edge while the game waits for this screen's answer (core v0.112.0 PromptAttention; Mark, 22 Dec 2026)
+    @Override public void paint(Graphics g) { super.paint(g); if (attention != null) attention.paint(g); }
+  };
+  /** The prompt strip's gold edge while the game waits for this screen's answer (core standard "The game's question is hard
+   *  to miss"; Mark, 22 Dec 2026). Painted only: the strip never changes size. */
+  final ccue.ui.PromptAttention attention = new ccue.ui.PromptAttention(prompt, "CCM");
+  /** The questions the gold edge is for: the game stops for an answer the player was not already on with (a Close Combat
+   *  on his unit, flags and retreats, evading, a Leader check, Momentum Advance, a bonus attack, an Ambush; and a card to
+   *  play when the turn has come over from the other player). */
+  static final java.util.EnumSet<Kind> ASK_KINDS = java.util.EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.RETREAT,
+      Kind.EVADE, Kind.LEADER_RETREAT, Kind.LEADER_CHECK, Kind.ADVANCE, Kind.BONUS_ATTACK, Kind.AMBUSH);
+  /** The question waiting to be marked once the board has shown the dice and moves before it (the board never runs ahead). */
+  Object askPending;
+  final javax.swing.Timer askTimer = new javax.swing.Timer(150, e -> askTick());
+  void askTick() { if (!board.busy()) { askTimer.stop(); attention.waiting(askPending); } }
+  void ask(Object key) { askPending = key; if (key == null || !board.busy()) { askTimer.stop(); attention.waiting(key); } else { attention.waiting(null); askTimer.restart(); } }
+  /** This screen's question, or null: a new key for each step the game waits on this screen's answer. */
+  Object askKey(Game g, Decision d) {
+    if (g == null || d == null || g.historySize() == 0 || tourStep >= 0 || d.kind == Kind.GAME_OVER || d.side == null || !c.canAct(d.side)) return null;
+    ccue.ui.PromptAttention.gameStarted("CCM", Integer.toHexString(g.firstStepCode().hashCode()));
+    boolean both = c.canAct(Side.TOP) && c.canAct(Side.BOTTOM);
+    return ASK_KINDS.contains(d.kind) || (d.kind == Kind.PLAY_CARD && !both) ? g.historySize() + ":" + d.kind + ":" + d.side : null;
+  }
   /** Stepping through the computer's turn (core BotStepBar), or null. */
   ccue.ui.BotStepBar botBar;
   final JLabel promptText = new JLabel();
@@ -428,6 +451,7 @@ public final class GamePanel extends JPanel {
 
   void refreshPrompt() {
     Game g = c.game(); Decision d = g.decision();
+    ask(askKey(g, d));
     promptButtons.removeAll();
     stepTag.set(null, null, null); promptText.setIcon(null);
     List<String[]> steps = tourSteps(g);

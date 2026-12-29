@@ -12,8 +12,8 @@ import java.util.function.Supplier;
  * after CCSB's CcsbQuickSetup and CCA's CcaQuickSetup: each level turned into this module's own preferences, and its
  * preferences read back into levels. Module preferences only: never Vassal's global settings or the log pointer flashes.
  * Not in CCM yet (left out of the questions or mapped to the nearest): figures and labels (blocks only), Key moments
- * sound, the battle close-up (Cinematic plays as Standard), a phase that ends by itself (Full auto plays as Assisted),
- * the usual opponent (the scenario chooser keeps no opening choice yet).
+ * sound, the battle close-up (Cinematic plays as Standard), a phase that ends by itself (Full auto is double-click
+ * always, which asks before a step that can't be undone; core v0.101.0), the usual opponent (the scenario chooser keeps no opening choice yet).
  */
 final class CcmQuickSetup implements QuickSetupGame {
   final Supplier<Profile> stored;
@@ -26,13 +26,12 @@ final class CcmQuickSetup implements QuickSetupGame {
   @Override public Profile current() {
     Profile p = stored.get().copy();
     String dc = ViewOptions.doubleClick();
-    Profile.Automation was = p.automation;
     p.automation = "NONE".equals(dc) ? Profile.Automation.HANDS_ON
-        : "ALWAYS".equals(dc) ? (was == Profile.Automation.FULL ? Profile.Automation.FULL : Profile.Automation.ASSISTED)
+        : "ALWAYS".equals(dc) ? Profile.Automation.FULL   // core v0.101.0: Assisted is gone, double-click always reads as Full auto
         : Profile.Automation.STANDARD;
     p.help = !on(Opt.ORDER_HINTS) && !on(Opt.TOOLTIPS) ? Profile.BoardHelp.CLEAN : !on(Opt.ARROWS) ? Profile.BoardHelp.LIGHT : Profile.BoardHelp.FULL;
     p.show = on(Opt.DICE_ON_BOARD) && on(Opt.MOVE_ANIM) ? (p.show == Profile.Show.CINEMATIC ? Profile.Show.CINEMATIC : Profile.Show.STANDARD)
-        : on(Opt.ANIMATION) ? Profile.Show.BRISK : Profile.Show.NONE;
+        : Profile.Show.BRISK;   // core v0.101.0: None is gone, Brisk is the light one
     p.sound = on(Opt.SOUND) ? Profile.Sound.ON : Profile.Sound.OFF;
     p.units = Profile.Units.BLOCKS;
     p.soloMode = Profile.SoloMode.NORMAL;
@@ -43,7 +42,7 @@ final class CcmQuickSetup implements QuickSetupGame {
   @Override public void apply(Profile p) {
     boolean table = p.style == Profile.Style.TABLE;   // the board game's pace: hands on, the sums the player's; rules always checked
     if (table) p.automation = Profile.Automation.HANDS_ON;
-    boolean hands = p.automation == Profile.Automation.HANDS_ON, assisted = p.automation == Profile.Automation.ASSISTED || p.automation == Profile.Automation.FULL;
+    boolean hands = p.automation == Profile.Automation.HANDS_ON, assisted = p.automation == Profile.Automation.FULL;
     ViewOptions.setDoubleClick(hands ? "NONE" : assisted ? "ALWAYS" : "UNDOABLE", true);
     boolean full = p.help == Profile.BoardHelp.FULL, clean = p.help == Profile.BoardHelp.CLEAN;
     set(Opt.ORDER_HINTS, !clean);
@@ -53,11 +52,13 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.TOOLTIPS, !clean);
     set(Opt.CARD_ZOOM, !clean);
     Profile.Show s = p.show;
-    boolean shown = s == Profile.Show.CINEMATIC || s == Profile.Show.STANDARD, none = s == Profile.Show.NONE;
+    // core v0.101.0: Brisk is light on any computer: dice in the tray, no combat animation, each unit placed straight on
+    // its new hex; the results window stays
+    boolean shown = s == Profile.Show.CINEMATIC || s == Profile.Show.STANDARD;
     set(Opt.DICE_ON_BOARD, shown);
     set(Opt.MOVE_ANIM, shown);
-    set(Opt.ANIMATION, !none);
-    set(Opt.COMBAT_WINDOW, !none);
+    set(Opt.ANIMATION, shown);
+    set(Opt.COMBAT_WINDOW, true);
     set(Opt.SOUND, p.sound != Profile.Sound.OFF);
   }
 

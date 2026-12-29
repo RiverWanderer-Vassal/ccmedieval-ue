@@ -1,5 +1,16 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.40 (29 Dec 2026) - Up to date with the shared core
+- The shared core brought up to date (v0.99.1 to v0.118.0, Mark 29 Dec 2026: "Do 3. Asap."). No new rules or battles.
+- When the game waits for your answer (a Close Combat on your unit, flags and retreats, evading, a Leader check, a
+  Momentum Advance or bonus attack, an Ambush, or the turn coming back to you), the edge of the question strip pulses
+  gold. Settings › "Draw my eye to the game's questions" (strongly in your first games, always, or no).
+- Double-click "Next phase" asks first when ending the phase would roll dice or draw a card, which can't be taken back.
+- Quick setup: three automation levels (Hands on, Standard, Full auto); "Brisk" shows dice in the tray, with no combat
+  animation and each unit placed straight on its new hex. One "How would you like to play?" page (Ultimate Edition or Customise…) saves questions.
+- Making a video shows a "Making Video for Vassal" window with what is being filmed above the bar.
+- Help › Privacy opens on a short summary, with the full details a click away. Pictures are sharper on Retina screens.
+
 0.0.39 (28 Dec 2026) - Wars of the Roses and the Fall of the King tournament
 - New collection "Wars of the Roses" (Community: Mark McGilchrist's battles, DrOrpheus's expansion notes): all 16
   battles listed; First St Albans to Towton (WotR01 to WotR07) play fully under their special rules, the other nine are
