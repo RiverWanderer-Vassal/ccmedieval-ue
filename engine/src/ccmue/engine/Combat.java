@@ -70,8 +70,12 @@ final class Combat {
     return true;
   }
   /** The unit's fire range on this battlefield: Barnet's thick fog (RANGE_MAX:N) shortens every range to N. */
+  /** MS05, Rain of Arrows (RAIN_OF_ARROWS:SIDE): that side's light bow infantry shoot indirectly up to 5 hexes with 1 die,
+   *  without line of sight. */
+  static boolean rainOfArrows(Game g, Piece p) { return !p.isLeader() && p.kind == Kind.LB && g.scenario.option("RAIN_OF_ARROWS", p.side); }
   static int range(Game g, Piece p) {
     int r = p.range();
+    if (rainOfArrows(g, p)) r = 5;
     for (String o : g.scenario.options) if (o.startsWith("RANGE_MAX:")) r = Math.min(r, Integer.parseInt(o.substring(10)));
     return r;
   }
@@ -93,12 +97,13 @@ final class Combat {
         if (e != null) { if (!e.hidden && e.noble == null) l.add(n); }   // Towton: the ambush may not be attacked until ordered
         else if (m != Mode.FIRE_CLOSE && gateToStorm(g, p, n)) l.add(n);
       }
+      if (m != Mode.FIRE_CLOSE && campToStorm(g, p)) l.add(p.hex);   // MS05: the camp it stands on
     }
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
       if (e.gone || e.hex == null || e.side == p.side || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
       int d = Board.distance(p.hex, e.hex);
-      if (d >= 2 && d <= range(g, p) && los(g, p.hex, e.hex)) l.add(e.hex);
+      if (d >= 2 && d <= range(g, p) && (los(g, p.hex, e.hex) || rainOfArrows(g, p))) l.add(e.hex);   // MS05: Rain of Arrows needs no line of sight
     }
     return l;
   }
@@ -199,6 +204,7 @@ final class Combat {
   static void declare(Game g, Piece a, Hex t, List<String> extra) {
     g.need(a.side == g.active && !a.isLeader(), "err.notYours");
     g.need(targets(g, a).contains(t), "err.badTarget", Msg.p(a), t);
+    if (t.equals(a.hex)) { g.battleRollStart = g.rolls.size(); g.push(new CampStorm(a)); return; }   // MS05: Break the Siege
     boolean ranged = Board.distance(a.hex, t) > 1;
     int bonus = 0;
     if (extra.contains("BB")) {
@@ -295,6 +301,37 @@ final class Combat {
     g.log("log.gateOpened", h);
     // GATE_BANNERS:SIDE - that side gains a banner for each gate it storms open (006, 007, 017)
     if (city != null && g.scenario.option("GATE_BANNERS", city.other())) g.gainBanner(city.other(), Msg.of("banner.gate", h));
+    // GATE_BANNERS2:SIDE - two banners a gate (MS05: Breach the City)
+    if (city != null && g.scenario.option("GATE_BANNERS2", city.other())) { g.gainBanner(city.other(), Msg.of("banner.gate", h)); if (g.phase != Phase.OVER) g.gainBanner(city.other(), Msg.of("banner.gate", h)); }
+  }
+  /** MS05, Break the Siege (CAMP_STORM2:SIDE): an ordered unit of that side on an enemy camp hex may battle the camp: two
+   *  dice, a sword (or a helmet with an attached leader) destroys it for two banners. */
+  static boolean campToStorm(Game g, Piece p) {
+    return p.hex != null && g.scenario.option("CAMP_STORM2", p.side) && g.board.terrain(p.hex) == Terrain.CAMP && g.board.owner(p.hex) != null && g.board.owner(p.hex) != p.side;
+  }
+  static final class CampStorm implements Game.Proc {
+    final int att; boolean done;
+    CampStorm(Piece a) { att = a.id; }
+    @Override public Decision run(Game g) {
+      if (done) return null;
+      done = true;
+      Piece a = g.piece(att); a.battled = true;
+      Hex h = a.hex;
+      List<Face> f = g.rollDice(2);
+      boolean led = g.attachedLeader(a) != null;
+      boolean hit = f.contains(Face.SWORD) || (led && f.contains(Face.LEADER));
+      Game.Roll r = g.showRoll(a.side, Msg.of("roll.camp", Msg.p(a)), f, -1);
+      r.hitsOn(led ? EnumSet.of(Face.SWORD, Face.LEADER) : EnumSet.of(Face.SWORD));
+      r.result = Msg.of(hit ? "result.campDestroyed" : "result.campHolds");
+      g.log("log.stormCamp", Msg.p(a), Msg.dice(f));
+      if (!hit) return null;
+      g.board.setTerrain(h, Terrain.CLEAR); g.board.setOwner(h, null);
+      g.log("log.campDestroyed", h);
+      g.gainBanner(a.side, Msg.of("banner.camp", h));
+      if (g.phase != Phase.OVER) g.gainBanner(a.side, Msg.of("banner.camp", h));
+      return null;
+    }
+    @Override public boolean accept(Game g, Action x) { return false; }
   }
 
   // =============================================================== one battle by an ordered unit
@@ -872,6 +909,7 @@ final class Combat {
       else if (!close() && a.kind == Kind.ART) n = Board.distance(a.hex, d.hex) <= 2 ? 2 : 1;   // Wars of the Roses artillery: 2 dice at 2 hexes, 1 at 3 to 6
       else if (!close()) n = a.kind.crossbow() || a.kind == Kind.LHG ? 2 : a.francisca ? 1 : a.moved == 0 ? 2 : 1;   // Tours: the francisca, 1 die
       else n = a.kind.cc + (a.kind == Kind.W && seq.full(a) ? 1 : 0);
+      if (!close() && type == Type.RANGED && rainOfArrows(g, a) && (Board.distance(a.hex, d.hex) > a.kind.range || !los(g, a.hex, d.hex))) n = 1;   // MS05: the indirect shot
       int cap = 99;
       if (type != Type.PARTHIAN) {
         if (close()) {

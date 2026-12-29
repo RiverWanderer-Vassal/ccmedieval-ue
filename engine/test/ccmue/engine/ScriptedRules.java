@@ -48,6 +48,8 @@ public final class ScriptedRules {
     warsOfTheRoses2();
     manualLevel();
     confirmedRolls();
+    diceReinforce();
+    emesa();
     System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
@@ -1002,5 +1004,90 @@ public final class ScriptedRules {
     eq("seen by the attacking side", Side.BOTTOM, g.decision().side);
     act(g, "RESPOND|SEEN", "LLLL");
     yes("then the combat goes on", g.decision().kind != Decision.Kind.RESPOND);
+  }
+
+  /** BYZ06 Aghdam: the reinforcement die at the start of the side's turn. */
+  static Game reinforceGame(String face, String... lines) {
+    StringBuilder sb = new StringBuilder("code: T\nname: Test\nboard: 13 11\nside: TOP Byzantine cards=4 tokens=2 sheet=BYZ\nside: BOTTOM Sassanid cards=4 tokens=2 first sheet=SAS\nbanners: 9\noption: DICE_REINFORCE:BOTTOM\n");
+    for (String l : lines) sb.append(l).append('\n');
+    Game probe = new Game(Scenario.parse(sb.toString()), new Random(1));
+    probe.applyRecorded(Action.decode("CONCEDE|START"));
+    Action st = probe.history.get(probe.history.size() - 1);   // the deal's numbers, then the reinforcement die: give the last one
+    List<Integer> r = new ArrayList<>(st.rolls); r.set(r.size() - 1, "LMHEFS".indexOf(face));
+    StringBuilder enc = new StringBuilder("CONCEDE|START|~"); for (int i = 0; i < r.size(); i++) { if (i > 0) enc.append(','); enc.append(r.get(i)); }
+    Game g = new Game(Scenario.parse(sb.toString()), new Random(1));
+    g.applyRecorded(Action.decode(enc.toString()));
+    return g;
+  }
+  static void diceReinforce() {
+    Game g = reinforceGame("L", "unit: BOTTOM M 6,9 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi");
+    eq("reinforce: green die asks where to place", Decision.Kind.ADVANCE, dk(g));
+    yes("reinforce: only baseline hexes", !g.decision().hexes.isEmpty() && g.decision().hexes.stream().allMatch(h -> h.r == 11));
+    g.apply(new Action(Action.Type.ADVANCE, "5,11"));
+    Piece n = at(g, "5,11");
+    yes("reinforce: light cavalry placed", n != null && n.kind == Kind.LC && n.side == Side.BOTTOM && "hun_cav_lc".equals(n.art));
+    eq("reinforce: then the card", Decision.Kind.PLAY_CARD, dk(g));
+    g = reinforceGame("H", "unit: BOTTOM M 6,9 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi");
+    g.apply(new Action(Action.Type.ADVANCE, "7,11"));
+    n = at(g, "7,11");
+    yes("reinforce: red = heavy cavalry with bows", n != null && n.kind == Kind.HC && n.bow);
+    g = reinforceGame("E", "unit: BOTTOM M 6,9 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi");
+    g.apply(new Action(Action.Type.ADVANCE, "7,11"));
+    yes("reinforce: helmet = a leader", g.leaderAt(Board.parse("7,11")) != null);
+    g = reinforceGame("E", "unit: BOTTOM M 6,9 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi", "leader: BOTTOM A 1,11", "leader: BOTTOM B 2,11", "leader: BOTTOM C 3,11");
+    g.apply(new Action(Action.Type.ADVANCE, "7,11"));
+    n = at(g, "7,11");
+    yes("reinforce: helmet with 3 leaders = light bow cavalry", n != null && n.kind == Kind.LBC);
+    g = reinforceGame("L", "unit: BOTTOM M 6,9 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi");
+    g.apply(new Action(Action.Type.DECLINE));
+    eq("reinforce: may be declined", Decision.Kind.PLAY_CARD, dk(g));
+    // the sword: a unit next to the enemy battles without moving
+    g = reinforceGame("S", "unit: BOTTOM M 6,7 art=hun_inf_mi", "unit: TOP M 6,6 art=byz_inf_mi");
+    eq("reinforce sword: pick a unit", Decision.Kind.SELECT_PIECE, dk(g));
+    Piece m = at(g, "6,7"), e = at(g, "6,6");
+    g.apply(new Action(Action.Type.SELECT_PIECE, "" + m.id));
+    eq("reinforce sword: pick the enemy", Decision.Kind.BONUS_ATTACK, dk(g));
+    act(g, "BONUS_ATTACK|6,6", "SSS");
+    yes("reinforce sword: close combat hits", e.blocks < e.startBlocks);
+    // the flag: one unit falls back 1 hex at once
+    g = reinforceGame("F", "unit: BOTTOM M 6,7 art=hun_inf_mi", "unit: TOP M 6,2 art=byz_inf_mi");
+    m = at(g, "6,7");
+    g.apply(new Action(Action.Type.SELECT_PIECE, "" + m.id));
+    if (dk(g) == Decision.Kind.RETREAT) g.apply(new Action(Action.Type.RETREAT, g.decision().hexes.get(0).toString()));
+    yes("reinforce flag: the unit fell back 1 hex", m.hex.r == 8);
+    eq("reinforce flag: then the card", Decision.Kind.PLAY_CARD, dk(g));
+  }
+
+  /** MS05 Emesa: two banners a gate, camps stormed for two banners, banners only for objectives, the Rain of Arrows. */
+  static void emesa() {
+    Game g = game("unit: BOTTOM M 6,7", "terrain: CITY_GATE 6,6", "owner: TOP 6,6", "option: GATE_BANNERS2:BOTTOM");
+    Piece m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SL");
+    eq("Emesa: two banners for a gate", 2, g.banners(Side.BOTTOM));
+    g = game("unit: BOTTOM M 6,6", "terrain: CAMP 6,6", "owner: TOP 6,6", "option: CAMP_STORM2:BOTTOM", "unit: TOP M 1,1");
+    m = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    yes("Emesa: a unit on an enemy camp may storm it", Combat.targets(g, m).contains(Board.parse("6,6")));
+    attack(g, m, "6,6", "LL");
+    eq("Emesa: the camp holds without a sword", Board.Terrain.CAMP, g.board.terrain(Board.parse("6,6")));
+    g = game("unit: BOTTOM M 6,6", "terrain: CAMP 6,6", "owner: TOP 6,6", "option: CAMP_STORM2:BOTTOM", "unit: TOP M 1,1");
+    m = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SL");
+    eq("Emesa: a sword destroys the camp", Board.Terrain.CLEAR, g.board.terrain(Board.parse("6,6")));
+    eq("Emesa: two banners for a camp", 2, g.banners(Side.BOTTOM));
+    g = game("option: OBJECTIVES_ONLY", "unit: BOTTOM H 6,7", "unit: TOP A 6,6");
+    Piece h = at(g, "6,7"), lt = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+    attack(g, h, "6,6", "LLLL");
+    yes("Emesa: the unit is eliminated", lt.gone);
+    eq("Emesa: no banner for an eliminated unit", 0, g.banners(Side.BOTTOM));
+    g = game("option: RAIN_OF_ARROWS:BOTTOM", "unit: BOTTOM LB 6,9", "unit: TOP M 6,4", "terrain: FOREST 6,6");
+    Piece lb = at(g, "6,9");
+    play(g, Card.ORDER_2_CENTER); order(g, lb); movesDone(g);
+    yes("Rain of Arrows: range 5 without line of sight", Combat.targets(g, lb).contains(Board.parse("6,4")));
+    attack(g, lb, "6,4", "L");
+    eq("Rain of Arrows: 1 die", 1, lastDice(g));
   }
 }

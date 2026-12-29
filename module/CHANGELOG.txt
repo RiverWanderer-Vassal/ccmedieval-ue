@@ -1,5 +1,15 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.86 (29 Dec 2026) - Four more battles: Emesa, Aghdam, Tempsford, Liegnitz
+- Emesa (MS05) is playable: banners come only from objectives; the Arabs storm a gate (2 dice, a sword) for two banners,
+  the Romans attack an Arab camp they stand on (2 dice, a sword) to destroy it for two banners; Sword of Allah; the
+  Roman light bows' Rain of Arrows (1 die up to 5 hexes, no line of sight needed).
+- Aghdam (BYZ06) is playable: at the start of each Sassanid turn a die brings a new unit or Leader onto their baseline,
+  lets a unit next to the enemy battle without moving (sword), or lets a unit fall back 1 hex (flag); each is optional.
+  Byzantine units exiting from the Sassanid baseline score.
+- Tempsford (VIK14) is playable: its three banner-marker hexes are drawn as pennants on the battlefield.
+- Liegnitz is playable: the river is fordable (a Mongol unit sets up on it).
+
 0.0.85 (29 Dec 2026) - Confirmed rolls
 - New game option "Confirmed rolls", for a game against a person (as in Napoleonics): the attacker presses Ready (its
   dice are shown) before each Close or Ranged Combat, the defender always answers (Stand, or its Evade or First Strike),

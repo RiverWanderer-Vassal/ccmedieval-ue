@@ -1,0 +1,5 @@
+# Byzantine units that start the turn on the Sassanid baseline and exit from it score 1 banner each (leaders do not).
+exit: BOTTOM start
+# The Sassanid reinforcement die at the start of each Sassanid turn (Byzantine.java).
+option: DICE_REINFORCE:TOP
+resolves: 1 2

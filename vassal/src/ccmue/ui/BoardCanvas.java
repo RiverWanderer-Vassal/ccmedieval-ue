@@ -916,6 +916,11 @@ public final class BoardCanvas extends JComponent {
    *  the set-up's (core standard "The set-up shows the banners held at the start"). */
   void paintHoldObjectives(Graphics2D g, boolean pennants) {
     Game gm = g(); Scenario sc = gm.scenario;
+    if (pennants) for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) {   // VIK14: a banner marker, a pennant in its owner's colour worth 1
+      Point2D p = centre(e.getKey());
+      double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
+      ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
+    }
     if (sc.holds.isEmpty()) return;
     Map<Integer, Side> held = gm.heldView();
     for (int i = 0; i < sc.holds.size(); i++) {
