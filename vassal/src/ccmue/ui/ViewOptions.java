@@ -17,10 +17,19 @@ public final class ViewOptions {
     COMBAT_WINDOW(true),
     /** The dice thrown onto the battlefield, true to size, instead of the dice tray (as CCA UE and CCSB UE; Mark, 30 Nov 2026). */
     DICE_ON_BOARD(true),
+    /** Victory Banners along the board's edge, between each army's baseline and its band (core EdgeBanners, v0.134.0;
+     *  standard "Victory Banners along the board's edge", as CCN): a block for each unit or leader won, the banner for
+     *  any other; a click opens that side's banner track, a hover says what and when. */
+    EDGE_BANNERS(true),
+    /** Under EDGE_BANNERS: each block won shows its unit's strength. */
+    EDGE_BANNER_STRENGTH(true),
     ARROWS(true),
     /** Stop and No Battle signs on the hexes a picked unit may reach (core standards "Movement signs"; CCA, CCN). */
     MOVE_SIGNS(true),
     MOVE_ANIM(true),
+    /** Choices beside the unit: a decision about one unit (a reaction, flags, a bonus attack, taking ground, a Leader
+     *  check) shows its buttons in a bubble beside it on the battlefield (core ChoiceBubble, v0.140.0; as CCN, off by default). */
+    CHOICE_BUBBLE(false),
     /** The battlefield tilted, as seen from the player's chair, the pieces standing up (core TiltView; as CCN and CCA). */
     TILT(false),
     /** Battle close-up: each attack zoomed in on, held, then back (core CloseUpCamera; as CCA and CCN). */
@@ -36,6 +45,11 @@ public final class ViewOptions {
     AUTO_LOG(true),
     PLACE_LABELS(true),
     TOOLTIPS(true),
+    /** Under TOOLTIPS: the hover over pieces gives only the army, the unit type and its strength (core HoverLevel SUMMARY,
+     *  v0.139.0; standard "Hover: Full, Summary or None", as CCN's HOVER_MINIMAL). */
+    HOVER_SUMMARY(false),
+    /** A hover over an objective (a hold objective's hex): what it is worth and who holds it, whatever the pieces' hover. */
+    HOVER_OBJECTIVES(true),
     CARD_ZOOM(true),
     SOUND(true),
     ANIMATION(true),
@@ -83,7 +97,9 @@ public final class ViewOptions {
   /** Sub-options and the option they hang under: shown directly under it with the branch mark, greyed while it is off.
    *  Where the dice land needs the dice shown at all (the combat window). */
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
-  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); }
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.HOVER_SUMMARY, Opt.TOOLTIPS); }
+  /** The hover over pieces now: Full, Summary or None (core HoverLevel; the two ticks TOOLTIPS and HOVER_SUMMARY). */
+  public static ccue.ui.HoverLevel hoverLevel() { return ccue.ui.HoverLevel.of(on(Opt.TOOLTIPS), on(Opt.TOOLTIPS) && on(Opt.HOVER_SUMMARY)); }
   /** The branch mark in front of a sub-option's label (as Vassal's own Preferences). */
   public static final String SUB_MARK = "\u2514 ";
   /** Is the option's parent (if it has one) on? */

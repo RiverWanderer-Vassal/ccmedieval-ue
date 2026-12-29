@@ -369,6 +369,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
       ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[p.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
+    { // answer buttons at the strip's left end (core standard "Answer buttons on the left or right", v0.140.0; as CCN)
+      VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccmue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), false);
+      gm.getPrefs().addOption(PREFS_TAB, al);
+      ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue()));
+      al.addPropertyChangeListener(ev -> ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue())));
+    }
     { // Double-click: no effect / skip to the next phase (always) / only if it can be undone
       String[] modes = ViewOptions.DOUBLE_CLICK_MODES, labels = new String[modes.length];
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.dblclick." + modes[i]);
@@ -396,6 +402,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (sv != null) sv.addPropertyChangeListener(VASSAL.build.module.ServerConnection.CONNECTED, ev -> SwingUtilities.invokeLater(this::updateRetire));
       updateRetire();
     });
+    ccue.ui.GraphicsCards.start();   // the graphics card(s) for reports, read in the background (core v0.141.0)
     ccue.vassal.VassalHooks.guard("Help menu", this::addHelpMenu);   // optional start-up steps never stop the module loading (core v0.91.0)
     SwingUtilities.invokeLater(TestReports::startUp);   // a game Vassal closed under last time: its report offered (once a session)
     SwingUtilities.invokeLater(() -> { if (game == null && !GameModule.getGameModule().getGameState().isGameStarted()) { if (StartScreen.startAtBrowser() && !Edition.GUEST) newGame(); else StartScreen.show(this); } });   // the Start Screen first (core standard)
@@ -556,6 +563,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     resetSecure();
     if (!gameStarting) {
       ccue.ui.BannerTrack.closeAll();   // the Victory Banner track windows go with the game
+      if (panel != null) panel.closeWindows();   // the dice tray and the hand's own window too
       end.battleLog();   // <log> battle.txt (core GameFiles), at close as at the game's end
       AutoLog.flush();   // the game closed: its log written at once, as CCA (the last action's background write may not have landed)
       // its test report offered, over or not, when actions were taken in it here (Mark, 6 Dec 2026: "Wait for the close of
@@ -1506,6 +1514,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { }
       });
+      // Window, before Help: every open window by name, to bring one back from behind the board (core WindowMenu, v0.140.0;
+      // standard "Window menu", from CCN)
+      { String help = null; try { help = VASSAL.i18n.Resources.getString("General.help"); } catch (RuntimeException e) { }
+        ccue.vassal.WindowMenu.install(mb, I18n.t("ui.window.menu"), I18n.t("ui.window.none"), help); }
     } catch (RuntimeException e) { /* the browser's ‹ Start Screen button has it too */ }
   }
   /** Tools › Import a classic game log… (core: classic logs import and film; as CCA's v4.3 import): a log of the classic

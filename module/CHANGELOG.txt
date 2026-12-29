@@ -1,5 +1,20 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.73 (29 Dec 2026) - Dice tray, banners on the board's edge, choices beside the unit
+- The battlefield's dice button opens the dice tray in a window of its own: the last roll, or the rolls of the battle
+  under way, kept until the next roll. It remembers where you put it.
+- Victory Banners won lie along each army's edge of the board: the block of each unit or leader won (with its
+  strength, a sub-option), or the banner. Click one to open that side's banner track; hover for what and when.
+- Each army's bar shows an icon for every objective it can hold, in its colour while held (grey when not), with an
+  hourglass and "ALL n" where the whole group must be held. Hover for what it gives now.
+- The hover over pieces can be Full, Summary (army, unit type and strength) or none, and objectives have a hover of
+  their own (what each is worth and who holds it).
+- New option, off at first: choices beside the unit. A reaction, flags to ignore, a bonus attack, taking ground, a
+  Leader check or a battle bonus shows its buttons in a bubble beside the unit on the battlefield.
+- New setting: answer buttons at the left end of the question strip. A Window menu lists every open window, to
+  bring one back from behind the board. Reports name the graphics card.
+- Battle notes now appear in the chosen language. In all 11 languages. Shared core v0.142.0.
+
 0.0.72 (29 Dec 2026) - Pieces your way, a tour in step, the hand in its own window
 - Display > Pieces (also More... > Pieces): a block with its strength number (as before), a block with strength icons
   up its side, the unit's blocks shown one by one, or labels. Leaders can stand on full-size blocks (new option, on).
