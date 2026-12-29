@@ -513,6 +513,7 @@ public final class Game {
       if (hh != null) hh.begin(this, a);   // hidden hands: the service's deals checked, revealed cards turned up
       dispatch(a);
       pump();
+      if (phase != Phase.OVER && liveHoldsUsed()) { liveHolds(); if (phase == Phase.OVER) pump(); }   // MM01, MS07
       if (hh != null) { hh.end(this); if (hh.unusedNow > 0) log("log.handsUnused", hh.unusedNow); hh.moved(a); }   // hidden hands: every deal used, every card that left its owner's hand shown
       history.add(a); stepActor.add(actor); stepTurn.add(atTurn); stepPhase.add(atPhase);
     } catch (RuntimeException ex) {
@@ -718,6 +719,7 @@ public final class Game {
     setUpHolds = false;
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
     turnStart();
+    for (Side s : Side.values()) if (scenario.option("CAMEL_CIRCLE", s)) push(new Byzantine.CamelCircle(this, s));   // PR01: before the first card
   }
 
   /** A card drawn into side s's hand; want: how many this draw is the first of (hidden hands: one deal for them all). */
@@ -1017,6 +1019,7 @@ public final class Game {
         if (holder == null && was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); holdOwner.remove(i); continue; }
       }
       if (holder == null || holder == was) continue;
+      if (hd.keep && holder != active && !setUpHolds) continue;   // MS07: gained only at the start of that side's own turn
       if (was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); }
       holdOwner.put(i, holder);
       if (setUpHolds) log("log.heldFromSetUp", holder, hd.banners);
@@ -1025,6 +1028,18 @@ public final class Game {
     }
   }
   private boolean setUpHolds;
+  /** Holds lost the instant their unit leaves (side= with instant or keep), and instant holds also gained at once (MM01):
+   *  checked after every action. */
+  void liveHolds() {
+    for (int i = 0; i < scenario.holds.size() && phase != Phase.OVER; i++) {
+      Scenario.Hold hd = scenario.holds.get(i);
+      if (hd.side == null || !(hd.instant || hd.keep)) continue;
+      boolean held = groupHolder(hd) == hd.side; Side was = holdOwner.get(i);
+      if (!held && was != null) { banners.put(was, banners.get(was) - hd.banners); log("log.holdLost", was, hd.banners); holdOwner.remove(i); }
+      else if (held && was == null && hd.instant) { holdOwner.put(i, hd.side); for (int k = 0; k < hd.banners && phase != Phase.OVER; k++) gainBanner(hd.side, Msg.of("banner.hold")); }
+    }
+  }
+  boolean liveHoldsUsed() { for (Scenario.Hold hd : scenario.holds) if (hd.side != null && (hd.instant || hd.keep)) return true; return false; }
   /** The side holding a hold objective on the board as it stands (units there, none of the opponent's), or null. */
   public Side groupHolder(Scenario.Hold hd) {
     boolean top = false, bottom = false;

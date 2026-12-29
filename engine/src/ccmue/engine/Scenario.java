@@ -247,7 +247,8 @@ public final class Scenario {
           if (p.length == 3) s.faqs.add(new String[] { p[0].trim(), p[1].trim(), p[2].trim() }); else s.faqs.add(new String[] { "", "", val.trim() });
           break;
         }
-        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
+        case "caltrops": { Side cs = Side.valueOf(w[0]); for (int i = 1; i < w.length; i++) s.caltrops.put(Board.parse(w[i]), cs); break; }   // MS07: the Wadi stream
+        case "hold": { Hold h = new Hold(); h.banners = Integer.parseInt(w[0]); for (int i = 1; i < w.length; i++) { if (w[i].startsWith("side=")) h.side = Side.valueOf(w[i].substring(5)); else if (w[i].equals("instant")) h.instant = true; else if (w[i].equals("keep")) h.keep = true; else h.hexes.add(Board.parse(w[i])); } s.holds.add(h); break; }
         case "treachery": {   // Wars of the Roses: treachery A remove|switch trigger=...; see Treachery
           Treachery t = new Treachery(); t.group = w[0]; t.effect = w[1];
           for (int i = 2; i < w.length; i++) {
@@ -288,7 +289,9 @@ public final class Scenario {
 
   /** Hold objectives: a group of hexes worth banners to the side holding it at the start of a turn (008, 011); with a
    *  side, only that side scores it (Wars of the Roses temporary objectives: "while a Lancastrian unit remains on it"). */
-  public static final class Hold { public int banners; public Side side; public final List<Hex> hexes = new ArrayList<>(); }
+  /** MS07 Horse Caltrops: hexes where that side's cavalry rolls 2 dice on entering, a block lost per sword. */
+  public final Map<Hex, Side> caltrops = new HashMap<>();
+  public static final class Hold { public int banners; public Side side; public boolean instant, keep; public final List<Hex> hexes = new ArrayList<>(); }
   /**
    * Wars of the Roses treachery: the units with marker {@code group} leave the battle (remove; no banners) or change sides
    * (switch), when a roll of {@code dice} dice shows {@code on} (COLOUR: any coloured symbol; FLAG; SWORD). Triggers:

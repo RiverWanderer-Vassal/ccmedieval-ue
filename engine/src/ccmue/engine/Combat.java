@@ -666,6 +666,7 @@ final class Combat {
       Piece lone = g.leaderAt(to);
       if (lone != null && lone != l) g.log("log.leaderAttaches", Msg.p(lone), Msg.p(a));
       if (g.board.terrain(to) == Terrain.MARSH) marshCheck(g, a, Msg.of("roll.marsh"));
+      caltrops(g, a, to);
       Moves.capture(g, a);
     }
   }
@@ -1159,6 +1160,20 @@ final class Combat {
   }
 
   /** Entering a marsh: one die; the unit's symbol costs a block (no leader check), a helmet eliminates a lone leader. */
+  /** MS07 Horse Caltrops: that side's cavalry entering a caltrop hex rolls 2 dice; a block lost per sword. */
+  static void caltrops(Game g, Piece p, Hex h) {
+    if (p.gone || p.isLeader() || !p.kind.mounted() || g.scenario.caltrops.get(h) != p.side || g.phase == Phase.OVER) return;
+    List<Face> f = g.rollDice(2);
+    int hits = 0; for (Face x : f) if (x == Face.SWORD) hits++;
+    Game.Roll r = g.showRoll(p.side.other(), Msg.of("roll.caltrops", Msg.p(p)), f, p.id);
+    r.hitsOn(EnumSet.of(Face.SWORD)); r.result = Msg.of("result.hits", hits, 0);
+    g.log("log.caltrops", Msg.p(p), Msg.dice(f));
+    if (hits > 0) {
+      Piece l = g.attachedLeader(p);
+      g.removeBlocks(p, hits, null);
+      if (l != null && p.gone && g.phase != Phase.OVER) g.push(new LeaderEvade(l.id));
+    }
+  }
   static void marshCheck(Game g, Piece p, Msg title) {
     if (p.gone) return;
     Face f = g.rollDie();
@@ -1237,6 +1252,7 @@ final class Combat {
       g.log(onlyWay ? "log.retreatsOnlyWay" : "log.retreats", Msg.p(u), from, h);
       if (lone != null && lone != l) { g.log("log.leaderAttachesStop", Msg.p(lone), Msg.p(u)); left = 0; }
       if (g.board.terrain(h) == Terrain.MARSH) marshCheck(g, u, Msg.of("roll.marsh"));
+      caltrops(g, u, h);
     }
     /** Retreat & Panic (Expansion #1): one die per hex retreated; the unit's symbol costs a block (no leader check). */
     private void panic(Game g, Piece u) {
@@ -1345,6 +1361,7 @@ final class Combat {
       Hex from = u.hex; g.noteStep(u, from, h); if (l != null) g.noteStep(l, from, h); u.hex = h; if (l != null) l.hex = h; done++;
       g.log("log.evadeStep", Msg.p(u), from, h);
       if (g.board.terrain(h) == Terrain.MARSH) marshCheck(g, u, Msg.of("roll.marsh"));
+      caltrops(g, u, h);
       if (lone != null && lone != l) { g.log("log.leaderAttachesStop", Msg.p(lone), Msg.p(u)); return true; }
       return false;
     }

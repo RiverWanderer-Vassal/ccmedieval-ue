@@ -184,7 +184,8 @@ final class Orders {
     List<Piece> l = new ArrayList<>();
     if (!g.scenario.option("CAMP_PLACE", g.active) || g.campTurn == g.turn || remaining(g) == 0) return l;
     for (Piece p : g.units(g.active)) {
-      if (p.ordered || p.detached || !p.kind.foot || !(p.kind.medium() || p.kind.heavy()) || g.board.terrain(p.hex) != Terrain.CLEAR) continue;
+      boolean ma = g.scenario.option("CAMP_PLACE_MA", g.active);   // 2C03: medium or auxilia infantry
+      if (p.ordered || p.detached || !p.kind.foot || !(ma ? p.kind.medium() || p.kind == Kind.A || p.kind == Kind.AB : p.kind.medium() || p.kind.heavy()) || g.board.terrain(p.hex) != Terrain.CLEAR) continue;
       if (!canAdd(g, p)) continue;
       boolean near = false; for (Hex n : g.board.neighbours(p.hex)) { Piece e = g.unitAt(n); if (e != null && e.side != p.side) near = true; }
       if (!near) l.add(p);
@@ -318,9 +319,18 @@ final class Orders {
     List<EnumSet<Flank>> need = new ArrayList<>();
     for (Piece p : ord) {
       if (p.hex == null) { Scenario.Reserve r = g.scenario.reserve(p.reserve); need.add(r != null && r.flank != null ? EnumSet.of(r.flank) : EnumSet.allOf(Flank.class)); }
-      else need.add(g.board.flanks(p.hex, g.active));
+      else need.add(stretched(g, p.hex));
     }
     return assign(need, 0, cap);
+  }
+  /** A piece's sections for a section card; SECTION_STRETCH:SIDE (2C02): a centre hex within 1 hex of the left (right)
+   *  section also counts for left (right) section cards. */
+  static EnumSet<Flank> stretched(Game g, Hex h) {
+    EnumSet<Flank> f = g.board.flanks(h, g.active);
+    if (!g.scenario.option("SECTION_STRETCH", g.active) || !f.contains(Flank.CENTER)) return f;
+    f = EnumSet.copyOf(f);
+    for (Hex n : g.board.neighbours(h)) for (Flank x : g.board.flanks(n, g.active)) if (x != Flank.CENTER) f.add(x);
+    return f;
   }
   private static boolean assign(List<EnumSet<Flank>> need, int i, int[] cap) {
     if (i == need.size()) return true;
