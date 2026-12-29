@@ -1,5 +1,9 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.110 (29 Dec 2026) - Sharp Crusades and unit reference sheets
+- Player Aids: the Crusader, Turk, Fatimid and Ayyubid Inspired Action sheets are now sharp at any zoom, with GMT's wording set again in clear type on clean card faces.
+- Player Aids: the two unit reference sheets (foot and mounted) are redrawn sharp in the same way.
+
 0.0.109 (29 Dec 2026) - Walaja and Al-Qadissiyah
 - Battle of Walaja (MS02) and Al-Qadissiyah (MS04) are now complete and in the browser. Every Medieval battle is now
   playable; the half-finished "Yarmuk" copy is gone (Battle of Yarmouk covers that battle).
