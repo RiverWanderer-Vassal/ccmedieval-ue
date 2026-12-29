@@ -1200,6 +1200,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = art(u);
     int n = u.blocks;
     if (labels()) { paintLabel(g, u, p, d, im); return; }
+    if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
@@ -1234,6 +1235,48 @@ public final class BoardCanvas extends JComponent {
       BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;   // core PieceLook.faceNumber (v0.137.0)
       double sc2 = iw / (im == null ? 100 : im.getWidth());
       ccue.ui.PieceLook.faceNumber(g, num, n, frontX + 22 * sc2, frontY + 32 * sc2, sc2, frontX + iw / 2 - 8, frontY + ih / 2 - 8);
+    }
+  }
+  /** The unit's figure (art-gmt fig_<art>.png, stored at twice the sticker's size, no shadow of its own), or null: no
+   *  figure, or a weak cut that shows its block instead (the elephant). */
+  static BufferedImage figure(Piece u) {
+    if (u.art == null || u.art.startsWith("sas_el")) return null;
+    return Art.get("fig_" + u.art + ".png");
+  }
+  /** Figures view (Mark, 29 Dec 2026, "ok+"): a figure for each block at true scale (a block is 40% of a hex across),
+   *  in a diagonal file centred in the hex, back to front; ONE soft shadow for the group on the ground before any figure
+   *  (core GroupShadow, 0.38) and a very faint edge of each figure on those already drawn behind it (Edges, 0.14). */
+  void paintFigures(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage fig) {
+    int n = Math.max(1, u.blocks);
+    double blockW = R * SQ3 * 0.40, sc = blockW / 150.0;
+    double fw = fig.getWidth() * sc, fh = fig.getHeight() * sc;
+    double dx = blockW * 0.27 * 1.4, dy = blockW * 0.21 * 1.4, sh = fw * 0.46 * 0.30;
+    double[][] spots = new double[n][];
+    for (int i = 0; i < n; i++) { int j = n - 1 - i; spots[i] = new double[] { p.getX() + (j - (n - 1) / 2.0) * dx, p.getY() - (j - (n - 1) / 2.0) * dy + fh * 0.5 - fh * 0.25 }; }
+    double[] front = spots[n - 1];
+    base(g, u, new Point2D.Double(p.getX(), front[1] + sh * 0.6), Math.min(R * 1.65, fw * 1.4 + dx * (n - 1)), R * 0.5, d);
+    List<Shape> feet = new ArrayList<>(); for (double[] f : spots) feet.add(ccue.ui.GroupShadow.foot(f[0], f[1], fw));
+    ccue.ui.GroupShadow.paint(g, feet);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    ccue.ui.GroupShadow.Edges edges = new ccue.ui.GroupShadow.Edges();
+    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    for (double[] f : spots) {
+      double x = f[0] - fw / 2, y = f[1] - fh + sh * 0.4;
+      edges.before(g, fig, x, y, fw, fh);
+      g.drawImage(fig, (int) Math.round(x), (int) Math.round(y), (int) Math.round(fw), (int) Math.round(fh), null);
+      edges.after(fig, x, y, fw, fh);
+    }
+    if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+    g.setComposite(old);
+    // markers over the front figure's head: special unit (gold star), relic, bows, Wars of the Roses marks
+    double mx = front[0] - fw / 2, my = front[1] - fh + sh * 0.4 - 4;
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : u.mark.equals("PRINCE") ? "King.png" : null;
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
   }
   /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its

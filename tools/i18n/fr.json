@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "Un bloc pour chaque bloc de force",
  "ui.pieces.BLOCK_ICONS": "Un bloc, sa force en petits blocs sur le côté",
  "ui.pieces.BLOCK_NUMBER": "Un bloc, sa force en chiffre",
+ "ui.pieces.FIGURES": "Figurines, une figurine par bloc",
  "ui.pieces.LABELS": "Étiquettes, comme dans le module classique",
  "ui.pointer.off": "Votre pointeur est éteint.",
  "ui.pointer.on": "Votre pointeur est actif : les autres joueurs le voient comme un doigt avec votre nom. Maintenez Alt (Option sur Mac) pour le faire clignoter ; Alt ou Option + clic l'éteint.",

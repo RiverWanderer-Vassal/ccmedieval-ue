@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "Een blok voor elk sterkteblok",
  "ui.pieces.BLOCK_ICONS": "Eén blok, de sterkte als kleine blokjes langs de zijkant",
  "ui.pieces.BLOCK_NUMBER": "Eén blok, de sterkte als getal",
+ "ui.pieces.FIGURES": "Figuren, een figuur voor elk blok",
  "ui.pieces.LABELS": "Labels, zoals in de klassieke module",
  "ui.pointer.off": "Je aanwijzer staat uit.",
  "ui.pointer.on": "Je aanwijzer staat aan: de anderen zien hem als wijzende vinger met je naam. Houd Alt (Option op een Mac) ingedrukt om hem te laten flitsen; Alt of Option + klik zet hem uit.",
