@@ -1,9 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-0.0.60 (29 Dec 2026) - Passwords out of finished game logs
+0.0.61 (29 Dec 2026) - Passwords out of finished game logs
 - When a game ends, its log no longer holds the players' Vassal passwords: each is replaced by the side it played, as in
   the other UE modules, so a finished log is safe to share. A replay is unchanged; a game still in progress (an email
   game) keeps them until it ends.
+
+0.0.60 (29 Dec 2026) - Tournament sign-ups; your games only under your own name
+- A tournament that hasn't started shows "(sign-ups open)" and a Sign up… button that opens its page (Mark 29 Dec
+  2026). MT08 Fall of the King opens its commandsandcolors.net page, where players sign up with the organiser.
+- Your tournament games are offered only under your own name: sign in with Discord, then enter your
+  commandsandcolors.net name once; it is kept with your Discord sign-in, on any computer. Anyone else can still play
+  the tournament's battles for practice. Tournaments run elsewhere can know their players by their Discord name.
+- Quick setup can start from your answers in another C&C Ultimate Edition module (shared core v0.120.0).
 
 0.0.59 (29 Dec 2026) - Import classic game logs
 - Tools › Import a classic game log…: pick a log of the classic Commands & Colors: Medieval module (1.9 to 2.2) and it is

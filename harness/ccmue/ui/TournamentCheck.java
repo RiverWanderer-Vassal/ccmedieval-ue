@@ -18,7 +18,9 @@ public final class TournamentCheck {
   static void check(String what, boolean ok) { System.out.println((ok ? "ok    " : "FAIL  ") + what); if (!ok) fails++; }
 
   public static void main(String[] a) throws Exception {
-    Tournaments.init("0.0.41", null);
+    java.nio.file.Path tmp = java.nio.file.Files.createTempDirectory("tourn");
+    Tournaments.init("0.0.41", tmp);
+    Tournaments.today = () -> "2026-12-29";
     List<Schedule> ts = Tournaments.schedules();
     Schedule mt = Tournaments.byId("MT08");
     check("MT08 carried and usable", mt != null && ts.size() >= 1);
@@ -29,22 +31,36 @@ public final class TournamentCheck {
     check("gonzo plays one game in round 1, as Yorkist (BOTTOM)", sl.size() == 1 && "BOTTOM".equals(sl.get(0).side));
     check("side names from the scenario", !Tournaments.RULES.sideName("WOTR02", "TOP").equals("TOP"));
 
+    // who may play a listed player's games (Mark, 29 Dec 2026): signed in with Discord, and their own commandsandcolors.net name
+    String[][] acct = { new String[2] };
+    Tournaments.account = () -> acct[0];
+    check("not signed in: asked to sign in, no one's games", Tournaments.who(mt) == Tournaments.Who.SIGN_IN && Tournaments.me(mt) == null);
+    acct[0] = new String[] { "ue1:abc", "Gonzo D" };
+    check("signed in, no C&C.net name: asked for it", Tournaments.who(mt) == Tournaments.Who.NEED_CCNET);
+    Tournaments.setCcnetName("someoneelse");
+    check("a C&C.net name not listed: not a player", Tournaments.who(mt) == Tournaments.Who.NOT_LISTED && Tournaments.me(mt) == null);
+    Tournaments.setCcnetName(" GONZO ");
+    check("own C&C.net name listed: plays as gonzo", Tournaments.who(mt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(mt)));
+    acct[0] = new String[] { "ue1:other", "Someone" };
+    check("the name stays with its Discord sign-in", Tournaments.who(mt) == Tournaments.Who.NEED_CCNET);
+    acct[0] = new String[] { "ue1:abc", "Gonzo D" };
+    check("sign-ups open (sign-up page, no round started)", Tournaments.signupOpen(mt) && mt.signup.contains("mt08"));
+
     // the browser: gonzo picks MT08 round 1
     BufferedImage[] shot = new BufferedImage[1];
     String[] opts = new String[1]; boolean[] lock = new boolean[4];
     SwingUtilities.invokeAndWait(() -> {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
-      b.setVassalName("gonzo");
       JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
       javax.swing.tree.TreeModel m = b.tree.getModel();
       Object root = m.getRoot(), tn = m.getChild(root, 0);
-      lock[0] = tn.toString().contains("MT08") && tn.toString().contains(I18n.t("ui.tourn.placeholderTag"));
+      lock[0] = tn.toString().contains("MT08") && tn.toString().contains(I18n.t("ui.tourn.signupTag"));
       for (int i = 0; i < m.getChildCount(tn); i++) {
         javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, i);
         if (n.getUserObject() instanceof ScenarioBrowser.Item && ((ScenarioBrowser.Item) n.getUserObject()).r.id.equals("R1")) b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
       }
       lock[1] = b.sideButtons.get(ScenarioBrowser.BOTTOM).isSelected() && !b.sideButtons.get(ScenarioBrowser.TOP).isEnabled() && !b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled();
-      lock[2] = !b.secureDice.isEnabled() && b.lockNote.isVisible() && b.tourBar.isVisible();
+      lock[2] = !b.secureDice.isEnabled() && b.lockNote.isVisible() && b.tourBar.isVisible() && !b.signupButton.isVisible() && b.tourWho.getText().contains("gonzo");
       lock[3] = b.details.getText().contains("gileforn") || b.details.getText().contains("Gileforn");
       opts[0] = String.join(",", b.chosenOptions());
       f.validate();
@@ -56,12 +72,27 @@ public final class TournamentCheck {
       lock[3] &= b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.lockNote.isVisible() && !b.chosenOptions().toString().contains("TOURNAMENT");
       f.dispose();
     });
-    check("tree: Tournament heading first, marked placeholder", lock[0]);
+    check("tree: Tournament heading first, marked sign-ups open", lock[0]);
     check("round 1: side locked to Yorkist, Solo off", lock[1]);
-    check("round 1: dice setting locked, padlock note, You are bar", lock[2]);
+    check("round 1: dice setting locked, padlock note, You play as gonzo, no Sign up", lock[2]);
     check("This round names the opponent; another scenario frees the settings", lock[3]);
     check("Start carries the tournament option", opts[0].contains("TOURNAMENT:MT08:R1:G1:P0:TOP") && opts[0].contains("SECURE_DICE"));
     if (a.length > 0) javax.imageio.ImageIO.write(shot[0], "png", new java.io.File(a[0]));
+    Tournaments.setCcnetName("newcomer");
+    boolean[] nl = new boolean[1]; BufferedImage[] shot2 = new BufferedImage[1];
+    SwingUtilities.invokeAndWait(() -> {
+      ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
+      JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
+      javax.swing.tree.TreeModel m = b.tree.getModel(); Object tn = m.getChild(m.getRoot(), 0);
+      javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, 1);
+      b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
+      nl[0] = b.signupButton.isVisible() && !b.lockNote.isVisible() && b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.chosenOptions().toString().contains("TOURNAMENT");
+      f.validate(); shot2[0] = new BufferedImage(f.getContentPane().getWidth(), f.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB); f.getContentPane().paint(shot2[0].getGraphics());
+      f.dispose();
+    });
+    check("someone not listed: Sign up shown, nothing locked, no tournament option", nl[0]);
+    if (a.length > 1) javax.imageio.ImageIO.write(shot2[0], "png", new java.io.File(a[1]));
+    Tournaments.setCcnetName("gonzo");
 
     // a tournament game played out
     Set<String> o = new TreeSet<>(Arrays.asList(opts[0].split(","))); o.remove("SECURE_DICE");
