@@ -1,5 +1,18 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.90 (29 Dec 2026) - My scenarios, the scenario editor, and agreed corrections in competitive games
+- Save scenario… (More › Manual, until the first Command card is played): the battle as it stands, with any changes
+  made in Manual, saved as a scenario of your own in Documents/CCMUE Scenarios. No players or seats are saved.
+- The scenario browser lists your own scenarios under My scenarios, and New scenario… opens the scenario editor on an
+  empty battlefield or a copy of the battle chosen.
+- The editor: terrain, units, Leaders and place names by clicking the battlefield; each side's name, army, block
+  colour, Command cards, Inspired Action tokens and sheet, commander and who moves first; the whole scenario text for
+  anything the tools don't cover. What it saves is read back by the module's own scenario reader, so it plays.
+- A game started from one of your scenarios carries its text, so your opponent need not have the file.
+- Competitive games: a hand correction is made only with your opponent's agreement, so only while they are connected
+  (as in Napoleonics). Going back to the rules from Manual never needs their agreement.
+- In all 11 languages.
+
 0.0.89 (29 Dec 2026) - Meander Valley
 - New battle from commandsandcolors.net: Meander Valley (2C04). Seljuq units retreat, feign retreat and evade toward
   their closest Rally Point (a map corner), each step nearer to it; a step they cannot make costs a block. The river is

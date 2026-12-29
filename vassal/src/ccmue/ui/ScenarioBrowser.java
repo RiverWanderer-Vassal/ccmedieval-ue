@@ -317,6 +317,16 @@ public final class ScenarioBrowser extends JPanel {
   public java.util.function.Predicate<Scenario> mayStart;
   /** Open a file… and Join an open game… beside Battle notes (set by the module before the browser is made). */
   public static Runnable openFile, joinGame;
+  /** New scenario (Full module only): opens the editor on a scenario text, or on a blank battlefield (null). */
+  public static java.util.function.Consumer<String> onNewScenario;
+  void newScenario() {
+    if (onNewScenario == null) return;
+    if (selected == null) { onNewScenario.accept(null); return; }
+    Object[] opts = { I18n.t("ui.browser.newBlank"), I18n.t("ui.browser.newCopy", selected.name) };
+    int k = JOptionPane.showOptionDialog(this, I18n.t("ui.browser.newFrom"), I18n.t("ui.browser.newScenario"), JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[1]);
+    if (k < 0) return;
+    onNewScenario.accept(k == 0 ? null : selected.source);
+  }
   /** Presses Start again (after the boxes question was answered). */
   public void pressStart() { start.doClick(); }
   /** Start here › a starter battle (core StartHere): that battle selected, a side drawn at random, the computer on the
@@ -415,6 +425,10 @@ public final class ScenarioBrowser extends JPanel {
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
     if (openFile != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.addActionListener(e -> openFile.run()); ob.add(of); }   // as CCN UE
     if (joinGame != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.addActionListener(e -> joinGame.run()); ob.add(jg); }
+    if (onNewScenario != null) {   // New scenario… (Full module only; core standards, as CCN and CCA UE): an empty battlefield or a copy of the one chosen
+      JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(I18n.t("ui.browser.newScenarioTip"));
+      ns.addActionListener(e -> newScenario()); ob.add(ns);
+    }
     right.add(ob, BorderLayout.SOUTH);
     add(right, BorderLayout.CENTER);
 
@@ -575,7 +589,7 @@ public final class ScenarioBrowser extends JPanel {
     switch (by) {
       case 1: { List<String> a = new ArrayList<>(); for (Side sd : Side.values()) a.add(army(s, sd)); Collections.sort(a); return String.join(I18n.t("ui.browser.versus"), a); }
       case 2: return ccue.ui.ScenarioGroups.yearKey(Scenarios.year(s));
-      default: return GROUPS.boxKey(s.collection, designer(s), null);
+      default: return GROUPS.boxKey(s.collection, designer(s), ccmue.engine.ScenarioWriter.saved(s) ? I18n.t("ui.browser.myScenarios") : null);   // the player's own (Save scenario), last
     }
   }
   static String groupLabel(String k, int by) {

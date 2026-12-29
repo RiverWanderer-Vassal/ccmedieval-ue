@@ -246,6 +246,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
     Scenarios.setLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
+    if (!Edition.GUEST) Scenarios.setUserTexts(UserScenarios::texts);   // My scenarios (Save scenario): the Full module only
     Text.setOverrides(lang -> {   // reviewers' corrections: <VASSAL conf dir>/ccmue/ccmue_<lang>.properties
       File f = new File(VASSAL.Info.getConfDir(), "ccmue/ccmue_" + lang + ".properties");
       try { return f.exists() ? new FileInputStream(f) : null; } catch (IOException e) { return null; }
@@ -906,6 +907,25 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void showUpdate() {
     ccue.vassal.ModuleUpdate.showDialog(GameModule.getGameModule().getPlayerWindow(), "ccm", updateBuild(), VERSION, newerRelease, (k, x) -> StartScreen.st(k, x));
   }
+  @Override public boolean canSaveScenario() { return !Edition.GUEST && game != null; }
+  /** Save scenario (core standards, as CCA UE): asks for its name and designer, writes Documents/CCMUE Scenarios/<code>.txt
+   *  (ScenarioWriter) and lists it in the scenario browser under My scenarios. Nothing is sent to the other players: it is
+   *  the player's own file. */
+  @Override public void saveScenario() {
+    Game g = game; if (g == null || !g.beforeFirstCard() || Edition.GUEST) return;
+    JTextField nameF = new JTextField(I18n.t("ui.scenario.copyOf", g.scenario.name), 28), byF = new JTextField(myName(), 28);
+    int ok = JOptionPane.showConfirmDialog(holder, new Object[] { I18n.t("ui.scenario.name"), nameF, I18n.t("ui.scenario.designer"), byF, I18n.t("ui.scenario.saveNote") },
+        I18n.t("ui.scenario.save"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (ok != JOptionPane.OK_OPTION || nameF.getText().trim().isEmpty()) return;
+    String code = ccmue.engine.ScenarioWriter.newCode(java.time.LocalDateTime.now());
+    try {
+      File f = UserScenarios.save(code, ccmue.engine.ScenarioWriter.write(g, code, nameF.getText(), byF.getText()));
+      Scenarios.reload();
+      JOptionPane.showMessageDialog(holder, I18n.t("ui.scenario.saved", nameF.getText().trim(), f.getPath()), I18n.t("ui.scenario.save"), JOptionPane.INFORMATION_MESSAGE);
+    } catch (Exception e) {
+      JOptionPane.showMessageDialog(holder, I18n.t("ui.scenario.saveFailed", String.valueOf(e.getMessage())), I18n.t("ui.scenario.save"), JOptionPane.ERROR_MESSAGE);
+    }
+  }
   /** Where › Real-time was chosen for the battle being set up. */
   boolean realTimeWanted;
   void showStart() {
@@ -916,6 +936,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ScenarioBrowser[] ref = new ScenarioBrowser[1];
     ScenarioBrowser.openFile = () -> GameModule.getGameModule().getGameState().loadGame();   // Open a file… (as CCN UE)
     ScenarioBrowser.joinGame = this::playOnline;   // Join an open game…: the server's rooms
+    ScenarioBrowser.onNewScenario = text -> ccmue.ui.ScenarioEditor.open(holder, text, myName(),   // New scenario (Full module only; showStart is never the Guest's)
+        (code, t) -> { File f = UserScenarios.save(code, t); Scenarios.reload(); SwingUtilities.invokeLater(() -> { if (browser != null && browser.isShowing()) showStart(); }); return f.getPath(); });   // the browser lists it at once
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
         (code, side) -> { claimSide(side); realTimeWanted = ScenarioBrowser.ONLINE.equals(ref[0].where()); startNew(code, ref[0].chosenOptions()); server.wanted = ref[0].turnBased() && !computerGame(); });
     ref[0] = b; browser = b;
@@ -1275,6 +1297,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   @Override public void requestOverride(Action a) {
+    // going back to the rules (tighter) needs no one's agreement (as CCN UE #282)
+    if (a.args.size() > 2 && "MANUAL".equals(a.arg(0)) && "0".equals(a.arg(2))) { act(a); return; }
+    // a competitive game: a hand correction only by the opponent's agreement, so only with them connected (as CCN UE)
+    if (game != null && game.competitive() && a.args.size() > 0 && ("DRAW".equals(a.arg(0)) || "DISCARD".equals(a.arg(0))) && !opponentPresent()
+        && !(canAct(Side.TOP) && canAct(Side.BOTTOM))) { panelFlash(I18n.t("ui.module.competitiveHandFix")); return; }
     if (!opponentPresent()) { act(a); return; }
     Game copy = Game.replay(game.scenario, game.encodedHistory());   // legal? (throws if not)
     copy.apply(Action.decode(a.encode()));

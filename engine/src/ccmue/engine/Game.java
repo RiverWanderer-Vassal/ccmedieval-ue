@@ -400,6 +400,12 @@ public final class Game {
   public List<Piece> pieces() { return Collections.unmodifiableList(pieces); }
   public Piece piece(int id) { for (Piece p : pieces) if (p.id == id) return p; throw new IllegalArgumentException("No piece " + id); }
   public int historySize() { return history.size(); }
+  /** No Command card played yet in this battle (Save scenario is offered until then; core standards, as CCA UE). */
+  public boolean beforeFirstCard() {
+    if (phase() == Phase.OVER) return false;
+    for (Action a : history) if (a.type == Action.Type.PLAY_CARD) return false;
+    return true;
+  }
   public List<Face> cardDice() { return Collections.unmodifiableList(cardDice); }
   /** I Am Spartacus and Rally: the symbols rolled and not yet used (light, medium, heavy, leader), or null. */
   public int[] symbolsLeft() { return symbolsLeft == null ? null : symbolsLeft.clone(); }

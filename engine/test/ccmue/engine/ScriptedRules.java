@@ -48,6 +48,7 @@ public final class ScriptedRules {
     warsOfTheRoses2();
     manualLevel();
     confirmedRolls();
+    saveScenario();
     diceReinforce();
     emesa();
     ophlimus();
@@ -954,6 +955,32 @@ public final class ScriptedRules {
 
   /** Manual (the rules off; core RulesOff, from CCA UE #32): the whole table on, changes by hand, the return check, back
    *  to the rules as it stands or from the start of a turn. */
+  /** Save scenario (core standards, from CCA UE): the battle as it stands written back as scenario text that reads the same. */
+  static void saveScenario() {
+    Game g = game("terrain: HILL 4,4", "label: 4,4 Ridge", "unit: BOTTOM H 6,7 bow mark=PRINCE", "unit: TOP M 6,6 relic", "unit: TOP LB 3,3 worth=2",
+        "leader: TOP Big_General 6,6 family", "rule: The ridge is steep.");
+    yes("before the first card: may save", g.beforeFirstCard());
+    Piece h = at(g, "6,7");
+    act(g, "OVERRIDE|MANUAL|ALL|1|test");
+    act(g, "OVERRIDE|PLACE|" + h.id + "|7,7|Manual");
+    act(g, "OVERRIDE|BLOCKS|" + h.id + "|2|Manual");
+    String code = ScenarioWriter.newCode(java.time.LocalDateTime.of(2026, 12, 29, 20, 5, 9));
+    eq("a saved scenario's code", "U20261229200509", code);
+    String t = ScenarioWriter.write(g, code, "My Ridge", "Tester");
+    Scenario sc = Scenario.parse(t);
+    yes("saved: one of the player's own", ScenarioWriter.saved(sc) && !sc.official && sc.code.equals(code) && sc.name.equals("My Ridge") && sc.designer.equals("Tester"));
+    yes("saved: the terrain, place names, rules and sides kept", sc.terrain.get(Board.parse("4,4")) == Board.Terrain.HILL && "Ridge".equals(sc.labels.get(Board.parse("4,4")))
+        && t.contains("rule: The ridge is steep.") && sc.tokens.get(Side.TOP) == 2 && "BYZ".equals(sc.sheet.get(Side.BOTTOM)));
+    eq("saved: every piece once", 4, sc.units.size() + sc.leaders.size());
+    Game g2 = new Game(sc, new Random(1));
+    Piece h2 = g2.unitAt(Board.parse("7,7"));
+    yes("saved: the unit where it now stands, with its blocks and marks", h2 != null && h2.kind == Types.Kind.H && h2.blocks == 2 && h2.bow && "PRINCE".equals(h2.mark));
+    Piece m2 = g2.unitAt(Board.parse("6,6")), lb2 = g2.unitAt(Board.parse("3,3")), l2 = g2.leaderAt(Board.parse("6,6"));
+    yes("saved: relic, worth and the Leader", m2 != null && m2.relic && lb2 != null && lb2.worth == 2 && l2 != null && l2.family && l2.name.equals("Big General"));
+    Game g3 = game("unit: BOTTOM H 6,7");
+    act(g3, "PLAY_CARD|" + g3.hand(Side.BOTTOM).get(0).name());
+    yes("after the first card: no saving", !g3.beforeFirstCard());
+  }
   static void manualLevel() {
     Game g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,6", "leader: TOP General 6,6");
     Piece h = at(g, "6,7"), m = at(g, "6,6");
