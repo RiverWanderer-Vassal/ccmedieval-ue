@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.61";
+  public static final String VERSION = "0.0.62";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -276,6 +276,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       ccmue.ui.Tournaments.account = () -> {
         try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? new String[] { ai.rosterId(), ai.name() } : new String[2]; }
         catch (RuntimeException e) { return new String[2]; }
+      };
+      // the player's tournament code comes from a secret of the same Discord sign-in (ccmue.ui.SignupProof)
+      ccmue.ui.Tournaments.secret = purpose -> {
+        try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? ai.account().secret(purpose) : null; }
+        catch (RuntimeException e) { return null; }
       };
       ccmue.ui.Tournaments.signIn = done -> ccue.vassal.FairPlaySignIn.window(holder, I18n::t, done);
     }

@@ -168,6 +168,11 @@ public final class ScenarioBrowser extends JPanel {
   final JButton tourAct = new ccue.ui.ReadableButton(" ");
   final JButton signupButton = new ccue.ui.ReadableButton(I18n.t("ui.tourn.signup"));
   Runnable tourActRun;
+  /** Copies the player's code (C&C.net) or their register line (Discord); looks again for their post or registration. */
+  final JButton tourCopy = new ccue.ui.ReadableButton(" ");
+  final JButton tourCheck = new ccue.ui.ReadableButton(I18n.t("ui.tourn.checkAgain"));
+  Runnable tourCopyRun;
+  volatile boolean tourChecking;
   final JComboBox<String> tourGame = new JComboBox<>();
   final JPanel tourBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
   final JLabel lockNote = new JLabel();
@@ -246,7 +251,11 @@ public final class ScenarioBrowser extends JPanel {
     tourBar.setOpaque(false); tourBar.setVisible(false);
     tourBar.add(tourWho); tourBar.add(tourAct); tourBar.add(signupButton);
     tourBar.add(new JLabel(I18n.t("ui.tourn.game"))); tourBar.add(tourGame);
+    tourBar.add(tourCopy); tourBar.add(tourCheck);
     tourAct.addActionListener(e -> { if (tourActRun != null) tourActRun.run(); });
+    tourCopy.addActionListener(e -> { if (tourCopyRun != null) tourCopyRun.run(); });
+    tourCheck.setToolTipText(I18n.t("ui.tourn.checkTip"));
+    tourCheck.addActionListener(e -> { if (tourItem != null) checkTournament(tourItem.t); });
     signupButton.setToolTipText(I18n.t("ui.tourn.signupTip"));
     signupButton.addActionListener(e -> { if (tourItem != null && tourItem.t.signup != null) Tournaments.browse.accept(tourItem.t.signup); });
     tourGame.addActionListener(e -> { if (!tourFilling && tourItem != null) select(tourItem); });
@@ -404,6 +413,7 @@ public final class ScenarioBrowser extends JPanel {
 
   /** A row of the list: a scenario, or a tournament round with its This round panel and the tournament's settings. */
   void select(Item it) {
+    if (tourItem == null || it.t != tourItem.t) tourCopy.setText(" ");
     tourItem = it.t == null ? null : it;
     select(it.s);
   }
@@ -456,6 +466,33 @@ public final class ScenarioBrowser extends JPanel {
     Tournaments.setCcnetName(v.toString());
     tournamentsChanged();
   }
+  /** Asks which name to register on the tournament's Discord, copies the line to post, and opens the channel. */
+  void register() {
+    Schedule t = tourItem == null ? null : tourItem.t;
+    String code = t == null ? null : Tournaments.code(t);
+    if (code == null) return;
+    String[] a = Tournaments.account.get();
+    Object v = JOptionPane.showInputDialog(this, "<html><body style='width:380px'>" + I18n.t("ui.tourn.registerAsk") + "</body></html>", I18n.t("ui.tourn.registerTitle"), JOptionPane.QUESTION_MESSAGE, null, null, a == null || a[1] == null ? "" : a[1]);
+    if (v == null || v.toString().trim().isEmpty()) return;
+    String name = v.toString().trim().replaceAll("[<>@]", "");
+    if (name.length() > 40) name = name.substring(0, 40);
+    copy(SignupProof.registerLine(t.id, name, code));
+    tourCopy.setText(I18n.t("ui.tourn.lineCopied"));
+    if (t.signup != null) Tournaments.browse.accept(t.signup);
+  }
+  static void copy(String text) {
+    try { Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null); } catch (Exception ignored) { }
+  }
+  /** Looks again for the player's sign-up post or Discord registration, off the event thread. */
+  void checkTournament(Schedule t) {
+    if (tourChecking) return;
+    tourChecking = true; tourCheck.setText(I18n.t("ui.tourn.checking")); tourCheck.setEnabled(false);
+    Thread th = new Thread(() -> {
+      try { Tournaments.check(t); }
+      finally { SwingUtilities.invokeLater(() -> { tourChecking = false; tourCheck.setText(I18n.t("ui.tourn.checkAgain")); tourCheck.setEnabled(true); tournamentsChanged(); }); }
+    }, "CCM tournament check");
+    th.setDaemon(true); th.start();
+  }
   /** Who is playing, and which game: the bar above the preview for a tournament round. */
   void fillTourBar() {
     tourFilling = true;
@@ -466,22 +503,49 @@ public final class ScenarioBrowser extends JPanel {
       String me = Tournaments.me(t);
       Tournaments.Who w = Tournaments.who(t);
       boolean ccnet = Schedule.CCNET.equals(t.idKind);
+      String code = Tournaments.code(t), text;
+      tourCopyRun = null;
       switch (w) {
         case SIGN_IN:
-          tourWho.setText(I18n.t("ui.tourn.whoSignIn"));
+          text = I18n.t("ui.tourn.whoSignIn");
           tourAct.setText(I18n.t("ui.tourn.signIn")); tourActRun = () -> Tournaments.signIn.accept(this::tournamentsChanged); break;
         case NEED_CCNET:
-          tourWho.setText(I18n.t("ui.tourn.whoNeedCcnet"));
+          text = I18n.t("ui.tourn.whoNeedCcnet");
           tourAct.setText(I18n.t("ui.tourn.enterCcnet")); tourActRun = this::askCcnet; break;
+        case NEED_PROOF:
+          text = I18n.t("ui.tourn.whoNeedProof", BattleNotes.esc(Tournaments.myId(t)), "<b>" + code + "</b>");
+          tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = this::askCcnet;
+          tourCopyRun = () -> { copy(code); tourCopy.setText(I18n.t("ui.tourn.codeCopied")); }; break;
+        case REGISTER:
+          text = I18n.t("ui.tourn.whoRegister");
+          tourAct.setText(I18n.t("ui.tourn.register")); tourActRun = this::register; break;
         case NOT_LISTED:
-          tourWho.setText(I18n.t(ccnet ? "ui.tourn.whoNotListedCcnet" : "ui.tourn.whoNotListedDiscord", BattleNotes.esc(Tournaments.myId(t))));
-          tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null; break;
+          if (ccnet) {
+            boolean open = Tournaments.signupOpen(t);
+            text = I18n.t(open ? "ui.tourn.whoNotListedCcnetCode" : "ui.tourn.whoNotListedCcnet", BattleNotes.esc(Tournaments.myId(t)), "<b>" + code + "</b>");
+            tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = this::askCcnet;
+            if (open) tourCopyRun = () -> { copy(code); tourCopy.setText(I18n.t("ui.tourn.codeCopied")); };
+          } else if (Tournaments.registration(t) != null) {
+            text = I18n.t("ui.tourn.whoRegistered", BattleNotes.esc(Tournaments.myId(t)));
+            tourAct.setText(I18n.t("ui.tourn.registerAgain")); tourActRun = this::register;
+          } else {
+            text = I18n.t("ui.tourn.whoNotListedDiscord", BattleNotes.esc(Tournaments.myId(t))); tourActRun = null;
+          }
+          break;
         default:
-          tourWho.setText(I18n.t(ccnet ? "ui.tourn.whoPlayerCcnet" : "ui.tourn.whoPlayerDiscord", BattleNotes.esc(me)));
+          text = I18n.t(ccnet ? "ui.tourn.whoPlayerCcnet" : Tournaments.unconfirmed(t) ? "ui.tourn.whoPlayerUnconfirmed" : "ui.tourn.whoPlayerDiscord", BattleNotes.esc(me));
           tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null;
       }
+      tourWho.setText("<html><body style='width:360px'>" + text + "</body></html>");
       tourAct.setVisible(tourActRun != null);
-      signupButton.setVisible(w != Tournaments.Who.PLAYER && Tournaments.signupOpen(t));
+      if (tourCopyRun != null && !tourCopy.getText().equals(I18n.t("ui.tourn.codeCopied"))) tourCopy.setText(I18n.t("ui.tourn.copyCode"));
+      if (w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED && !ccnet) { tourCopy.setVisible(tourCopy.getText().equals(I18n.t("ui.tourn.lineCopied"))); tourCopyRun = null; }
+      else tourCopy.setVisible(tourCopyRun != null);
+      tourCopy.setToolTipText(I18n.t("ui.tourn.codeTip"));
+      boolean looks = w == Tournaments.Who.NEED_PROOF || w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED || Tournaments.unconfirmed(t);
+      tourCheck.setVisible(looks && code != null);
+      if (looks && code != null && !Tournaments.checked(t)) checkTournament(t);   // once when the tournament is opened, never on a timer
+      signupButton.setVisible(w != Tournaments.Who.PLAYER && w != Tournaments.Who.REGISTER && Tournaments.signupOpen(t));
       int keepGame = Math.max(0, tourGame.getSelectedIndex());
       List<Schedule.Slot> sl = me == null ? Collections.emptyList() : t.slots(tourItem.r, me);
       tourGame.removeAllItems();
