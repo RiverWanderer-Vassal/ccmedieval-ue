@@ -2,6 +2,37 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.95 (29 Dec 2026) - Length filter and Orders used
+- Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
+  hours, judged by the banners needed to win), kept with the other filters.
+- The game over window shows Orders used for each side: units ordered that then moved or battled, out of all the
+  units ordered (as in Napoleonics).
+- Shared core v0.151.1: the Privacy window falls back to its English wherever a text is missing, and core's own
+  words about dice say "online dice".
+
+0.0.94 (29 Dec 2026) - Plain words about dice and turn-based games
+- Player texts say "online dice" where they said "Fair Play dice", "secure dice" or "secure server", and say a
+  turn-based game is "kept online" rather than "on the server". The ⚠ for a roll made on one computer is now
+  explained as "marked ⚠ in the log". In all 11 languages. The privacy notice keeps its facts about our server.
+
+0.0.93 (29 Dec 2026) - Mount Cadmus and baggage wagons
+- New battle from commandsandcolors.net: Mount Cadmus (2C05). The surprised Crusaders start with 2 Command cards and
+  draw an extra card each turn until they hold 5.
+- Baggage wagons (as in C&C: Ancients): a black block that is not a unit. It moves 2 hexes on a Section or Leadership
+  card (1 on Line Command, 3 on Mounted Charge), never battles and is never attacked; it blocks line of sight, ends the
+  move of any piece entering its hex, and a unit sharing its hex rolls one die fewer. A unit alone with an enemy wagon
+  and no enemy unit next to it destroys it at the start of its turn for a banner. Each Crusader wagon that leaves by the
+  centre of its own edge is worth a banner.
+
+0.0.92 (29 Dec 2026) - Privacy window wording
+- The Privacy window says "Online dice" where it said "Secure dice", in all 11 languages (as the rest of the module).
+
+0.0.91 (29 Dec 2026) - Privacy window texts
+- The Privacy window showed raw text names ("ui.privacy.sum.dice" as its first point, "ui.about.close" on its button,
+  and two headings under Full details). Every point, heading and button now has its words, in all 11 languages; the
+  summary points that were English only are translated too.
+- The translation check now fails on any text that is the name of a text, and on any Privacy window text left out.
+
 0.0.90 (29 Dec 2026) - My scenarios, the scenario editor, and agreed corrections in competitive games
 - Save scenario… (More › Manual, until the first Command card is played): the battle as it stands, with any changes
   made in Manual, saved as a scenario of your own in Documents/CCMUE Scenarios. No players or seats are saved.
