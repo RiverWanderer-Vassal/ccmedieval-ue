@@ -468,6 +468,16 @@ public final class GamePanel extends JPanel {
   /** A new scenario set out: its tour may be shown again. */
   public void resetTour() { tourShown = false; tourStep = -1; }
   void startTour() { if (c.game() != null) { tourStep = 0; refresh(); } }
+  /** The terrain a rule names, lit as its words come up (TourBeats). */
+  final TourBeats tourBeats = new TourBeats(() -> { if (GamePanel.this.board != null) GamePanel.this.board.repaint(); refreshTourText(); });
+  /** The tour step's text with the word being lit in bold (English rules only: the words are matched in English). */
+  void refreshTourText() {
+    Game g = c.game(); if (g == null || tourStep < 0) return;
+    List<String[]> steps = tourSteps(g); if (tourStep >= steps.size()) return;
+    String t = steps.get(tourStep)[1], w = tourBeats.word();
+    if (w != null && "en".equals(I18n.language())) t = t.replaceFirst("(?i)\\b" + java.util.regex.Pattern.quote(w) + "\\b", "<b><u>" + w + "</u></b>");
+    promptText.setText(I18n.t("ui.panel.tourStep", tourStep + 1, steps.size(), t)); wrapPrompt();
+  }
 
   /** The tour, made from the scenario itself: the battle and who moves first, each side's forces and hand, then each
    *  special rule. Each step: {hexes to highlight, text}. */
@@ -484,9 +494,7 @@ public final class GamePanel extends JPanel {
     }
     if (sc.specialRules.isEmpty()) l.add(new String[] { "", I18n.t("ui.tour.noRules") });
     for (int i = 0; i < sc.specialRules.size(); i++) {
-      String en = sc.specialRules.get(i).toLowerCase(Locale.ROOT);
-      String spec = en.matches(".*\\b(river|stream|ford)s?\\b.*") ? "RIVER" : "";
-      l.add(new String[] { spec, I18n.t("ui.tour.rule", i + 1, I18n.text().scenarioPart(sc, "rule." + (i + 1))) });
+      l.add(new String[] { "RULE:" + i, I18n.t("ui.tour.rule", i + 1, I18n.text().scenarioPart(sc, "rule." + (i + 1))) });
     }
     return l;
   }
@@ -497,7 +505,7 @@ public final class GamePanel extends JPanel {
     Game g = c.game(); if (g == null || tourStep < 0) return l;
     List<String[]> steps = tourSteps(g); if (tourStep >= steps.size()) return l;
     for (String tok : steps.get(tourStep)[0].split("\\s+")) {
-      if (tok.equals("RIVER")) { for (Board.Hex h : g.board.allHexes()) { Board.Terrain t = g.board.terrain(h); if (t == Board.Terrain.RIVER || t == Board.Terrain.FORDABLE_RIVER || t == Board.Terrain.BRIDGE) l.add(h); } }
+      if (tok.startsWith("RULE:")) l.addAll(tourBeats.hexes());   // the terrain it names, each in step with its words
       else if (tok.startsWith("UNITS:")) { Side sd = Side.valueOf(tok.substring(6)); for (Piece p : g.pieces()) if (p.side == sd && !p.gone && p.hex != null && !l.contains(p.hex)) l.add(p.hex); }
     }
     return l;
@@ -570,13 +578,16 @@ public final class GamePanel extends JPanel {
     List<String[]> steps = tourSteps(g);
     if (tourStep >= 0 && tourStep < steps.size()) {
       int n = steps.size();
+      String spec = steps.get(tourStep)[0];
+      tourBeats.show(tourStep + ":" + spec, spec.startsWith("RULE:") ? TourBeats.beats(g, g.scenario.specialRules.get(Integer.parseInt(spec.substring(5)))) : Collections.emptyList());
       promptText.setText(I18n.t("ui.panel.tourStep", tourStep + 1, n, steps.get(tourStep)[1]));
       if (tourStep > 0) button(I18n.t("ui.panel.tourBack"), () -> { tourStep--; refresh(); }, ccue.ui.PromptKit.Role.DECLINE);
-      if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { tourStep++; refresh(); }, ccue.ui.PromptKit.Role.GO);
+      if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { if (!tourBeats.nextBeat()) { tourStep++; refresh(); } }, ccue.ui.PromptKit.Role.GO);
       boolean notStarted = g.historySize() == 0;   // before the game: "Start game" on every page; during a game: back to it
       button(I18n.t(notStarted ? "ui.panel.startGame" : "ui.panel.tourEnd"), () -> { tourStep = -1; if (notStarted) c.startGame(); refresh(); }, tourStep == n - 1 || notStarted ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.DECLINE);
-      donePrompt(); return;
+      donePrompt(); refreshTourText(); return;
     }
+    tourBeats.stop();
     if (g.historySize() == 0) {   // set out, not started: every scenario waits for "Start game"
       int nr = g.scenario.specialRules.size();
       promptText.setText(I18n.t("ui.panel.ready", I18n.text().scenarioPart(g.scenario, "name"), nr > 0 ? I18n.t("ui.panel.readyRules", nr) : I18n.t("ui.panel.readyNoRules")));
@@ -896,9 +907,9 @@ public final class GamePanel extends JPanel {
       List<ccue.ui.CountIcons.Count> counts = new ArrayList<>();
       counts.add(new ccue.ui.CountIcons.Count("CMD", g.hand(s).size(), I18n.t("ui.panel.cnt.cmd", g.hand(s).size()), true, Art.get("card_00_back.gif"), null, null, null));
       counts.add(new ccue.ui.CountIcons.Count("IA", g.tokens(s), tokensText, false, tokenImage(), null, null, null));
-      int cw = ccue.ui.CountIcons.width(gr, counts, compact), base = compact ? 38 : 42;
+      int cw = countsWidth(counts, compact), base = compact ? 38 : 42;
       int cx0 = mirror ? textEdge - sw - 10 - cw : textEdge + sw + 10;
-      ccue.ui.CountIcons.paint(gr, counts, cx0, base, compact, null);
+      paintCounts(gr, counts, cx0, base, compact);
       textW = Math.max(textW, sw + 10 + cw);
       // Victory Banners: a slot for each banner needed, filled with the army's banner block as they are won
       int gap = compact ? 12 : 20;
@@ -926,6 +937,35 @@ public final class GamePanel extends JPanel {
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("<br>").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
+    }
+    /** The counts with the 2.2 module's white numerals, each numeral as tall as its icon and on the same line (Mark,
+     *  29 Dec 2026, on 0.0.70's bar: "lovely. Only criticism - the font for number of tokens is a little too large for
+     *  the available height"); core CountIcons' icon sizes and spacing. A number the art lacks is written. */
+    int countsWidth(List<ccue.ui.CountIcons.Count> l, boolean compact) {
+      int ih = ccue.ui.CountIcons.iconH(compact), w = 0;
+      for (ccue.ui.CountIcons.Count k : l) { if (w > 0) w += compact ? 6 : 8; w += ccue.ui.CountIcons.iconW(k, compact) + 3 + numeralW(k.n, ih); }
+      return w;
+    }
+    int numeralW(int n, int h) {
+      int w = 0;
+      for (char ch : String.valueOf(Math.max(0, n)).toCharArray()) { BufferedImage d = Art.get("number-white-" + ch + ".png"); w += d == null ? (int) (h * 0.6) : (int) Math.round(d.getWidth() * (double) h / d.getHeight()); }
+      return w;
+    }
+    void paintCounts(Graphics2D gr, List<ccue.ui.CountIcons.Count> l, int x, int baseY, boolean compact) {
+      int ih = ccue.ui.CountIcons.iconH(compact), top = baseY - ih + 2, x0 = x;
+      for (ccue.ui.CountIcons.Count k : l) {
+        if (x > x0) x += compact ? 6 : 8;
+        int iw = ccue.ui.CountIcons.iconW(k, compact);
+        if (k.card) { if (k.art != null) gr.drawImage(k.art, x, top, iw, ih, null); gr.setColor(new Color(0, 0, 0, 90)); gr.drawRect(x, top, iw - 1, ih - 1); }
+        else if (k.art != null) gr.drawImage(ccue.ui.CountIcons.icon(k.kind, k.art, ih), x, top, iw, ih, null);
+        x += iw + 3;
+        for (char ch : String.valueOf(Math.max(0, k.n)).toCharArray()) {
+          BufferedImage d = Art.get("number-white-" + ch + ".png");
+          if (d == null) { gr.setFont(ccue.ui.CountIcons.countFont(compact)); gr.setColor(Color.WHITE); gr.drawString(String.valueOf(ch), x, baseY); x += (int) (ih * 0.6); continue; }
+          int dw = (int) Math.round(d.getWidth() * (double) ih / d.getHeight());
+          gr.drawImage(d, x, top, dw, ih, null); x += dw;
+        }
+      }
     }
     /** The Inspired Action token of the 2.2.0 module: its disc (the image also carries the piece's + and - buttons). */
     BufferedImage tokenImage() {

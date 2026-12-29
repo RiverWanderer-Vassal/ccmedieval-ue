@@ -23,6 +23,8 @@ final class FilmTour {
   /** One stop: the tour step it shows, its heading and its text; made by {@link #prepare}: the board with the stop lit. */
   static final class Stop {
     final int step; final String name, rule; BufferedImage shot;
+    /** The board with each feature the rule names lit in turn (TourBeats), in the order its words name them. */
+    final List<BufferedImage> beatShots = new ArrayList<>();
     Stop(int step, String name, String rule) { this.step = step; this.name = name; this.rule = rule; }
   }
   static final int MAX_OVERVIEW = 4;
@@ -91,7 +93,12 @@ final class FilmTour {
       back[0] = f.frame(Collections.emptyList(), false);
       for (int k = 0; k < stops.size(); k++) {
         f.p.tourStep = stops.get(k).step;
-        Stop s = stops.get(k); s.shot = f.frame(Collections.emptyList(), false);
+        Stop s = stops.get(k);
+        String spec = f.p.tourSteps(f.s.game).get(s.step)[0];
+        List<TourBeats.Beat> bs = spec.startsWith("RULE:") ? TourBeats.beats(f.s.game, f.s.game.scenario.specialRules.get(Integer.parseInt(spec.substring(5)))) : Collections.emptyList();
+        for (int b = 0; b < bs.size(); b++) { f.p.tourBeats.force("film" + k, bs, b); s.beatShots.add(f.frame(Collections.emptyList(), false)); }
+        f.p.tourBeats.stop();
+        s.shot = s.beatShots.isEmpty() ? f.frame(Collections.emptyList(), false) : s.beatShots.get(0);
         cards[k] = card(f, s, 0);
       }
       f.p.tourStep = -1; f.frame(Collections.emptyList(), false);
@@ -110,12 +117,20 @@ final class FilmTour {
       final BufferedImage[] one = new BufferedImage[1];
       BufferedImage start = cards[k];
       for (int i = 0; i < cross && k > 0; i++, n++) out.put(ccue.film.FilmText.blend(last, start, (i + 1) / (double) cross), 1);
+      int total = up + on + hold, nb = Math.max(1, s.beatShots.size());
       for (int i = 1; i <= up + on; i++, n++) {
         double px = i <= up ? d[0] * ease(i / (double) up) : d[0] + d[1] * ((i - up) / (double) on);
-        final int r = (int) Math.round(px);
-        SwingUtilities.invokeAndWait(() -> one[0] = card(f, s, r)); out.put(one[0], 1);
+        final int r = (int) Math.round(px), beat = Math.min(nb - 1, (i - 1) * nb / total);
+        SwingUtilities.invokeAndWait(() -> one[0] = card(f, s, r, beat)); out.put(one[0], 1);
       }
-      BufferedImage full = one[0]; out.put(full, hold); n += hold;
+      BufferedImage full = one[0];
+      if (nb > 1) {   // the rest of the features, each in its turn, the text held
+        final int r = up + on > 0 ? (int) Math.round(d[0] + d[1]) : 0;
+        for (int b = Math.min(nb - 1, (up + on) * nb / total); b < nb; b++) {
+          int from = Math.max(up + on, b * total / nb), to = (b + 1) * total / nb, len = Math.max(1, to - from);
+          final int bb = b; SwingUtilities.invokeAndWait(() -> one[0] = card(f, s, r, bb)); out.put(one[0], len); n += len; full = one[0];
+        }
+      } else { out.put(full, hold); n += hold; }
       if (k < cards.length - 1) { for (int i = 0; i < clear; i++, n++) out.put(ccue.film.FilmText.blend(full, start, (i + 1) / (double) clear), 1); last = start; }
       else last = full;
     }
@@ -138,8 +153,9 @@ final class FilmTour {
     int[] r = panel(f).rise(g, panelLines(f, s, g), f.h - stripY(f)); g.dispose(); return r;
   }
   /** One stop's picture: the board with its step lit, its heading and text in the bottom panel risen {@code rise} pixels. */
-  static BufferedImage card(GameFilm f, Stop s, int rise) {
-    BufferedImage im = ccue.film.FilmText.copy(s.shot);
+  static BufferedImage card(GameFilm f, Stop s, int rise) { return card(f, s, rise, 0); }
+  static BufferedImage card(GameFilm f, Stop s, int rise, int beat) {
+    BufferedImage im = ccue.film.FilmText.copy(s.beatShots.isEmpty() ? s.shot : s.beatShots.get(Math.min(beat, s.beatShots.size() - 1)));
     Graphics2D g = im.createGraphics();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
