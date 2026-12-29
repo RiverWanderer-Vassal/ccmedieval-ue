@@ -80,6 +80,14 @@ final class EndOfGame implements GameOver.Host {
   @Override public int turns() { return m.game == null ? 0 : m.game.turn(); }
   @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
   @Override public MatchScore.Figures figures() { return GameFigures.of(m.game); }
+  /** Orders used (as CCN and CCA UE; Mark, 2 Dec 2026: "Add Orders used ... to the game over summary"): units ordered
+   *  that then moved or battled, out of the units ordered. */
+  @Override public List<ccue.ui.EndDialog.Row> extraRows() {
+    Game g = m.game; if (g == null) return Collections.emptyList();
+    int[][] ou = g.ordersSoFar();
+    return Collections.singletonList(new ccue.ui.EndDialog.Row(I18n.t("ui.flow.row.ordersUsed"), I18n.t("ui.flow.row.ordersUsedVal", ou[0][0], ou[0][1]),
+        I18n.t("ui.flow.row.ordersUsedVal", ou[1][0], ou[1][1]), null, false, I18n.t("ui.flow.row.ordersUsedTip")));
+  }
   @Override public int bannersNeeded() { return m.game == null ? 0 : m.game.scenario.banners; }
   @Override public Collection<String> options() { return m.game == null ? Collections.emptySet() : m.game.options(); }
   @Override public boolean canStart() { return !Edition.GUEST; }

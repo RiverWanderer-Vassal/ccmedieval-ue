@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.95 (29 Dec 2026) - Length filter and Orders used
+- Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
+  hours, judged by the banners needed to win), kept with the other filters.
+- The game over window shows Orders used for each side: units ordered that then moved or battled, out of all the
+  units ordered (as in Napoleonics).
+- Shared core v0.151.1: the Privacy window falls back to its English wherever a text is missing, and core's own
+  words about dice say "online dice".
+
 0.0.94 (29 Dec 2026) - Plain words about dice and turn-based games
 - Player texts say "online dice" where they said "Fair Play dice", "secure dice" or "secure server", and say a
   turn-based game is "kept online" rather than "on the server". The ⚠ for a roll made on one computer is now
