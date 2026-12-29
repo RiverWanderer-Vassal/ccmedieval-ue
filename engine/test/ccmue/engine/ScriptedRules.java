@@ -1416,5 +1416,65 @@ public final class ScriptedRules {
     pass(g);
     yes("sea: Richard lands on his own baseline", dk(g) == Decision.Kind.ADVANCE && g.decision().subject == rich.id);
     if (dk(g) == Decision.Kind.ADVANCE) { act(g, "ADVANCE|7,11"); yes("sea: landed", Board.parse("7,11").equals(rich.hex) && rich.seaReturn == 0); }
+    // JB01 Arsuf: the marching battleplan
+    g = game("option: MARCH:BOTTOM", "unit: BOTTOM HKC 6,10", "unit: BOTTOM M 8,10", "unit: TOP M 1,1");
+    Piece kn = at(g, "6,10"); m = at(g, "8,10");
+    play(g, Card.ORDER_2_CENTER); order(g, kn, m);
+    yes("march: mounted 2 hexes", g.destinations(kn).containsKey(Board.parse("6,8")) && !g.destinations(kn).containsKey(Board.parse("6,7")));
+    yes("march: foot 1 hex", g.destinations(m).containsKey(Board.parse("8,9")) && !g.destinations(m).containsKey(Board.parse("8,8")));
+    g = game("option: MARCH:BOTTOM", "unit: BOTTOM HKC 6,10", "leader: BOTTOM L 6,10", "unit: TOP M 1,1");
+    for (int k = 0; k < 4; k++) { pass(g); pass(g); }
+    play(g, Card.LEADERSHIP_ANY);
+    yes("march: release offered from the 5th turn", g.decision().options.contains("RELEASE") || g.decision().kind == Decision.Kind.INSPIRE);
+    if (dk(g) == Decision.Kind.INSPIRE) act(g, "DECLINE");
+    int tk = g.tokens(Side.BOTTOM);
+    if (g.decision().options.contains("RELEASE")) act(g, "SPEND|RELEASE");
+    yes("march: released for two tokens", !Arsuf.marching(g, Side.BOTTOM) && g.tokens(Side.BOTTOM) == tk - 2);
+    // rivalries: Guy never with the orders; Hospitallers and Templars never side by side
+    g = game("option: NO_ORDERS_GUY ORDERS_APART:BOTTOM", "leader: BOTTOM Guy 6,10 mark=GUY", "unit: BOTTOM HHKC 7,10", "unit: BOTTOM THKC 10,10", "unit: TOP M 1,1");
+    Piece hos = at(g, "7,10");
+    yes("rivals: Guy may not join the Hospitallers", Arsuf.forbidden(g, at(g, "6,10"), Board.parse("7,10")));
+    yes("rivals: the Hospitallers may not end next to the Templars", Arsuf.forbidden(g, hos, Board.parse("9,10")) && !Arsuf.forbidden(g, hos, Board.parse("7,9")));
+    // Saladin cancels a helmet hit, Richard a sword or helmet
+    g = game("option: CANCEL_H_SAL", "unit: TOP M 6,5", "leader: TOP Saladin 6,5 mark=SAL", "unit: BOTTOM M 6,6");
+    Piece sal = at(g, "6,5");
+    // (cancels() decides; the roll is checked in Soak)
+    eq("cancel: Saladin a helmet", 1, Arsuf.cancels(g, g.unitAt(Board.parse("6,5"))));
+    // the fortified camp from two baggage trains, and its loss
+    g = game("option: WAGON_CAMP:BOTTOM BAGGAGE_TRAIN:BOTTOM", "unit: BOTTOM WAGON 6,10", "unit: BOTTOM WAGON 7,10", "unit: TOP M 6,1");
+    Piece w1 = g.wagonAt(Board.parse("6,10")), w2 = g.wagonAt(Board.parse("7,10"));
+    play(g, Card.ORDER_2_CENTER); order(g, w1, w2); movesDone(g);
+    yes("camp: two ordered baggage trains may form a camp", g.decision().options.contains("WAGONCAMP:" + w1.id) || g.decision().options.contains("WAGONCAMP:" + w2.id));
+    act(g, "SPEND|WAGONCAMP|" + w1.id);
+    yes("camp: formed, a banner", g.board.terrain(Board.parse("6,10")) == Board.Terrain.CAMP && w1.gone && w2.gone && g.banners(Side.BOTTOM) == 1);
+    // two infantry out through the ruins: one banner, once
+    g = game("exit: BOTTOM hexes=13,9;12,10 kinds=M once=2", "unit: BOTTOM M 13,9", "unit: BOTTOM M 12,10", "unit: TOP M 1,1");
+    play(g, Card.ORDER_2_RIGHT); order(g, at(g, "13,9"), at(g, "12,10"));
+    Piece e1 = at(g, "13,9"), e2 = at(g, "12,10");
+    if (g.canExit(e1)) act(g, "MOVE|" + e1.id + "|OFF");
+    eq("ruins exit: no banner for the first", 0, g.banners(Side.BOTTOM));
+    if (g.canExit(e2)) act(g, "MOVE|" + e2.id + "|OFF");
+    eq("ruins exit: a banner for the second", 1, g.banners(Side.BOTTOM));
+    // baggage keeps out of woods
+    g = game("option: BAGGAGE_TRAIN:BOTTOM", "terrain: FOREST 6,9", "unit: BOTTOM WAGON 6,10", "unit: TOP M 1,1");
+    w1 = g.wagonAt(Board.parse("6,10"));
+    play(g, Card.ORDER_2_CENTER); order(g, w1);
+    yes("baggage: never into woods", !g.destinations(w1).containsKey(Board.parse("6,9")) && !g.destinations(w1).isEmpty());
+    // knights dismount: two regular knights at most, never mount again
+    g = game("option: KNIGHT_DISMOUNT:BOTTOM", "unit: BOTTOM HKC 6,10", "unit: BOTTOM HKC 7,10", "unit: BOTTOM HKC 8,10", "unit: TOP M 1,1");
+    Piece k1 = at(g, "6,10"), k2 = at(g, "7,10"), k3 = at(g, "8,10");
+    play(g, Card.ORDER_3_CENTER); order(g, k1, k2, k3); movesDone(g);
+    act(g, "SPEND|DISMOUNT|" + k1.id); act(g, "SPEND|DISMOUNT|" + k2.id);
+    yes("knights: two become foot knights", k1.kind == Types.Kind.K && k2.kind == Types.Kind.K);
+    yes("knights: not a third", !g.decision().options.contains("DISMOUNT:" + k3.id));
+    yes("knights: never mount again", !Jaffa.canMount(g, k1));
+    // into the ruins: a unit that has not moved, one die, no crossbow swords
+    g = game("zone: RUINS 6,6", "terrain: CAMP 6,6", "unit: BOTTOM MXB 6,8", "unit: TOP M 6,6");
+    Piece xb = at(g, "6,8");
+    play(g, Card.ORDER_2_CENTER); order(g, xb); movesDone(g);
+    eq("ruins: one die", 1, Combat.diceByRules(g, xb, at(g, "6,6")));
+    // medium infantry with bows
+    g = game("unit: BOTTOM M 6,9 bow", "unit: TOP M 1,1");
+    eq("bow: medium infantry fire 3 hexes", 3, at(g, "6,9").range());
   }
 }

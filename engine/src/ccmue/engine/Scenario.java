@@ -79,7 +79,9 @@ public final class Scenario {
   public static final class Exit { public Side side; public Set<Flank> flanks = EnumSet.noneOf(Flank.class); public int banners = 1;
     public Set<Kind> kinds = EnumSet.noneOf(Kind.class); public boolean start, own, clear, leaders, relic;
     /** Exit only from these hexes (any edge), and only a unit with this leader attached (114). */
-    public final List<Hex> hexes = new ArrayList<>(); public String with; }
+    public final List<Hex> hexes = new ArrayList<>(); public String with;
+    /** JB01: a single banner when this many units have left by this rule (0: the banners for each). */
+    public int once; }
   public final List<Exit> exits = new ArrayList<>();
   public static final class Capture { public Side side; public Terrain terrain; public int banners = 1; }
   public final List<Capture> captures = new ArrayList<>();
@@ -219,6 +221,7 @@ public final class Scenario {
             else if (w[i].equals("leaders")) x.leaders = true; else if (w[i].equals("relic")) x.relic = true;
             else if (w[i].startsWith("hexes=")) { for (String h : w[i].substring(6).split(";")) x.hexes.add(Board.parse(h)); }
             else if (w[i].startsWith("with=")) x.with = w[i].substring(5);
+            else if (w[i].startsWith("once=")) x.once = Integer.parseInt(w[i].substring(5));   // JB01: one banner, once, when N units have left this way
             else for (String f : w[i].split(",")) x.flanks.add(Flank.valueOf(f));
           }
           s.exits.add(x); break;

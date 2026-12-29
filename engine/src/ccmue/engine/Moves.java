@@ -90,6 +90,7 @@ final class Moves {
     if (p.hex == null && p.reserve != null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).free) a += 1;   // JB06: placed on the baseline, then a full move
     if (!p.isLeader() && p.kind.wagon()) a = g.scenario.option("BAGGAGE_TRAIN", p.side) ? 1 : m == Mode.LINE ? 1 : m == Mode.CHARGE ? 3 : 2;   // JB03: a baggage train moves 1   // 2C05: a baggage wagon moves 2 (Line Command 1, Mounted Charge 3)
     if (!p.isLeader() && Jaffa.ferocious(g, p)) a += 1;   // JB04: Richard's unit moves a hex further
+    a = Arsuf.marchCap(g, p, a);   // JB01: the marching battleplan
     if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = fleet(g, p) ? 2 : Math.min(a, 1);   // artillery: one hex, whatever the card (London's fleet: 2 along the river)
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only
@@ -213,6 +214,7 @@ final class Moves {
     if (canInterpenetrate(g, p)) for (Map.Entry<Hex, Hex> e : interpenetrate(g, p).entrySet()) out.putIfAbsent(e.getKey(), 0);
     if (p.hex != null) out.remove(p.hex);
     if (p.hex != null && Jaffa.reluctant(g, p)) out.keySet().removeIf(h -> g.adjacentEnemyUnit(h, p.side));   // JB04: Saladin keeps away from the Crusaders
+    out.keySet().removeIf(h -> Arsuf.forbidden(g, p, h));   // JB01: the rivalries
     Mode m = Modes.mode(g, p);
     if (!p.isLeader() && g.phase != Phase.MOVE2) {
       // a warrior moving 2 hexes charges: it must end next to an enemy (rule book, Warrior; Foot Onslaught 3 hexes)
@@ -257,6 +259,7 @@ final class Moves {
         if (prev != null) prev.put(n, h);
         Piece u = g.unitAt(n), l = g.leaderAt(n);
         if (!leader && p.kind.wagon() && (u != null || l != null || g.wagonAt(n) != null)) continue;   // 2C05: a wagon enters no hex with a unit, leader or wagon
+        if (!leader && p.kind.wagon() && g.scenario.option("BAGGAGE_TRAIN", p.side) && (g.board.terrain(n) == Terrain.FOREST || g.board.terrain(n) == Terrain.MARSH)) continue;   // JB01: no woods or marsh
         if (leader) {
           if (u != null && u.side != p.side) continue;
           if (u == null && l != null && l.side != p.side) continue;
@@ -351,6 +354,12 @@ final class Moves {
     g.log("log.exits", Msg.p(p));
     p.gone = true; p.hex = null;
     if (led != null) { led.hex = null; led.gone = true; g.log("log.exits", Msg.p(led)); }
+    if (x.once > 0) {   // JB01: one banner, once, for the Nth unit out this way
+      int k = g.scenario.exits.indexOf(x); g.scored.add("exitBy:" + k + ":" + p.id);
+      int n = 0; for (String s : g.scored) if (s.startsWith("exitBy:" + k + ":")) n++;
+      if (n >= x.once && g.scored.add("exitOnce:" + k)) g.gainBanner(p.side, Msg.of("banner.exit", Msg.p(p)));
+      return;
+    }
     for (int i = 0; i < x.banners && g.phase != Phase.OVER; i++) g.gainBanner(p.side, Msg.of("banner.exit", Msg.p(p)));
     if (led != null && x.leaders && x.with == null) for (int i = 0; i < x.banners && g.phase != Phase.OVER; i++) g.gainBanner(p.side, Msg.of("banner.exit", Msg.p(led)));   // 117: a leader scores too
   }

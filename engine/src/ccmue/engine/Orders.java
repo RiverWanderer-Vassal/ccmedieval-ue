@@ -172,6 +172,7 @@ final class Orders {
     }
     if (orderedCount(g) == 0 && g.canBattlefield(g.active, Inspired.Battlefield.RALLY_ON_LEADER) && !Battlefield.rallyLeaders(g).isEmpty()) g.decision.options.add("RALLY_ON_LEADER");
     if (!campHosts(g).isEmpty()) g.decision.options.add("CAMP");
+    if (Arsuf.canRelease(g)) g.decision.options.add("RELEASE");   // JB01
     if (!Byzantine.leaderOrders(g).isEmpty()) g.decision.options.add("ORDER_LEADER");   // BYZ04
     for (Scenario.Reserve r : g.scenario.reserves) for (Card c : Wotr.discardsFor(g, r)) g.decision.options.add("CALL:" + r.group + ":" + c.name());
     g.decision.max = remaining(g);
@@ -493,6 +494,7 @@ final class Orders {
       }
       case SPEND: {
         if ("CAMP".equals(a.arg(0))) { placeCamp(g, g.piece(a.intArg(1))); break; }
+        if ("RELEASE".equals(a.arg(0))) { Arsuf.release(g); orderDecision(g); break; }   // JB01
         if ("ORDER_LEADER".equals(a.arg(0))) { Byzantine.orderLeader(g, g.piece(a.intArg(1))); orderDecision(g); break; }
         if ("CALL".equals(a.arg(0))) { Wotr.callByDiscard(g, a.arg(1), Card.valueOf(a.arg(2))); orderDecision(g); break; }
         g.need("RALLY_ON_LEADER".equals(a.arg(0)) && orderedCount(g) == 0, "err.notLegalNow");

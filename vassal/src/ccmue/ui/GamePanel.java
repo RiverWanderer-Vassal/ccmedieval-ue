@@ -931,6 +931,7 @@ public final class GamePanel extends JPanel {
         if (d.options.contains("ORDER_LEADER")) tile("ORDER_LEADER", 0, null).addActionListener(e -> orderLeader());   // BYZ04
         if (d.options.contains("RALLY_ON_LEADER")) tile("RALLY_ON_LEADER", 0, null).addActionListener(e -> rallyOnLeader());
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
+        if (d.options.contains("RELEASE")) button(I18n.t("ui.panel.release"), () -> act(new Action(Action.Type.SPEND, "RELEASE")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(2)).setToolTipText(I18n.t("ui.panel.releaseTip"));   // JB01
         for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
           String[] w = o.split(":"); Card dc = Card.valueOf(w[2]);
           String force = I18n.has("reserve." + w[1]) ? I18n.t("reserve." + w[1]) : w[1];
@@ -960,6 +961,11 @@ public final class GamePanel extends JPanel {
           int id = Integer.parseInt(o.substring(9));
           if (board.selected != null && board.selected != id) continue;
           button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t(g.scenario.option("MOUNT_SWAP", d.side) ? "ui.panel.dismountTipJaffa" : "ui.panel.dismountTip"));
+        }
+        for (String o : d.options) if (o.startsWith("WAGONCAMP:")) {   // JB01 Arsuf: two baggage trains become a fortified camp
+          int id = Integer.parseInt(o.substring(10));
+          button(I18n.t("ui.panel.wagonCamp"), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "WAGONCAMP", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.wagonCampTip"));
+          break;
         }
         for (String o : d.options) if (o.startsWith("MOUNT:")) {   // JB04 Jaffa: mount again instead of moving or firing
           int id = Integer.parseInt(o.substring(6));

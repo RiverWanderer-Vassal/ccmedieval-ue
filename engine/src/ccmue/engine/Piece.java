@@ -92,7 +92,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
   /** Ranged weapons (scenario flags may take them away, or add them to auxilia bows). */
   public boolean missile() { return range() > 0; }
   /** Fire range: the unit type's, or 3 hexes for medium, heavy and super heavy cavalry the scenario arms with bows. */
-  public int range() { if (kind == null || noRanged) return 0; if (kind.range > 0) return kind.range; if (francisca) return 2; return bow && kind.mounted() ? 3 : 0; }
+  public int range() { if (kind == null || noRanged) return 0; if (kind.range > 0) return kind.range; if (francisca) return 2; return bow && (kind.mounted() || kind == Kind.M) ? 3 : 0; }   // JB01: medium infantry with bows
   public void resetTurn() {
     ordered = false; moved = 0; moveDone = battled = noBattle = mustBattle = detached = leaderJoined = false;
     fires = 0; extraDice = 0; secondMoveDone = false; firstMove = 0; enteredMarshThisMove = false;
