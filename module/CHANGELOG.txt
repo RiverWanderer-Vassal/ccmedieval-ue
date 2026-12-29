@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.103 (29 Dec 2026) - How each special card is played; Varrobot
+- Your hand: each special card (the Tactic cards, the Leadership cards and Scout) has a small "?" in its corner.
+  Point at it to read how that card is played in this module: what it orders, what you click and when you are asked.
+  In 11 languages.
+- The computer player is now written Varrobot everywhere you see it (badge, log, menus, Quick setup, credits), as in
+  Ancients. Saved games are not affected.
+
 0.0.102 (29 Dec 2026) - Terrain only; a named river lit whole
 - Scenario browser: a Terrain only tick beside the tours shows the battlefield without its units and Leaders, as in
   Ancients and Napoleonics.

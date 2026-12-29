@@ -59,7 +59,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  rebuild its history. A turn-based game reports another seat's refused move to the server's audit page. */
   volatile String refusedWhy, rebuildWhy;
   /** A computer player holds a side (bot games never go on the server: core principle). */
-  /** VarRobot's badge beside its side's emblem on the army bar (as Ancients' Varrobot and CCN's Bernabotte). */
+  /** Varrobot's badge beside its side's emblem on the army bar (as Ancients' Varrobot and CCN's Bernabotte). */
   @Override public java.awt.image.BufferedImage avatar(Side s) {
     if (game == null || s == null) return null;
     ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(game.options());
@@ -298,7 +298,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       };
       ccmue.ui.Tournaments.signIn = done -> ccue.vassal.FairPlaySignIn.window(holder, I18n::t, done);
     }
-    computerSeatSetUp(gm);   // VarRobot, the computer opponent (core computer seat; not in a Guest build)
+    computerSeatSetUp(gm);   // Varrobot, the computer opponent (core computer seat; not in a Guest build)
     StartScreen.installPrefs(gm, PREFS_TAB);
     if (updatesPublished()) {   // a check for a new version at start-up (core ModuleUpdate; on by default)
       updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccmue.UPDATE_CHECK", StartScreen.st("update.checkPref"), Boolean.TRUE);
@@ -1380,8 +1380,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   void panelFlash(String s) { GameModule.getGameModule().warn(I18n.t("ui.module.flash", s)); }
 
-  // ---------------------------------------------------------------- the computer opponent, VarRobot (core computer seat; as CCA UE)
-  static final String BOT_NAME = "VarRobot";
+  // ---------------------------------------------------------------- the computer opponent, Varrobot (core computer seat; as CCA UE)
+  static final String BOT_NAME = "Varrobot";
   ccue.ui.ComputerSeatTimer<Game, Action> computer;
   ccue.seat.SeatPlayer.Seat<Game, Action> computerSeat; Game computerSeatFor; String computerSeatLevel;
   /** The pace preference (Slow, Normal, Fast), set from the step bar too. */

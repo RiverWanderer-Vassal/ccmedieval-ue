@@ -1327,9 +1327,12 @@ public final class GamePanel extends JPanel {
 
   final class HandBar extends JComponent {
     final List<Rectangle> rects = new ArrayList<>(); final List<Card> cards = new ArrayList<>();
-    static final int CW = 62, CH = 91, W = 84, RAISE = 10;   // the activated card stands out of the hand (card activation)
+    /** The "?" on each face-up special card (Tactic, Leadership, Scout): hovering it says how the card is played here. */
+    final Map<Rectangle, Card> howRects = new LinkedHashMap<>();
+    static final int CW = 62, CH = 91, W = 84, RAISE = 10, HOW = 13;   // the activated card stands out of the hand (card activation)
     HandBar() {
       setPreferredSize(new Dimension(W, 600));
+      setToolTipText("");   // tooltips come from getToolTipText(MouseEvent): the "?" on special cards
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
           if (!ViewOptions.on(ViewOptions.Opt.CARD_ZOOM)) return;
@@ -1385,7 +1388,7 @@ public final class GamePanel extends JPanel {
       gr.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
       gr.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
       gr.setColor(new Color(0x23222a)); gr.fillRect(0, 0, getWidth(), getHeight());
-      rects.clear(); cards.clear();
+      rects.clear(); cards.clear(); howRects.clear();
       Game g = c.game(); if (g == null) { gr.dispose(); return; }
       Side s = handSide();
       List<Card> h = g.hand(s);
@@ -1421,10 +1424,38 @@ public final class GamePanel extends JPanel {
         boolean hot = playable && d.cards.contains(cd);
         drawCard(gr, r, faceUp(s, cd) ? CardFaces.image(cd) : CardFaces.back(), hot, cd == selectedCard);
         if (playable && (!d.cards.contains(cd) || selectedCard != null && cd != selectedCard)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, CW, CH, 7, 7); }   // the raised card is the only one offered
+        if (faceUp(s, cd) && howTo(cd) != null) howRects.put(drawHow(gr, r), cd);
         rects.add(r); cards.add(cd);
       }
       gr.dispose();
     }
+    /** The how-to text key of a special card, or null for a plain order card. */
+    String howTo(Card cd) {
+      if (cd == null || cd.isHidden()) return null;
+      if (cd.group == Card.Group.LEADERSHIP) return "card.howto.LEADERSHIP";
+      if (cd.group == Card.Group.TACTIC || cd == Card.SCOUT) return "card.howto." + cd.name();
+      return null;
+    }
+    /** The "?" coin at the card's top right corner, inside the card; its rectangle in hand coordinates. */
+    Rectangle drawHow(Graphics2D gr, Rectangle r) {
+      Rectangle b = new Rectangle(r.x + CW - HOW - 3, r.y + 3, HOW, HOW);
+      gr.setColor(new Color(0x1d2a44)); gr.fillOval(b.x, b.y, b.width, b.height);
+      gr.setColor(GOLD); gr.setStroke(new BasicStroke(1.2f)); gr.drawOval(b.x, b.y, b.width, b.height);
+      gr.setColor(Color.WHITE); Font f = gr.getFont(); gr.setFont(new Font("SansSerif", Font.BOLD, 10));
+      FontMetrics fm = gr.getFontMetrics(); gr.drawString("?", b.x + (b.width - fm.stringWidth("?")) / 2, b.y + (b.height + fm.getAscent() - fm.getDescent()) / 2);
+      gr.setFont(f);
+      return b;
+    }
+    @Override public String getToolTipText(MouseEvent e) {
+      Point q = new Point((int) ((e.getX() - off) / k), (int) (e.getY() / k));
+      for (Map.Entry<Rectangle, Card> t : howRects.entrySet()) {
+        Rectangle b = t.getKey(); if (!new Rectangle(b.x - 2, b.y - 2, b.width + 4, b.height + 4).contains(q)) continue;
+        Card cd = t.getValue();
+        return "<html><body style='width:240px'><b>" + esc(I18n.t("card.howto.head", I18n.card(cd))) + "</b><br>" + esc(I18n.t(howTo(cd))) + "</body></html>";
+      }
+      return null;
+    }
+    String esc(String t) { return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
     void drawCard(Graphics2D gr, Rectangle r, BufferedImage im, boolean hot, boolean sel) {
       gr.setColor(new Color(0, 0, 0, 90)); gr.fillRoundRect(r.x + 3, r.y + 3, CW, CH, 7, 7);
       if (im != null) gr.drawImage(im, r.x, r.y, CW, CH, null);

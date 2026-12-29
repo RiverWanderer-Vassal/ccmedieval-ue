@@ -6,7 +6,7 @@ import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 
 /**
- * VarRobot's badge on its side's army bar (as Ancients' Varrobot and CCN's Bernabotte): a bronze coin struck with a cog for the automaton
+ * Varrobot's badge on its side's army bar (as Ancients' Varrobot and CCN's Bernabotte): a bronze coin struck with a cog for the automaton
  * and a V, drawn here.
  */
 public final class BotBadge {

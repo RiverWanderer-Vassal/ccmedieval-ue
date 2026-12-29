@@ -15,7 +15,7 @@ import javax.swing.SwingUtilities;
 
 /** Start here (core v0.146.0 StartHere, from CCN UE's First battle path): three steps to a first battle against the
  *  computer. Medieval has no lessons yet, so step 1 opens GMT's Living Rules and step 2 the Player Aids (each ticked once
- *  opened); step 3 is a small battle from the base game, a side at random against VarRobot, with a hint for each step of
+ *  opened); step 3 is a small battle from the base game, a side at random against Varrobot, with a hint for each step of
  *  the player's turn in a small window over the log's corner. Start here goes once a battle against the computer is
  *  finished, or when the player says not to show it again. */
 final class FirstBattle {

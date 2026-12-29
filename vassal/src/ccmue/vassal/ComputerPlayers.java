@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.function.Supplier;
 
 /**
- * CCM's computer player, VarRobot, offered through core's computer seat ({@code ccue.seat}): one level, Standard, played
+ * CCM's computer player, Varrobot, offered through core's computer seat ({@code ccue.seat}): one level, Standard, played
  * by {@link HeuristicBot}. Loaded by reflection, so a build that leaves this class out (the Guest) shows no Opponent
  * choice. As CCA UE's ComputerPlayers.
  */
