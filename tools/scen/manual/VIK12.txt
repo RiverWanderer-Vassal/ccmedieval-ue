@@ -1,0 +1,8 @@
+# The Holme: the river is fordable, stops movement but has no combat effects; tokens only on Battlefield Actions; Personal Combat; Aethelwold is worth 2 banners.
+drop: side:
+side: TOP SAXONS cards=4 tokens=8 commander=Sigewulf_&_Sigehelm colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=4 tokens=8 first commander=Æthelwold_&_Eohric colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT FORDABLE_RIVERS FORD_NO_COMBAT IA_BATTLEFIELD_ONLY:BOTH PERSONAL_COMBAT
+drop: leader: BOTTOM Æthelwold
+leader: BOTTOM Æthelwold 4,8 art=vik_leader2 worth=2
+resolves: all

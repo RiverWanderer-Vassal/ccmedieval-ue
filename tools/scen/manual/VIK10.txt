@@ -1,0 +1,7 @@
+# Buttington: the Welsh (tan Hun cavalry) are with the Saxons; Vikings leaving by the Saxon-Welsh baseline gain a banner each.
+drop: side:
+side: TOP SAXONS_&_WELSH cards=5 tokens=4 commander=Æthelred,_Lord_of_the_Mercians colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=6 tokens=3 first commander=Hastein colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+exit: BOTTOM
+resolves: all

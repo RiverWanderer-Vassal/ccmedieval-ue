@@ -72,7 +72,7 @@ final class Moves {
   static int allowance(Game g, Piece p) {
     Mode m = Modes.mode(g, p);
     int a;
-    if (p.isLeader()) a = m == Mode.REDEPLOY ? 5 : m == Mode.LINE ? 1 : 3;
+    if (p.isLeader()) a = p.family ? 1 : m == Mode.REDEPLOY ? 5 : m == Mode.LINE ? 1 : 3;   // VIK11: Hastein's family moves 1 hex, whatever the card
     else {
       Kind k = p.kind;
       a = k == Kind.W ? 2 : k.move;   // a warrior's second hex is a charge
@@ -257,7 +257,7 @@ final class Moves {
           continue;
         }
         if (l != null) {
-          if (l.side != p.side) continue;
+          if (l.side != p.side) { if (l.family) { dist.put(n, d + 1); out.putIfAbsent(n, d + 1); } continue; }   // VIK11: a unit may move in on the family alone, and stops (capture)
           if (myLeader == null) { dist.put(n, d + 1); out.putIfAbsent(n, d + 1); }   // joins a lone friendly leader and stops
           continue;
         }
@@ -400,6 +400,9 @@ final class Moves {
     if (!second) p.firstMove = n;
     if (led != null) { led.hex = to; led.moveDone = true; led.detached = false; g.noteWay(led, way); }
     if (from == null) g.log("log.enters", Msg.p(p), to); else g.log("log.moves", Msg.p(p), from, to);
+    { Piece fam = g.leaderAt(to); if (fam != null && fam.family && fam.side != p.side) { g.log("log.familyCaptured", Msg.p(p), Msg.p(fam)); g.eliminate(fam, null); if (g.phase == Phase.OVER) return; } }   // VIK11
+    g.takeBannerMarker(p, to);   // VIK14
+    if (g.phase == Phase.OVER) return;
     if (g.scenario.option("STREAM") && from != null && crossesStream(g, from, to)) p.noCharge = true;
     if (via != null) {
       Piece f = g.unitAt(via);
@@ -471,6 +474,7 @@ final class Moves {
     return null;
   }
   static Map<Hex, Integer> leaderDestinations(Game g, Piece l, int max, Map<Hex, Hex> prev) {
+    if (l.family) max = Math.min(max, 1);   // VIK11: the family moves 1 hex (Move a Leader too)
     Map<Hex, Integer> out = new LinkedHashMap<>();
     Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>();
     dist.put(l.hex, 0); q.add(l.hex);

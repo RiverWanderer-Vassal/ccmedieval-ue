@@ -38,6 +38,7 @@ public final class ScriptedRules {
     interpenetrate();
     fireAndClose();
     crusadesScenarioRules();
+    norseInvasions();
     firstStrikePause();
     serviceRolls();
     heldAtSetUp();
@@ -447,6 +448,105 @@ public final class ScriptedRules {
     play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
     attack(g, h, "6,6", "LLL");
     eq("out of a friendly camp: at most 3 dice", 3, lastDice(g));
+  }
+
+  /** Norse invasions of England (VIK01-14): Boar's Snout, Shield Wall, auxilia battle back, tokens only on Battlefield
+   *  Actions, pieces worth 2, Hastein's family, banner markers, surprised armour, Farnham's cavalry, Personal Combat. */
+  static void norseInvasions() {
+    // Boar's Snout: one foot unit and up to two next to it; +1 die only when supported
+    Game g = game("option: BOARS_SNOUT", "unit: BOTTOM M 6,7", "unit: BOTTOM M 5,7", "unit: BOTTOM M 7,7", "unit: BOTTOM M 2,9", "unit: TOP M 6,6", "unit: TOP W 1,1");
+    Piece m = at(g, "6,7"), l = at(g, "5,7"), r = at(g, "7,7"), far = at(g, "2,9");
+    play(g, Card.MOUNTED_CHARGE);
+    act(g, "ORDER|" + m.id); act(g, "ORDER|" + l.id);
+    yes("Boar's Snout: a third unit next to the first may join", g.decision().pieces.contains(r.id));
+    yes("Boar's Snout: a unit far from the others may not", !g.decision().pieces.contains(far.id));
+    act(g, "ORDER|" + r.id); if (g.phase() == Game.Phase.ORDER) act(g, "ORDERS_DONE"); movesDone(g);
+    attack(g, m, "6,6", "HHHH");
+    eq("Boar's Snout: a supported unit battles with 3 + 1 dice", 4, lastDice(g));
+    g = game("option: BOARS_SNOUT", "unit: BOTTOM M 6,7", "unit: TOP M 6,6", "unit: TOP W 1,1");
+    m = at(g, "6,7");
+    play(g, Card.MOUNTED_CHARGE); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "HHH");
+    eq("Boar's Snout: an unsupported unit has no extra die", 3, lastDice(g));
+    g = game("option: BOARS_SNOUT", "unit: BOTTOM M 6,9", "unit: TOP M 6,6", "unit: TOP W 1,1");
+    m = at(g, "6,9");
+    play(g, Card.MOUNTED_CHARGE); order(g, m);
+    move(g, m, "6,7");
+    yes("Boar's Snout: medium infantry moves 2 hexes and may still battle", !m.noBattle);
+
+    // Auxilia battle back with an extra die
+    g = game("option: AUX_BATTLEBACK:BOTH", "unit: BOTTOM M 6,7", "unit: TOP A 6,6", "side: TOP Saxons cards=4 tokens=0 sheet=SAXON");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "HHH");
+    eq("auxilia battle back with 2 + 1 dice", 3, lastDice(g));
+
+    // Shield Wall: in answer to the card, one token; a supported foot unit ignores one symbol hit an attack
+    g = game("unit: BOTTOM M 6,7", "unit: TOP M 6,6", "unit: TOP M 5,6", "unit: TOP M 7,6", "side: TOP Saxons cards=4 tokens=2 sheet=SAXON");
+    m = at(g, "6,7"); Piece d = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER);
+    eq("Shield Wall offered in answer to the card", Decision.Kind.BONUS_DIE, dk(g));
+    act(g, "SPEND|SHIELD_WALL");
+    eq("Shield Wall costs a token", 1, g.tokens(Side.TOP));
+    order(g, m); movesDone(g);
+    attack(g, m, "6,6", "MMM");
+    eq("Shield Wall: 3 symbol hits, one ignored", 2, d.blocks);
+    g = game("unit: BOTTOM M 6,7", "unit: TOP M 6,6", "side: TOP Saxons cards=4 tokens=2 sheet=SAXON");
+    play(g, Card.ORDER_2_CENTER);
+    yes("no Shield Wall without a supported foot unit", dk(g) != Decision.Kind.BONUS_DIE);
+
+    // Tokens only on Battlefield Actions
+    g = game("option: IA_BATTLEFIELD_ONLY:BOTH", "unit: BOTTOM M 6,7", "leader: BOTTOM Alfred 6,7", "unit: TOP M 6,2");
+    play(g, Card.LEADERSHIP_ANY);
+    yes("no Inspired Leadership Action offered", dk(g) != Decision.Kind.INSPIRE);
+
+    // Worth 2 banners (the Raven); Vikings surprised: no armour superiority
+    g = game("option: NO_ARMOUR:TOP", "unit: BOTTOM M 6,7", "unit: TOP H 6,6 blocks=1 worth=2");
+    m = at(g, "6,7");
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    attack(g, m, "6,6", "SLL");
+    eq("surprised: a sword hits the better armour; the Raven is worth 2 banners", 2, g.banners(Side.BOTTOM));
+
+    // Hastein's family: moves 1 hex; a unit moving in captures it (2 banners)
+    g = game("unit: BOTTOM M 6,7", "leader: TOP Family 6,5 family worth=2", "unit: TOP M 1,1");
+    m = at(g, "6,7"); Piece fam = at(g, "6,5");
+    eq("the family moves 1 hex", 1, Collections.max(Moves.leaderDestinations(g, fam, 5).values()));
+    play(g, Card.ORDER_2_CENTER); order(g, m);
+    yes("a unit may move in on the family", g.destinations(m).containsKey(Board.parse("6,5")));
+    move(g, m, "6,5");
+    yes("the family is captured", fam.gone);
+    eq("the family is worth 2 banners", 2, g.banners(Side.BOTTOM));
+
+    // Banner markers (VIK14): the marker's banner changes sides
+    g = game("startbanners: TOP 1", "bannermarker: TOP 6,5", "unit: BOTTOM M 6,7", "unit: TOP M 1,1");
+    m = at(g, "6,7");
+    eq("starting banner", 1, g.banners(Side.TOP));
+    play(g, Card.ORDER_2_CENTER); order(g, m); move(g, m, "6,5");
+    eq("marker taken: the owner loses it", 0, g.banners(Side.TOP));
+    eq("marker taken: the taker gains it", 1, g.banners(Side.BOTTOM));
+
+    // Farnham: medium cavalry ending a turn next to an enemy unit become medium infantry
+    g = game("option: DISMOUNT_NEAR:TOP", "unit: BOTTOM M 6,8", "unit: TOP MC 6,6", "unit: TOP M 1,1");
+    m = at(g, "6,8"); Piece mc = at(g, "6,6");
+    play(g, Card.ORDER_2_CENTER); order(g, m); move(g, m, "6,7"); endTurn(g);
+    eq("the cavalry fights on as medium infantry", Types.Kind.M, mc.kind);
+
+    // Personal Combat (VIK12): challenge with a token: 2 dice against 1; a helmet kills the other leader
+    g = game("option: PERSONAL_COMBAT", "unit: BOTTOM M 6,7", "leader: BOTTOM Eohric 6,7", "unit: TOP M 6,6", "leader: TOP Sigewulf 6,6");
+    m = at(g, "6,7"); Piece sig = g.leaderAt(Board.parse("6,6"));
+    play(g, Card.ORDER_2_CENTER); order(g, m); movesDone(g);
+    act(g, "ATTACK|" + m.id + "|6,6");
+    eq("the attacker may challenge", Decision.Kind.BONUS_DIE, dk(g));
+    act(g, "SPEND|DUEL:1");
+    eq("the defender answers", Side.TOP, g.decision().side);
+    yes("the answer cannot be refused", !g.decision().canDecline);
+    act(g, "SPEND|DUEL:0", "EL" + "F" + "HHH");
+    yes("the challenger's helmet kills the defending leader", sig.gone);
+    eq("challenge token spent", 1, g.tokens(Side.BOTTOM));
+
+    // VIK05-07: "all Inspired Actions"
+    Inspired.Sheet all = Inspired.sheet("ALL");
+    yes("sheet ALL has both core sheets' actions", all.has(Inspired.Leadership.REDEPLOY) && all.has(Inspired.Leadership.FOOT_ONSLAUGHT));
   }
 
   static void mountedCharge() {

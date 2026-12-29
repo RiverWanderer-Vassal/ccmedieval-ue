@@ -36,7 +36,7 @@ final class Modes {
       }
     }
     switch (g.effective) {
-      case MOUNTED_CHARGE: return Mode.CHARGE;
+      case MOUNTED_CHARGE: return boarsSnout(g) ? (p.kind != null && p.kind.foot ? Mode.ONSLAUGHT : Mode.NONE) : Mode.CHARGE;   // Norse invasions: moves as an onslaught
       case FOOT_ONSLAUGHT: return Mode.ONSLAUGHT;
       case FIRE_AND_CLOSE: return Mode.FIRE_CLOSE;
       case DARKEN_THE_SKY: return Mode.DARKEN;
@@ -48,6 +48,12 @@ final class Modes {
     }
   }
 
+  /**
+   * Norse invasions of England (BOARS_SNOUT): the Mounted Charge card reads "Boar's Snout: select one foot unit and up to
+   * two adjacent foot units. Each unit can move one extra hex and battle. When battling, add 1 die to each supported unit.
+   * Ordered units may not engage in Ranged Combat."
+   */
+  static boolean boarsSnout(Game g) { return g.effective == Card.MOUNTED_CHARGE && !g.oneUnitChoice && g.scenario.option("BOARS_SNOUT"); }
   /** Units in this mode may not fire. */
   static boolean noRanged(Mode m) {
     return m == Mode.CHARGE || m == Mode.ONSLAUGHT || m == Mode.DOUBLE || m == Mode.CLASH || m == Mode.REDEPLOY || m == Mode.HIT_RUN;
@@ -67,7 +73,8 @@ final class Modes {
         if (p.kind.superHeavy() && (card || g.sheet(p.side).superHeavyCharge2)) return 2;
         return 1;
       }
-      case ONSLAUGHT: case CLASH: return 1;
+      case ONSLAUGHT: if (boarsSnout(g)) return Combat.supported(g, p) ? 1 : 0; return 1;   // Boar's Snout: +1 die only to a supported unit
+      case CLASH: return 1;
       default: return 0;
     }
   }

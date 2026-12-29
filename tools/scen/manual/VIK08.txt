@@ -1,0 +1,6 @@
+# Rochester: the Saxons hold the city; the Vikings gain a banner for each gate stormed.
+drop: side:
+side: TOP SAXONS cards=6 tokens=4 commander=King_Alfred_of_Wessex colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=5 tokens=3 first colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT GATE_BANNERS:BOTTOM
+resolves: all

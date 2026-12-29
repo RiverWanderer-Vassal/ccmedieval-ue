@@ -1,0 +1,6 @@
+# Basing.
+drop: side:
+side: TOP SAXONS cards=4 tokens=3 commander=King_Æthelred_of_Wessex colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=4 tokens=3 first commander=Halfdan_Ragnarsson colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT
+resolves: all

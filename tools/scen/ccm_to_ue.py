@@ -222,7 +222,8 @@ def convert(path):
     if bot_set: sides_by_set[bot_set] = 'BOTTOM'
     def side_of_piece(p):
         img = p['img']; nm = p['name']
-        col = 'purple' if nm.startswith(('Byzantine', 'Crusader', 'Saxon')) else 'red' if nm.startswith('Lancaster') else 'white' if nm.startswith('Yorkist') else 'tan'
+        # Norse invasions extension: the Saxons are tan and the Vikings purple (VIK01-04, 08-14 had them the wrong way round)
+        col = 'purple' if nm.startswith(('Byzantine', 'Crusader', 'Viking')) else 'red' if nm.startswith('Lancaster') else 'white' if nm.startswith('Yorkist') else 'tan'
         s = sides_by_set.get(col)
         if s is None: s = 'BOTTOM' if col == 'purple' else 'TOP'
         return s
@@ -373,6 +374,8 @@ def convert(path):
                     elif w == 'all': res['todo'] = []
                     else: res['todo'] = [t for t in res['todo'] if not t.startswith('rule %s:' % w)]
                 continue
+            if ml.startswith('todo:'):   # a gap still open after the hand encoding (keeps the battle off the ready list)
+                res['todo'].append(ml[5:].strip()); continue
             if ml.startswith('drop:'):   # remove generated lines starting with this text
                 pre = ml[5:].strip(); lines[:] = [l for l in lines if not l.startswith(pre)]; continue
             lines.append(ml)

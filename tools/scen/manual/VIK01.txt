@@ -1,0 +1,6 @@
+# Englefield: Saxons (tan) on top, Vikings (purple) move first; tokens only on Battlefield Actions (the Saxon and Viking sheets' list).
+drop: side:
+side: TOP SAXONS cards=4 tokens=2 commander=Æthelwulf colour=tan sheet=SAXON
+side: BOTTOM VIKINGS cards=4 tokens=2 first commander=Jarls colour=purple sheet=VIKING
+option: AUX_BATTLEBACK:BOTH BOARS_SNOUT IA_BATTLEFIELD_ONLY:BOTH
+resolves: all

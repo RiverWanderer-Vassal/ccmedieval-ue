@@ -56,6 +56,7 @@ final class Orders {
   static List<String> inspireOptions(Game g) {
     List<String> l = new ArrayList<>();
     if (!g.canSpend(g.active)) return l;
+    if (g.scenario.option("IA_BATTLEFIELD_ONLY", g.active)) return l;   // Norse invasions: tokens only on Battlefield Actions
     for (Inspired.Leadership a : g.sheet(g.active).leadership) if (Inspired.LEADERSHIP_DONE.contains(a)) l.add(a.name());
     return l;
   }
@@ -134,7 +135,7 @@ final class Orders {
       case ORDER_LIGHT: case MOVE_FIRE_MOVE: return none(g, u -> u.kind.light());
       case ORDER_MEDIUM: return none(g, u -> u.kind.medium());
       case ORDER_HEAVY: return none(g, u -> u.kind.heavy());
-      case MOUNTED_CHARGE: return none(g, u -> u.kind.mounted());
+      case MOUNTED_CHARGE: return g.scenario.option("BOARS_SNOUT") ? none(g, u -> u.kind.foot) : none(g, u -> u.kind.mounted());
       case DOUBLE_TIME: case FOOT_ONSLAUGHT: return none(g, u -> u.kind.foot);
       case DARKEN_THE_SKY: case FIRE_AND_CLOSE: return none(g, u -> u.missile());
       case LEADERSHIP_ANY: case LEADERSHIP_LEFT: case LEADERSHIP_CENTER: case LEADERSHIP_RIGHT: return leadershipLeaders(g).isEmpty();
@@ -276,6 +277,12 @@ final class Orders {
       }
       case MOUNTED_CHARGE: {
         if (ord.size() > 3) return false;
+        if (g.scenario.option("BOARS_SNOUT")) {   // Boar's Snout: one foot unit and up to two foot units next to it
+          for (Piece p : ord) if (p.isLeader() || !p.kind.foot) return false;
+          if (ord.size() <= 1) return true;
+          for (Piece hub : ord) { boolean all = true; for (Piece o : ord) if (o != hub && !g.board.adjacent(hub.hex, o.hex)) all = false; if (all) return true; }
+          return false;
+        }
         for (Piece p : ord) if (p.isLeader() || !p.kind.mounted()) return false;
         return true;
       }

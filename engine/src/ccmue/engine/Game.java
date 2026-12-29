@@ -148,16 +148,17 @@ public final class Game {
       Piece p = new Piece(id++, u.side, u.kind, null, u.art, u.hex);
       p.blocks = u.blocks; p.startBlocks = u.blocks;   // a scenario may field a unit above or below the normal strength
       p.noRanged = u.noRanged; p.bow = u.bow; p.special = u.special; p.reserve = u.reserve; p.relic = u.relic;
-      p.mark = u.mark;
+      p.mark = u.mark; p.worth = u.worth;
       if (s.option("WOTR") && u.kind == Types.Kind.A) { p.noRanged = true; p.retreatPerFlag = 1; }   // Wars of the Roses auxilia: 1 hex a flag, no ranged attack
       if ("AMBUSH".equals(u.mark) && s.option("AMBUSH_HIDDEN", u.side)) p.hidden = true;     // Towton: may not be attacked until ordered
       if (u.mark != null && s.option("LOW_MORALE_" + u.mark)) { p.retreatPerFlag = p.retreat() + 1; p.panicky = true; }   // Hedgeley Moor: low morale, 1 extra hex a flag and panic
       if (u.mark != null && s.noble(u.mark) != null) p.noble = u.mark;   // Bosworth: waits for its noble to declare
       pieces.add(p);
     }
-    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; p.queen = l.queen; p.mark = l.mark; if (l.mark != null && s.noble(l.mark) != null) p.noble = l.mark; pieces.add(p); }
+    for (Scenario.LeaderDef l : s.leaders) { Piece p = new Piece(id++, l.side, null, l.name, l.art, l.hex); p.reserve = l.reserve; p.royal = l.royal; p.queen = l.queen; p.mark = l.mark; p.worth = l.worth; p.family = l.family; if (l.mark != null && s.noble(l.mark) != null) p.noble = l.mark; pieces.add(p); }
     for (Card c : Card.values()) for (int i = 0; i < c.count; i++) deck.add(c);
     for (Side sd : Side.values()) { tokens.put(sd, s.tokens.getOrDefault(sd, 0)); spentThisTurn.put(sd, 0); }
+    for (Side sd : Side.values()) for (int i = 0; i < s.startBanners.getOrDefault(sd, 0); i++) { banners.merge(sd, 1, Integer::sum); bannerLog.get(sd).add(Msg.of("banner.start")); bannerTurns.get(sd).add(0); }   // VIK14
   }
 
   // ------------------------------------------------------------------ Inspired Action tokens
@@ -683,7 +684,7 @@ public final class Game {
     turnRollStart = battleRollStart = rolls.size();
     for (Piece p : pieces) p.resetTurn();
     phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
-    ila = null; asScout = false; recallLeft = 0;
+    ila = null; asScout = false; recallLeft = 0; shieldWall.clear();
     for (Side s : Side.values()) spentThisTurn.put(s, 0);
     log("log.turn", active, turnLabel());
     turnStartRules();
@@ -717,7 +718,40 @@ public final class Game {
       effective = opp.mirrored();
       log("log.counterBecomes", effective);
     }
+    if (ShieldWall.offered(this)) { push(new ShieldWall()); return; }
     Orders.begin(this);
+  }
+
+  /** Sides that played Shield Wall this turn (Norse invasions Battlefield Action): their supported foot units ignore one symbol hit an attack. */
+  final EnumSet<Side> shieldWall = EnumSet.noneOf(Side.class);
+  public boolean shieldWall(Side s) { return shieldWall.contains(s); }
+  /**
+   * Shield Wall (Saxon and Viking Inspired Action sheets): played in response to the opponent's Command card, one token; this
+   * turn every supported foot unit of that side may ignore 1 colour symbol per attack against it.
+   */
+  static final class ShieldWall implements Proc {
+    boolean asked;
+    static boolean offered(Game g) {
+      Side o = g.active.other();
+      if (!g.canBattlefield(o, Inspired.Battlefield.SHIELD_WALL)) return false;
+      for (Piece u : g.units(o)) if (u.kind.foot && Combat.supported(g, u)) return true;
+      return false;
+    }
+    @Override public Decision run(Game g) {
+      if (asked) return null;
+      Decision d = g.dec(Kind.BONUS_DIE, g.active.other(), "prompt.shieldWall", g.active.other(), g.played);
+      d.options.add("SHIELD_WALL"); d.canDecline = true;
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      Side o = g.active.other();
+      if (a.type == Action.Type.SPEND && "SHIELD_WALL".equals(a.arg(0))) {
+        if (!g.canBattlefield(o, Inspired.Battlefield.SHIELD_WALL)) return false;
+        g.spend(o, Msg.k("bfa.SHIELD_WALL")); g.shieldWall.add(o);
+      } else if (a.type != Action.Type.DECLINE) return false;
+      asked = true; g.procs.pop(); Orders.begin(g);
+      return true;
+    }
   }
 
   void noOrdersPossible() { log("log.noOrders", active); endTurn(); }
@@ -810,13 +844,22 @@ public final class Game {
       return false;
     }
     private void finish() {
+      // VIK09: that side's medium cavalry ending any turn next to an enemy unit (not a lone leader) become medium infantry
+      for (Side s : Side.values()) if (scenario.option("DISMOUNT_NEAR", s)) for (Piece u : units(s)) {
+        if (u.kind != Types.Kind.MC || !adjacentEnemyUnit(u.hex, s)) continue;
+        u.kind = Types.Kind.M; if (u.art != null) u.art = u.art.replace("_cav_mc", "_inf_mi");
+        log("log.dismountedNear", Msg.p(u));
+      }
       for (Side s : Side.values()) {
         int n = cardsToLose.getOrDefault(s, 0); cardsToLose.remove(s);
         int min = scenario.handMin.getOrDefault(s, 0);
         for (int i = 0; i < n && hands.get(s).size() > min; i++) { Card c = hands.get(s).remove(rand(hands.get(s).size())); discard.add(c); log("log.cardLost", s); }
       }
       Integer grow = scenario.handGrow.get(active);
-      if (grow != null && hands.get(active).size() < grow) { hands.get(active).add(drawCard(active)); log("log.handGrows", active, hands.get(active).size()); }
+      Integer after = scenario.handGrowAfter.get(active);
+      if (after != null) {   // VIK07: from the end of the side's Nth turn, the hand is drawn up to the number at once
+        if (grow != null && sideTurns.getOrDefault(active, 0) + 1 >= after && hands.get(active).size() < grow) { while (hands.get(active).size() < grow && !deck.isEmpty()) hands.get(active).add(drawCard(active, grow - hands.get(active).size())); log("log.handGrows", active, hands.get(active).size()); }
+      } else if (grow != null && hands.get(active).size() < grow) { hands.get(active).add(drawCard(active)); log("log.handGrows", active, hands.get(active).size()); }
       log("log.draws", active);
       sideTurns.merge(active, 1, Integer::sum);
       active = active.other(); turn++; routes.clear();
@@ -917,6 +960,19 @@ public final class Game {
     bannerCards(s);
     checkVictory();
   }
+  /** VIK14: banner markers taken (each was one of its side's starting banners). */
+  final Set<Hex> takenMarkers = new HashSet<>();
+  /** The banner markers still on the battlefield, with their side (the board draws them). */
+  public Map<Hex, Side> bannerMarkers() { Map<Hex, Side> m = new LinkedHashMap<>(scenario.bannerMarkers); m.keySet().removeAll(takenMarkers); return m; }
+  /** VIK14: an enemy unit ordered onto a banner marker takes it: the marker's side loses that banner and the unit's side gains it. */
+  void takeBannerMarker(Piece p, Hex h) {
+    Side o = scenario.bannerMarkers.get(h);
+    if (o == null || o == p.side || p.isLeader() || !takenMarkers.add(h)) return;
+    banners.put(o, Math.max(0, banners.get(o) - 1));
+    int k = bannerLog.get(o).size() - 1; if (k >= 0) { bannerLog.get(o).remove(k); bannerTurns.get(o).remove(k); }
+    log("log.markerTaken", Msg.p(p), h, o);
+    gainBanner(p.side, Msg.of("banner.marker", h));
+  }
   /** Scenario rule: at a number of banners a side draws extra Command cards (its Command grows). */
   void bannerCards(Side s) {
     int[] bc = scenario.bannerCards.get(s);
@@ -950,6 +1006,7 @@ public final class Game {
     if (holdVictory) { banners.put(p.side.other(), banners.get(p.side.other()) + 1); bannerLog.get(p.side.other()).add(Msg.of("banner.piece", Msg.p(p))); bannerTurns.get(p.side.other()).add((turn + 1) / 2); log("log.banner", p.side.other(), banners.get(p.side.other()), scenario.banners); }
     else {
       gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));
+      for (int i = 1; i < p.worth && phase != Phase.OVER; i++) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // Norse invasions: worth 2 banners
       if (p.isLeader() && scenario.option("LEADER_BANNERS2", p.side) && phase != Phase.OVER) gainBanner(p.side.other(), Msg.of("banner.piece", Msg.p(p)));   // 109
     }
     if (scenario.option("CARD_LOSS", p.side)) cardsToLose.merge(p.side, 1, Integer::sum);   // 120

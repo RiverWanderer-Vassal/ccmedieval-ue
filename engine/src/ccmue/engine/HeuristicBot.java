@@ -270,7 +270,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
     switch (c) {
       case CLASH_OF_SHIELDS: { double t = 0; for (Piece p : us) if (adjacentEnemyUnit(g, p.hex, s)) t += pot.get(p) * 1.5 + 0.2; return t; }
       case DARKEN_THE_SKY: { double t = 0; for (Piece p : us) if (p.missile()) t += 1.6 * bestShot(g, p, p.hex, true, new Piece[1]); return t; }
-      case MOUNTED_CHARGE: { List<Double> v = new ArrayList<>(); for (Piece p : us) if (p.kind.mounted()) v.add(pot.get(p) * 1.3); return topSum(v, Math.max(2, hand)); }
+      case MOUNTED_CHARGE: { boolean boar = g.scenario.option("BOARS_SNOUT"); List<Double> v = new ArrayList<>(); for (Piece p : us) if (boar ? p.kind.foot : p.kind.mounted()) v.add(pot.get(p) * (boar ? 1.15 : 1.3)); return topSum(v, Math.max(2, hand)); }
       case FOOT_ONSLAUGHT: { List<Double> v = new ArrayList<>(); for (Piece p : us) if (p.kind.foot) v.add(pot.get(p) * 1.25); return topSum(v, Math.max(2, hand)); }
       case MOVE_FIRE_MOVE: case FIRE_AND_CLOSE: { List<Double> v = new ArrayList<>(); for (Piece p : us) if (p.missile()) v.add(pot.get(p) * 0.9 + 0.2); return topSum(v, Math.max(2, hand)); }
       case DOUBLE_TIME: { List<Double> v = new ArrayList<>(); for (Piece p : us) if (p.kind.foot) v.add(pot.get(p) * 1.1); return topSum(v, 4); }
@@ -310,7 +310,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
     for (String o : d.options) {
       double v = 0;
       switch (Inspired.Leadership.valueOf(o)) {
-        case MOUNTED_CHARGE: for (Piece p : us) if (p.kind.mounted() && distEnemy(g, p.hex, p.side) <= 3) v += 0.6; break;
+        case MOUNTED_CHARGE: for (Piece p : us) if ((g.scenario.option("BOARS_SNOUT") ? p.kind.foot && distEnemy(g, p.hex, p.side) <= 2 : p.kind.mounted() && distEnemy(g, p.hex, p.side) <= 3)) v += 0.6; break;
         case FOOT_ONSLAUGHT: for (Piece p : us) if (p.kind.foot && distEnemy(g, p.hex, p.side) <= 2) v += 0.5; break;
         case DARKEN_THE_SKY: case FIRE_AND_CLOSE: case MOVE_FIRE_MOVE: for (Piece p : us) if (p.missile() && distEnemy(g, p.hex, p.side) <= p.range()) v += 0.5; break;
         case RALLY: for (Piece p : us) v += 0.3 * Math.max(0, p.startBlocks - p.blocks); break;
@@ -426,6 +426,19 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   /** Battle Bonus or Shower Shooting before a roll: spend a token when one is to spare. */
   Action bonusDie(Game g, Decision d) {
+    if (!d.options.isEmpty() && d.options.get(0).startsWith("DUEL:")) {   // VIK12 Personal Combat: challenge with tokens to spare, answer with one
+      int t = g.tokens(d.side);
+      if (d.canDecline && t < 2) { reason = "declines the challenge"; return new Action(Action.Type.DECLINE); }
+      int bid = d.canDecline ? Math.min(2, t) : Math.min(1, t);
+      reason = "personal combat, " + bid + " token(s)";
+      return new Action(Action.Type.SPEND, "DUEL:" + bid);
+    }
+    if (d.options.contains("SHIELD_WALL")) {   // Shield Wall: only with enemy units close to its supported foot units
+      int near = 0;
+      for (Piece u : units(g, d.side)) if (u.kind.foot && Combat.supported(g, u) && distEnemy(g, u.hex, u.side) <= 2) near++;
+      if (near < 2 || g.tokens(d.side) < 2) { reason = "keeps its token"; return new Action(Action.Type.DECLINE); }
+      reason = "forms a shield wall"; return new Action(Action.Type.SPEND, "SHIELD_WALL");
+    }
     if (d.options.isEmpty() || g.tokens(d.side) < 2) { reason = "keeps its token"; return new Action(Action.Type.DECLINE); }
     reason = "spends a token for an extra die";
     return new Action(Action.Type.SPEND, d.options.get(0));
