@@ -1436,6 +1436,7 @@
  "ui.panel.changeSide": "Van kant wisselen…",
  "ui.panel.clickArmy": "Klik om de hand van dit leger te tonen",
  "ui.panel.clickCard": "{0} — klik op een kaart in je hand om die te spelen",
+ "ui.panel.cnt.cmd": "{0|one:# bevelkaart in de hand|other:# bevelkaarten in de hand}",
  "ui.panel.combatHint": "{0} — klik op een rood doel (dobbelstenen getoond) voor {1}",
  "ui.panel.commandCards": "Bevelkaarten",
  "ui.panel.concede": "De slag opgeven…",

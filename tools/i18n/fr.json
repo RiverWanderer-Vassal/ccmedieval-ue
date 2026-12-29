@@ -1436,6 +1436,7 @@
  "ui.panel.changeSide": "Changer de camp…",
  "ui.panel.clickArmy": "Cliquez pour afficher la main de cette armée",
  "ui.panel.clickCard": "{0} — cliquez sur une carte de votre main pour la jouer",
+ "ui.panel.cnt.cmd": "{0|one:# carte de commandement en main|other:# cartes de commandement en main}",
  "ui.panel.combatHint": "{0} — cliquez sur une cible rouge (dés indiqués) pour {1}",
  "ui.panel.commandCards": "Cartes de commandement",
  "ui.panel.concede": "Abandonner la bataille…",

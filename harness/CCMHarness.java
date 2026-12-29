@@ -19,6 +19,7 @@ import javax.swing.*;
  *   xvfb-run java -cp <VASSAL lib>/*:build/harness CCMHarness <vmod> <out dir> <steps>   (-Dscen=001 -Dw=1440 -Dh=810)
  */
 public class CCMHarness {
+  static volatile boolean diceBad;
   static PrintStream log; static String OUT;
   public static void main(String[] a) throws Exception {
     String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]); OUT = out;
@@ -97,6 +98,20 @@ public class CCMHarness {
       }
     }
     idle(); Thread.sleep(1500); idle();
+    // dice on the battlefield (core DiceLanding): the dice last thrown lie clear of the fight's hexes (no die near the middle
+    // of one, never two in one), so no unit's strength is covered
+    SwingUtilities.invokeAndWait(() -> { try {
+      Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); Class<?> k = bc.getClass();
+      java.lang.reflect.Field fd = k.getDeclaredField("lastDice"), fk = k.getDeclaredField("lastKeep"), fr = k.getDeclaredField("R");
+      fd.setAccessible(true); fk.setAccessible(true); fr.setAccessible(true);
+      double[][] pos = (double[][]) fd.get(bc); @SuppressWarnings("unchecked") Set<Board.Hex> keep = (Set<Board.Hex>) fk.get(bc);
+      if (pos == null) { log.println("DICECHECK no dice thrown"); return; }
+      java.lang.reflect.Method cm = k.getDeclaredMethod("centre", Board.Hex.class); cm.setAccessible(true);
+      List<java.awt.geom.Point2D> fight = new ArrayList<>(); for (Board.Hex h : keep) fight.add((java.awt.geom.Point2D) cm.invoke(bc, h));
+      boolean ok = ccue.ui.DiceLanding.clear(pos, fight, ((Number) fr.get(bc)).doubleValue());
+      log.println("DICECHECK " + (ok ? "OK" : "FAIL") + ": " + (pos.length - 1) + " dice, " + keep.size() + " hexes in the fight");
+      if (!ok) diceBad = true;
+    } catch (Exception ex) { log.println("DICECHECK " + ex); } });
     snap(gm, out + "/5_after_play.png");
     if (Arrays.asList(System.getProperty("opts", "").split(",")).contains("BATTLE_CLOSEUP")) {   // the close-up centres the fight, then gives the view back
       Thread.sleep(4500); idle();
@@ -172,7 +187,7 @@ public class CCMHarness {
     log.println("HISTORY NOW " + (m.game() == null ? 0 : m.game().historySize()));
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
-    log.println(same && logSame ? "RESULT OK" : "RESULT MISMATCH");
+    log.println(same && logSame && !diceBad ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }
