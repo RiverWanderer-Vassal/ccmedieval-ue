@@ -30,6 +30,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Battle Bonus [bfa.BATTLE_BONUS]
 - Bravery [bfa.BRAVERY]
+- Leader's escape [bfa.ESCAPE]
 - Light Cavalry Swarm [bfa.LIGHT_CAVALRY_SWARM]
 - Move a Leader [bfa.MOVE_A_LEADER]
 - Rally on Leader [bfa.RALLY_ON_LEADER]
@@ -75,6 +76,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Scout [card.SCOUT]
 - a hidden card [card.hidden]
 
+## check
+
+- {0} has {1} blocks. [check.blocks]
+- {0} holds {1} Command cards; its Command is {2}. [check.cardsCommand]
+- More than one Leader on {0}. [check.stackLeaders]
+- More than one unit on {0}. [check.stackUnits]
+
 ## err
 
 - The battle has already started. [err.alreadyStarted]
@@ -91,6 +99,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - That card is not in your hand. [err.cardNotInHand]
 - First Strike is played when the enemy declares a Close Combat. [err.firstStrikeOnlyDefending]
 - The battle is over. [err.gameOver]
+- A battle is half-fought: play cannot go on as it stands. [err.halfBattle]
 - Move a unit, or Done. [err.moveOrFinish]
 - No Inspired Action token can be spent now. [err.noToken]
 - That is not possible now. [err.notLegalNow]
@@ -101,6 +110,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Order units, or Done. [err.orderOrFinish]
 - That override is not possible. [err.override]
 - Play a Command card first. [err.playCard]
+- Put the position right before going back to the rules. [err.returnCheck]
 - {0} charged and must battle. [err.warriorMustBattle]
 
 ## face
@@ -277,6 +287,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} battles back against {1}. [log.battleBack]
 - The blast strikes {0}: {1}, {2|one:# hit|other:# hits}. [log.blast]
 - {0} makes a bonus Close Combat against {1}. [log.bonusCombat]
+- {0} reaches the enemy camp at {1}. [log.campOnce]
 - {0} pitches a camp where it stands. [log.campPlaced]
 - {0} destroys the camp at {1}. [log.campRemoved]
 - {0} takes the camp at {1}. [log.campTaken]
@@ -335,6 +346,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} cannot evade. [log.leaderCannotEvade]
 - Leader casualty check for {0}: {1}. [log.leaderCheck]
 - {0} is eliminated. [log.leaderEliminated]
+- {0} escapes: a full retreat of 3 hexes. [log.leaderEscapes]
 - {0} evades from {1} to {2}. [log.leaderEvades]
 - {0} is lost: {1} wins the battle at once. [log.leaderLostBattle]
 - {0} evades off the battlefield. [log.leaderOff]
@@ -342,14 +354,32 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} cannot escape a third enemy hex and is eliminated. [log.leaderTrapped]
 - Leaders orders {0|one:# leader|other:# leaders} and their units. [log.leadersOrdered]
 - {0} loses {1|one:# block|other:# blocks} ({2} left). [log.loses]
+- The table is back to the rules. [log.manualAllOff]
+- The table plays in Manual ({0}). [log.manualAllOn]
+- The table plays in Manual, Supervised ({0}). [log.manualAllOnSupervised]
 - Correction: {0} brought back to {1}, as in the imported log. [log.manualBack]
+- Manual: {0} discards a card at random ({1}). [log.manualDiscardRandom]
+- Manual: {0} draws a card at random. [log.manualDraw]
+- {0} is back to the rules. [log.manualOff]
+- {0} plays in Manual ({1}). [log.manualOn]
+- {0} plays in Manual, Supervised ({1}). [log.manualOnSupervised]
+- Manual: {0} ordered. [log.manualOrder]
+- Manual: {0} dice rolled: {1}. [log.manualRoll]
+- Manual: {0} rolls {1} at {2}: {3|one:# hit|other:# hits}, {4|one:# flag|other:# flags}. [log.manualRollAt]
+- Manual: {0} played in Manual at actions {1}–{2}. [log.manualSpan]
 - Correction: {0} holds {2} as in the imported log ({1} goes back to the deck). [log.manualSwap]
+- Manual: {0} takes {1} from the discards. [log.manualTake]
+- Manual: {0} not ordered. [log.manualUnorder]
 - {0} takes the banner marker: {2} loses a Victory Banner. [log.markerTaken]
 - Marsh check for {0}: {1}. [log.marshCheck]
 - {0} misfires and loses a block ({1} left). [log.misfire]
 - {0} misfires and is destroyed (no banner). [log.misfireDestroyed]
 - {0} re-rolls its leader symbols: {1}. [log.misfireReroll]
 - {0} makes a Momentum Advance from {1} to {2}. [log.momentum]
+- Rules monitor: {0} dice rolled; the rules give {1}. [log.monitorDiceNo]
+- Rules monitor: {0} dice, as the rules give. [log.monitorDiceOk]
+- Rules monitor: {0} to {1} is not a move the rules allow now. [log.monitorMoveNo]
+- Rules monitor: {0} to {1} is a move the rules allow. [log.monitorMoveOk]
 - {0} moves from {1} to {2}. [log.moves]
 - {0} moves first. [log.movesFirst]
 - {0} must retreat {1|one:# hex|other:# hexes}. [log.mustRetreat]
@@ -364,6 +394,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} rolls for {1}: {2} ({3} leader symbols). [log.nobleRoll]
 - {0} waits: none of his troops may be ordered this turn. [log.nobleWaits]
 - No units of that kind: 1 unit of the player's choice may be ordered. [log.oneUnitChoice]
+- Optional rule in force: Competitive game (settings fixed; online dice only). [log.optCompetitive]
 - {0} is ordered. [log.ordered]
 - {0} is ordered to move only (a flag). [log.orderedMoveOnly]
 - {0} is ordered to enter the battlefield. [log.orderedToEnter]
@@ -394,6 +425,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The relic of {0} is gone (no Victory Banner). [log.relicRemoved]
 - {0} discards {2} and calls in {1}. [log.reserveByDiscard]
 - {0} calls in {1}'s force. [log.reserveCalled]
+- Back to the rules: play resumes at the start of {0}'s turn. [log.resumeTurn]
 - {0} cannot complete its retreat ({1|one:# hex|other:# hexes}). [log.retreatBlocked]
 - {0} retreats from {1} to {2}. [log.retreats]
 - {0} retreats from {1} to {2} (the only way open). [log.retreatsOnlyWay]
@@ -424,6 +456,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0|one:The leader symbol does|other:The # leader symbols do} not count: {1} has no leader with it or next to it (King Henry does not count as one). [log.why.noLeaderKing]
 - A symbol does not count: {0} stands in a shield wall. [log.why.shieldWall]
 - A sword does not count: {0} has better armour. [log.why.sword.armour]
+- A sword does not count: {0} stands in the chains. [log.why.sword.chains]
+- A sword does not count: {0} is behind a rampart. [log.why.sword.rampart]
 - A sword does not count: {0} is behind its stakes. [log.why.sword.stakes]
 - A sword does not count: {0} is mounted, against foot. [log.why.sword.stature]
 - A sword does not count: {0} is on the walls. [log.why.sword.wall]
@@ -431,6 +465,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## orders
 
 - a group [orders.group]
+
+## ov
+
+- Manual roll [ov.manualRoll]
 
 ## picker
 
@@ -470,6 +508,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} ({1|one:# token|other:# tokens}): spend a token for an Inspired Leadership Action? [prompt.inspire]
 - {0}'s unit is eliminated: leader casualty check (1 die, a leader symbol hits). Roll. [prompt.leaderCheck1]
 - {0}'s unit has lost blocks: leader casualty check (2 dice, two leader symbols hit). Roll. [prompt.leaderCheck2]
+- {0} is hit: spend one token to save him? He must then make a full retreat of 3 hexes. [prompt.leaderEscape]
 - {0} must evade: choose where (1 to 3 hexes back, or off the battlefield). [prompt.leaderEvade]
 - {0}: move ordered units, then Done. [prompt.move]
 - {0}: the second move (Move Fire Move, Hit & Run), then Done. [prompt.move2]
@@ -1145,6 +1184,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - commandsandcolors.net: {0|one:# game|other:# games} played; {1} won {2}%, {3} {4}%. [ui.browser.ccnStats]
 - {0} [ui.browser.century]
 - Community scenarios [ui.browser.communityOther]
+- Competitive game [ui.browser.competitive]
+- League or tournament play: the settings are fixed at the start and shown in the log, and every roll and draw is made by the online dice, never on one computer alone. [ui.browser.competitiveTip]
 - {0} shown · {1} of {2} scenarios rules-complete [ui.browser.count]
 - Group by: [ui.browser.groupBy]
 - Hidden hands [ui.browser.hiddenHands]
@@ -1163,6 +1204,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Options: [ui.browser.options]
 - Other [ui.browser.other]
 - Play as: [ui.browser.playAs]
+- Play in Manual [ui.browser.playManual]
+- The battle is set out by the rules, then the whole table plays in Manual from the first move (not with online dice). [ui.browser.playManualTip]
 - Wheel or + / − to zoom, drag to move, ⤢ or double-click to fit. [ui.browser.previewTip]
 - Round 1 [ui.browser.round.1]
 - Round 2 [ui.browser.round.2]
@@ -1720,6 +1763,53 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Line of sight off [ui.los.off]
 - Line of sight: drag from hex to hex; hold {0} as you drag to show it to the other player. The button again to finish. [ui.los.on]
 
+## ui.manual
+
+- Apply {0} hits [ui.manual.applyHits]
+- {0} asks to play in Manual: its moves are then made by hand, each logged. Reason: {1} [ui.manual.ask]
+- Your opponent asks to play the whole table in Manual: every army is then played by hand, each change logged. Reason: {0} [ui.manual.askAll]
+- Attack… with {0} (then click the target) [ui.manual.attack]
+- Back to the rules [ui.manual.backPlain]
+- Leave Manual: the rules check every move again (after a check of what needs putting right). [ui.manual.backPlainTip]
+- Back to the rules [ui.manual.backTitle]
+- {0}: Manual [ui.manual.badge]
+- Manual [ui.manual.badgeAll]
+- Victory Banner −1 ({0}) [ui.manual.bannerMinus]
+- Victory Banner +1 ({0}) [ui.manual.bannerPlus]
+- Bring back here [ui.manual.bringBack]
+- Click the unit or Leader {0} attacks. [ui.manual.clickTarget]
+- Combat by hand [ui.manual.combat]
+- {0} attacks {1}. By the rules: {2} dice. [ui.manual.combatHead]
+- Discard a card at random [ui.manual.discardRandom]
+- Draw a card (at random) [ui.manual.draw]
+- Eliminate {0} [ui.manual.eliminate]
+- Drag the unit back for its flags. [ui.manual.flagsDrag]
+- Dice (1–16): [ui.manual.howMany]
+- Leader check (2 dice) [ui.manual.leaderCheck]
+- Manual [ui.manual.menu]
+- Move {0} to… (then click a hex) [ui.manual.moveTo]
+- No Battle: nothing rolled. [ui.manual.noBattle]
+- There are no discards. [ui.manual.noDiscards]
+- That is not an enemy piece: no battle. [ui.manual.noTarget]
+- Order {0} [ui.manual.order]
+- Play in Manual… [ui.manual.playInAll]
+- Turn the rules off: units are moved, hit and brought back by hand, each change logged. The rules come back on from the red strip at the top of the battlefield. [ui.manual.playInAllTip]
+- Put these right first (Manual stays on): [ui.manual.putRight]
+- Recover a hit ({0}) [ui.manual.recoverHit]
+- {0} hits, {1} flags. [ui.manual.result]
+- Roll dice… [ui.manual.rollDice]
+- Turn the rules back on? Play goes on as it stands. [ui.manual.rulesOn]
+- Turn the rules back on? A battle was left half-fought and can't be resumed, so play goes on from the start of {0}'s turn. [ui.manual.rulesOnTurn]
+- started in Manual [ui.manual.startedIn]
+- Supervised [ui.manual.supervised]
+- Supervised: the rules monitor reports each Manual move in the battle log [ui.manual.supervisedTick]
+- Nothing is stopped: the monitor says whether each move or roll is one the rules allow. [ui.manual.supervisedTip]
+- Take a card from the discards… [ui.manual.takeDiscard]
+- Take a hit ({0}) [ui.manual.takeHit]
+- Manual tools [ui.manual.tools]
+- Cancel the order of {0} [ui.manual.unorder]
+- Why should the table play in Manual? Every army is then played by hand, each change logged. (The reason goes to the battle log; online, your opponent is asked to agree.) [ui.manual.whyAll]
+
 ## ui.mapTip
 
 - Add a comment on the last action to your test report [ui.mapTip.comment]
@@ -1740,6 +1830,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - This game is being logged automatically to {0} [ui.module.autoLog]
 - Automatic log could not be started: {0} [ui.module.autoLogFailed]
 - Close [ui.module.close]
+- Competitive game: the dice can't be rolled on one player's computer alone. Try again when your opponent is connected or the online dice can be reached. [ui.module.competitiveSecureOnly]
 - Your opponent declined. [ui.module.declined]
 - Dice service address (leave as it is) [ui.module.diceUrl]
 - CCM UE: {0} [ui.module.flash]
@@ -2013,6 +2104,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Stand; skip reactions this turn [ui.panel.skipTurn]
 - Solo: the defender plays First Strike! [ui.panel.soloFirstStrike]
 - Battle Bonus (+{0}, 1 token) [ui.panel.spend.BATTLE_BONUS]
+- Save the leader (1 token) [ui.panel.spend.ESCAPE]
 - Shield Wall (1 token) [ui.panel.spend.SHIELD_WALL]
 - Start game [ui.panel.startGame]
 - Stay [ui.panel.stay]
@@ -2220,6 +2312,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.rulesNote
 
 - Rules note: [ui.rulesNote.prefix]
+
+## ui.rulesOff
+
+- Off the battlefield… [ui.rulesOff.offBoard]
+- Drag a piece onto a hex to bring it back: a unit comes back at full strength, a Leader onto a hex without a Leader. [ui.rulesOff.offBoardHow]
+- No unit or Leader has left the battlefield. [ui.rulesOff.offBoardNone]
+- That hex is taken: drop the piece on a free hex. [ui.rulesOff.offBoardTaken]
+- The units and Leaders that have left the battlefield: drag one onto a hex to bring it back. [ui.rulesOff.offBoardTip]
+- RULES OFF: Manual, changes are made by hand [ui.rulesOff.strip]
+- Click to turn the rules back on [ui.rulesOff.stripTip]
 
 ## ui.server
 

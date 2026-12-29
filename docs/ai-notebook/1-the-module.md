@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.81: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.84: module description and reuse guide
 
 Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.149.0 (9136268)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.81; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Version:** 0.0.84; **library description:** Ultimate Edition - taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.149.0 (9136268))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,15 +18,22 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.81
+### What is new in 0.0.84
 
 ```
-0.0.81 (29 Dec 2026) - Scenario browser: tours before the battle
-- Under the battlefield preview, four tours as in Napoleonics: Objectives (the battle, who moves first, the banners to
-  win, each objective lit, then the special rules), Units (each unit type of each army, lit, with its card), Leaders
-  (each Leader, lit, with the unit he is attached to) and Terrain (each kind of terrain, lit, with how it affects
-  movement and battle). Back, Next and Cancel step through them; the battlefield keeps its size. A unit hidden in
-  ambush is never shown.
+0.0.84 (29 Dec 2026) - Manual play: the rules off
+- More > Manual > Play in Manual... turns the rules off for the whole table (a reason is asked; online, your opponent is
+  asked to agree). A red edge and a "RULES OFF" strip show it; a click on the strip turns the rules back on.
+- With the rules off, units and Leaders are dragged where they go (Shift: the Leader), and a right-click takes or
+  recovers a hit, orders, moves, eliminates, or attacks by hand: the dice the rules give are offered, the hits and flags
+  are counted, with Apply hits and the Leader check.
+- Manual tools: Off the battlefield (a palette of lost pieces, dragged back onto a hex at full strength), Roll dice,
+  Draw a card, Take a card from the discards, Discard at random, and Victory Banners +1/-1. Every change is logged.
+- Supervised: the battle log says whether each move or roll is one the rules allow; nothing is stopped.
+- Back to the rules checks the position first (one unit and one Leader a hex, blocks within strength, the hand the
+  Command gives), then play goes on as it stands, or from the start of the turn if a battle was left half fought.
+- New game: "Play in Manual" sets the battle out by the rules, then the whole table plays with the rules off (not with
+  online dice). The computer never plays an army while the rules are off.
 ```
 
 ### Materials in the module
@@ -76,7 +83,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 203
 
-**Translations (keys per language):** da 2032, de 2032, en 2018, es 2032, fr 2032, it 2032, ja 2032, ko 2032, nl 2032, pl 2032, scen_da 1229, scen_de 1229, scen_es 1229, scen_fr 1229, scen_it 1229, scen_ja 1229, scen_ko 1229, scen_nl 1229, scen_pl 1229, scen_zh 1229, zh 2032
+**Translations (keys per language):** da 2122, de 2122, en 2108, es 2122, fr 2122, it 2122, ja 2122, ko 2122, nl 2122, pl 2122, scen_da 1232, scen_de 1232, scen_es 1232, scen_fr 1232, scen_it 1232, scen_ja 1232, scen_ko 1232, scen_nl 1232, scen_pl 1232, scen_zh 1232, zh 2122
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 110 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
