@@ -21,6 +21,7 @@ public final class ScriptedRules {
     leaderHelmets();
     evadeRules();
     leaderEvadeRoute();
+    loneLeaderStopsRetreat();
     parthianShot();
     hillCaps();
     campCaps();
@@ -81,6 +82,24 @@ public final class ScriptedRules {
       StringBuilder sb = new StringBuilder(); for (int i = n; i < g.logMsgs().size(); i++) if (!g.logMsgs().get(i).key.equals("log.leaderEvades")) sb.append(g.logMsgs().get(i).key).append(' ');
       eq(c[0], c[1], sb.toString());
     }
+  }
+  /** A retreat that reaches a lone friendly leader stops there and loses no blocks for the rest (Mark, 29 Dec 2026: "a
+   *  retreating unit that stops on a lone leader will ignore all further retreats"), and the automatic flags count it. */
+  static void loneLeaderStopsRetreat() {
+    Game g0 = game("unit: BOTTOM M 6,5");
+    List<Board.Hex> back = Combat.evadeSteps(g0, at(g0, "6,5"), Board.parse("6,5"));
+    yes("a way back to test with", !back.isEmpty());
+    Board.Hex lh = back.get(0);
+    List<String> l = new ArrayList<>(); l.add("unit: BOTTOM M 6,5"); l.add("leader: BOTTOM General " + lh);
+    for (int i = 1; i < back.size(); i++) l.add("unit: TOP M " + back.get(i));   // every other way back blocked
+    Game g = game(l.toArray(new String[0]));
+    Piece u = at(g, "6,5"); int blocks = u.blocks;
+    eq("a lone leader on the way back: the whole retreat counts as made", 3, Combat.reach(g, u, u.hex, 3));
+    g.push(new Combat.Retreat(null, u.id, 3, false)); g.pump();
+    while (g.decision() != null && g.decision().kind == Decision.Kind.RETREAT) g.apply(new Action(Action.Type.RETREAT, String.valueOf(g.decision().hexes.get(0))));
+    eq("the unit stops on the leader's hex", lh, u.hex);
+    eq("no block lost for the hexes left", blocks, u.blocks);
+    yes("the log says it stopped with the leader", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.leaderAttachesStop")));
   }
   static String rolls(String faces) {
     StringBuilder sb = new StringBuilder("|~");
