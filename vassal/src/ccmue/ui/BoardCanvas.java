@@ -318,6 +318,7 @@ public final class BoardCanvas extends JComponent {
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
         cwPress = null;
+        altAt = e.isAltDown() && SwingUtilities.isLeftMouseButton(e) ? e.getPoint() : null;   // a flare if released where pressed, else a pan
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && cwHit(e.getPoint())) { cwPress = e.getPoint(); cwMoved = false; pressAt = null; return; }   // the combat window: drag it, or click to close
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !cards.plays.isEmpty()) {   // a card played, landed here: click it away, or drag it aside (core CardLanding)
           Point2D b = toBoard(e.getX(), e.getY());
@@ -338,6 +339,10 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mouseDragged(MouseEvent e) { if (cards.holding()) { Point2D b = toBoard(e.getX(), e.getY()); cards.drag(b.getX(), b.getY(), e.getPoint()); } }
       @Override public void mouseReleased(MouseEvent e) {
+        if (altAt != null && SwingUtilities.isLeftMouseButton(e)) {   // Alt / Option + click: a flare here and on every other board (core Flares)
+          Point at = altAt; altAt = null;
+          if (at.distance(e.getPoint()) < 5 && c != null) { Hex fh = hexAt(e.getPoint()); if (fh != null) { c.flare(fh); return; } }
+        }
         if (cards.holding()) { cards.release(e.getPoint()); return; }
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
@@ -486,6 +491,7 @@ public final class BoardCanvas extends JComponent {
       paintHoldObjectives(pg, true);
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
+      if (!flares.isEmpty()) flares.paint(pg, this::centre, R, ccue.show.Clock.now());   // core Flares
     } finally { pg.dispose(); }
     paintPieces(g);
     ccue.ui.ProjectingGraphics ug = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.UPRIGHT);
@@ -719,6 +725,7 @@ public final class BoardCanvas extends JComponent {
     paintLabels(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
+    if (!flares.isEmpty()) flares.paint(g, this::centre, R, ccue.show.Clock.now());   // core Flares
     paintCombatWindow(g);
     cards.paint(g);   // cards played, landed on the battlefield (core CardLanding)
     if (panel != null) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
@@ -1567,14 +1574,19 @@ public final class BoardCanvas extends JComponent {
     Game gm = g();
     StringBuilder sb = new StringBuilder("<html>");
     boolean full = ViewOptions.on(Opt.ACCESSIBLE_TEXT);
-    sb.append("<b>").append(I18n.cap(full ? I18n.describe(gm, at) : I18n.place(gm, at))).append("</b><br>");
     Piece u = gm.unitAt(at), l = gm.leaderAt(at);
+    // plain open ground names no place: the hover starts with the pieces, and an empty open hex has none at all (Mark,
+    // 29 Dec 2026: "mouseovers do not need to start clear / open ground unless a modifying terrain feature is present")
+    String lbl = gm.board.label(at);
+    boolean plain = gm.board.terrain(at).name().equals("CLEAR") && (lbl == null || lbl.isEmpty()) && !full;
+    if (!plain) sb.append("<b>").append(I18n.cap(full ? I18n.describe(gm, at) : I18n.place(gm, at))).append("</b><br>");
+    int bare = sb.length();
     if (u != null) {
       sb.append(MiniAid.unit(gm, u));
       if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
         .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
     } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
-    { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append("<hr>").append(tt); }
+    { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append(sb.length() > bare ? "<hr>" : "").append(tt); }
     for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
       Scenario.Hold hd = gm.scenario.holds.get(i);
       if (!hd.hexes.contains(at)) continue;
@@ -1587,6 +1599,7 @@ public final class BoardCanvas extends JComponent {
       Piece a = gm.piece(selected);
       if (gm.targets(a).contains(at)) sb.append("<br><font color='#aa1111'><b>").append(I18n.t("ui.dice", gm.previewDice(a, at))).append("</b></font>");
     }
+    if (plain && sb.length() == bare) return null;   // nothing here worth a hover
     return sb.append("</html>").toString();
   }
 
@@ -1598,7 +1611,7 @@ public final class BoardCanvas extends JComponent {
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
     ccue.ui.HoverLevel lv = ViewOptions.hoverLevel();
     String html;
-    if (lv == ccue.ui.HoverLevel.FULL) html = hoverHtml(hover);
+    if (lv == ccue.ui.HoverLevel.FULL) { html = hoverHtml(hover); if (html == null) return; }
     else {
       StringBuilder sb = new StringBuilder();
       if (lv == ccue.ui.HoverLevel.SUMMARY && (u != null || l != null)) {
@@ -1946,6 +1959,12 @@ public final class BoardCanvas extends JComponent {
     return true;
   }
   /** The units still to move (or the possible attackers), outlined, pulsing, for a moment. */
+  /** Flares (core v0.147.0): Alt / Option + click; shown for a few seconds with the sender's name. */
+  final ccue.ui.Flares<Hex> flares = new ccue.ui.Flares<>();
+  Point altAt;
+  final javax.swing.Timer flareTimer = new javax.swing.Timer(30, e -> { if (!flares.prune(ccue.show.Clock.now())) ((javax.swing.Timer) e.getSource()).stop(); repaint(); });
+  /** Shows a flare on a hex, with the name of the player who sent it. */
+  public void flareAt(Hex h, String who) { if (h == null) return; flares.add(h, who, ccue.show.Clock.now()); flareTimer.start(); repaint(); }
   void paintStillToMove(Graphics2D g) {
     if (stillToMove.isEmpty() || g() == null) return;
     double ph = (System.currentTimeMillis() - stillAt) / 500.0, a = 0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI));

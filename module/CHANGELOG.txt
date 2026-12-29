@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.75 (29 Dec 2026) - Start here, Find an opponent, flares
+- Start here on the Start Screen (framed in gold): three steps to your first battle against VarRobot. Open the rules,
+  look at the Player Aids, then a small battle from the base game with a side drawn at random and a hint window for
+  each step of your turn. It goes once you have finished a battle against the computer, or when you say so.
+- Tools > Find an opponent...: the battle on the board goes up in a room of its own on the Vassal server, and the first
+  player to come in plays you. Stop looking at any time.
+- Flares: Alt (Option on a Mac) + click on a hex shows red rings there for a few seconds, with your name, on every
+  player's board. Never logged.
+- About lists the module's languages, each by its own name; a click says how to switch.
+- Hovers: plain open ground no longer says "Open ground", and an empty open hex shows no hover at all.
+- In all 11 languages. Shared core v0.148.0.
+
 0.0.74 (29 Dec 2026) - Touch move, End turn before the draw, clicks that move on
 - End turn before the draw: when your turn's play is over, press End turn (draw). Until then, Back can still take back
   your last step. The computer ends its own turns at once; the Move a Leader window counts as the press. New games only.

@@ -195,6 +195,16 @@ public final class ScenarioBrowser extends JPanel {
   public java.util.function.Predicate<Scenario> mayStart;
   /** Presses Start again (after the boxes question was answered). */
   public void pressStart() { start.doClick(); }
+  /** Start here › a starter battle (core StartHere): that battle selected, a side drawn at random, the computer on the
+   *  other side. */
+  public void firstBattle(String code) {
+    for (Scenario sc : all) if (sc.code.equals(code)) { selected = sc; break; }
+    search.setText(""); tourItem = null; rebuild();
+    JRadioButton r = sideButtons.get(RANDOM); if (r != null && r.isEnabled()) r.setSelected(true);
+    opponentEnable();
+    if (opponent.isEnabled() && opponent.getItemCount() > 1) opponent.setSelectedIndex(1);
+    turnBasedEnable();
+  }
   /** The player plays alone: both sides, or against the computer (GMT's boxes: a battle played alone needs them owned). */
   public boolean playsSolo() {
     JRadioButton s = sideButtons.get(SOLO);

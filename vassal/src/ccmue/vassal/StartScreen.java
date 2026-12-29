@@ -72,6 +72,7 @@ final class StartScreen {
     s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> m.show("game")).always());
     if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), m::newGame));   // the Guest joins and opens games, never sets one up
+    if (!Edition.GUEST && !busy && FirstBattle.offered()) s.verbs.add(ccue.ui.FrontDoor.Action.staying(FirstBattle.label(), I18n.t("ui.first.buttonTip"), () -> FirstBattle.show(m)));   // Start here (core StartHere)
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), m::playOnline));
     {   // Turn-based games (as CCN UE): "Your move: N turn-based games" while any wait for this player
       java.util.List<String> w = ServerPlay.waiting; final int nw = w == null ? 0 : w.size(); shownWaiting = nw;
@@ -110,6 +111,7 @@ final class StartScreen {
     m.show("front");
     m.maximiseOnce();
     if (!Edition.GUEST && CCMUEModule.quickSetup != null && CCMUEModule.quickSetup.showAtStart(m.newInstall)) { m.newInstall = false; SwingUtilities.invokeLater(m::openQuickSetup); }   // a new install: the Quick setup first
+    if (!Edition.GUEST && FirstBattle.offered()) ccue.ui.StartHere.goldFrame(card, FirstBattle.label());   // framed in gold (core StartHere)
     JButton def = ccue.ui.FrontDoor.defaultButton(card);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
   }
@@ -129,7 +131,15 @@ final class StartScreen {
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> text(m, "CREDITS.txt", I18n.t("ui.module.menuCredits"))));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, () -> text(m, "LICENSE.txt", I18n.t("ui.module.menuLicence"))));
     a.closeLabel = I18n.t("ui.module.close");
-    a.footerRight = ccue.vassal.ModuleAbout.vassalBadge(new java.awt.Color(0x9aa4c0));
+    {   // Play in your language (core v0.148.0 LanguageRow): each language by its own name; a click says how to switch
+      javax.swing.JPanel foot = new javax.swing.JPanel(new java.awt.BorderLayout(0, 4)); foot.setOpaque(false);
+      javax.swing.JComponent langs = ccue.ui.LanguageRow.row(I18n.t("ui.alpha.langs"), ccue.ui.LanguageRow.LANGS,
+          l -> ccmue.engine.Text.of(l).t("ui.alpha.langHow", ccue.setup.Settings.where()), null, new java.awt.Color(0x9aa4c0), new java.awt.Color(0xe8c870));
+      langs.setOpaque(false);
+      foot.add(langs, java.awt.BorderLayout.CENTER);
+      foot.add(ccue.vassal.ModuleAbout.vassalBadge(new java.awt.Color(0x9aa4c0)), java.awt.BorderLayout.EAST);
+      a.footerRight = foot;
+    }
     JDialog d = ccue.ui.FrontDoor.about(GameModule.getGameModule().getPlayerWindow(), a);
     ccmue.ui.AboutLinks.apply(d);   // the policy's name clickable
     ccue.ui.OneWindow.track("ccm.about", d);
