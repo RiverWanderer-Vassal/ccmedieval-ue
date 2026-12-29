@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.109 (29 Dec 2026) - Walaja and Al-Qadissiyah
+- Battle of Walaja (MS02) and Al-Qadissiyah (MS04) are now complete and in the browser. Every Medieval battle is now
+  playable; the half-finished "Yarmuk" copy is gone (Battle of Yarmouk covers that battle).
+- Walaja: impassable hills behind both baselines (a retreat into them costs blocks). On their third turn the Arabs
+  place their cavalry and two leaders in the hills behind the Sassanids; they are not in play until they move out, never
+  go back in, and retreat toward the Sassanid side. Fall Back: an attacked Arab unit may take one sword as a flag.
+- Elephants: move 2, ignore swords, no support or leader benefit; they battle with the defender's dice (one die against
+  a lone leader) and roll their swords again once. An elephant forced back first rampages (two dice on each adjacent
+  unit, friend and foe, symbols only); if units block its retreat they lose a block per flag and it stays put.
+- Al-Qadissiyah: the Immortals (5 blocks, ignore a flag), Rostam worth two banners, a Sassanid retreat into the
+  al-Atiq canal flees the battlefield, the Uzeib camps taken for a banner, and the Sword of Allah.
+
 0.0.108 (29 Dec 2026) - GMT view, sharp Inspired Action sheets
 - Scenario browser: a GMT view button by the map shows GMT's own printed set-up map for the 39 battles GMT published
   (base game and Crusades), cut from the rule books at their full resolution. Other battles grey the button out. The

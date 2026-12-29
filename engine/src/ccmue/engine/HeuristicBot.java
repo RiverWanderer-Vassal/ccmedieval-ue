@@ -451,6 +451,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       return new Action(Action.Type.SPEND, "DUEL:" + bid);
     }
     if (d.options.contains("KEEP")) { reason = "keeps the cavalry with a token"; return new Action(Action.Type.SPEND, "KEEP"); }   // PR01
+    if (d.options.contains("FALLBACK")) { reason = "falls back rather than lose a block"; return new Action(Action.Type.SPEND, "FALLBACK"); }   // MS02
     if (d.options.contains("ESCAPE")) { reason = "saves the leader with a token"; return new Action(Action.Type.SPEND, "ESCAPE"); }   // BYZ01: a leader is worth a token
     if (d.options.contains("SHIELD_WALL")) {   // Shield Wall: only with enemy units close to its supported foot units
       int near = 0;
@@ -490,6 +491,12 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   Action advance(Game g, Decision d) {
     Piece u = d.subject > 0 ? g.piece(d.subject) : null;
+    if (g.procs.peek() instanceof Walaja.Arrive && !d.hexes.isEmpty()) {   // MS02: behind the enemy, nearest its units
+      Hex best = null; int bd = Integer.MAX_VALUE;
+      for (Hex h : d.hexes) { int dd = distEnemy(g, h, d.side); if (dd < bd) { bd = dd; best = h; } }
+      reason = "comes round behind the enemy at " + best;
+      return new Action(Action.Type.ADVANCE, best.toString());
+    }
     if (u == null && g.procs.peek() instanceof Byzantine.WoodsAmbush && !d.hexes.isEmpty()) {   // BYZ04: out of the woods nearest the enemy
       Hex best = null; int bd = Integer.MAX_VALUE;
       for (Hex h : d.hexes) { int dd = distEnemy(g, h, d.side); if (dd < bd && dd >= 2) { bd = dd; best = h; } }

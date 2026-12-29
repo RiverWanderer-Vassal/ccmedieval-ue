@@ -917,6 +917,11 @@ public final class GamePanel extends JPanel {
           if (d.canDecline) button(I18n.t("ui.panel.noDuel"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
           break;
         }
+        if (d.options.contains("FALLBACK")) {   // MS02 Fall Back: a sword taken as a flag
+          button(I18n.t("ui.panel.fallBack"), () -> act(new Action(Action.Type.SPEND, "FALLBACK")), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.fallBackTip"));
+          button(I18n.t("ui.panel.takeHit"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
+          break;
+        }
         for (String o : d.options) tile(o, g.sheet(d.side).battleBonus, null).addActionListener(e -> act(new Action(Action.Type.SPEND, o)));
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;

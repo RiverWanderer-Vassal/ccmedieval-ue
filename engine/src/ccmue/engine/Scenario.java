@@ -91,7 +91,7 @@ public final class Scenario {
    * in the section named (flank=). Reinforcements (reinforce:) arrive by themselves once their side has N banners.
    */
   public static final class Reserve { public String group; public Side side; public int afterTurns = 1; public Set<Card> cards = EnumSet.noneOf(Card.class);
-    public boolean single, discard, token, sectioned, free; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners;
+    public boolean single, discard, token, sectioned, free; public Flank flank; public final List<Hex> enter = new ArrayList<>(); public int atBanners; public int turn; public boolean reverse;
     /** reinforce lead=N: the force arrives once its side leads by N banners (GI03: the Heruli). */
     public int lead; }
   public final List<Reserve> reserves = new ArrayList<>();
@@ -235,6 +235,8 @@ public final class Scenario {
             else if (w[i].startsWith("lead=")) r.lead = Integer.parseInt(w[i].substring(5));
             else if (w[i].startsWith("flank=")) r.flank = Flank.valueOf(w[i].substring(6));
             else if (w[i].startsWith("enter=")) for (String h : w[i].substring(6).split(";")) r.enter.add(Board.parse(h));
+            else if (w[i].startsWith("turn=")) r.turn = Integer.parseInt(w[i].substring(5));   // MS02: placed at the start of the side's turn N
+            else if (w[i].equals("reverse")) r.reverse = true;   // MS02: retreats toward the enemy baseline
             else if (w[i].equals("single")) r.single = true;
             else if (w[i].equals("discard")) r.discard = true;
             else if (w[i].equals("token")) r.token = true;   // JB06: calling it costs an Inspired Action token

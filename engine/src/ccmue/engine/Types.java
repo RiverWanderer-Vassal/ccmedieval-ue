@@ -57,9 +57,8 @@ public final class Types {
     THKC("Templar Heavy Knight Cavalry",  false, Weight.HEAVY,  Armour.KNIGHT,  2, 2, 4, 0, 2, true,  Evade.FOOT),
     HHKC("Hospitaller Heavy Knight Cavalry", false, Weight.HEAVY, Armour.KNIGHT, 2, 2, 4, 0, 2, true, Evade.FOOT),
     SHC("Super Heavy Cataphract Cavalry", false, Weight.HEAVY,  Armour.SUPER,   2, 2, 4, 0, 2, true,  Evade.FOOT),
-    // Community scenarios (Arab Ascendancy): the Sassanid elephant. Its rules are not in the GMT books: scenarios with
-    // elephants stay marked as not yet rules-complete.
-    EL("Elephant",                        false, Weight.HEAVY,  Armour.HEAVY,   2, 2, 4, 0, 2, true,  Evade.NEVER),
+    // Community scenarios (Arab Ascendancy): the Sassanid elephant, with MS04's own rules (Elephant.java).
+    EL("Elephant",                        false, Weight.HEAVY,  Armour.HEAVY,   2, 2, 4, 0, 1, true,  Evade.NEVER),
     // Wars of the Roses (DrOrpheus's unofficial expansion notes, New Units): artillery (2 blocks, 1 hex and no battle,
     // fire 6 hexes) and hand gunners (2 hexes and no battle, fire 3 hexes). Their dice and misfires are in Combat.
     ART("Artillery",                      true,  Weight.HEAVY,  Armour.HEAVY,   1, 0, 4, 6, 1, true,  Evade.NEVER, 2),
