@@ -309,7 +309,7 @@ public final class GameFilm {
   /** Art and scenarios read from the module file (when filming for a module's own Record video). */
   static void useModule(File vmod) throws IOException {
     java.util.zip.ZipFile z = new java.util.zip.ZipFile(vmod);
-    Art.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry("images/" + n); if (e == null) e = z.getEntry("sounds/" + n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
+    Art.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry("art/" + n); if (e == null) e = z.getEntry("images/" + n); if (e == null) e = z.getEntry("sounds/" + n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
     Scenarios.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry(n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
   }
 

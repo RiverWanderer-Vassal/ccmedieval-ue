@@ -27,7 +27,7 @@ final class StartScreen {
   /** The box cover (images/box-cover.jpg), or null. */
   static BufferedImage picture() {
     if (picture != null) return picture;
-    try (InputStream in = GameModule.getGameModule().getDataArchive().getInputStream("images/box-cover.jpg")) { picture = javax.imageio.ImageIO.read(in); }
+    try (InputStream in = ccmue.ui.Art.stream("box-cover.jpg")) { if (in != null) picture = javax.imageio.ImageIO.read(in); }
     catch (IOException | RuntimeException e) { picture = null; }
     return picture;
   }

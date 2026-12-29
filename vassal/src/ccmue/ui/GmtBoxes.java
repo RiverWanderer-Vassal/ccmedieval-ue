@@ -18,11 +18,11 @@ public final class GmtBoxes {
   static final String GAME = "Commands & Colors: Medieval";
   /** cover image in the module (or null), title key, page at GMT, BoardGameGeek id, search text. */
   static final String[][] BOXES = {
-    { "images/box-cover.jpg", "ui.box.base", "https://www.gmtgames.com/p-887-commands-colors-medieval-2nd-printing.aspx", "209003", "Commands & Colors Medieval" },
-    { "images/box-exp1.jpg", "ui.box.exp1", "https://www.gmtgames.com/p-899-commands-colors-medieval-expansion-1-crusades-mid-eastern-battles-1.aspx", "325623", "Commands & Colors Medieval Crusades" },
+    { "box-cover.jpg", "ui.box.base", "https://www.gmtgames.com/p-887-commands-colors-medieval-2nd-printing.aspx", "209003", "Commands & Colors Medieval" },
+    { "box-exp1.jpg", "ui.box.exp1", "https://www.gmtgames.com/p-899-commands-colors-medieval-expansion-1-crusades-mid-eastern-battles-1.aspx", "325623", "Commands & Colors Medieval Crusades" },
   };
   static BufferedImage cover(String path) {
-    try (java.io.InputStream in = VASSAL.build.GameModule.getGameModule().getDataArchive().getInputStream(path)) { return javax.imageio.ImageIO.read(in); }
+    try (java.io.InputStream in = Art.stream(path)) { return in == null ? null : javax.imageio.ImageIO.read(in); }
     catch (Exception e) { return null; }
   }
   /** The boxes' short names, 0 the Base Game, for the Quick setup's boxes question. */
