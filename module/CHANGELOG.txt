@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.78 (29 Dec 2026) - Figures larger, Leaders on standards
+- Figures are larger and spread over the hex in two staggered rows (back and front), as in Ancients; cavalry stand a
+  little taller than foot.
+- In the figures view a Leader is shown on a standard: his portrait in a round medal ringed in his army's colour, on a
+  staff with ribbons, above his unit at its left, as in Ancients. Click the standard to pick the Leader.
+- The unit's markers (special unit, relic, bows, Wars of the Roses marks) sit at the group's top right, clear of the
+  standard, and the block count shows at the front figure's bottom right.
+
 0.0.77 (29 Dec 2026) - Scenario browser, part 1
 - A Where row, as in Napoleonics: Here, Real-time (the battle opens in a room of its own on the Vassal server, and the
   first player to come in plays you) or Turn-based (in place of the Turn-based tick box).
