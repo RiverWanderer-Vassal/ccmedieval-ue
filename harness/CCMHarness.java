@@ -70,7 +70,8 @@ public class CCMHarness {
     String code = System.getProperty("scen", "001");
     SwingUtilities.invokeAndWait(() -> { try {
         java.lang.reflect.Method s = CCMUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
-        s.invoke(m, code, new TreeSet<String>()); } catch (Exception e) { e.printStackTrace(log); } });
+        TreeSet<String> o0 = new TreeSet<>(); String bot = System.getProperty("bot"); if (bot != null) o0.add("AI:" + bot + ":STANDARD::");   // -Dbot=SIDE: Varrobot holds that side (army bar shots)
+        s.invoke(m, code, o0); } catch (Exception e) { e.printStackTrace(log); } });
     idle(); Thread.sleep(800); idle();
     log.println("SET OUT: " + m.game().scenario.name + " history " + m.game().historySize());
     snap(gm, out + "/2_set_out.png");
@@ -79,7 +80,7 @@ public class CCMHarness {
     }
     SwingUtilities.invokeAndWait(() -> m.startGame());
     idle(); Thread.sleep(800); idle();
-    log.println("STARTED: decision " + m.game().decision());
+    log.println("STARTED: decision " + m.game().decision()); log.println("OPTIONS: " + m.game().options() + " avatar TOP " + (m.avatar(ccue.engine.Side.TOP) != null));
     snap(gm, out + "/3_opening.png");
     if (Boolean.getBoolean("pieceShots")) {   // each Pieces style (core PieceLook), then back to the default
       for (ccmue.ui.ViewOptions.Pieces pv : ccmue.ui.ViewOptions.Pieces.values()) {

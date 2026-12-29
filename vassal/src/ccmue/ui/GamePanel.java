@@ -1297,11 +1297,12 @@ public final class GamePanel extends JPanel {
       gr.setColor(new Color(0, 0, 0, 90)); gr.drawLine(getWidth() - 1, 0, getWidth() - 1, getHeight());
       BufferedImage emb = BoardCanvas.bannerImage(g, s);
       int pw = compact ? 30 : 38;
-      // the computer opponent's badge, at the bar's edge beside the emblem, never over it; left out on a narrow bar (as Ancients)
+      // the computer opponent: a small robot knight's head and "Varrobot" in the player's place, under the leader's name
+      // (Mark, 29 Dec 2026: "actual varrobot name (preceded by a small medieval robot icon) should go in the player name
+      // space below the historical leader name"), no longer a badge at the bar's edge
       BufferedImage av = c.avatar(s);
-      int avD = compact ? 24 : 32, avW = av != null && getWidth() >= 380 ? avD + 6 : 0;
-      if (avW > 0) { int ax = mirror ? getWidth() - 8 - avD : 8; gr.drawImage(av, ax, (H - avD) / 2, avD, avD, null); }
-      int x = mirror ? getWidth() - 8 - avW - pw : 8 + avW;
+      int avD = compact ? 13 : 16, avW = av != null ? avD + 4 : 0;
+      int x = mirror ? getWidth() - 8 - pw : 8;
       if (emb != null) gr.drawImage(emb, x, (H - pw) / 2, pw, pw, null);
       // the 2.2.0 module's turn soldier beside the emblem of the side to play
       BufferedImage soldier = Art.get("turn_soldier.png");
@@ -1311,7 +1312,7 @@ public final class GamePanel extends JPanel {
       Font nameF = new Font("Serif", Font.BOLD, compact ? 14 : 18), subF = new Font("SansSerif", Font.PLAIN, compact ? 10 : 12);
       String cmd = g.scenario.commander.get(s);
       String name = I18n.side(g, s) + (cmd != null && !cmd.trim().isEmpty() && !cmd.equalsIgnoreCase("unknown") ? " — " + cmd : "");
-      String pl = c.playerName(s);
+      String pl = av != null ? ccmue.vassal.CCMUEModule.BOT_NAME : c.playerName(s);
       String clock = c.clockText(s);   // the side's thinking time (online games): after the player, before the state
       String clockShown = clock == null ? null : c.clocksPaused() ? I18n.t("ui.clock.paused", clock) : clock;
       String pre = (pl != null ? pl + " · " : "");
@@ -1324,14 +1325,19 @@ public final class GamePanel extends JPanel {
       int nameMax = Math.max(60, (mirror ? textEdge : getWidth() - textEdge) - markers), subMax = Math.max(40, nameMax - tokW);
       Font nf = fit(gr, nameF, name, nameMax, compact ? 11 : 13);
       gr.setFont(nf); String shown = clip(gr, name, nameMax);
-      gr.setFont(subF); String subShown = clip(gr, sub, subMax);
-      int nw = gr.getFontMetrics(nf).stringWidth(shown), sw = gr.getFontMetrics(subF).stringWidth(subShown), textW = Math.max(nw, sw);
+      gr.setFont(subF); String subShown = clip(gr, sub, subMax - avW);
+      int nw = gr.getFontMetrics(nf).stringWidth(shown), sw = gr.getFontMetrics(subF).stringWidth(subShown) + avW, textW = Math.max(nw, sw);
       gr.setFont(nf); gr.setColor(Color.WHITE); gr.drawString(shown, mirror ? textEdge - nw : textEdge, compact ? 22 : 24);
-      gr.setFont(subF); gr.setColor(new Color(255, 255, 255, 215)); gr.drawString(subShown, mirror ? textEdge - sw : textEdge, compact ? 38 : 42);
+      if (av != null) {
+        Object q = gr.getRenderingHint(RenderingHints.KEY_INTERPOLATION); gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        gr.drawImage(av, mirror ? textEdge - sw : textEdge, (compact ? 38 : 42) - avD + 3, avD, avD, null);
+        gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, q == null ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : q);
+      }
+      gr.setFont(subF); gr.setColor(new Color(255, 255, 255, 215)); gr.drawString(subShown, (mirror ? textEdge - sw : textEdge) + avW, compact ? 38 : 42);
       clockArea = null;
       if (clockShown != null && subShown.startsWith(pre + clockShown)) {
         FontMetrics sfm = gr.getFontMetrics(subF);
-        int cx = (mirror ? textEdge - sw : textEdge) + sfm.stringWidth(pre), cw = sfm.stringWidth(clockShown), base = compact ? 38 : 42;
+        int cx = (mirror ? textEdge - sw : textEdge) + avW + sfm.stringWidth(pre), cw = sfm.stringWidth(clockShown), base = compact ? 38 : 42;
         clockArea = new Rectangle(cx - 3, base - sfm.getAscent() - 2, cw + 6, sfm.getHeight() + 4);
         if (c.clocksPaused()) { gr.setColor(new Color(255, 255, 255, 120)); gr.drawRoundRect(clockArea.x, clockArea.y, clockArea.width, clockArea.height, 6, 6); }
       }
