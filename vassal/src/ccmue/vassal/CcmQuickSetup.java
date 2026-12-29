@@ -33,7 +33,8 @@ final class CcmQuickSetup implements QuickSetupGame {
     p.show = on(Opt.DICE_ON_BOARD) && on(Opt.MOVE_ANIM) ? (p.show == Profile.Show.CINEMATIC ? Profile.Show.CINEMATIC : Profile.Show.STANDARD)
         : Profile.Show.BRISK;   // core v0.101.0: None is gone, Brisk is the light one
     p.sound = on(Opt.SOUND) ? Profile.Sound.ON : Profile.Sound.OFF;
-    p.units = Profile.Units.BLOCKS;
+    ViewOptions.Pieces pc = ViewOptions.pieces();
+    p.units = pc == ViewOptions.Pieces.FIGURES ? Profile.Units.FIGURES : pc == ViewOptions.Pieces.LABELS ? Profile.Units.LABELS : Profile.Units.BLOCKS;
     p.soloMode = Profile.SoloMode.NORMAL;
     if (p.style == Profile.Style.TABLE && (p.automation != Profile.Automation.HANDS_ON || on(Opt.DICE_PREVIEW))) p.style = Profile.Style.ADMIN;
     return p;
@@ -60,9 +61,17 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.ANIMATION, shown);
     set(Opt.COMBAT_WINDOW, true);
     set(Opt.SOUND, p.sound != Profile.Sound.OFF);
+    // units: the classic module's labels, figures, or blocks (a block look already chosen is kept)
+    if (p.units == Profile.Units.LABELS) ViewOptions.setPieces(ViewOptions.Pieces.LABELS, true);
+    else if (p.units == Profile.Units.FIGURES && offers(Profile.Units.FIGURES)) ViewOptions.setPieces(ViewOptions.Pieces.FIGURES, true);
+    else if (p.units == Profile.Units.BLOCKS) { ViewOptions.Pieces pc = ViewOptions.pieces(); if (pc == ViewOptions.Pieces.LABELS || pc == ViewOptions.Pieces.FIGURES) ViewOptions.setPieces(ViewOptions.Pieces.BLOCK_NUMBER, true); }
   }
 
-  @Override public boolean offers(Profile.Units u) { return u == Profile.Units.BLOCKS; }
+  /** Blocks, the classic module's labels, and figures (Pieces › Figures; not in the Guest Module). */
+  @Override public boolean offers(Profile.Units u) { return u != Profile.Units.FIGURES || !ccmue.ui.Edition.GUEST; }
+  /** "Like the classic Vassal module" on How would you like to play? (as Ancients' "Like the v4 module"): the board game's
+   *  pace, a clean board, dice in the tray, the classic labels. */
+  @Override public String earlierModule(Profile.Earlier e) { return e == Profile.Earlier.RULES_FREE ? ccmue.ui.I18n.t("setup.look.classicModule") : null; }
   @Override public boolean offersOpponent() { return false; }
   @Override public boolean offersComputer() { return computer; }
   /** GMT's boxes (as CCN UE): the Base Game and Expansion #1, asked in the Quick setup; the Guest asks nothing. */

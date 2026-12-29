@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.96 (29 Dec 2026) - Same-password guard; Like the classic Vassal module
+- Seats are recorded by name and kept with the game. When Vassal gives you a seat only because your Vassal password
+  matches its holder's, you watch instead (the holder is in the room) or are asked whether you are that player, as in
+  Ancients. A player rejoining their own seat, from any computer, is not asked.
+- Quick setup: "Like the classic Vassal module" on How would you like to play? (the board game's pace, a clean board,
+  dice in the tray, the classic labels), and the units page offers Blocks, Labels and Figures.
+- In all 11 languages.
+
 0.0.95 (29 Dec 2026) - Length filter and Orders used
 - Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
   hours, judged by the banners needed to win), kept with the other filters.
