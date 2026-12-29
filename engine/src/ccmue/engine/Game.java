@@ -181,6 +181,8 @@ public final class Game {
     for (String e : encoded) g.applyRecorded(Action.decode(e));
     return g;
   }
+  /** The first step (the opening deal) encoded: names this game for once-per-game counts (core PromptAttention). */
+  public String firstStepCode() { return history.isEmpty() ? "" : history.get(0).encode(); }
   public List<String> encodedHistory() { List<String> l = new ArrayList<>(); for (Action a : history) l.add(a.encode()); return l; }
   public void setLogListener(Consumer<String> l) { logListener = l; }
 

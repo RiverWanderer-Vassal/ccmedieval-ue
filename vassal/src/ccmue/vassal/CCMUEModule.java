@@ -48,7 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.39";
+  public static final String VERSION = "0.0.40";
   /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
    *  12 Dec 2026). */
   static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
@@ -265,6 +265,15 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       apply.accept(dc.getValueString());
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
       ViewOptions.setDoubleClickSaver(m -> { for (int i = 0; i < modes.length; i++) if (modes[i].equals(m)) { dc.setValue(labels[i]); try { gm.getPrefs().save(); } catch (IOException ignored) { } } });
+    }
+    // ---- The game's question is hard to miss (core v0.112.0 PromptAttention; Mark, 22 Dec 2026): the prompt strip's gold
+    // edge while the game waits for this screen's answer, strongly in the first games / always / never
+    { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
+      for (int i = 0; i < 3; i++) an[i] = I18n.t("ui.attention." + ak[i]);
+      VASSAL.configure.StringEnumConfigurer ac = new VASSAL.configure.StringEnumConfigurer("ccmue.PROMPT_ATTENTION", I18n.t("ui.attention.pref"), an);
+      ac.setValue(an[0]); gm.getPrefs().addOption(PREFS_TAB, ac);
+      Runnable ap = () -> ccue.ui.PromptAttention.setMode(ccue.ui.PromptAttention.Mode.valueOf(ak[Math.max(0, java.util.Arrays.asList(an).indexOf(ac.getValueString()))]));
+      ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
     AutoLog.quietPrompts();   // games are logged automatically: no "Start new logfile?" question
     if (!Edition.GUEST) quickStart(gm);   // the Guest opens on its welcome and Start Screen, never on a new game
@@ -1232,8 +1241,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     bar.setPreferredSize(new Dimension(360, 24)); pp.add(bar, BorderLayout.CENTER); pp.add(stop, BorderLayout.EAST);
     JLabel where = new JLabel("<html><div style='width:420px'>" + I18n.t("ui.greport.where", dir.getPath()).replace("&", "&amp;").replace("<", "&lt;") + "</div></html>");
     where.setFont(where.getFont().deriveFont(11.5f)); pp.add(where, BorderLayout.SOUTH);
-    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner); dlg.setVisible(true);
+    dlg.setContentPane(pp); dlg.pack(); dlg.setLocationRelativeTo(owner);
     boolean noFfmpeg = video && !GameFilm.available();
+    // a film: core's film progress window (core v0.100.0, standards "The film's progress window") in place of the report's bar
+    final ccue.film.FilmProgress fp = video && !noFfmpeg ? new ccue.film.FilmProgress(SwingUtilities.getWindowAncestor(owner),
+        name.replaceAll(" Game \\d+$", ""), (k, a) -> I18n.t(k, a), () -> { Process f = filming; if (f != null) f.destroy(); }) : null;
+    if (fp != null) { ccue.ui.OneWindow.track("ccm.report", fp.window()); fp.show(); } else dlg.setVisible(true);
     Thread t = new Thread(() -> {
       String folder = null, error = null, report = null, page = null, vid = null;
       try {
@@ -1242,6 +1255,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(filming.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
           String l;
           while ((l = r.readLine()) != null) {
+            if (fp != null && (l.startsWith("PROGRESS ") || l.startsWith("VPROGRESS "))) { if (l.startsWith("V")) fp.feed(l.substring(1)); continue; }   // the film's steps only
             if (l.startsWith("PROGRESS ") || l.startsWith("VPROGRESS ")) { String[] p = l.split(" "); int d = Integer.parseInt(p[1]), n = Integer.parseInt(p[2]); String key = l.startsWith("V") ? "ui.greport.makingVideo" : "ui.greport.making";
               SwingUtilities.invokeLater(() -> { bar.setIndeterminate(false); bar.setMaximum(Math.max(1, n)); bar.setValue(d); bar.setString(I18n.t(key, d, n)); }); }
             else if (l.startsWith("FOLDER ")) folder = l.substring(7);
@@ -1256,6 +1270,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       } catch (Exception e) { error = String.valueOf(e.getMessage()); }
       finally { if (deleteAfter) gameFile.delete(); }
       final String fo = folder, err = error, rep = report, pg = page;
+      if (fp != null) fp.close();
       SwingUtilities.invokeLater(() -> {
         dlg.dispose();
         if (fo == null || rep == null) { if (err != null) JOptionPane.showMessageDialog(owner, I18n.t("ui.greport.failed", err), I18n.t("ui.greport.title"), JOptionPane.WARNING_MESSAGE); return; }

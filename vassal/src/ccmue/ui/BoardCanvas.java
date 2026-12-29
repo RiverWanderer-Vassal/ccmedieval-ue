@@ -1433,7 +1433,8 @@ public final class BoardCanvas extends JComponent {
    * Double-click on a piece (setting "Double-click"): end the current phase where that is legitimate (orders are done,
    * movement ends), but only if the piece can act in the next phase; then the piece gets its single click there. The
    * skip is tried on a copy of the game first: if the piece could not act, or (setting "only if it can be undone") the
-   * skip would roll dice or draw cards, nothing happens.
+   * skip would roll dice or draw cards, nothing happens. At "Next phase" (Full auto) a skip that would roll dice or draw
+   * cards asks first (core v0.101.0: a double-click never ends a phase irrevocably without a confirmation).
    */
   boolean skipToNextPhase(Game gm, Decision d, Hex h, MouseEvent e) {
     String mode = ViewOptions.doubleClick();
@@ -1447,16 +1448,21 @@ public final class BoardCanvas extends JComponent {
       case MOVE: skip.add(new Action(Action.Type.MOVES_DONE)); break;
       default: return false;
     }
-    Game copy;
+    Game copy; boolean reveals = false;
     try {
       copy = Game.replay(gm.scenario, gm.encodedHistory());
       for (Action a : skip) {
         copy.apply(a);
-        if ("UNDOABLE".equals(mode) && copy.lastStepRevealed()) return true;   // would reveal dice or cards: no action
+        if (copy.lastStepRevealed()) {
+          if ("UNDOABLE".equals(mode)) return true;   // would reveal dice or cards: no action
+          reveals = true;
+        }
       }
     } catch (RuntimeException ex) { return false; }
     Decision nd = copy.decision();
     if (nd == null || !nd.pieces.contains(p.id) || !(nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT)) return true;   // not eligible: no action
+    if (reveals && javax.swing.JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick"),
+        javax.swing.JOptionPane.YES_NO_OPTION) != javax.swing.JOptionPane.YES_OPTION) return true;   // the player said no: nothing happens
     for (Action a : skip) act(a);
     Decision now = g().decision();
     if (now != null && c.canAct(now.side)) { selected = null; click(h, new MouseEvent(this, MouseEvent.MOUSE_CLICKED, e.getWhen(), e.getModifiersEx(), e.getX(), e.getY(), 1, false, e.getButton())); }

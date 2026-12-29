@@ -12,6 +12,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); V=${VASSAL_LIB:-$("$(dirname "$0")/vassa
 VER=${1:-0.0.1}; GUEST=""; [ "$2" = "--guest" ] && GUEST=1
 OUT=CCMedievalUltimate.vmod; [ -n "$GUEST" ] && OUT=CCMedievalUltimate-Guest.vmod
 GUEST_GONE='^ccmue/scenarios/|^ccmue/vassal/(Setup|ComputerPlayers)[.$]|^ccmue/ui/Standalone[.$]|^ccmue/engine/(HeuristicBot|RandomPlayer|AiRules)[.$]|^ccue/ai/(Lookahead|Fit|Features|Match|Cases|Record|Candidate|Guard|Search|TrainingData|AiReply|RulesSoak)[.$]'
+bash "$ROOT/tools/core-drift-check.sh"   # core/ exactly as its release tag, or no build (cc-ue-core docs/repo-standard.md, Mark 29 Dec 2026)
 [ -d "$ROOT/art" ] || { echo "art/ missing: run python3 -I tools/build_art.py <v4 module dir> art"; exit 1; }
 sed -i "s/public static final String VERSION = \"[^\"]*\"/public static final String VERSION = \"$VER\"/" $ROOT/vassal/src/ccmue/vassal/CCMUEModule.java
 rm -rf $ROOT/build/mod $ROOT/build/vmod && mkdir -p $ROOT/build/mod $ROOT/build/vmod/images $ROOT/build/vmod/sounds
