@@ -214,7 +214,19 @@ final class Moves {
   }
   private static int dist(Game g, Piece p, Map.Entry<Hex, Integer> e) { return e.getValue() == 0 ? Board.distance(p.hex, e.getKey()) : e.getValue(); }
 
-  private static void bfs(Game g, Piece p, Hex start, int d0, int max, Map<Hex, Integer> out, boolean fromPass) {
+  private static void bfs(Game g, Piece p, Hex start, int d0, int max, Map<Hex, Integer> out, boolean fromPass) { bfs(g, p, start, d0, max, out, fromPass, null); }
+  /** The legal route of a move to {@code to}, hex by hex from where the piece stands (the same search as
+   *  {@link #destinations}), or null (not a step-by-step move: a reserve entering, interpenetration). */
+  static List<Hex> route(Game g, Piece p, Hex to) {
+    if (p.hex == null || to == null) return null;
+    Map<Hex, Hex> prev = new HashMap<>(); Map<Hex, Integer> out = new HashMap<>();
+    bfs(g, p, p.hex, 0, allowance(g, p), out, false, prev);
+    if (!out.containsKey(to)) return null;
+    LinkedList<Hex> r = new LinkedList<>();
+    for (Hex h = to; h != null && r.size() < 64; h = prev.get(h)) { r.addFirst(h); if (h.equals(p.hex)) return r; }
+    return null;
+  }
+  private static void bfs(Game g, Piece p, Hex start, int d0, int max, Map<Hex, Integer> out, boolean fromPass, Map<Hex, Hex> prev) {
     boolean leader = p.isLeader(), through = passThrough(g, p);
     Piece myLeader = leader ? null : g.attachedLeader(p);
     Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>();
@@ -229,6 +241,7 @@ final class Moves {
       for (Hex n : g.board.neighbours(h)) {
         if (dist.containsKey(n) || !enterable(g, p, n)) continue;
         if (d > 0 && wall(g, n)) continue;   // onto a scalable wall: only from the hex next to it
+        if (prev != null) prev.put(n, h);
         Piece u = g.unitAt(n), l = g.leaderAt(n);
         if (leader) {
           if (u != null && u.side != p.side) continue;
@@ -257,6 +270,14 @@ final class Moves {
     return !p.isLeader() && p.hex != null && p.kind.mounted() && g.phase != Phase.MOVE2 && g.scenario.option("INTERPENETRATE", p.side) && Modes.mode(g, p) != Mode.REDEPLOY;
   }
   /** Destinations reached only by moving through one adjacent friendly foot unit on the first hex: destination -> that hex. */
+  /** An interpenetrating move's route: onto the friendly foot unit's hex, then on by the legal search from there. */
+  static List<Hex> viaRoute(Game g, Piece p, Hex via, Hex to) {
+    Map<Hex, Hex> prev = new HashMap<>(); Map<Hex, Integer> more = new HashMap<>();
+    bfs(g, p, via, 1, allowance(g, p), more, true, prev);
+    LinkedList<Hex> r = new LinkedList<>();
+    for (Hex h = to; h != null && r.size() < 64; h = prev.get(h)) { r.addFirst(h); if (h.equals(via)) { r.addFirst(p.hex); return r; } }
+    return null;
+  }
   static Map<Hex, Hex> interpenetrate(Game g, Piece p) {
     Map<Hex, Hex> via = new LinkedHashMap<>();
     Map<Hex, Integer> normal = new HashMap<>(); bfs(g, p, p.hex, 0, allowance(g, p), normal, false);
@@ -368,13 +389,16 @@ final class Moves {
     Hex via = null;
     if (canInterpenetrate(g, p)) { Map<Hex, Integer> plain = new HashMap<>(); bfs(g, p, p.hex, 0, allowance(g, p), plain, false); if (!plain.containsKey(to)) via = interpenetrate(g, p).get(to); }
     Hex from = p.hex;
+    List<Hex> way = via != null ? viaRoute(g, p, via, to) : route(g, p, to);
+    if (way == null && from != null) way = Arrays.asList(from, to);
+    g.noteWay(p, way);
     boolean second = g.phase == Phase.MOVE2;
     if (second) p.secondMoveDone = true; else p.moveDone = true;
     if (p.isLeader()) { moveLeader(g, p, to, n); return; }
     Piece led = g.attachedLeader(p);
     p.hex = to; p.moved += n;
     if (!second) p.firstMove = n;
-    if (led != null) { led.hex = to; led.moveDone = true; led.detached = false; }
+    if (led != null) { led.hex = to; led.moveDone = true; led.detached = false; g.noteWay(led, way); }
     if (from == null) g.log("log.enters", Msg.p(p), to); else g.log("log.moves", Msg.p(p), from, to);
     if (g.scenario.option("STREAM") && from != null && crossesStream(g, from, to)) p.noCharge = true;
     if (via != null) {
@@ -437,7 +461,16 @@ final class Moves {
   }
 
   /** Leader destinations for a free move of up to n hexes (Battlefield Action Move a Leader: 5). */
-  static Map<Hex, Integer> leaderDestinations(Game g, Piece l, int max) {
+  static Map<Hex, Integer> leaderDestinations(Game g, Piece l, int max) { return leaderDestinations(g, l, max, null); }
+  /** The legal route of a leader's free move to {@code to}, hex by hex, or null. */
+  static List<Hex> leaderRoute(Game g, Piece l, int max, Hex to) {
+    Map<Hex, Hex> prev = new HashMap<>();
+    if (l.hex == null || !leaderDestinations(g, l, max, prev).containsKey(to)) return null;
+    LinkedList<Hex> r = new LinkedList<>();
+    for (Hex h = to; h != null && r.size() < 64; h = prev.get(h)) { r.addFirst(h); if (h.equals(l.hex)) return r; }
+    return null;
+  }
+  static Map<Hex, Integer> leaderDestinations(Game g, Piece l, int max, Map<Hex, Hex> prev) {
     Map<Hex, Integer> out = new LinkedHashMap<>();
     Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>();
     dist.put(l.hex, 0); q.add(l.hex);
@@ -449,7 +482,7 @@ final class Moves {
         Piece u = g.unitAt(n), ld = g.leaderAt(n);
         if (u != null && u.side != l.side) continue;
         if (u == null && ld != null && ld.side != l.side) continue;
-        dist.put(n, d + 1); q.add(n);
+        dist.put(n, d + 1); q.add(n); if (prev != null) prev.put(n, h);
         if (ld == null && !(l.queen && u != null)) out.put(n, d + 1);
       }
     }
@@ -463,7 +496,8 @@ final class Moves {
   static boolean canRecall(Game g, Piece p) {
     return !p.isLeader() && p.ordered && p.kind.mounted() && !p.moveDone && !p.battled && g.phase == Phase.MOVE && !p.leaderJoined && !recallDestinations(g, p).isEmpty();
   }
-  static Map<Hex, Integer> recallDestinations(Game g, Piece p) {
+  static Map<Hex, Integer> recallDestinations(Game g, Piece p) { return recallDestinations(g, p, null); }
+  static Map<Hex, Integer> recallDestinations(Game g, Piece p, Map<Hex, Hex> prev) {
     Map<Hex, Integer> out = new LinkedHashMap<>();
     Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>();
     dist.put(p.hex, 0); q.add(p.hex);
@@ -472,6 +506,7 @@ final class Moves {
       if (d >= 6 || (d > 0 && stops(g, p, h))) continue;
       for (Hex n : g.board.rearNeighbours(h, p.side)) {
         if (dist.containsKey(n) || !enterable(g, p, n)) continue;
+        if (prev != null) prev.put(n, h);
         Piece u = g.unitAt(n), l = g.leaderAt(n);
         if (u != null) { if (u.side == p.side) { dist.put(n, d + 1); q.add(n); } continue; }
         if (l != null) { if (l.side == p.side && g.attachedLeader(p) == null) { dist.put(n, d + 1); out.put(n, d + 1); } continue; }
@@ -486,7 +521,12 @@ final class Moves {
     g.recallLeft--;
     Piece led = g.attachedLeader(p);
     int n = recallDestinations(g, p).get(to);
-    Hex from = p.hex; p.hex = to; p.moved += n; p.moveDone = true; p.noBattle = true;
+    Hex from = p.hex;
+    { Map<Hex, Hex> prev = new HashMap<>(); recallDestinations(g, p, prev); LinkedList<Hex> way = new LinkedList<>();   // the recall's legal route
+      for (Hex h = to; h != null && way.size() < 64; h = prev.get(h)) { way.addFirst(h); if (h.equals(from)) break; }
+      if (!way.getFirst().equals(from)) { way.clear(); way.add(from); way.add(to); }
+      g.noteWay(p, way); if (led != null) g.noteWay(led, way); }
+    p.hex = to; p.moved += n; p.moveDone = true; p.noBattle = true;
     if (led != null) { led.hex = to; led.moveDone = true; }
     g.log("log.recalled", Msg.p(p), from, to);
     Piece lone = g.leaderAt(to);

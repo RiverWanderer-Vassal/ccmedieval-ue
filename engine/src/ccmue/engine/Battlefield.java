@@ -24,7 +24,7 @@ final class Battlefield {
     if (!l.isLeader() || l.side != g.active || l.gone || !Moves.leaderDestinations(g, l, 5).containsKey(to)) return false;
     if (!g.canBattlefield(g.active, Inspired.Battlefield.MOVE_A_LEADER)) return false;
     g.spend(g.active, Msg.k("bfa.MOVE_A_LEADER"));
-    Hex from = l.hex; l.hex = to;
+    Hex from = l.hex; List<Hex> way = Moves.leaderRoute(g, l, 5, to); if (way != null) g.noteWay(l, way); else g.noteStep(l, from, to); l.hex = to;
     g.log("log.moves", Msg.p(l), from, to);
     Piece u = g.unitAt(to);
     if (u != null) g.log("log.leaderAttaches", Msg.p(l), Msg.p(u));
