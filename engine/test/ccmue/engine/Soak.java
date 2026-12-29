@@ -59,10 +59,11 @@ public final class Soak {
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
     System.out.println("flags ignored without asking (retreat blocked): " + autoIgnored);
     if (unfinished > 0) System.out.println("unfinished objectives-only games (replays checked): " + unfinished);
+    System.out.println("asked for more flags after the automatic ones: " + askedForMore);
     System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
   }
-  static int autoIgnored, unfinished;
+  static int autoIgnored, unfinished, askedForMore;
   static void check(Game g) {
     Decision dq = g.decision();   // flags never asked about where ignoring all is allowed and the retreat would cost a block (AUTO_IGNORE)
     if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.AUTO_IGNORE) && !Combat.offMap(g, g.piece(dq.subject)) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
@@ -70,7 +71,7 @@ public final class Soak {
       boolean braveryMatters = dq.options.contains("BRAVERY") && dq.max < fl;   // core FlagIgnore: a card could change it
       if (dq.max > 0 && !braveryMatters && Combat.reach(g, u, u.hex, need) < need) throw new IllegalStateException("asked to ignore flags with a blocked retreat: " + u);
     }
-    if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.FEWEST_IGNORE) && !g.steering && !Combat.offMap(g, g.piece(dq.subject)) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
+    if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.FEWEST_IGNORE) && dq.min == 0 && !g.steering && !Combat.offMap(g, g.piece(dq.subject)) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
       Piece u = g.piece(dq.subject); int fl = (Integer) dq.msg.args[1];   // Mark's ruling: asked only where ignoring saves no block
       boolean bravery = dq.options.contains("BRAVERY");
       if (dq.max > 0 && !bravery) {
@@ -78,6 +79,7 @@ public final class Soak {
         for (int k = 1; k <= dq.max; k++) { int need = (fl - k) * u.retreat(), lost = need <= 0 ? 0 : Math.min(u.blocks, need - Combat.reach(g, u, u.hex, need)); if (lost < lost0) throw new IllegalStateException("asked to ignore flags where ignoring " + k + " saves a block: " + u); }
       }
     }
+    if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && dq.min > 0) { askedForMore++; if (dq.max <= dq.min && !dq.options.contains("BRAVERY")) throw new IllegalStateException("asked with nothing more to ignore: " + dq); }
     for (Piece p : g.pieces()) {   // the way each piece went (core standard "Moves along a legal route"): hex by hex, to where it is
       List<Board.Hex> r = g.route(p.id);
       if (r == null || p.gone || p.hex == null) continue;

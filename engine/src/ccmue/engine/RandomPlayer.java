@@ -90,7 +90,7 @@ public final class RandomPlayer {
       case RESPOND: return new Action(Action.Type.RESPOND, d.options.get(r.nextInt(d.options.size())));
       case IGNORE_FLAGS:
         if (d.options.contains("BRAVERY") && r.nextInt(2) == 0) return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(d.max + 1), "BRAVERY");
-        return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(r.nextInt(d.max + 1)));
+        return new Action(Action.Type.IGNORE_FLAGS, String.valueOf(d.min + r.nextInt(d.max - d.min + 1)));
       case RETREAT: case EVADE: return new Action(Action.Type.RETREAT, d.hexes.get(r.nextInt(d.hexes.size())).toString());
       case LEADER_RETREAT: {
         int n = d.hexes.size() + d.options.size(); int i = r.nextInt(n);

@@ -45,8 +45,11 @@ public final class Sounds {
   /** While a film is made (GameFilm): every sound heard, {time on the film clock, name, gain dB}, for its sound track
    *  (core FilmRun.Host.heard); nothing is played aloud. */
   public static volatile List<Object[]> heardInFilm;
+  /** A film's sound effects (Make video's "Sound effects"); off, its track carries the music alone. */
+  public static volatile boolean filmEffects = true;
   public static void play(String name, int delayMs) {
     List<Object[]> film = heardInFilm;
+    if (film != null && !filmEffects && !name.startsWith("film_")) return;   // Make video's "Sound effects" off: the music only
     if (film != null) { synchronized (film) { film.add(new Object[] { ccue.show.Clock.now() + Math.max(0, delayMs), name, 0f }); } return; }
     pendingUntil = Math.max(pendingUntil, System.currentTimeMillis() + Math.max(0, delayMs) + 150);
     if (delayMs <= 0) { start(name); return; }

@@ -751,7 +751,7 @@ final class Combat {
   static final class Strike implements Game.Proc {
     enum Type { RANGED, CLOSE, BONUS, BATTLE_BACK, FIRST_STRIKE, EVADE, FEIGN, PARTHIAN, AMBUSH }
     final Seq seq; final int att, def; final Type type;
-    int stage, flags, ignored, maxIgnore, hitsDone, extra; boolean braveryOffered, bravery, duelAsked;
+    int stage, flags, ignored, maxIgnore, minIgnore, hitsDone, extra; boolean braveryOffered, bravery, duelAsked;
     Hex defHex;
 
     Strike(Seq seq, Piece a, Piece d, Type t) { this.seq = seq; att = a.id; def = d.id; type = t; }
@@ -885,7 +885,17 @@ final class Combat {
             // player's choice; Bravery (spent) is always theirs, so its offer keeps the question.
             int[] lost = new int[maxIgnore + 1];
             if (!g.steering) for (int k = 0; k <= maxIgnore; k++) { int need = (flags - k) * d.retreat(); lost[k] = need <= 0 ? 0 : Math.min(d.blocks, need - reach(g, d, d.hex, need)); }
-            int auto = ccue.engine.FlagIgnore.fewest(lost, canBrave, g.steering);
+            int auto = ccue.engine.FlagIgnore.fewest(lost, false, g.steering);   // Bravery is spent: never automatic
+            // core v0.153.0 ("beyond that, any ignoring is voluntary"): could it ignore more (free flags or Bravery)? Then
+            // ask at once, the automatic flags the least it may choose
+            int mayIgnore = Math.min(flags, canBrave ? (g.sheet(d.side).bravelyAll ? flags : maxIgnore + 1) : maxIgnore);
+            if (auto != ccue.engine.FlagIgnore.ASK && auto > 0 && ccue.engine.FlagIgnore.askForMore(auto, mayIgnore)) {
+              minIgnore = auto;
+              Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
+              dd.max = maxIgnore; dd.min = Math.min(auto, maxIgnore); dd.subject = d.id;
+              if (canBrave) dd.options.add("BRAVERY");
+              return dd;
+            }
             if (auto != ccue.engine.FlagIgnore.ASK && auto >= flags) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
             if (auto != ccue.engine.FlagIgnore.ASK && auto > 0) { ignored = auto; stage = 3; g.log("log.autoIgnore", Msg.p(d), auto); return run(g); }
           } else if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {
@@ -924,7 +934,7 @@ final class Combat {
         g.spend(d.side, Msg.k("bfa.BRAVERY"));
         max = g.sheet(d.side).bravelyAll ? flags : Math.min(flags, maxIgnore + 1);
       }
-      if (n < 0 || n > max) return false;
+      if (n < minIgnore || n > max) return false;   // never fewer than the flags it ignores by itself
       ignored = n; stage = 3; return true;
     }
     private String rollTitle() {

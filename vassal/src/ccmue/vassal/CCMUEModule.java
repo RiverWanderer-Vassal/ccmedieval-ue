@@ -59,6 +59,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  rebuild its history. A turn-based game reports another seat's refused move to the server's audit page. */
   volatile String refusedWhy, rebuildWhy;
   /** A computer player holds a side (bot games never go on the server: core principle). */
+  /** VarRobot's badge beside its side's emblem on the army bar (as Ancients' Varrobot and CCN's Bernabotte). */
+  @Override public java.awt.image.BufferedImage avatar(Side s) {
+    if (game == null || s == null) return null;
+    ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(game.options());
+    return c != null && s.name().equals(c.side) ? ccmue.ui.BotBadge.get() : null;
+  }
   boolean computerGame() { return game != null && ccue.seat.SeatPlayers.choice(game.options()) != null; }
   /** "0.0.39" against "0.0.40": negative when a is older. */
   static int compareVersions(String a, String b) {
@@ -1813,6 +1819,17 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(),
         "-Xmx1500m", "-Djava.awt.headless=true", "-Dccmue.vmod=" + vmod, "-Dreport=" + level, "-Dvideo=" + (video && GameFilm.available() ? "full" : "none"), "-Dversion=" + VERSION));
     if (players != null) cmd.add("-Dplayers=" + players);
+    if (video && GameFilm.available()) {   // Animation and sound, each on or off and kept for the next film (as Ancients and Napoleonics)
+      java.util.prefs.Preferences fp = java.util.prefs.Preferences.userRoot().node("ccmue/film");
+      JCheckBox fxMoves = new JCheckBox(I18n.t("ui.film.fx.moves"), fp.getBoolean("fxMoves", true));
+      JCheckBox fxArrows = new JCheckBox(I18n.t("ui.film.fx.arrows"), fp.getBoolean("fxArrows", true));
+      JCheckBox fxSound = new JCheckBox(I18n.t("ui.film.fx.sound"), fp.getBoolean("fxSound", true));
+      JPanel op = new JPanel(); op.setLayout(new BoxLayout(op, BoxLayout.Y_AXIS));
+      op.add(new JLabel(I18n.t("ui.film.fx.head"))); op.add(fxMoves); op.add(fxArrows); op.add(fxSound);
+      if (JOptionPane.showConfirmDialog(owner, op, I18n.t("ui.greport.title"), JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) { if (deleteAfter) gameFile.delete(); return; }
+      fp.putBoolean("fxMoves", fxMoves.isSelected()); fp.putBoolean("fxArrows", fxArrows.isSelected()); fp.putBoolean("fxSound", fxSound.isSelected());
+      cmd.add("-DfxMoves=" + (fxMoves.isSelected() ? 1 : 0)); cmd.add("-DfxArrows=" + (fxArrows.isSelected() ? 1 : 0)); cmd.add("-DfxSound=" + (fxSound.isSelected() ? 1 : 0));
+    }
     if (log != null && log.isFile()) cmd.add("-Dvlog=" + log.getPath());
     if (ret != null) cmd.add("-Dreturn=" + ret.getPath());
     cmd.addAll(Arrays.asList("-cp", System.getProperty("java.class.path") + File.pathSeparator + vmod, "ccmue.ui.GameReport", gameFile.getPath(), dir.getPath()));

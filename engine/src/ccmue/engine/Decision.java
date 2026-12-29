@@ -40,6 +40,8 @@ public final class Decision {
   public final List<Card> cards = new ArrayList<>();
   public final List<String> options = new ArrayList<>();
   public int max;             // IGNORE_FLAGS maximum, or remaining selections
+  /** IGNORE_FLAGS: the least the player may choose (the flags ignored by themselves, core FlagIgnore.askForMore), else 0. */
+  public int min;
   public boolean canDecline;  // DECLINE allowed
   /** The piece this decision is about (the retreating unit, the advancing unit, the defender...), or 0. */
   public int subject;
@@ -48,7 +50,7 @@ public final class Decision {
   /** A copy with these cards instead (hidden hands: this computer's view of its own cards). */
   public Decision copyWithCards(List<Card> cs) {
     Decision d = new Decision(kind, side, msg, prompt);
-    d.hexes.addAll(hexes); d.pieces.addAll(pieces); d.options.addAll(options); d.cards.addAll(cs); d.max = max; d.canDecline = canDecline; d.subject = subject;
+    d.hexes.addAll(hexes); d.pieces.addAll(pieces); d.options.addAll(options); d.cards.addAll(cs); d.max = max; d.min = min; d.canDecline = canDecline; d.subject = subject;
     return d;
   }
   @Override public String toString() {

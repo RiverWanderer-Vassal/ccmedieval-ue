@@ -975,7 +975,7 @@ public final class GamePanel extends JPanel {
       }
       case IGNORE_FLAGS:
         if (flashText == null) promptText.setText(I18n.t("ui.panel.retreatClick", dp));
-        for (int i = 0; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == 0 ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL, i == 0 ? null : i == 1 ? ccue.ui.PromptKit.ignoreFlag() : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.ignoreFlag(), i)); }
+        for (int i = d.min; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.min ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL, i == 0 ? null : i == 1 ? ccue.ui.PromptKit.ignoreFlag() : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.ignoreFlag(), i)); }
         if (d.options.contains("BRAVERY")) {
           int all = bravelyMax(g, d);
           button(I18n.t("ui.panel.bravery", all), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(all), "BRAVERY")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
@@ -1164,7 +1164,11 @@ public final class GamePanel extends JPanel {
       gr.setColor(new Color(0, 0, 0, 90)); gr.drawLine(getWidth() - 1, 0, getWidth() - 1, getHeight());
       BufferedImage emb = BoardCanvas.bannerImage(g, s);
       int pw = compact ? 30 : 38;
-      int x = mirror ? getWidth() - 8 - pw : 8;
+      // the computer opponent's badge, at the bar's edge beside the emblem, never over it; left out on a narrow bar (as Ancients)
+      BufferedImage av = c.avatar(s);
+      int avD = compact ? 24 : 32, avW = av != null && getWidth() >= 380 ? avD + 6 : 0;
+      if (avW > 0) { int ax = mirror ? getWidth() - 8 - avD : 8; gr.drawImage(av, ax, (H - avD) / 2, avD, avD, null); }
+      int x = mirror ? getWidth() - 8 - avW - pw : 8 + avW;
       if (emb != null) gr.drawImage(emb, x, (H - pw) / 2, pw, pw, null);
       // the 2.2.0 module's turn soldier beside the emblem of the side to play
       BufferedImage soldier = Art.get("turn_soldier.png");

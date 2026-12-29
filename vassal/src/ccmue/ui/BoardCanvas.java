@@ -1979,12 +1979,12 @@ public final class BoardCanvas extends JComponent {
     if (key.equals(endsKey)) return ends;
     if (endsBusy) return Collections.emptyMap();
     endsBusy = true;
-    final List<String> hist = gm.encodedHistory(); final ccmue.engine.Scenario sc = gm.scenario; final int unit = d.subject, max = d.max, rolls0 = gm.rolls.size();
+    final List<String> hist = gm.encodedHistory(); final ccmue.engine.Scenario sc = gm.scenario; final int unit = d.subject, max = d.max, min = d.min, rolls0 = gm.rolls.size();
     final Hex start = gm.piece(unit).hex;
     ccue.engine.Workers.pool().execute(() -> {   // the shared pool (core Workers)
       Map<Hex, RetreatEnd> out = new LinkedHashMap<>();
       try {
-        for (int n = max; n >= 0; n--) {   // most flags ignored first: one hex reached either way keeps the shorter retreat
+        for (int n = max; n >= min; n--) {   // most flags ignored first: one hex reached either way keeps the shorter retreat
           List<String[]> pre = new ArrayList<>(); pre.add(new String[] { "IGNORE_FLAGS", String.valueOf(n) });
           walkRetreat(sc, hist, pre, unit, start, rolls0, n, out, 0);
         }
@@ -2048,7 +2048,7 @@ public final class BoardCanvas extends JComponent {
 
   void ignoreMenu(Decision d, MouseEvent e) {
     JPopupMenu m = new JPopupMenu();
-    for (int i = 0; i <= d.max; i++) { final int n = i; m.add(item(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))))); }
+    for (int i = d.min; i <= d.max; i++) { final int n = i; m.add(item(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))))); }
     m.show(this, e.getX(), e.getY());
   }
 
