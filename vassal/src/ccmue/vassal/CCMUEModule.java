@@ -272,6 +272,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (!Edition.GUEST) {   // tournament schedules (core ccue.tournament): the approved ones fetched at most once a day, off the event thread
       ccmue.ui.Tournaments.init(VERSION, new File(VASSAL.Info.getConfDir(), "ccmue/tournaments").toPath());
       Thread tf = new Thread(ccmue.ui.Tournaments::refresh, "CCM tournaments"); tf.setDaemon(true); tf.start();
+      // who the player is in a tournament: their Discord sign-in, and the commandsandcolors.net name kept with it (Mark, 29 Dec 2026)
+      ccmue.ui.Tournaments.account = () -> {
+        try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? new String[] { ai.rosterId(), ai.name() } : new String[2]; }
+        catch (RuntimeException e) { return new String[2]; }
+      };
+      ccmue.ui.Tournaments.signIn = done -> ccue.vassal.FairPlaySignIn.window(holder, I18n::t, done);
     }
     computerSeatSetUp(gm);   // VarRobot, the computer opponent (core computer seat; not in a Guest build)
     StartScreen.installPrefs(gm, PREFS_TAB);
@@ -803,8 +809,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         (code, side) -> { claimSide(side); startNew(code, ref[0].chosenOptions()); server.wanted = ref[0].turnBased() && !computerGame(); });
     ref[0] = b; browser = b;
     b.mayStart = sc -> ownsBoxesFor(sc, ref[0]);   // GMT's boxes (as CCN UE)
-    Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME);
-    b.setVassalName(rn == null ? null : rn.toString());   // finds the player in a tournament's list
+
     b.addBack(StartScreen.backButton(this));   // ‹ Start Screen, top left
     GridBagConstraints gc = new GridBagConstraints(); gc.fill = GridBagConstraints.BOTH; gc.weightx = gc.weighty = 1; gc.insets = new Insets(10, 10, 10, 10);
     b.setPreferredSize(new Dimension(960, 640));

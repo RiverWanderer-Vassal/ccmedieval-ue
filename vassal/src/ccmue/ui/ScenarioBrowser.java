@@ -163,16 +163,19 @@ public final class ScenarioBrowser extends JPanel {
   }
   final JPanel titleRow = new JPanel(new BorderLayout(12, 0));
   /** Tournaments (core ccue.tournament): who this player is in the selected tournament, and which of a match's games. */
-  final JComboBox<String> tourMe = new JComboBox<>();
+  /** Who this player is in the tournament, the step they need (sign in, their commandsandcolors.net name), Sign up. */
+  final JLabel tourWho = new JLabel();
+  final JButton tourAct = new ccue.ui.ReadableButton(" ");
+  final JButton signupButton = new ccue.ui.ReadableButton(I18n.t("ui.tourn.signup"));
+  Runnable tourActRun;
   final JComboBox<String> tourGame = new JComboBox<>();
   final JPanel tourBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
   final JLabel lockNote = new JLabel();
   boolean tourFilling;
   /** The tournament round selected in the list, or null. */
   Item tourItem;
-  /** The player's name (Vassal's), to find them in a tournament's players. */
-  String vassalName;
-  public void setVassalName(String n) { vassalName = n; if (tourItem != null) select(tourItem); }
+  /** Shows the tournament part again (after a sign-in, or a name entered). */
+  public void tournamentsChanged() { if (tourItem != null) select(tourItem); }
   /** The way back to the Start Screen, at the top left (core FrontDoor.backButton). */
   public void addBack(JComponent back) { JPanel w = new JPanel(new GridBagLayout()); w.setOpaque(false); w.add(back); titleRow.add(w, BorderLayout.WEST); }
   Scenario selected;
@@ -241,15 +244,11 @@ public final class ScenarioBrowser extends JPanel {
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
     right.add(split, BorderLayout.CENTER);
     tourBar.setOpaque(false); tourBar.setVisible(false);
-    tourBar.add(new JLabel(I18n.t("ui.tourn.youAre"))); tourBar.add(tourMe);
+    tourBar.add(tourWho); tourBar.add(tourAct); tourBar.add(signupButton);
     tourBar.add(new JLabel(I18n.t("ui.tourn.game"))); tourBar.add(tourGame);
-    tourMe.setToolTipText(I18n.t("ui.tourn.youAreTip"));
-    tourMe.addActionListener(e -> {
-      if (tourFilling || tourItem == null) return;
-      int i = tourMe.getSelectedIndex();
-      Tournaments.setMe(tourItem.t, i <= 0 ? null : tourItem.t.players.get(i - 1).name);
-      select(tourItem);
-    });
+    tourAct.addActionListener(e -> { if (tourActRun != null) tourActRun.run(); });
+    signupButton.setToolTipText(I18n.t("ui.tourn.signupTip"));
+    signupButton.addActionListener(e -> { if (tourItem != null && tourItem.t.signup != null) Tournaments.browse.accept(tourItem.t.signup); });
     tourGame.addActionListener(e -> { if (!tourFilling && tourItem != null) select(tourItem); });
     right.add(tourBar, BorderLayout.NORTH);
     online.addActionListener(e -> { String u = selected == null ? null : BattleNotes.scenarioUrl(selected); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
@@ -354,7 +353,7 @@ public final class ScenarioBrowser extends JPanel {
         String round = Tournaments.roundLabel(r.id);
         String hay = (round + " " + s.code + " " + s.name + " " + name(s) + " " + t.name + " " + t.id + " " + s.collection).toLowerCase(Locale.ROOT);
         if (!q.isEmpty() && !hay.contains(q)) continue;
-        if (tn == null) { tn = new DefaultMutableTreeNode(I18n.t("ui.tourn.heading", t.name) + (t.placeholder ? "  " + I18n.t("ui.tourn.placeholderTag") : "")); root.add(tn); }
+        if (tn == null) { tn = new DefaultMutableTreeNode(t.name + "  " + I18n.t(Tournaments.signupOpen(t) ? "ui.tourn.signupTag" : t.placeholder ? "ui.tourn.placeholderTag" : "ui.tourn.tag")); root.add(tn); }
         Item it = new Item(s, round, t, r);
         DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(it);
         tn.add(leaf);
@@ -412,7 +411,7 @@ public final class ScenarioBrowser extends JPanel {
   /** The game this player plays in the selected tournament round, or null (not a tournament round, not playing, no pairing). */
   Schedule.Slot slot() {
     if (tourItem == null || tourItem.r.training) return null;
-    String me = Tournaments.me(tourItem.t, vassalName);
+    String me = Tournaments.me(tourItem.t);
     if (me == null) return null;
     List<Schedule.Slot> sl = tourItem.t.slots(tourItem.r, me);
     if (sl.isEmpty()) return null;
@@ -449,6 +448,14 @@ public final class ScenarioBrowser extends JPanel {
     }
     turnBasedEnable();
   }
+  /** Asks for the player's commandsandcolors.net name, kept with their Discord sign-in. */
+  void askCcnet() {
+    String cur = Tournaments.ccnetName();
+    Object v = JOptionPane.showInputDialog(this, "<html><body style='width:380px'>" + I18n.t("ui.tourn.ccnetAsk") + "</body></html>", I18n.t("ui.tourn.ccnetTitle"), JOptionPane.QUESTION_MESSAGE, null, null, cur == null ? "" : cur);
+    if (v == null) return;
+    Tournaments.setCcnetName(v.toString());
+    tournamentsChanged();
+  }
   /** Who is playing, and which game: the bar above the preview for a tournament round. */
   void fillTourBar() {
     tourFilling = true;
@@ -456,17 +463,32 @@ public final class ScenarioBrowser extends JPanel {
       tourBar.setVisible(tourItem != null);
       if (tourItem == null) return;
       Schedule t = tourItem.t;
-      String me = Tournaments.me(t, vassalName);
-      tourMe.removeAllItems(); tourMe.addItem(I18n.t("ui.tourn.notPlaying"));
-      for (Schedule.Player p : t.players) tourMe.addItem(p.name);
-      tourMe.setSelectedIndex(me == null ? 0 : t.players.indexOf(t.player(me)) + 1);
+      String me = Tournaments.me(t);
+      Tournaments.Who w = Tournaments.who(t);
+      boolean ccnet = Schedule.CCNET.equals(t.idKind);
+      switch (w) {
+        case SIGN_IN:
+          tourWho.setText(I18n.t("ui.tourn.whoSignIn"));
+          tourAct.setText(I18n.t("ui.tourn.signIn")); tourActRun = () -> Tournaments.signIn.accept(this::tournamentsChanged); break;
+        case NEED_CCNET:
+          tourWho.setText(I18n.t("ui.tourn.whoNeedCcnet"));
+          tourAct.setText(I18n.t("ui.tourn.enterCcnet")); tourActRun = this::askCcnet; break;
+        case NOT_LISTED:
+          tourWho.setText(I18n.t(ccnet ? "ui.tourn.whoNotListedCcnet" : "ui.tourn.whoNotListedDiscord", BattleNotes.esc(Tournaments.myId(t))));
+          tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null; break;
+        default:
+          tourWho.setText(I18n.t(ccnet ? "ui.tourn.whoPlayerCcnet" : "ui.tourn.whoPlayerDiscord", BattleNotes.esc(me)));
+          tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null;
+      }
+      tourAct.setVisible(tourActRun != null);
+      signupButton.setVisible(w != Tournaments.Who.PLAYER && Tournaments.signupOpen(t));
       int keepGame = Math.max(0, tourGame.getSelectedIndex());
       List<Schedule.Slot> sl = me == null ? Collections.emptyList() : t.slots(tourItem.r, me);
       tourGame.removeAllItems();
       for (Schedule.Slot x : sl) tourGame.addItem(I18n.t("ui.tourn.gameN", x.game));
       if (sl.size() > 1) tourGame.setSelectedIndex(Math.min(keepGame, sl.size() - 1));
       tourGame.setVisible(sl.size() > 1);
-      tourBar.getComponent(2).setVisible(sl.size() > 1);
+      tourBar.getComponent(3).setVisible(sl.size() > 1);
     } finally { tourFilling = false; }
   }
   /** The This round panel's words: the tournament, what this player plays, the round's pairings and results. */
@@ -479,9 +501,9 @@ public final class ScenarioBrowser extends JPanel {
     if (t.placeholder) b.append("<font color='#8a3b00'><b>").append(I18n.t("ui.tourn.placeholder")).append("</b>").append(t.note == null ? "" : " " + BattleNotes.esc(t.note)).append("</font><br>");
     if (r.training) b.append(I18n.t("ui.tourn.training")).append("<br>");
     else {
-      String me = Tournaments.me(t, vassalName);
+      String me = Tournaments.me(t);
       Schedule.Slot sl = slot();
-      if (me == null) b.append(I18n.t("ui.tourn.notIn")).append("<br>");
+      if (me == null) b.append(I18n.t(Tournaments.signupOpen(t) ? "ui.tourn.notInSignup" : "ui.tourn.notIn")).append("<br>");
       else if (sl == null) b.append(I18n.t(t.pairs(r).isEmpty() ? "ui.tourn.notPaired" : "ui.tourn.bye", BattleNotes.esc(me))).append("<br>");
       else {
         String side = sl.side == null ? I18n.t("ui.tourn.sideDrawn") : "<b>" + BattleNotes.esc(army(s, Side.valueOf(sl.side))) + "</b>";
