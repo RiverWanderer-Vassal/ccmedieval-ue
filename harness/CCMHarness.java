@@ -97,7 +97,7 @@ public class CCMHarness {
     for (int i = 0; i < 15 && m.game() != null && m.game().phase() != Game.Phase.OVER; i++)
       SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
     idle();
-    File logs = new File(System.getProperty("user.home"), "Documents/CCMUE Logs");
+    File logs = ccue.vassal.LogFolders.forGame("Medieval", "CCMUE Logs");
     // a log and its companions: in the scenario folder (Game NNN, before 0.0.10) or a game folder inside it (core LogNames)
     List<File> comp = new ArrayList<>();
     for (File d : logs.listFiles()) if (d.isDirectory()) for (File f : d.listFiles()) { if (f.isDirectory()) { for (File g2 : f.listFiles()) comp.add(g2); } else comp.add(f); }
@@ -161,7 +161,7 @@ public class CCMHarness {
     for (int i = 0; i < 60 && sent.size() < 2; i++) Thread.sleep(250);
     log.println("REPORT RELAY files " + sent);
     relay.stop(0); if (relayWas == null) System.clearProperty("ccue.reportRelay"); else System.setProperty("ccue.reportRelay", relayWas);
-    File rep = new File(System.getProperty("user.home"), "Documents/CCMUE Logs/Reports");
+    File rep = new File(ccue.vassal.LogFolders.forGame("Medieval", "CCMUE Logs"), "Reports");
     List<String> lf = new ArrayList<>(); listFiles(rep, lf); log.println("REPORT FILES " + lf);
     File[] dirs = rep.listFiles(); if (dirs != null) java.util.Arrays.sort(dirs); File last = dirs == null || dirs.length == 0 ? null : dirs[dirs.length - 1];
     if (last != null) for (File f : last.listFiles()) if (f.getName().endsWith(".zip")) {
