@@ -104,6 +104,7 @@ public final class GamePanel extends JPanel {
     super(new BorderLayout());
     this.c = c;
     board = new BoardCanvas(this, c);
+    addHierarchyListener(e -> { if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) SwingUtilities.invokeLater(this::battleWindowIfWanted); });
     // the pointer goes by the battlefield (Pointer.java, from CCN/CCA UE)
     Pointer.board = new Pointer.Board() {
       public JComponent component() { return board; }
@@ -236,8 +237,16 @@ public final class GamePanel extends JPanel {
   static { ccue.ui.BattlefieldWindow.prefsNode = "ccmue/battleWindow"; }
   /** The map's window button: the battlefield into a window of its own (filling the screen it was last on), or back. */
   public void toggleBattleWindow() {
-    if (ccue.ui.BattlefieldWindow.isOpen()) { ccue.ui.BattlefieldWindow.close(true); return; }
+    if (ccue.ui.BattlefieldWindow.isOpen() && ccue.ui.BattlefieldWindow.holds(centre)) { ccue.ui.BattlefieldWindow.close(true); return; }
     ccue.ui.BattlefieldWindow.setWanted(true);
+    intoBattleWindow();
+  }
+  /** The game carries on in the battlefield's own window when the player opened it in the scenario chooser (core
+   *  BattlefieldWindow: one window, the chooser's battle then the game). */
+  void battleWindowIfWanted() {
+    if (ccue.ui.BattlefieldWindow.wanted() && !ccue.ui.BattlefieldWindow.holds(centre) && isShowing() && c.game() != null) intoBattleWindow();
+  }
+  void intoBattleWindow() {
     Window main = SwingUtilities.getWindowAncestor(this);
     centreSlot.removeAll();
     JPanel note = new JPanel(new GridBagLayout()); note.setBackground(DARK);

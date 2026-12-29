@@ -87,6 +87,8 @@ public final class ScenarioBrowser extends JPanel {
       });
     }
     void setImage(BufferedImage i) { im = i; fit(); }
+    /** The same battlefield drawn another way (side, tilt, pieces): kept at the same zoom only if the shape is the same. */
+    void replaceImage(BufferedImage i) { boolean same = im != null && i != null && im.getWidth() == i.getWidth() && im.getHeight() == i.getHeight(); im = i; if (same) { clamp(); repaint(); } else fit(); }
     void fit() { zoom = 1; cx = 0.5; cy = 0.5; repaint(); }
     void step(double f) { zoom = Math.max(1, Math.min(6, zoom * f)); clamp(); repaint(); }
     double scale() { return Math.min((getWidth() - 2.0) / im.getWidth(), (getHeight() - 2.0) / im.getHeight()) * zoom; }
@@ -147,9 +149,6 @@ public final class ScenarioBrowser extends JPanel {
       b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours." + k.name().toLowerCase(Locale.ROOT) + "Tip")));
       b.addActionListener(e -> guide(k, 0)); guideButtons.put(k, b); guidePick.add(b);
     }
-    terrainOnly.setOpaque(false); terrainOnly.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.terrainOnlyTip")));
-    terrainOnly.addActionListener(e -> { if (selected != null) { preview.setImage(previewImage(selected)); preview.repaint(); } });
-    guidePick.add(Box.createHorizontalStrut(10)); guidePick.add(terrainOnly);
     // the step's text goes in the details below, so the battlefield keeps its size (CCN UE, Mark 20 Nov 2026)
     guideText.setFont(guideText.getFont().deriveFont(Font.BOLD));
     JPanel bs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); bs.setOpaque(false); bs.add(guideBack); bs.add(guideNext); bs.add(guideClose);
@@ -170,7 +169,7 @@ public final class ScenarioBrowser extends JPanel {
     if (k == null || selected == null || i < 0 || i >= guideSteps.size()) {
       guideKind = null; guideStep = -1; guideGame = null; guideSteps = Collections.emptyList();
       boolean was = guideRun.isVisible();
-      guideRun.setVisible(false); guidePick.setVisible(true); preview.lit = Collections.emptyList(); preview.repaint(); revalidate();
+      guideRun.setVisible(false); guidePick.setVisible(true); litHexes = Collections.emptyList(); relight(); revalidate();
       if (was && detailsBeforeTour != null) { details.setText(detailsBeforeTour); detailsBeforeTour = null; }
       if (selected != null) {
         Game g0 = null; try { g0 = new Game(Scenario.parse(selected.source)); } catch (RuntimeException ignored) { }
@@ -185,7 +184,7 @@ public final class ScenarioBrowser extends JPanel {
     if (detailsBeforeTour == null) detailsBeforeTour = details.getText();
     details.setText("<html><div style='width:430px'>" + I18n.t("ui.browser.tours.step", BrowserTours.name(k), i + 1, guideSteps.size(), st.text) + "</div></html>");
     guideBack.setEnabled(i > 0);
-    preview.lit = st.hexes.isEmpty() || preview.im == null ? Collections.emptyList() : BoardCanvas.previewHexes(guideGame, preview.im.getWidth(), st.hexes);
+    litHexes = st.hexes; relight();
     guidePick.setVisible(false); guideRun.setVisible(true);
     preview.repaint(); revalidate();
     SwingUtilities.invokeLater(() -> guideNext.requestFocusInWindow());
@@ -414,7 +413,7 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(preview); top.add(guideBar(), BorderLayout.SOUTH);
+    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(mapArea()); top.add(guideBar(), BorderLayout.SOUTH);
     JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top, ds);
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
     right.add(split, BorderLayout.CENTER);
@@ -517,17 +516,141 @@ public final class ScenarioBrowser extends JPanel {
     bottom.add(start, BorderLayout.EAST);
     add(bottom, BorderLayout.SOUTH);
     rebuild();
+    // the battlefield's own window comes back with the chooser when the player wanted it (core BattlefieldWindow)
+    addHierarchyListener(e -> { if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) SwingUtilities.invokeLater(this::battleWindow); });
   }
 
   BufferedImage previewImage(Scenario s) {
-    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + terrainOnly.isSelected(), k -> {
+    boolean only = terrainOnly, f = flipView, t = tiltView;
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + only + "|" + f + "|" + t, k -> {
       Scenario sc = Scenario.parse(s.source);
-      if (terrainOnly.isSelected()) { sc.units.clear(); sc.leaders.clear(); }   // Terrain only: the battlefield without its pieces (as Ancients and Napoleonics)
-      return BoardCanvas.preview(new Game(sc), 1600);
+      if (only) { sc.units.clear(); sc.leaders.clear(); }   // Terrain only: the battlefield without its pieces (as Ancients and Napoleonics)
+      return BoardCanvas.preview(new Game(sc), 1600, f, t);
     });
   }
-  /** Terrain only: the preview without the units and Leaders (as Ancients and Napoleonics), kept while the browser is open. */
-  final JCheckBox terrainOnly = new JCheckBox(I18n.t("ui.browser.terrainOnly"), false);
+  // ------------------------------------------------------------------ the map's switches (core MapButtons, as CCN UE)
+  /** Terrain only, the other side's view, tilted: kept while the browser is open (as Ancients and Napoleonics). */
+  boolean terrainOnly, flipView, tiltView;
+  /** The Game pieces list shown in the map's place. */
+  boolean listOn;
+  final ccue.ui.PiecesList pieces = new ccue.ui.PiecesList();
+  final JScrollPane piecesScroll = new JScrollPane(pieces, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+  final CardLayout mapCards = new CardLayout();
+  final JPanel mapCardsPane = new JPanel(mapCards);
+  /** The tour's hexes now lit (board hexes; drawn on whichever view is shown). */
+  Collection<Board.Hex> litHexes = Collections.emptyList();
+  ccue.ui.MapButtons mapButtons, winButtons;
+  /** The battlefield's own window (core BattlefieldWindow): a second, full-size preview, carried on into the game. */
+  FitImage bigPreview; JPanel bigPane;
+
+  /** The map with its zoom buttons and, under them, the switches; the Game pieces list takes the map's place. */
+  JComponent mapArea() {
+    piecesScroll.setBorder(BorderFactory.createLineBorder(new Color(0x8c7a52))); piecesScroll.getVerticalScrollBar().setUnitIncrement(24);
+    piecesScroll.getViewport().setBackground(ccue.ui.PiecesList.PAPER);
+    mapCardsPane.setOpaque(false); mapCardsPane.add(preview, "map"); mapCardsPane.add(piecesScroll, "list");
+    mapButtons = mapButtons(false);
+    JPanel area = new JPanel(null) {
+      @Override public void doLayout() {
+        mapCardsPane.setBounds(0, 0, getWidth() - (listOn ? ccue.ui.MapButtons.W + 10 : 0), getHeight());
+        mapButtons.setBounds(getWidth() - ccue.ui.MapButtons.W - 6, ccue.ui.MapButtons.TOP, ccue.ui.MapButtons.W + 1, mapButtons.height());
+      }
+      @Override public Dimension getPreferredSize() { return preview.getPreferredSize(); }
+      @Override public Dimension getMinimumSize() { return preview.getMinimumSize(); }
+      @Override public boolean isOptimizedDrawingEnabled() { return false; }
+    };
+    area.setOpaque(false); area.add(mapButtons); area.add(mapCardsPane);
+    return area;
+  }
+  ccue.ui.MapButtons mapButtons(boolean detached) {
+    ccue.ui.MapButtons.Kind[] kinds = detached
+        ? new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.WINDOW }
+        : new ccue.ui.MapButtons.Kind[] { ccue.ui.MapButtons.Kind.SWAP, ccue.ui.MapButtons.Kind.TILT, ccue.ui.MapButtons.Kind.TERRAIN_ONLY, ccue.ui.MapButtons.Kind.LIST, ccue.ui.MapButtons.Kind.SAVE_LIST, ccue.ui.MapButtons.Kind.WINDOW };
+    return new ccue.ui.MapButtons(new ccue.ui.MapButtons.Host() {
+      boolean listShown() { return listOn && !detached; }
+      @Override public void press(ccue.ui.MapButtons.Kind k) {
+        switch (k) {
+          case SWAP: flipView = !flipView; refreshMap(); break;
+          case TILT: tiltView = !tiltView; refreshMap(); break;
+          case TERRAIN_ONLY: terrainOnly = !terrainOnly; refreshMap(); break;
+          case LIST: setList(!listOn); break;
+          case SAVE_LIST: savePieces(); break;
+          case WINDOW: toggleBattlefield(); break;
+          default:
+        }
+      }
+      @Override public boolean enabled(ccue.ui.MapButtons.Kind k) {   // greyed where a press would do nothing
+        if (selected == null) return k == ccue.ui.MapButtons.Kind.WINDOW;
+        if (listShown()) return k != ccue.ui.MapButtons.Kind.TERRAIN_ONLY && k != ccue.ui.MapButtons.Kind.SWAP && k != ccue.ui.MapButtons.Kind.TILT;
+        return k != ccue.ui.MapButtons.Kind.SAVE_LIST;
+      }
+      @Override public boolean on(ccue.ui.MapButtons.Kind k) { return k == ccue.ui.MapButtons.Kind.LIST && listShown() || k == ccue.ui.MapButtons.Kind.TILT && tiltView && !listShown(); }
+      @Override public String tip(ccue.ui.MapButtons.Kind k) {
+        switch (k) {
+          case SWAP: return I18n.t("ui.browser.btn.swap");
+          case TILT: return I18n.t(listShown() ? "ui.browser.btn.tiltOff" : tiltView ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
+          case TERRAIN_ONLY: return I18n.t(terrainOnly ? "ui.browser.btn.showPieces" : "ui.browser.btn.terrainOnly");
+          case LIST: return I18n.t(listOn ? "ui.browser.btn.listOff" : "ui.browser.btn.listOn");
+          case SAVE_LIST: return I18n.t(listOn ? "ui.browser.btn.savePieces" : "ui.browser.btn.savePiecesOff");
+          case WINDOW: return I18n.t(ccue.ui.BattlefieldWindow.isOpen() ? "ui.battleWin.backTip" : "ui.battleWin.openTip");
+          default: return null;
+        }
+      }
+      @Override public boolean terrainOnly() { return terrainOnly; }
+      @Override public boolean tilted() { return tiltView; }
+      @Override public boolean windowOpen() { return ccue.ui.BattlefieldWindow.isOpen(); }
+    }, kinds);
+  }
+  /** The map drawn again for the switches (both the chooser's and the battlefield window's), the tour's hexes kept lit. */
+  void refreshMap() {
+    if (selected == null) return;
+    BufferedImage im = previewImage(selected);
+    preview.replaceImage(im); if (bigPreview != null) bigPreview.replaceImage(im);
+    relight(); buttonsRepaint();
+  }
+  void relight() {
+    BufferedImage im = preview.im;
+    List<Shape> l = litHexes.isEmpty() || im == null || guideGame == null ? Collections.<Shape>emptyList() : BoardCanvas.previewHexes(guideGame, im.getWidth(), litHexes, flipView, tiltView);
+    preview.lit = l; preview.repaint();
+    if (bigPreview != null) { bigPreview.lit = l; bigPreview.repaint(); }
+  }
+  void buttonsRepaint() { if (mapButtons != null) mapButtons.repaint(); if (winButtons != null) winButtons.repaint(); }
+  void setList(boolean on) {
+    listOn = on;
+    if (on && selected != null) fillPieces(selected);
+    mapCards.show(mapCardsPane, on ? "list" : "map");
+    if (mapCardsPane.getParent() != null) mapCardsPane.getParent().doLayout();
+    buttonsRepaint(); revalidate(); repaint();
+  }
+  Game piecesGame;
+  void fillPieces(Scenario s) {
+    try { piecesGame = new Game(Scenario.parse(s.source)); } catch (RuntimeException ex) { piecesGame = null; }
+    BrowserPieces.fill(pieces, piecesGame);
+    pieces.changed();
+  }
+  void savePieces() {
+    if (!listOn || piecesGame == null) return;
+    BrowserPieces.save(this, piecesGame, pieces);
+  }
+  /** The battlefield in its own window (core BattlefieldWindow, as CCN UE), or back; the game that starts carries on there. */
+  void toggleBattlefield() {
+    if (ccue.ui.BattlefieldWindow.isOpen()) { ccue.ui.BattlefieldWindow.close(true); buttonsRepaint(); return; }
+    ccue.ui.BattlefieldWindow.setWanted(true); battleWindow();
+  }
+  void battleWindow() {
+    if (!ccue.ui.BattlefieldWindow.wanted() || !isShowing()) return;
+    if (bigPane == null) {
+      bigPreview = new FitImage(); winButtons = mapButtons(true);
+      bigPane = new JPanel(null) {
+        @Override public void doLayout() { bigPreview.setBounds(0, 0, getWidth(), getHeight()); winButtons.setBounds(getWidth() - ccue.ui.MapButtons.W - 6, ccue.ui.MapButtons.TOP, ccue.ui.MapButtons.W + 1, winButtons.height()); }
+        @Override public boolean isOptimizedDrawingEnabled() { return false; }
+      };
+      bigPane.setBackground(new Color(0x23222a)); bigPane.add(winButtons); bigPane.add(bigPreview);
+    }
+    if (preview.im != null) { bigPreview.setImage(preview.im); bigPreview.lit = preview.lit; }
+    String n = selected == null ? "CCM UE" : name(selected);
+    ccue.ui.BattlefieldWindow.show(SwingUtilities.getWindowAncestor(this), bigPane, n, this::buttonsRepaint);
+    buttonsRepaint();
+  }
 
   static final class Item {
     final Scenario s; final String round; final Schedule t; final Schedule.Round r;
@@ -809,6 +932,9 @@ public final class ScenarioBrowser extends JPanel {
     fillTourBar();
     applyLock(s);
     preview.setImage(previewImage(s));
+    if (bigPreview != null) bigPreview.setImage(preview.im);
+    if (listOn) fillPieces(s);
+    buttonsRepaint();
     guide(null, 0);
     StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");
     if (tourItem != null && tourItem.s == s) sb.append(tourHtml(s));

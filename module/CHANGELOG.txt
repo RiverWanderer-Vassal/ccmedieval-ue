@@ -1,5 +1,16 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.106 (29 Dec 2026) - The browser's map buttons and Game pieces list
+- Scenario browser: a column of buttons under the map's zoom buttons, as in Napoleonics:
+  - Swap the view, so the other side's army is at the bottom.
+  - Tilted 3D view or flat.
+  - Terrain only (this replaces the tick box).
+  - Game pieces: the list of what to set out, each side's units by type with counts and its Leaders, then the terrain
+    tiles by kind. Point at a piece for its name. Another button saves the list as a text file.
+  - The battlefield in a window of its own (F6 switches windows). The game you start carries on in that window.
+- Tours light their hexes on the tilted and swapped views too.
+- In 11 languages.
+
 0.0.105 (29 Dec 2026) - Whole player aids; clearer action buttons; bonus dice counted
 - Player Aids: every aid is shown as its whole sheet, opening with the whole sheet in view. The wheel zooms at the
   pointer, drag moves it, double-click shows the whole sheet again, and buttons give zoom out, zoom in, whole sheet and

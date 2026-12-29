@@ -306,39 +306,47 @@ public final class BoardCanvas extends JComponent {
     bc.setSize(width, (int) Math.round(width * bc.boardH() / bc.boardW()));
     return bc;
   }
-  public static BufferedImage preview(Game g, int width) {
-    Controller stub = new Controller() {
-      public Game game() { return g; }
-      public boolean canAct(Side s) { return false; }
-      public Side viewSide() { return Side.BOTTOM; }
-      public void act(Action a) { }
-      public void requestUndo() { }
-      public void requestOverride(Action a) { }
-    };
-    BoardCanvas bc = new BoardCanvas(null, stub);
-    int h = (int) Math.round(width * bc.boardH() / bc.boardW());
+  public static BufferedImage preview(Game g, int width) { return preview(g, width, false, false); }
+  /** The battlefield as a picture for the scenario chooser: from either side (flip: the top side's view) and tilted or flat. */
+  public static BufferedImage preview(Game g, int width, boolean flip, boolean tilted) {
+    BoardCanvas bc = previewCanvas(g, flip, tilted);
+    int h = (int) Math.round(width * bc.viewH() / bc.viewW());
     bc.setSize(width, h);
     BufferedImage im = new BufferedImage(width, h, BufferedImage.TYPE_INT_RGB);
     Graphics2D gr = im.createGraphics(); bc.paintComponent(gr); gr.dispose();
     return im;
   }
-
-  /** The outlines of hexes in a {@link #preview} picture of this width (picture pixels), for the browser's tours. */
-  public static List<Shape> previewHexes(Game g, int width, Collection<Hex> hexes) {
+  static BoardCanvas previewCanvas(Game g, boolean flip, boolean tilted) {
     Controller stub = new Controller() {
       public Game game() { return g; }
       public boolean canAct(Side s) { return false; }
-      public Side viewSide() { return Side.BOTTOM; }
+      public Side viewSide() { return flip ? Side.TOP : Side.BOTTOM; }
       public void act(Action a) { }
       public void requestUndo() { }
       public void requestOverride(Action a) { }
     };
     BoardCanvas bc = new BoardCanvas(null, stub);
-    bc.setSize(width, (int) Math.round(width * bc.boardH() / bc.boardW()));
+    bc.flipped = flip; bc.previewTilt = tilted;
+    return bc;
+  }
+
+  /** The outlines of hexes in a {@link #preview} picture of this width (picture pixels), for the browser's tours. */
+  public static List<Shape> previewHexes(Game g, int width, Collection<Hex> hexes) { return previewHexes(g, width, hexes, false, false); }
+  public static List<Shape> previewHexes(Game g, int width, Collection<Hex> hexes, boolean flip, boolean tilted) {
+    BoardCanvas bc = previewCanvas(g, flip, tilted);
+    bc.setSize(width, (int) Math.round(width * bc.viewH() / bc.viewW()));
     bc.layoutView();
-    java.awt.geom.AffineTransform t = new java.awt.geom.AffineTransform(); t.translate(bc.ox, bc.oy); t.scale(bc.scale, bc.scale);
     List<Shape> l = new ArrayList<>();
-    for (Hex h : hexes) l.add(t.createTransformedShape(hexPath(bc.centre(h), R - 3)));
+    for (Hex h : hexes) {   // each corner through the view (tilted too)
+      java.awt.geom.Path2D out = new java.awt.geom.Path2D.Double(); double[] c = new double[6];
+      for (java.awt.geom.PathIterator it = hexPath(bc.centre(h), R - 3).getPathIterator(null); !it.isDone(); it.next()) {
+        int t = it.currentSegment(c);
+        if (t == java.awt.geom.PathIterator.SEG_CLOSE) { out.closePath(); continue; }
+        Point2D q = bc.toScreen(c[0], c[1]);
+        if (t == java.awt.geom.PathIterator.SEG_MOVETO) out.moveTo(q.getX(), q.getY()); else out.lineTo(q.getX(), q.getY());
+      }
+      l.add(out);
+    }
     return l;
   }
 
@@ -500,7 +508,9 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final ccue.ui.TiltView tilt = new ccue.ui.TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && panel != null && !film && ViewOptions.on(Opt.TILT); }
+  boolean tilting() { return g() != null && !film && (previewTilt || panel != null && ViewOptions.on(Opt.TILT)); }
+  /** A browser preview drawn tilted (the chooser's tilted / flat button), whatever the game's own setting. */
+  boolean previewTilt;
   void tiltSetup() { tilt.setup(boardW(), boardH(), R * 1.3, R); }
   /** The width and height the view fits to the window: the board's, or the tilted board's. */
   double viewW() { if (!tilting()) return boardW(); tiltSetup(); return tilt.width(); }
