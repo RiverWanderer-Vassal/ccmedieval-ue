@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.52";
+  public static final String VERSION = "0.0.53";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -729,7 +729,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void startWith(Action start) { game.applyRecorded(start); startedHere = true; afterStart(); }
   void afterStart() {
     Tours.played(scenarioName);
-    GameModule.getGameModule().sendAndLog(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
+    sendAndLogEach(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
     showGame();
     String ln = logName();
     SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Medieval)
@@ -773,7 +773,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** Send our full state to everyone (recovery if clients drift). */
   public void resync() {
     if (game == null) return;
-    GameModule.getGameModule().sendAndLog(withText(new StateCmd(scenarioName, game.encodedHistory())));
+    sendAndLogEach(withText(new StateCmd(scenarioName, game.encodedHistory())));
     GameModule.getGameModule().warn(I18n.t("ui.module.resyncSent"));
   }
 
@@ -842,7 +842,19 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     Command c = new PlayerRoster.Remove(pr, uid);
     c = c.append(new PlayerRoster.Add(pr, uid, rn == null ? "Player" : rn.toString(), toRoster(choice)));
     c.execute();
-    gm.sendAndLog(c);
+    sendAndLogEach(c);
+  }
+  /**
+   * Sends and logs a compound command one part at a time. Core's LogSaver (v0.119.0) keeps only the first part of a
+   * compound command from the log's second write on, so a seat change (roster Remove + Add) or a resync (text + state)
+   * lost its second part from the .vlog (found in CCSB 0.0.45; harness LOGCHECK). Until the core fix, each part goes alone.
+   */
+  static void sendAndLogEach(Command c) {
+    if (c == null) return;
+    Command[] subs = c.getSubCommands();
+    c.stripSubCommands();
+    GameModule.getGameModule().sendAndLog(c);
+    for (Command x : subs) sendAndLogEach(x);
   }
   @Override public void changeSide() {
     Set<String> taken = takenChoices(); String cur = currentChoice();
