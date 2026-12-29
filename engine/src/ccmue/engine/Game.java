@@ -745,8 +745,22 @@ public final class Game {
   /** The discards go back into the Command deck (hidden hands: back to the service's deck first). */
   void reshuffleDiscards(String logKey) { if (hh != null) hh.reshuffle(this); deck.addAll(discard); discard.clear(); if (logKey != null) log(logKey); }
 
+  /** Results recording (as CCA UE, "Orders used"): units ordered in the turns finished, and those of them that then
+   *  moved or battled, by side (TOP 0, BOTTOM 1). A recording only: replays are unchanged. */
+  public int[] ordersGiven = new int[2], ordersUsed = new int[2];
+  /** The orders of the turn so far: {given, used} by side; ordersTally adds them to the record as the turn ends. */
+  public int[][] ordersNow() {
+    int[][] n = new int[2][2];
+    for (Piece p : pieces) if (p.ordered && !p.isLeader() && p.side != null) { int i = p.side == Side.TOP ? 0 : 1; n[i][0]++; if (p.moved > 0 || p.battled || p.fires > 0) n[i][1]++; }
+    return n;
+  }
+  /** Orders used so far, by side: {used, given}, the turn in progress included. */
+  public int[][] ordersSoFar() { int[][] n = ordersNow(); return new int[][] { { ordersUsed[0] + n[0][1], ordersGiven[0] + n[0][0] }, { ordersUsed[1] + n[1][1], ordersGiven[1] + n[1][0] } }; }
+  void ordersTally() { int[][] n = ordersNow(); for (int i = 0; i < 2; i++) { ordersGiven[i] += n[i][0]; ordersUsed[i] += n[i][1]; } }
+
   void turnStart() {
     turnRollStart = battleRollStart = rolls.size();
+    ordersTally();
     for (Piece p : pieces) p.resetTurn();
     phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
     ila = null; asScout = false; recallLeft = 0; shieldWall.clear();
