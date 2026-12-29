@@ -49,7 +49,7 @@ public final class PlayerAids {
       case "BYZ": return sharp("aid_ia_byz.jpg", "ccm-ref-sheet-inspired-byz.jpg"); case "SAS": return sharp("aid_ia_sas.jpg", "ccm-ref-sheet-inspired-sas.jpg");
       case "CRUSADER": return sharp("aid_ia_crus.jpg", "Crusader IA.png"); case "TURK": return sharp("aid_ia_turk.jpg", "Turk IA.png");
       case "FATIMID": return sharp("aid_ia_fat.jpg", "Fatamid IA.png"); case "AYYUBID": return sharp("aid_ia_ayy.jpg", "Ayyubid IA.png");
-      case "VIKING": return "VIKING INSPIRED ACTIONS.png"; case "SAXON": return "SAXON INSPIRED ACTIONS.png";
+      case "VIKING": return sharp("aid_ia_viking.jpg", "VIKING INSPIRED ACTIONS.png"); case "SAXON": return sharp("aid_ia_saxon.jpg", "SAXON INSPIRED ACTIONS.png");
       default: return null;
     }
   }
