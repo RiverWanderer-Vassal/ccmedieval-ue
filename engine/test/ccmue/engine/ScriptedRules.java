@@ -1476,5 +1476,61 @@ public final class ScriptedRules {
     // medium infantry with bows
     g = game("unit: BOTTOM M 6,9 bow", "unit: TOP M 1,1");
     eq("bow: medium infantry fire 3 hexes", 3, at(g, "6,9").range());
+    // MS02 Walaja: the Arab cavalry wait in the hills behind the Sassanids
+    String row1 = "impassable: 1,1 2,1 3,1 4,1 5,1 6,1 7,1 8,1 9,1 10,1 11,1 12,1 13,1";
+    g = game(row1, "reserve: ARABCAV BOTTOM turn=3 reverse enter=1,1;2,1;3,1;4,1", "option: HILL_WAIT", "unit: BOTTOM LC off reserve=ARABCAV", "unit: TOP M 3,2", "unit: BOTTOM M 8,9");
+    yes("walaja: no cavalry before the third turn", dk(g) != Decision.Kind.ADVANCE);
+    pass(g); pass(g); pass(g); pass(g);
+    yes("walaja: placed on the Sassanid baseline at the third turn", dk(g) == Decision.Kind.ADVANCE && g.decision().hexes.contains(Board.parse("2,1")));
+    act(g, "ADVANCE|2,1");
+    Piece cav = at(g, "2,1");
+    yes("walaja: in the hills, not in play", cav != null && Walaja.waiting(g, cav) && !g.adjacentEnemyUnit(Board.parse("3,2"), Side.TOP));
+    yes("walaja: retreats toward the Sassanid baseline", Walaja.home(cav) == Side.TOP);
+    play(g, Card.ORDER_2_LEFT); order(g, cav);
+    if (!cav.ordered) { play(g, Card.ORDER_2_CENTER); order(g, cav); }
+    Map<Board.Hex, Integer> dst = g.destinations(cav);
+    yes("walaja: moves out of the hills", !dst.isEmpty());
+    boolean reenter = false; for (Board.Hex h : dst.keySet()) if (h.r == 1) reenter = true;
+    yes("walaja: never back into the hills", !reenter);
+    // Fall Back: a sword taken as a flag
+    g = game("option: FALL_BACK:BOTTOM", "unit: TOP M 6,5", "unit: BOTTOM M 6,6", "unit: BOTTOM M 2,10");
+    pass(g);
+    play(g, Card.ORDER_2_CENTER); order(g, at(g, "6,5")); movesDone(g);
+    Piece arab = at(g, "6,6");
+    attack(g, at(g, "6,5"), "6,6", "SLL");
+    yes("fall back: offered on a sword", g.decision().options.contains("FALLBACK"));
+    act(g, "SPEND|FALLBACK");
+    eq("fall back: no block lost", 4, arab.blocks);
+    yes("fall back: the unit gives ground", arab.hex == null || !arab.hex.equals(Board.parse("6,6")) || dk(g) == Decision.Kind.RETREAT || dk(g) == Decision.Kind.IGNORE_FLAGS);
+    // MS04 Al-Qadissiyah: elephants
+    g = game("unit: BOTTOM EL 6,6", "unit: TOP M 6,5", "leader: TOP L 7,5");
+    Piece el = at(g, "6,6");
+    eq("elephant: the defender's dice", 3, Combat.diceByRules(g, el, at(g, "6,5")));
+    eq("elephant: one die against a lone leader", 1, Combat.diceByRules(g, el, at(g, "7,5")));
+    yes("elephant: no support, no leader benefit", !Combat.supported(g, el) && !Combat.helps(g, null, el));
+    play(g, Card.ORDER_2_CENTER); order(g, el); movesDone(g);
+    Piece sm = at(g, "6,5");
+    attack(g, el, "6,5", "SLLL");
+    eq("elephant: a sword hits and is rerolled", 3, sm.blocks);
+    yes("elephant: the reroll is logged", String.join("\n", g.log()).contains("rerolls"));
+    g = game("unit: BOTTOM EL 6,6", "unit: TOP M 6,5");
+    el = at(g, "6,6");
+    pass(g); play(g, Card.ORDER_2_CENTER); order(g, at(g, "6,5")); movesDone(g);
+    attack(g, at(g, "6,5"), "6,6", "SSS");
+    eq("elephant: ignores swords", 4, el.blocks);
+    // rampage: two dice on each adjacent unit before the retreat
+    g = game("unit: BOTTOM EL 6,6", "unit: TOP M 6,5", "unit: BOTTOM M 5,6");
+    el = at(g, "6,6"); Piece fr = at(g, "5,6");
+    pass(g); play(g, Card.ORDER_2_CENTER); order(g, at(g, "6,5")); movesDone(g);
+    attack(g, at(g, "6,5"), "6,6", "FLL");
+    if (dk(g) == Decision.Kind.IGNORE_FLAGS) act(g, "IGNORE_FLAGS|0", "MMMM");
+    yes("elephant: rampages on its own side too", String.join("\n", g.log()).contains("rampages") && fr.blocks == 2);
+    // the al-Atiq canal: a Sassanid retreat into it flees the battlefield
+    g = game("terrain: RIVER 1,1 2,1 3,1 4,1 5,1 6,1 7,1 8,1 9,1 10,1 11,1 12,1 13,1", "zone: CANAL 1,1 2,1 3,1 4,1 5,1 6,1 7,1 8,1 9,1 10,1 11,1 12,1 13,1", "option: CANAL_FLEE:TOP", "unit: TOP M 6,2", "unit: BOTTOM M 6,3");
+    Piece ss = at(g, "6,2"), am = at(g, "6,3");
+    play(g, Card.ORDER_2_CENTER); order(g, am); movesDone(g);
+    attack(g, am, "6,2", "FLL");
+    if (dk(g) == Decision.Kind.IGNORE_FLAGS) act(g, "IGNORE_FLAGS|0");
+    yes("canal: the Sassanid unit flees, a banner", ss.gone && g.banners(Side.BOTTOM) == 1);
   }
 }

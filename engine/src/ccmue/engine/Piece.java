@@ -56,6 +56,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
   public Kind mountedKind; public String mountedArt; public boolean mountedBow;
   /** JB04: a leader gone into the sea comes back at the end of his side's turn numbered this (0: not at sea). */
   public int seaReturn;
+  public boolean reversed;      // MS02: retreats toward the enemy baseline
   /** Battle of Tours: Frankish foot armed with the francisca, a 2-hex missile (FRANCISCA:SIDE). */
   public boolean francisca;
 
@@ -102,7 +103,7 @@ public final class Piece implements ccue.engine.Msg.Ref {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;
     p.mark = mark; p.royal = royal; p.freeOrder = freeOrder; p.hidden = hidden; p.retreatPerFlag = retreatPerFlag;
-    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family; p.cardLoss = cardLoss; p.bound = bound; p.francisca = francisca; p.boxWith = boxWith; p.stallUntil = stallUntil; p.mountedKind = mountedKind; p.mountedArt = mountedArt; p.mountedBow = mountedBow; p.seaReturn = seaReturn;
+    p.panicky = panicky; p.queen = queen; p.noble = noble; p.worth = worth; p.family = family; p.cardLoss = cardLoss; p.bound = bound; p.francisca = francisca; p.boxWith = boxWith; p.stallUntil = stallUntil; p.mountedKind = mountedKind; p.mountedArt = mountedArt; p.mountedBow = mountedBow; p.seaReturn = seaReturn; p.reversed = reversed;
     p.moveOnly = moveOnly; p.closeTarget = closeTarget; p.closeHex = closeHex; p.initialDone = initialDone; p.passedThrough = passedThrough; p.ilaUnit = ilaUnit; p.noCharge = noCharge;
     p.ordered = ordered; p.moved = moved; p.moveDone = moveDone; p.battled = battled; p.noBattle = noBattle; p.mustBattle = mustBattle;
     p.detached = detached; p.leaderJoined = leaderJoined; p.fires = fires; p.extraDice = extraDice; p.secondMoveDone = secondMoveDone;

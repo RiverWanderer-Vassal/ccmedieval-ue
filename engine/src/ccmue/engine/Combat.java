@@ -56,7 +56,7 @@ final class Combat {
   // =============================================================== eligibility
 
   static boolean canBattle(Game g, Piece p) {
-    if (p.isLeader() || p.gone || p.hex == null || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
+    if (p.isLeader() || p.gone || p.hex == null || Walaja.waiting(g, p) || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
     Mode m = Modes.mode(g, p);
     if (g.phase == Phase.FIRE) return m == Mode.FIRE_CLOSE && p.fires == 0;
     if (p.battled) return m == Mode.DARKEN && p.fires < (g.scenario.option("DARKEN_ONE") ? 1 : 2);   // JB06: Darken the Sky gives one shot
@@ -107,7 +107,7 @@ final class Combat {
     }
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
-      if (e.gone || e.hex == null || e.side == p.side || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      if (e.gone || e.hex == null || e.side == p.side || Walaja.waiting(g, e) || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
       if (Arsuf.ruins(g, e.hex) && p.moved > 0) continue;   // JB01: only a unit that has not moved fires into the ruins
       if (!e.isLeader() && e.kind.wagon() && (g.unitAt(e.hex) != null || g.leaderAt(e.hex) != null || !g.scenario.option("WAGON_TARGET", e.side))) continue;   // JB03: a lone baggage train may be fired on
       int d = Board.distance(p.hex, e.hex);
@@ -144,8 +144,8 @@ final class Combat {
   }
   /** The enemy piece a battle in this hex would strike: a unit, or a lone leader. */
   static Piece enemyAt(Game g, Hex h, Side s) {
-    Piece u = g.unitAt(h); if (u != null) return u.side != s ? u : null;
-    Piece l = g.leaderAt(h); return l != null && l.side != s ? l : null;
+    Piece u = g.unitAt(h); if (u != null) return u.side != s && !Walaja.waiting(g, u) ? u : null;
+    Piece l = g.leaderAt(h); return l != null && l.side != s && !Walaja.waiting(g, l) ? l : null;
   }
 
   // =============================================================== line of sight
@@ -770,7 +770,7 @@ final class Combat {
     Piece led = g.attachedLeader(u);
     List<Hex> rp = g.scenario.rally.get(u.side);
     int near = Integer.MAX_VALUE; if (rp != null) for (Hex r : rp) near = Math.min(near, Board.distance(h, r));
-    for (Hex n : rp != null ? g.board.neighbours(h) : g.board.rearNeighbours(h, u.side)) {
+    for (Hex n : rp != null ? g.board.neighbours(h) : g.board.rearNeighbours(h, Walaja.home(u))) {
       if (rp != null) { boolean closer = false; for (Hex r : rp) if (Board.distance(h, r) == near && Board.distance(n, r) < near) closer = true; if (!closer) continue; }   // 2C04: toward the closest rally point
       if (!Moves.enterable(g, u, n) || g.unitAt(n) != null) continue;
       Piece ld = g.leaderAt(n);
@@ -786,6 +786,7 @@ final class Combat {
     enum Type { RANGED, CLOSE, BONUS, BATTLE_BACK, FIRST_STRIKE, EVADE, FEIGN, PARTHIAN, AMBUSH }
     final Seq seq; final int att, def; final Type type;
     int stage, flags, ignored, maxIgnore, minIgnore, hitsDone, extra; boolean braveryOffered, bravery, duelAsked;
+    boolean fallAsked, fallYes; int[] pend; Game.Roll pendRoll; List<Face> pendFaces; boolean pendBack;   // MS02 Fall Back
     Hex defHex;
 
     Strike(Seq seq, Piece a, Piece d, Type t) { this.seq = seq; att = a.id; def = d.id; type = t; }
@@ -799,7 +800,7 @@ final class Combat {
       if (d.isLeader()) { r.add(Face.LEADER); return r; }
       for (Face f : Face.values()) if (f.weight() != null && f.weight() == d.kind.weight) r.add(f);
       if (symbolsOnly()) return r;
-      if (close() ? swordsHitCC(g, a) : rangedSwords(g, a, d)) r.add(Face.SWORD);
+      if ((close() ? swordsHitCC(g, a) : rangedSwords(g, a, d)) && !Elephant.is(d)) r.add(Face.SWORD);
       if (close() && leaderHelmets(g, a)) r.add(Face.LEADER);
       return r;
     }
@@ -817,6 +818,7 @@ final class Combat {
           Mode am = Modes.mode(g, a), dm = Modes.mode(g, d);
           if (a.side == g.active && (type == Type.CLOSE || type == Type.EVADE || type == Type.FEIGN)) a.initialDone = true;
           List<Face> faces = g.rollDice(n);
+          if (close() && !symbolsOnly() && Elephant.is(a) && !d.isLeader()) Elephant.reroll(g, a, d, faces);   // MS04: the elephant rerolls its swords
           if (a.kind == Kind.ART && !d.isLeader() && g.scenario.option("WOTR") && Wotr.misfireCheck(g, a, faces)) {   // the cannon burst
             if (a.gone || g.phase == Phase.OVER) { stage = 9; return null; }
           }
@@ -837,7 +839,7 @@ final class Combat {
             if (f.weight() != null) { if (f.weight() == d.kind.weight) { if (shield > 0) { shield--; continue; } weightHits++; } continue; }
             Face ff = (f == Face.FLAG && flagsAreSwords) ? Face.SWORD : f;
             if (ff == Face.SWORD) {
-              if (backVsHitRun || !(swords || flagsAreSwords)) continue;
+              if (backVsHitRun || !(swords || flagsAreSwords) || Elephant.is(d)) continue;   // MS04: an elephant ignores swords
               if (swordIgnore > 0) { swordIgnore--; continue; }
               swordHits++;
             } else if (ff == Face.LEADER) { if (helmetsHit) leaderHits++; else leaderFaces++; }
@@ -850,7 +852,7 @@ final class Combat {
             else {
               for (Face f : Face.values()) if (f.weight() != null && f.weight() == d.kind.weight) hf.add(f);
               if (!symbolsOnly()) {
-                if (!backVsHitRun && (swords || flagsAreSwords)) hf.add(Face.SWORD);
+                if (!backVsHitRun && (swords || flagsAreSwords) && !Elephant.is(d)) hf.add(Face.SWORD);
                 if (flagsAreSwords && !backVsHitRun) hf.add(Face.FLAG);
                 if (helmetsHit) hf.add(Face.LEADER);
               }
@@ -863,34 +865,20 @@ final class Combat {
             r.result = Msg.of("result.leaderMissed");
             stage = 9; g.push(new LeaderEvade(d.id)); return null;
           }
-          int cancel = close() && !symbolsOnly() ? (Jaffa.ferocious(g, d) ? 2 : Arsuf.cancels(g, d)) : 0;   // JB04 Richard; JB01 Richard (sword or helmet), Saladin (helmet)
-          if (cancel == 2 && swordHits + leaderHits > 0) { if (swordHits > 0) swordHits--; else leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
-          else if (cancel == 1 && leaderHits > 0) { leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
-          int hits = weightHits + swordHits + leaderHits;
-          r.result = Msg.of("result.hits", hits, flags);
-          g.log("log.roll", Msg.p(a), Msg.dice(faces), hits, flags);
-          // why a rolled symbol did not count, in plain words (Mark's test report 210, 29 Dec 2026)
-          if (leaderFaces > 0 && close() && !symbolsOnly() && !backVsHitRun) {
-            Piece king = royalNear(g, a);
-            g.log(king != null ? "log.why.noLeaderKing" : "log.why.noLeader", leaderFaces, Msg.p(a));
+          if (!fallAsked && swordHits > 0 && Walaja.fallBack(g, this, d)) {   // MS02 Fall Back: the owner may take a sword as a flag
+            fallAsked = true; stage = 4; pendRoll = r; pendFaces = faces; pendBack = backVsHitRun;
+            pend = new int[] { weightHits, swordHits, leaderHits, leaderFaces, shield0, shield, swordIgnore0, swordIgnore };
+            Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.fallBack", Msg.p(d));
+            dd.options.add("FALLBACK"); dd.canDecline = true; dd.subject = d.id; dd.pieces.add(d.id);
+            return dd;
           }
-          if (shield0 > shield) g.log("log.why.shieldWall", Msg.p(d));
-          List<String> why = swordIgnoreReasons(g, a, d);
-          for (int i = 0; i < swordIgnore0 - swordIgnore && i < why.size(); i++) g.log("log.why.sword." + why.get(i), Msg.p(d));
-          Piece led = g.attachedLeader(d);
-          boolean relic = d.relic;
-          int lost = g.removeBlocks(d, hits, null);
-          hitsDone = lost;
-          if (g.phase == Phase.OVER) { stage = 9; return null; }
-          if (relic && lost > 0 && close()) relicCheck(g, d, d.gone);
-          if (g.phase == Phase.OVER) { stage = 9; return null; }
-          if (d.gone) {
-            if (led != null) leaderCheck(g, seq, led, true);
-            stage = 9; return null;
-          }
-          stage = 5;
-          if (lost > 0 && led != null) { int before = g.procs.size(); leaderCheck(g, seq, led, false); if (g.procs.size() > before) return null; }   // the check waits for its roll
-          return run(g);
+          return afterRoll(g, a, d, r, faces, backVsHitRun, weightHits, swordHits, leaderHits, leaderFaces, shield0, shield, swordIgnore0, swordIgnore);
+        }
+        case 4: {   // MS02: answered Fall Back
+          if (pend == null) return null;
+          int[] v = pend; pend = null;
+          if (fallYes) { v[1]--; flags++; g.log("log.fallBack", Msg.p(d)); pendRoll.flags = flags; }
+          return afterRoll(g, a, d, pendRoll, pendFaces, pendBack, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
         }
         case 5: {
           if (g.phase == Phase.OVER || d.gone) { stage = 9; return null; }
@@ -956,12 +944,49 @@ final class Combat {
           int hexes = accepted * d.retreat();
           if (ignored > 0) g.log("log.ignoresFlags", Msg.p(d), ignored);
           g.push(new Retreat(seq, d.id, hexes, false));
+          if (Elephant.is(d)) Elephant.rampage(g, seq, d);   // MS04: the elephant rampages before it retreats
           return null;
         }
         default: return null;
       }
     }
+    /** The roll's hits and flags applied (after the defender's choices about them). */
+    Decision afterRoll(Game g, Piece a, Piece d, Game.Roll r, List<Face> faces, boolean backVsHitRun, int weightHits, int swordHits, int leaderHits, int leaderFaces, int shield0, int shield, int swordIgnore0, int swordIgnore) {
+      int cancel = close() && !symbolsOnly() ? (Jaffa.ferocious(g, d) ? 2 : Arsuf.cancels(g, d)) : 0;   // JB04 Richard; JB01 Richard (sword or helmet), Saladin (helmet)
+      if (cancel == 2 && swordHits + leaderHits > 0) { if (swordHits > 0) swordHits--; else leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
+      else if (cancel == 1 && leaderHits > 0) { leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
+      int hits = weightHits + swordHits + leaderHits;
+      r.result = Msg.of("result.hits", hits, flags);
+      g.log("log.roll", Msg.p(a), Msg.dice(faces), hits, flags);
+      // why a rolled symbol did not count, in plain words (Mark's test report 210, 29 Dec 2026)
+      if (leaderFaces > 0 && close() && !symbolsOnly() && !backVsHitRun) {
+        Piece king = royalNear(g, a);
+        g.log(king != null ? "log.why.noLeaderKing" : "log.why.noLeader", leaderFaces, Msg.p(a));
+      }
+      if (shield0 > shield) g.log("log.why.shieldWall", Msg.p(d));
+      List<String> why = swordIgnoreReasons(g, a, d);
+      for (int i = 0; i < swordIgnore0 - swordIgnore && i < why.size(); i++) g.log("log.why.sword." + why.get(i), Msg.p(d));
+      Piece led = g.attachedLeader(d);
+      boolean relic = d.relic;
+      int lost = g.removeBlocks(d, hits, null);
+      hitsDone = lost;
+      if (g.phase == Phase.OVER) { stage = 9; return null; }
+      if (relic && lost > 0 && close()) relicCheck(g, d, d.gone);
+      if (g.phase == Phase.OVER) { stage = 9; return null; }
+      if (d.gone) {
+        if (led != null) leaderCheck(g, seq, led, true);
+        stage = 9; return null;
+      }
+      stage = 5;
+      if (lost > 0 && led != null) { int before = g.procs.size(); leaderCheck(g, seq, led, false); if (g.procs.size() > before) return null; }   // the check waits for its roll
+      return run(g);
+    }
     @Override public boolean accept(Game g, Action a) {
+      if (stage == 4 && pend != null) {   // MS02 Fall Back
+        if (a.type == Action.Type.DECLINE) { fallYes = false; return true; }
+        if (a.type == Action.Type.SPEND && "FALLBACK".equals(a.arg(0))) { fallYes = true; return true; }
+        return false;
+      }
       if (stage != 2 || a.type != Action.Type.IGNORE_FLAGS) return false;
       int n = a.intArg(0);
       Piece d = g.piece(def);
@@ -990,6 +1015,7 @@ final class Combat {
       if (type == Type.PARTHIAN) n = 2;
       else if (!close() && a.kind == Kind.ART) n = Board.distance(a.hex, d.hex) <= 2 ? 2 : 1;   // Wars of the Roses artillery: 2 dice at 2 hexes, 1 at 3 to 6
       else if (!close()) n = a.kind.crossbow() || a.kind == Kind.LHG ? 2 : a.francisca ? 1 : a.moved == 0 ? 2 : 1;   // Tours: the francisca, 1 die
+      else if (a.kind == Kind.EL) n = d.isLeader() ? 1 : d.kind.cc;   // MS04: an elephant battles with the defender's dice, one against a lone leader
       else n = a.kind.cc + (a.kind == Kind.W && seq.full(a) ? 1 : 0);
       if (!close() && type == Type.RANGED && rainOfArrows(g, a) && (Board.distance(a.hex, d.hex) > a.kind.range || !los(g, a.hex, d.hex))) n = 1;   // MS05: the indirect shot
       int cap = 99;
@@ -1145,12 +1171,13 @@ final class Combat {
     g.log("log.toBox", Msg.p(u));
   }
   /** JB02 (ALLY_LEADER_<mark>): a leader marked <mark> (Leo I of Armenia) gives leader support only to units with the same mark. */
-  static boolean helps(Game g, Piece l, Piece u) { return l == null || l.mark == null || !g.scenario.option("ALLY_LEADER_" + l.mark) || l.mark.equals(u.mark); }
+  static boolean helps(Game g, Piece l, Piece u) { if (Elephant.is(u)) return false;   // MS04: no benefit from leaders
+    return l == null || l.mark == null || !g.scenario.option("ALLY_LEADER_" + l.mark) || l.mark.equals(u.mark); }
 
   /** Supported (rule book, Bolster Morale): two or more friendly units next to it (a lone leader counts as one for a unit
    *  without its own leader; Wars of the Roses: King Henry, Queen Margaret). Also Boar's Snout and Shield Wall. */
   static boolean supported(Game g, Piece d) {
-    if (d.isLeader() || d.hex == null) return false;
+    if (d.isLeader() || d.hex == null || Elephant.is(d)) return false;   // MS04: an elephant has no support
     Piece led = g.attachedLeader(d);
     int sup = 0;
     for (Hex h : g.board.neighbours(d.hex)) {
@@ -1310,6 +1337,14 @@ final class Combat {
       while (left > 0) {
         List<Hex> opts = bestSteps(g, u, u.hex, left);
         if (opts.isEmpty() && offMap(g, u) && g.board.isBaseline(u.hex, u.side)) { left = 0; toBox(g, u); return null; }   // JB06: off the baseline
+        if (opts.isEmpty() && Elephant.flees(g, u)) {   // MS04: into the al-Atiq canal, fled from the battlefield
+          left = 0; g.log("log.canalFlees", Msg.p(u));
+          Piece l = g.attachedLeader(u);
+          g.eliminate(u, null);
+          if (l != null && g.phase != Phase.OVER) leaderCheck(g, seq, l, true);
+          return null;
+        }
+        if (opts.isEmpty() && Elephant.is(u) && Elephant.blocked(g, seq, u, left)) { left = 0; return null; }   // MS04: the units in the way lose blocks
         if (opts.isEmpty()) {
           Piece l = g.attachedLeader(u);
           if (panics(g, u) && g.board.isBaseline(u.hex, u.side)) {
@@ -1545,8 +1580,8 @@ final class Combat {
     /** Destinations and, for each, the path with the fewest escapes; the shortest path off the battlefield. */
     private static void paths(Game g, Piece l, Hex h, List<Hex> path, Map<Hex, List<Hex>> dests, List<Hex> offPath) {
       if (path.size() >= 3) return;
-      List<Hex> rear = g.board.rearNeighbours(h, l.side);
-      if (g.board.isBaseline(h, l.side) && (offPath.isEmpty() || escapes(g, l, path) < escapes(g, l, offPath))) { offPath.clear(); offPath.addAll(path); if (offPath.isEmpty()) offPath.add(h); }
+      List<Hex> rear = g.board.rearNeighbours(h, Walaja.home(l));
+      if (g.board.isBaseline(h, Walaja.home(l)) && (offPath.isEmpty() || escapes(g, l, path) < escapes(g, l, offPath))) { offPath.clear(); offPath.addAll(path); if (offPath.isEmpty()) offPath.add(h); }
       for (Hex n : rear) {
         if (g.board.impassable(n) || !Moves.enterable(g, l, n)) continue;
         Piece u = g.unitAt(n), ld = g.leaderAt(n);

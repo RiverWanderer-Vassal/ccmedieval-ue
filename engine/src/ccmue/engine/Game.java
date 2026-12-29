@@ -445,9 +445,9 @@ public final class Game {
   /** Pieces waiting off the battlefield to enter (e.g. an ambush force). */
   public List<Piece> reserves(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && !p.royal && p.hex == null && p.side == s) l.add(p); return l; }
   /** An enemy unit (not a lone leader) next to this hex. */
-  boolean adjacentEnemyUnit(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n); if (u != null && u.side != s) return true; } return false; }
+  boolean adjacentEnemyUnit(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n); if (u != null && u.side != s && !Walaja.waiting(this, u)) return true; } return false; }
   /** Any enemy piece (unit or lone leader) next to this hex. */
-  boolean adjacentEnemy(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n), l = leaderAt(n); if ((u != null && u.side != s) || (u == null && l != null && l.side != s)) return true; } return false; }
+  boolean adjacentEnemy(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n), l = leaderAt(n); if ((u != null && u.side != s && !Walaja.waiting(this, u)) || (u == null && l != null && l.side != s && !Walaja.waiting(this, l))) return true; } return false; }
 
   /** Where an ordered piece may move now (destination -> hexes moved). */
   /** Movement signs for moving n hexes to {@code to}: {stop, no battle} (core MoveSigns). */
@@ -780,6 +780,7 @@ public final class Game {
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
     cardDecision();
     if (Byzantine.diceReinforce(this)) push(new Byzantine.DiceReinforce());
+    if (Walaja.arrivalDue(this)) push(new Walaja.Arrive());   // MS02: the Arab cavalry come round behind the Sassanids
     if (Byzantine.woodsAmbush(this)) push(new Byzantine.WoodsAmbush());   // BYZ04: the hidden horsemen may come out of the woods   // BYZ06: the Sassanid die before the card
   }
   void cardDecision() {

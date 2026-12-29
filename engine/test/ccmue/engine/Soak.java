@@ -90,7 +90,7 @@ public final class Soak {
     for (Piece p : g.pieces()) {
       if (p.gone || (p.hex == null && p.reserve != null)) continue;
       if (p.hex == null || !g.board.onBoard(p.hex)) throw new IllegalStateException("off board " + p);
-      if (g.board.impassable(p.hex) && !Moves.wall(g, p.hex) && !Moves.fleet(g, p)) throw new IllegalStateException("on impassable " + p);
+      if (g.board.impassable(p.hex) && !Moves.wall(g, p.hex) && !Moves.fleet(g, p) && !Walaja.waiting(g, p)) throw new IllegalStateException("on impassable " + p);
       if (Moves.wall(g, p.hex) && !p.isLeader() && p.kind.mounted()) throw new IllegalStateException("cavalry on a wall " + p);
       if (p.isLeader()) { if (!p.royal && !leaders.add(p.hex)) throw new IllegalStateException("two leaders " + p.hex); }
       else { if (!units.add(p.kind == Types.Kind.WAGON ? "W" + p.hex : p.hex)) throw new IllegalStateException("two units " + p.hex); if (p.blocks < 1 || p.blocks > p.startBlocks) throw new IllegalStateException("blocks " + p); }
