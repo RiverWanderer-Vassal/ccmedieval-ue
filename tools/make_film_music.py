@@ -19,7 +19,7 @@ medieval and free of copyright; MUSIC-SOURCES.md lists each with the article rev
   end            The battle's end: the last cadence of L'homme armé on sackbuts and trumpet, nakers and drone.
 
   python3 -I tools/make_film_music.py <VSCO-2-CE folder> art [piece ...] [--keep]
-      writes art/film_intro_<piece>.wav for every piece (or those named) and art/film_end.wav; --keep lists the samples used
+      writes art/film_intro_<piece>.wav for every piece (or those named), art/film_end.wav and art/film_call.wav; --keep lists the samples used
 
 Mono, 16-bit, 44.1 kHz. Each intro plays its tune through (about 35 to 45 seconds, long enough for the titles and a
 battlefield tour) and fades over its last INTRO_FADE seconds.
@@ -373,6 +373,16 @@ def ending():
     return finish(m, fade=1.2, rv=(2.4, 0.3))
 
 
+def call():
+    """A lucky roll's call (the film's callout "A lucky roll!"): a short heraldic call on two trumpets and a sackbut,
+    L'homme armé's leap of a fourth answered by the fifth, over a tabor stroke."""
+    m = np.zeros(int(2.6 * SR)); beat = 0.2
+    c = [('G4', 1), ('G4', 1), ('C5', 2), ('G4', 1), ('D5', 4)]
+    tune(m, TPT, c, 0.05, beat, 0.9, 2, 0.7, legato=0.9); tune(m, SACK, transpose(c, -12), 0.05, beat, 0.8, 1, 0.45, legato=0.9)
+    tabor(m, 0.05, 0.8); tabor(m, 0.05 + 5 * beat, 0.9); timp(m, 0.05 + 5 * beat, note('G2'), 0.8, 0.7)
+    return finish(m, fade=0.5, rv=(1.6, 0.24))
+
+
 PIECES = [('lhomme_arme', lhomme_arme), ('dies_irae', dies_irae), ('ce_fut_en_mai', ce_fut_en_mai)]
 
 
@@ -388,9 +398,9 @@ if __name__ == '__main__':
     LIB, out, only = args[0], args[1], args[2:]
     os.makedirs(out, exist_ok=True)
     setup()
-    for name, fn in PIECES + [('end', ending)]:
+    for name, fn in PIECES + [('end', ending), ('call', call)]:
         if only and name not in only: continue
-        p = os.path.join(out, ('film_intro_' if name != 'end' else 'film_') + name + '.wav')
+        p = os.path.join(out, ('film_' if name in ('end', 'call') else 'film_intro_') + name + '.wav')
         x = fn(); write(p, x); print('wrote', p, '%.1f s' % (len(x) / SR))
     if keep:
         for p in sorted(USED): print('USED', os.path.relpath(p, LIB))
