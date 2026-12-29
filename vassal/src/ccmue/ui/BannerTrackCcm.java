@@ -49,7 +49,7 @@ final class BannerTrackCcm {
           Piece p = m.args.length > 0 && m.args[0] instanceof Msg.P && ("banner.piece".equals(m.key)) ? piece(g, ((Msg.P) m.args[0]).id) : null;
           if (p != null) {
             String tip = p.isLeader() ? I18n.t("ui.track.leader", I18n.piece(g, p)) : I18n.t("ui.track.unit", I18n.piece(g, p));
-            out.add(ccue.ui.BannerTrack.Slot.unit(BoardCanvas.art(p), panel.board.sideColor(p.side), null, turn, tip));
+            out.add(ccue.ui.BannerTrack.Slot.unit(BoardCanvas.art(p), panel.board.sideColor(p.side), p.isLeader() ? null : String.valueOf(p.startBlocks), turn, tip));
           } else out.add(ccue.ui.BannerTrack.Slot.banner(turn, I18n.r(g, m)));
         }
         while (out.size() < keep) out.add(ccue.ui.BannerTrack.Slot.banner(null, I18n.t("ui.track.banner")));

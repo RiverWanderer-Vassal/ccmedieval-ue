@@ -308,6 +308,7 @@ public final class BoardCanvas extends JComponent {
       @Override public void mouseMoved(MouseEvent e) {
         lastMouse = e.getPoint();
         String tip = panel == null ? null : buttonTip(e.getPoint());
+        if (tip == null && panel != null) tip = edgeBannerTip(e.getPoint());   // an edge banner: what it was won for, and when
         if (tip == null && panel != null) tip = ruleNoteAt(hexAt(e.getPoint()));   // a picked unit over a hex the rules refuse it: why not (core RulesNote)
         if (!Objects.equals(tip, getToolTipText())) setToolTipText(tip);
         Hex h = hexAt(e.getPoint());
@@ -326,6 +327,10 @@ public final class BoardCanvas extends JComponent {
         if (SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e))) return;   // pan
         if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) { contextMenu(e, h); return; }
         if (SwingUtilities.isLeftMouseButton(e) && zoomClick(e.getPoint())) { pressAt = null; return; }
+        if (SwingUtilities.isLeftMouseButton(e) && !losMode && panel != null) {   // an edge banner: that side's banner track
+          Side es = edgeBannerAt(e.getPoint());
+          if (es != null) { BannerTrackCcm.toggle(BoardCanvas.this, panel, es); pressAt = null; return; }
+        }
         if (losMode && SwingUtilities.isLeftMouseButton(e)) {   // the line of sight thread: from the hex pressed to the hex released on
           pressAt = null; losDragging = true; los = h == null ? null : new LosThread<>(h); losModifiers(e); repaint(); return;
         }
@@ -472,6 +477,7 @@ public final class BoardCanvas extends JComponent {
     tilt.paintBoard(g, boardKey(), this::paintBoard, -R, -R, boardW() + R, boardH() + R, view, this::repaint);
     ccue.ui.ProjectingGraphics pg = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.PLANE);
     try {
+      paintEdgeBanners(pg);
       paintHoldObjectives(pg, false);
       paintHighlights(pg);
       paintRetreatEnds(pg);
@@ -561,6 +567,7 @@ public final class BoardCanvas extends JComponent {
     java.io.File pf = photoFile();
     s.photo = pf == null ? ccue.ui.BoardButtons.PHOTO_NONE : pf.exists() ? ccue.ui.BoardButtons.PHOTO_TAKEN : ccue.ui.BoardButtons.PHOTO_READY;
     s.photoEnd = pf != null && pf.getName().endsWith(" end.jpg");
+    s.dice = panel != null && !film && g() != null; s.diceOn = s.dice && panel.diceTray.isOpen();   // the dice tray's window (core v0.138.0)
     return s;
   }
   java.io.File photoFile() { return panel == null || c == null ? null : c.photoFile(); }
@@ -582,6 +589,7 @@ public final class BoardCanvas extends JComponent {
     switch (hit) {
       case ccue.ui.BoardButtons.WINDOW: if (panel != null) panel.toggleBattleWindow(); return true;
       case ccue.ui.BoardButtons.SLOT_LOS: setLosMode(!losMode); return true;
+      case ccue.ui.BoardButtons.SLOT_DICE: panel.diceTray.toggle(); repaint(); return true;
       case ccue.ui.BoardButtons.SLOT_COMMENT: SwingUtilities.invokeLater(GamePanel.comment); return true;
       case ccue.ui.BoardButtons.SLOT_PHOTO: { java.io.File f = photoFile(); if (f.exists()) panel.note(I18n.t("ui.photo.taken", f.getName())); else c.takePhoto(); return true; }
       default:
@@ -670,7 +678,13 @@ public final class BoardCanvas extends JComponent {
 
   // ---------------------------------------------------------------- painting
 
+  /** Run after each paint (the choices bubble follows the view; core ChoiceBubble.place). */
+  Runnable afterPaint;
   @Override protected void paintComponent(Graphics g0) {
+    paintTimed(g0);
+    if (afterPaint != null && !film) afterPaint.run();
+  }
+  void paintTimed(Graphics g0) {
     // light graphics (core v0.97.0 GraphicsPower): real frames timed while something moves, never in a film
     boolean timed = !film && panel != null && busy();
     long t0 = timed ? System.nanoTime() : 0;
@@ -689,6 +703,7 @@ public final class BoardCanvas extends JComponent {
     g.translate(ox, oy); g.scale(scale, scale);
     if (tilting()) { paintTilted(g); g.dispose(); paintScreenParts(g0); return; }
     paintBoard(g);
+    paintEdgeBanners(g);
     paintHoldObjectives(g, false);
     paintHighlights(g);
     paintRetreatEnds(g);
@@ -739,6 +754,54 @@ public final class BoardCanvas extends JComponent {
     if (gm == null) return s == Side.BOTTOM ? new Color(0x77777a) : new Color(0x7a4f33);
     return colour(gm.scenario.colour.get(s));
   }
+
+  // ---------------------------------------------------------------- Victory Banners along the board's edge (core EdgeBanners)
+  /** The banners drawn along the edges (board units), their hovers and sides, for clicks and tips. */
+  final List<Rectangle2D> edgeRects = new ArrayList<>(); final List<String> edgeTips = new ArrayList<>(); final List<Side> edgeSide = new ArrayList<>();
+  /**
+   * Each army's banners won, in the margin between its baseline of hexes and its named band (core EdgeBanners layout, v0.134.0;
+   * standard "Victory Banners along the board's edge", from CCN): a unit or leader won shows its block (with its strength,
+   * EDGE_BANNER_STRENGTH), a held objective its banner with the hourglass, any other banner the army's banner. A click
+   * opens that side's banner track (EdgeBanners.at, core v0.138.0); a hover says what it was won for and in which turn.
+   */
+  void paintEdgeBanners(Graphics2D g) {
+    edgeRects.clear(); edgeTips.clear(); edgeSide.clear();
+    Game gm = g(); if (gm == null || panel == null || !ViewOptions.on(Opt.EDGE_BANNERS)) return;
+    double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+    for (Hex h : gm.board.allHexes()) { double y = centre(h).getY(); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    List<Double> topX = new ArrayList<>(), botX = new ArrayList<>();
+    for (Hex h : gm.board.allHexes()) { Point2D c = centre(h); if (Math.abs(c.getY() - minY) < 1) topX.add(c.getX()); if (Math.abs(c.getY() - maxY) < 1) botX.add(c.getX()); }
+    Collections.sort(topX); Collections.sort(botX);
+    for (Side sd : Side.values()) {
+      ccue.ui.BannerTrack.Host host = BannerTrackCcm.host(panel, sd);
+      List<ccue.ui.BannerTrack.Slot> slots = new ArrayList<>(host.won()); slots.addAll(host.held());
+      if (slots.isEmpty()) continue;
+      boolean bottom = (sd == Side.BOTTOM) != flipped;
+      double apex = bottom ? maxY + R : minY - R, edge = bottom ? boardH() - BAND : BAND;
+      ccue.ui.EdgeBanners.Layout lay = ccue.ui.EdgeBanners.layout(bottom ? botX : topX, apex, edge, Math.max(gm.bannersNeeded(), slots.size()), R);
+      if (lay == null) continue;
+      BufferedImage vb = bannerImage(gm, sd);
+      Font bf = lay.badgeFont();
+      for (int i = 0; i < slots.size(); i++) {
+        ccue.ui.BannerTrack.Slot s = slots.get(i);
+        Rectangle2D r = lay.cell(i);
+        Rectangle cell = new Rectangle((int) r.getX(), (int) r.getY(), (int) r.getWidth(), (int) r.getHeight());
+        Graphics2D gi = (Graphics2D) g.create();
+        gi.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        if (s.hourglass || s.corner) ccue.ui.EdgeBanners.objective(gi, s.art, vb, r, s.hourglass);
+        else if (s.art != null) {   // a unit or leader won: its block, sitting on the cell's foot
+          ccue.ui.BannerTrack.drawFit(gi, s.art, ccue.ui.BannerTrack.shrink(cell, 0.96));
+          if (s.badge != null && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) ccue.ui.BannerTrack.badge(gi, s.badge, cell, bf);
+        } else if (vb != null) ccue.ui.BannerTrack.drawFit(gi, vb, ccue.ui.BannerTrack.shrink(cell, 0.62));
+        gi.dispose();
+        edgeRects.add(r); edgeSide.add(sd);
+        edgeTips.add(s.under == null ? s.tip : s.tip + " (" + s.under + ")");
+      }
+    }
+  }
+  /** The side whose edge banner lies under a screen point, or null. */
+  Side edgeBannerAt(Point pt) { if (edgeRects.isEmpty()) return null; Point2D b = toBoard(pt.x, pt.y); int i = ccue.ui.EdgeBanners.at(edgeRects, b.getX(), b.getY()); return i < 0 ? null : edgeSide.get(i); }
+  String edgeBannerTip(Point pt) { if (edgeRects.isEmpty()) return null; Point2D b = toBoard(pt.x, pt.y); int i = ccue.ui.EdgeBanners.at(edgeRects, b.getX(), b.getY()); return i < 0 ? null : edgeTips.get(i); }
 
   void paintBoard(Graphics2D g) {
     Game gm = g(); Board b = gm.board;
@@ -1525,12 +1588,44 @@ public final class BoardCanvas extends JComponent {
     return sb.append("</html>").toString();
   }
 
+  /** The hover: Full (the enlarged pieces and every detail), Summary (army, type and strength) or None (core HoverLevel,
+   *  v0.139.0); an objective's hex gives its own short hover while HOVER_OBJECTIVES is on, whatever the pieces' level. */
   void showHover() {
-    if (hover == null || g() == null || !ViewOptions.on(Opt.TOOLTIPS) || !isShowing()) return;
+    if (hover == null || g() == null || !isShowing()) return;
     Game gm = g();
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
+    ccue.ui.HoverLevel lv = ViewOptions.hoverLevel();
+    String html;
+    if (lv == ccue.ui.HoverLevel.FULL) html = hoverHtml(hover);
+    else {
+      StringBuilder sb = new StringBuilder();
+      if (lv == ccue.ui.HoverLevel.SUMMARY && (u != null || l != null)) {
+        Piece p = u != null ? u : l;
+        sb.append("<b>").append(BattleNotes.esc(I18n.side(gm, p.side))).append("</b><br>").append(BattleNotes.esc(I18n.piece(gm, p)));
+        if (u != null) sb.append(" \u00b7 ").append(I18n.t("ui.hover.blocks", u.blocks));
+        if (u != null && l != null) sb.append("<br>").append(BattleNotes.esc(I18n.piece(gm, l)));
+      }
+      String obj = ViewOptions.on(Opt.HOVER_OBJECTIVES) ? objectiveHover(gm, hover) : "";
+      if (!obj.isEmpty()) sb.append(sb.length() > 0 ? "<br>" : "").append(obj);
+      if (sb.length() == 0) return;
+      html = "<html>" + sb + "</html>";
+      u = null; l = null;   // the summary and the objective's hover are words only
+    }
     Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);
-    Magnifier.show(this, hover, Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), hoverHtml(hover)), new Point(sp.x + 22, sp.y + 22), buttonsLeft());
+    Magnifier.show(this, hover, Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html), new Point(sp.x + 22, sp.y + 22), buttonsLeft());
+  }
+  /** A hold objective's place, banners and holder, or "". */
+  String objectiveHover(Game gm, Hex at) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < gm.scenario.holds.size(); i++) {
+      Scenario.Hold hd = gm.scenario.holds.get(i);
+      if (!hd.hexes.contains(at)) continue;
+      Side by = gm.heldView().get(i);
+      if (sb.length() > 0) sb.append("<br>");
+      sb.append("<b>").append(BattleNotes.esc(BannerTrackCcm.holdName(gm, hd))).append("</b>: ").append(I18n.t("ui.hold.objective", hd.banners)).append("<br>")
+        .append(by == null ? I18n.t("ui.hold.notHeld") : I18n.t(gm.alreadyHeld(i) && gm.turn() == 0 ? "ui.hold.heldFromSetUp" : "ui.hold.heldBy", I18n.side(gm, by)));
+    }
+    return sb.toString();
   }
 
   // ---------------------------------------------------------------- input

@@ -148,6 +148,28 @@ public class CCMHarness {
     idle(); Thread.sleep(1500); idle();
     log.println("DICECHECK " + (diceBad ? "FAIL" : "OK") + ": " + diceChecks + " throws checked, " + diceCrowded + " beside a crowded fight");
     snap(gm, out + "/5_after_play.png");
+    {   // the dice tray window (core DiceTrayWindow, v0.138.0): opened by the battlefield's dice button, shows the last roll
+      final Object[] tr = new Object[3];
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component gp = findC(gm.getPlayerWindow(), "GamePanel");
+        java.lang.reflect.Field f = gp.getClass().getDeclaredField("diceTray"); f.setAccessible(true); ccue.ui.DiceTrayWindow<?> t = (ccue.ui.DiceTrayWindow<?>) f.get(gp);
+        t.open(); tr[0] = t.isOpen(); tr[1] = t.shown().size();
+        for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) w).getTitle())) tr[2] = w;
+      } catch (Exception ex) { tr[0] = ex; } });
+      idle(); Thread.sleep(400);
+      if (tr[2] instanceof Window) snapWindow((Window) tr[2], out + "/5b_dice_tray.png");
+      boolean ok = Boolean.TRUE.equals(tr[0]) && tr[1] instanceof Integer && (Integer) tr[1] > 0;
+      log.println("DICETRAY " + (ok ? "OK: " + tr[1] + " roll(s) shown" : "FAIL " + tr[0] + " " + tr[1]));
+      if (!ok) handBad = true;
+      SwingUtilities.invokeAndWait(() -> { try { Component gp = findC(gm.getPlayerWindow(), "GamePanel"); java.lang.reflect.Field f = gp.getClass().getDeclaredField("diceTray"); f.setAccessible(true); ((ccue.ui.DiceTrayWindow<?>) f.get(gp)).close(); } catch (Exception ex) { } });
+      // the edge banners (core EdgeBanners): one drawn for each banner won and each objective held
+      final int[] eb = new int[2];
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); java.lang.reflect.Field f = bc.getClass().getDeclaredField("edgeRects"); f.setAccessible(true);
+        eb[0] = ((List<?>) f.get(bc)).size(); Game g = m.game(); for (ccue.engine.Side sd : ccue.engine.Side.values()) eb[1] += g.banners(sd);
+      } catch (Exception ex) { eb[0] = -1; } });
+      log.println("EDGEBANNERS " + (eb[0] >= 0 && eb[0] >= Math.min(1, eb[1]) ? "OK" : "FAIL") + ": " + eb[0] + " drawn, " + eb[1] + " banners");
+    }
     if (Arrays.asList(System.getProperty("opts", "").split(",")).contains("BATTLE_CLOSEUP")) {   // the close-up centres the fight, then gives the view back
       Thread.sleep(4500); idle();
       final Object[] cu = new Object[4];
@@ -432,7 +454,7 @@ public class CCMHarness {
       while (true) {
         try {
           Thread.sleep(300);
-          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.hand.window").equals(((JDialog) w).getTitle())) {
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.hand.window").equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) w).getTitle())) {
             JDialog d = (JDialog) w;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
