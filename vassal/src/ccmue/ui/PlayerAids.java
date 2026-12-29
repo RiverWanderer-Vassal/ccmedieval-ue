@@ -37,10 +37,16 @@ public final class PlayerAids {
       { "MOVE_FIRE_MOVE", "ia_move_fire_move.png" }, { "REDEPLOY", "ia_redeploy.png" }, { "FIGHTING_MARCH", "ia_fightingmarch.png" },
       { "LINE_COMMAND", "ia_line_command.png" }, { "HIT_AND_RUN", "ia_hitnrun.png" } };
   /** The Inspired Leadership Action card of an action, or null where there is none (Berserk, Divine Light). */
-  public static BufferedImage ilaCard(String action) { for (String[] c : ILA_CARDS) if (c[0].equals(action)) return Art.get(c[1]); return null; }
+  public static BufferedImage ilaCard(String action) { return ilaCard(action, null); }
+  /** The card as printed on this army's sheet: the sharp base game cards for BYZ/SAS (the Crusades sheets word some differently). */
+  public static BufferedImage ilaCard(String action, String sheet) {
+    BufferedImage hd = !"BYZ".equals(sheet) && !"SAS".equals(sheet) ? null : Art.get("ia_hd_" + action.toLowerCase(java.util.Locale.ROOT) + ".jpg");   // cut from the sharp base game sheets (2756 px)
+    if (hd != null) return hd;
+    for (String[] c : ILA_CARDS) if (c[0].equals(action)) return Art.get(c[1]); return null;
+  }
   static String inspiredSheet(String id) {
     switch (id == null ? "" : id) {
-      case "BYZ": return "ccm-ref-sheet-inspired-byz.jpg"; case "SAS": return "ccm-ref-sheet-inspired-sas.jpg";
+      case "BYZ": return sharp("aid_ia_byz.jpg", "ccm-ref-sheet-inspired-byz.jpg"); case "SAS": return sharp("aid_ia_sas.jpg", "ccm-ref-sheet-inspired-sas.jpg");
       case "CRUSADER": return "Crusader IA.png"; case "TURK": return "Turk IA.png"; case "FATIMID": return "Fatamid IA.png"; case "AYYUBID": return "Ayyubid IA.png";
       case "VIKING": return "VIKING INSPIRED ACTIONS.png"; case "SAXON": return "SAXON INSPIRED ACTIONS.png";
       default: return null;
