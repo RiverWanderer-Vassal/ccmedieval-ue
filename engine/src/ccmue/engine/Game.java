@@ -460,6 +460,8 @@ public final class Game {
   public boolean behindStakes(Piece p) { return p.hex != null && Combat.stakes(this, p); }
   /** Fire range on this battlefield (Barnet's fog shortens it). */
   public int fireRange(Piece p) { return Combat.range(this, p); }
+  /** JB01: the side's army has left the marching formation. */
+  public boolean marchReleased(Side s) { return scored.contains("released:" + s); }
   public boolean canDismountKind(Piece p) { return (scenario.option("WOTR") && p.kind != null && Wotr.footOf(p.kind) != null) || Jaffa.footOf(this, p) != null || (p.mountedKind != null && p.kind != Types.Kind.K); }
   public boolean canRecall(Piece p) { return phase == Phase.MOVE && (canBattlefield(active, Inspired.Battlefield.RECALL) || recallLeft > 0) && Moves.canRecall(this, p); }
   public Map<Hex, Integer> recallDestinations(Piece p) { return Moves.recallDestinations(this, p); }
@@ -526,6 +528,7 @@ public final class Game {
       dispatch(a);
       pump();
       if (phase != Phase.OVER && liveHoldsUsed()) { liveHolds(); if (phase == Phase.OVER) pump(); }   // MM01, MS07
+      if (phase != Phase.OVER && (scenario.option("WAGON_CAMP", Side.TOP) || scenario.option("WAGON_CAMP", Side.BOTTOM))) { Arsuf.afterAction(this); if (phase == Phase.OVER) pump(); }   // JB01: the camp taken
       if (hh != null) { hh.end(this); if (hh.unusedNow > 0) log("log.handsUnused", hh.unusedNow); hh.moved(a); }   // hidden hands: every deal used, every card that left its owner's hand shown
       history.add(a); stepActor.add(actor); stepTurn.add(atTurn); stepPhase.add(atPhase);
     } catch (RuntimeException ex) {
@@ -664,6 +667,7 @@ public final class Game {
         if (a.type == Action.Type.SPEND && "SWARM".equals(a.arg(0))) { Combat.swarm(this, a); break; }
         if (a.type == Action.Type.SPEND && "DISMOUNT".equals(a.arg(0))) { Piece dp = piece(a.intArg(1)); if (Jaffa.canDismount(this, dp)) Jaffa.dismount(this, dp); else Wotr.dismount(this, dp); Combat.decision(this); break; }
         if (a.type == Action.Type.SPEND && "MOUNT".equals(a.arg(0))) { Jaffa.mount(this, piece(a.intArg(1))); Combat.decision(this); break; }   // JB04
+        if (a.type == Action.Type.SPEND && "WAGONCAMP".equals(a.arg(0))) { Arsuf.formCamp(this, piece(a.intArg(1))); if (phase != Phase.OVER) Combat.decision(this); break; }   // JB01
         if (a.type == Action.Type.COMBAT_DONE) { Combat.finish(this); break; }
         if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
         need(a.type == Action.Type.ATTACK, "err.battleOrFinish");
@@ -1045,6 +1049,7 @@ public final class Game {
       if (u == null || u.side != active || adjacentEnemyUnit(w.hex, active)) continue;
       w.gone = true; Hex h = w.hex; w.hex = null;
       log("log.wagonDestroyed", Msg.p(w), Msg.p(u), h);
+      if (scenario.option("WAGON_LOSS", w.side)) loseBanner(w.side, Msg.of("banner.wagon"));   // JB01: the Crusaders lose a banner too
       gainBanner(active, Msg.of("banner.wagon"));
       if (phase == Phase.OVER) return;
     }
@@ -1140,6 +1145,12 @@ public final class Game {
   // ------------------------------------------------------------------ banners and victory
 
   /** A unit or leader of side s.other()'s enemy was eliminated: side s gains a Victory Banner. */
+  /** JB01: a banner taken away (a baggage train lost, the camp destroyed). */
+  void loseBanner(Side s, Msg why) {
+    if (banners.get(s) <= 0) return;
+    banners.put(s, banners.get(s) - 1);
+    log("log.bannerLost", s, why, banners.get(s));
+  }
   void gainBanner(Side s, Msg why) {
     banners.put(s, banners.get(s) + 1); bannerLog.get(s).add(why); bannerTurns.get(s).add((turn + 1) / 2);
     log("log.banner", s, banners.get(s), scenario.banners);

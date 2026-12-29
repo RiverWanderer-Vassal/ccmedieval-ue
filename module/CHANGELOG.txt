@@ -1,5 +1,18 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.107 (29 Dec 2026) - Arsuf
+- A new battle from commandsandcolors.net: Arsuf, 7 September 1191 (JB01).
+- Richard's marching battleplan: until released, Crusader foot and baggage move 1 hex, mounted units 2 and a lone
+  leader 3, with no Momentum Advance or Bonus Combat. From the fifth Crusader turn a Leadership card and two tokens
+  release the army.
+- Crusader rivalries: Richard and Guy never join the Hospitallers or Templars, and those two never end side by side.
+  Richard's unit cancels a sword or helmet hit, Saladin's a helmet. Richard may evade to the fleet (a helmet drowns him).
+- Baggage trains keep out of woods and marsh; two ordered side by side may form a fortified camp (a banner while it
+  stands, two for the Ayyubids if they take it). A lost baggage train costs the Crusaders a banner. Two Crusader units
+  leaving through the ruins of Arsuf score a banner; firing into the ruins rolls one die.
+- Crusader knights may dismount (two knights, one Hospitaller, one Templar) and gain a flag to ignore as foot knights.
+- Medium infantry with bows now fire 3 hexes.
+
 0.0.106 (29 Dec 2026) - The browser's map buttons and Game pieces list
 - Scenario browser: a column of buttons under the map's zoom buttons, as in Napoleonics:
   - Swap the view, so the other side's army is at the bottom.

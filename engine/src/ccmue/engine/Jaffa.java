@@ -22,7 +22,10 @@ final class Jaffa {
 
   /** The foot counterpart a mounted unit becomes (null: it may not dismount). NO_DISMOUNT_HC:SIDE keeps heavy cavalry mounted. */
   static Kind footOf(Game g, Piece p) {
-    if (p.isLeader() || p.kind == null || !g.scenario.option("MOUNT_SWAP", p.side)) return null;
+    if (p.isLeader() || p.kind == null) return null;
+    if (g.scenario.option("KNIGHT_DISMOUNT", p.side))   // JB01 Arsuf: only knights, never mounted again
+      return p.kind == Kind.HKC ? Kind.K : p.kind == Kind.HHKC ? Kind.HK : p.kind == Kind.THKC ? Kind.TK : null;
+    if (!g.scenario.option("MOUNT_SWAP", p.side)) return null;
     switch (p.kind) {
       case LBC: case TLBC: return Kind.LB;
       case MC: return p.bow ? Kind.AB : Kind.M;
@@ -35,8 +38,10 @@ final class Jaffa {
   }
   /** Ordered, has neither moved nor battled, and no enemy unit or leader within 2 hexes: it may change instead of moving or firing. */
   private static boolean ready(Game g, Piece p) {
-    if (!g.scenario.option("MOUNT_SWAP", p.side) || g.phase != Phase.COMBAT || p.side != g.active || p.gone || p.hex == null || p.isLeader()) return false;
+    boolean knights = g.scenario.option("KNIGHT_DISMOUNT", p.side);
+    if (!(knights || g.scenario.option("MOUNT_SWAP", p.side)) || g.phase != Phase.COMBAT || p.side != g.active || p.gone || p.hex == null || p.isLeader()) return false;
     if (!p.ordered || p.moved > 0 || p.battled || p.fires > 0) return false;
+    if (knights) return !g.adjacentEnemyUnit(p.hex, p.side);   // JB01: not next to an enemy unit
     for (Piece e : g.pieces) if (!e.gone && e.hex != null && e.side != p.side && !(e.kind != null && e.kind.wagon()) && Board.distance(e.hex, p.hex) <= 2) return false;
     return true;
   }
@@ -45,16 +50,18 @@ final class Jaffa {
     if (!ready(g, p)) return false;
     Kind f = footOf(g, p);
     if (f == null) return false;
+    if (g.scenario.option("KNIGHT_DISMOUNT", p.side)) { int n = 0; for (String k : g.scored) if (k.startsWith("kDown:" + p.side + ":" + f + ":")) n++; return n < (f == Kind.K ? 2 : 1); }   // JB01: 2 knights, 1 Hospitaller, 1 Templar
     return f != Kind.LB || lightBowsDismounted(g, p.side) < 3;   // at most 3 light bow cavalry become light bow infantry
   }
   /** A unit that dismounted may mount again (never foot knights), but not in a Town or Citadel hex. */
   static boolean canMount(Game g, Piece p) {
-    return ready(g, p) && p.mountedKind != null && p.kind != Kind.K && !in(g, "TOWN", p.hex) && !in(g, "CITADEL", p.hex);
+    return g.scenario.option("MOUNT_SWAP", p.side) && ready(g, p) && p.mountedKind != null && p.kind != Kind.K && !in(g, "TOWN", p.hex) && !in(g, "CITADEL", p.hex);
   }
   static void dismount(Game g, Piece p) {
     g.need(canDismount(g, p), "err.cannotDismount", Msg.p(p));
     Kind f = footOf(g, p);
     if (f == Kind.LB) g.scored.add("lbcDown:" + p.side + ":" + p.id);
+    if (g.scenario.option("KNIGHT_DISMOUNT", p.side)) g.scored.add("kDown:" + p.side + ":" + f + ":" + p.id);
     p.mountedKind = p.kind; p.mountedArt = p.art; p.mountedBow = p.bow;
     p.kind = f; p.bow = false; p.art = footArt(p.art, f);
     p.battled = true; p.noBattle = true;
@@ -77,6 +84,8 @@ final class Jaffa {
       case MXB: return "crus_inf_MXB";
       case H: return crus ? "crus_inf_hi" : "hun_inf_hi";
       case K: return "crus_inf_k";
+      case HK: return "crus_inf_HK";
+      case TK: return "crus_inf_TK";
       default: return art;
     }
   }
@@ -280,7 +289,7 @@ final class Jaffa {
       Scenario.Once o = g.scenario.onces.get(i);
       if (!o.moved || o.side != g.active || g.scored.contains("once:" + i)) continue;
       int n = 0;
-      for (Piece u : g.units(g.active)) if (u.ordered && u.moveDone && u.moved > 0 && (o.rows.contains(u.hex.r) || o.hexes.contains(u.hex))) n++;
+      for (Piece u : g.units(g.active)) if (u.ordered && u.moveDone && u.moved > 0 && !(o.mounted && !u.kind.mounted()) && (o.rows.contains(u.hex.r) || o.hexes.contains(u.hex))) n++;
       if (n < o.n) continue;
       g.scored.add("once:" + i); g.log("log.onceBanner", g.active, o.name);
       g.gainBanner(g.active, Msg.of("banner.once", o.name));

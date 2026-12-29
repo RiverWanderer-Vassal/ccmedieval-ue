@@ -37,6 +37,7 @@ final class Combat {
     for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
     for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p) || Jaffa.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses; JB04
     for (Piece p : g.units(g.active)) if (Jaffa.canMount(g, p)) g.decision.options.add("MOUNT:" + p.id);   // JB04
+    for (Piece p : g.pieces) if (!p.isLeader() && p.kind != null && p.kind.wagon() && Arsuf.campPartner(g, p) != null) g.decision.options.add("WAGONCAMP:" + p.id);   // JB01
     // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
     if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && !anyBattled(g)) finish(g);
   }
@@ -107,6 +108,7 @@ final class Combat {
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
       if (e.gone || e.hex == null || e.side == p.side || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      if (Arsuf.ruins(g, e.hex) && p.moved > 0) continue;   // JB01: only a unit that has not moved fires into the ruins
       if (!e.isLeader() && e.kind.wagon() && (g.unitAt(e.hex) != null || g.leaderAt(e.hex) != null || !g.scenario.option("WAGON_TARGET", e.side))) continue;   // JB03: a lone baggage train may be fired on
       int d = Board.distance(p.hex, e.hex);
       if (d >= 2 && d <= range(g, p) && (los(g, p.hex, e.hex) || rainOfArrows(g, p))) l.add(e.hex);   // MS05: Rain of Arrows needs no line of sight
@@ -684,6 +686,7 @@ final class Combat {
     private boolean canAdvance(Game g, Piece a, Hex to) {
       if (!a.kind.advances()) return false;   // Wars of the Roses artillery: no momentum
       if (Jaffa.reluctant(g, a) && g.adjacentEnemyUnit(to, a.side)) return false;   // JB04: Saladin keeps away
+      if (Arsuf.marching(g, a.side)) return false;   // JB01: no momentum while marching
       if (g.occupied(to) || !Moves.enterable(g, a, to)) {
         // the unit of the city left its gate hex: the gate is stormed and stays open (rule book, City Gate)
         if (!g.occupied(to) && g.board.terrain(to) == Terrain.CITY_GATE && g.board.owner(to) != a.side) { openGate(g, to); gateStormed = true; return Moves.enterable(g, a, to); }
@@ -695,6 +698,7 @@ final class Combat {
     }
     private boolean bonusAllowed(Game g, Piece a) {
       if (a.gone || Modes.mode(g, a) == Mode.HIT_RUN) return false;
+      if (Arsuf.marching(g, a.side)) return false;   // JB01: no momentum attack while marching
       boolean ok = a.kind.bonusWithoutLeader() || (a.kind.foot && g.attachedLeader(a) != null && helps(g, g.attachedLeader(a), a));
       if (!ok) return false;
       Terrain t = g.board.terrain(a.hex);
@@ -859,10 +863,9 @@ final class Combat {
             r.result = Msg.of("result.leaderMissed");
             stage = 9; g.push(new LeaderEvade(d.id)); return null;
           }
-          if (close() && !symbolsOnly() && Jaffa.ferocious(g, d) && swordHits + leaderHits > 0) {   // JB04: Richard cancels a sword or helmet hit
-            if (swordHits > 0) swordHits--; else leaderHits--;
-            g.log("log.ferocity", Msg.p(g.attachedLeader(d)));
-          }
+          int cancel = close() && !symbolsOnly() ? (Jaffa.ferocious(g, d) ? 2 : Arsuf.cancels(g, d)) : 0;   // JB04 Richard; JB01 Richard (sword or helmet), Saladin (helmet)
+          if (cancel == 2 && swordHits + leaderHits > 0) { if (swordHits > 0) swordHits--; else leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
+          else if (cancel == 1 && leaderHits > 0) { leaderHits--; g.log("log.ferocity", Msg.p(g.attachedLeader(d))); }
           int hits = weightHits + swordHits + leaderHits;
           r.result = Msg.of("result.hits", hits, flags);
           g.log("log.roll", Msg.p(a), Msg.dice(faces), hits, flags);
@@ -1006,7 +1009,7 @@ final class Combat {
         }
         if (ta == Terrain.BROKEN || td == Terrain.BROKEN) cap = Math.min(cap, 2);
         if (td == Terrain.CAMP) cap = Math.min(cap, 2);
-        if (ta == Terrain.CAMP) cap = Math.min(cap, g.board.owner(a.hex) == a.side ? 3 : 2);
+        if (ta == Terrain.CAMP) cap = Math.min(cap, Arsuf.ownCamp(g, a.hex, a.side) ? 3 : 2);   // JB01: the ruins, a camp for both
       }
       n = Math.min(n, cap);
       // dice that add to the maximum: the card or action played, tokens, a relic
@@ -1027,10 +1030,12 @@ final class Combat {
       n += extra;   // Battle Bonus, Shower Shooting
       if (g.wagonAt(a.hex) != null) n -= 1;   // 2C05: a unit sharing its hex with a baggage wagon rolls one die fewer
       if (!a.isLeader() && (type == Type.CLOSE || type == Type.BONUS || type == Type.BATTLE_BACK || type == Type.FIRST_STRIKE) && Jaffa.ferocious(g, a)) n += 1;   // JB04: Richard's ferocity
+      if (type == Type.RANGED && Arsuf.ruins(g, d.hex)) n = 1;   // JB01: into the ruins, exactly one die
       return Math.max(0, n);
     }
     /** Hits on swords in Ranged Combat: crossbows; Wars of the Roses hand gunners, and longbows (light bow infantry) against cavalry. */
     private boolean rangedSwords(Game g, Piece a, Piece d) {
+      if (a.kind.crossbow() && Arsuf.ruins(g, d.hex)) return false;   // JB01: no crossbow swords into the ruins
       if (a.kind.crossbow() || a.kind == Kind.LHG) return true;
       return a.kind == Kind.LB && d.kind != null && d.kind.mounted() && g.scenario.option("WOTR");
     }
@@ -1080,7 +1085,8 @@ final class Combat {
       if ((led != null && helps(g, led, d)) || (king != null && king.side == d.side)) n++;   // Wars of the Roses: King Henry counts as a leader with his own side's unit
       if (supported(g, d)) n++;
       Terrain t = g.board.terrain(d.hex);
-      if (t == Terrain.CAMP && g.board.owner(d.hex) == d.side) n++;
+      if (t == Terrain.CAMP && Arsuf.ownCamp(g, d.hex, d.side)) n++;   // JB01: the ruins, a camp for both
+      if ((d.kind == Kind.K || d.kind == Kind.TK || d.kind == Kind.HK) && d.blocks >= 2 && g.scenario.option("FOOT_KNIGHT_FLAGS2", d.side)) n++;   // JB01: foot knights ignore 2 flags
       if (t == Terrain.BRIDGE && d.kind.foot) n++;
       if (d.kind == Kind.W && seq.full(d)) n++;
       if (d.kind == Kind.K || d.kind == Kind.TK || d.kind == Kind.HK) n++;
@@ -1529,6 +1535,7 @@ final class Combat {
       }
       if (off && offMap(g, l)) { l.hex = null; l.reserve = BOX; l.boxWith = 0; g.log("log.leaderToBox", Msg.p(l)); return true; }   // JB06: never lost off the map
       if (off && Jaffa.sea(g, l)) { Jaffa.intoSea(g, l); return true; }   // JB04: Richard into the sea
+      if (off && Arsuf.fleet(g, l)) { Arsuf.toFleet(g, l); return true; }   // JB01: to the fleet
       if (off) { g.removeNoBanner(l, "log.leaderOff"); return true; }
       g.log("log.leaderEvades", Msg.p(l), from, l.hex);
       Piece u = g.unitAt(l.hex);
