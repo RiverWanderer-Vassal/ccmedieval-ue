@@ -1,5 +1,10 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.94 (29 Dec 2026) - Plain words about dice and turn-based games
+- Player texts say "online dice" where they said "Fair Play dice", "secure dice" or "secure server", and say a
+  turn-based game is "kept online" rather than "on the server". The ⚠ for a roll made on one computer is now
+  explained as "marked ⚠ in the log". In all 11 languages. The privacy notice keeps its facts about our server.
+
 0.0.93 (29 Dec 2026) - Mount Cadmus and baggage wagons
 - New battle from commandsandcolors.net: Mount Cadmus (2C05). The surprised Crusaders start with 2 Command cards and
   draw an extra card each turn until they hold 5.
