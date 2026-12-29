@@ -27,9 +27,14 @@ import javax.swing.SwingUtilities;
 public final class GameFilm {
   final int w, h; final double speed;
   final Standalone s; final GamePanel p;
+  /** The film's scale (1 at 1080 lines) and its parts: the sides' bars, the strip below the battlefield, the cards in it. */
+  final double u; final int bar, caption, cards;
+  /** The strip drawn dark, with no lines (under the titles and the result). */
+  boolean dark;
 
   GameFilm(Game g, int w, int h, double speed) {
     this.w = w; this.h = h; this.speed = speed;
+    u = h / 1080.0; bar = (int) Math.round(BAR * u); caption = (int) Math.round(CAPTION * u); cards = (int) Math.round(CARDS * u);
     s = new Standalone(g); p = s.panel = new GamePanel(new Watcher(g)); p.board.film = !SCREEN;
     p.setSize(w, h); Standalone.layout(p);
   }
@@ -55,8 +60,12 @@ public final class GameFilm {
 
   /** The frame: the two sides' bars along the top, the battlefield across the full width, and below it this step's
    *  lines of the battle log with the cards in play beside them (no buttons, hands or prompts: a film, not a screen). */
-  BufferedImage frame(List<String> caption) {
-    p.refresh(); p.setSize(w, h); Standalone.layout(p); p.doLayout(); p.validate();
+  BufferedImage frame(List<String> caption) { return frame(caption, true); }
+  /** As above; {@code refresh}: the game has moved on (its animations start), else the same position drawn again at
+   *  the film clock's now. */
+  BufferedImage frame(List<String> caption, boolean refresh) {
+    final int BAR = bar, CAPTION = this.caption, CARDS = cards;
+    if (refresh) p.refresh(); p.setSize(w, h); Standalone.layout(p); p.doLayout(); p.validate();
     BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
     Graphics2D gr = im.createGraphics();
     if (SCREEN) { p.printAll(gr); gr.dispose(); return im; }
@@ -67,15 +76,16 @@ public final class GameFilm {
     paint(gr, p.rightBar, w / 2, 0, w - w / 2, BAR);
     paint(gr, p.board, 0, BAR, w, h - BAR - CAPTION);
     int cy = h - CAPTION;
+    if (dark) { gr.setColor(GamePanel.DARK); gr.fillRect(0, cy, w, CAPTION); gr.dispose(); return im; }
     gr.setColor(GamePanel.PARCH); gr.fillRect(0, cy, w - CARDS, CAPTION);
     paint(gr, p.table, w - CARDS, cy, CARDS, CAPTION);
-    gr.setColor(new Color(0x2b2a33)); int size = 30;
+    gr.setColor(new Color(0x2b2a33)); int size = (int) Math.round(30 * u);
     List<String> lines = new ArrayList<>();
     while (true) {   // the step's lines, wrapped, in the largest type that fits
       Font font = new Font(Font.SERIF, Font.PLAIN, size); FontMetrics fm = gr.getFontMetrics(font);
       lines.clear();
       for (String c : caption) lines.addAll(wrap(c, fm, w - CARDS - 60));
-      if (lines.size() * fm.getHeight() <= CAPTION - 30 || size <= 16) { gr.setFont(font); break; }
+      if (lines.size() * fm.getHeight() <= CAPTION - 30 * u || size <= 16 * u) { gr.setFont(font); break; }
       size -= 2;
     }
     FontMetrics fm = gr.getFontMetrics(); int max = (CAPTION - 30) / fm.getHeight();
@@ -130,7 +140,7 @@ public final class GameFilm {
   /** Art and scenarios read from the module file (when filming for a module's own Record video). */
   static void useModule(File vmod) throws IOException {
     java.util.zip.ZipFile z = new java.util.zip.ZipFile(vmod);
-    Art.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry("images/" + n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
+    Art.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry("images/" + n); if (e == null) e = z.getEntry("sounds/" + n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
     Scenarios.setLoader(n -> { try { java.util.zip.ZipEntry e = z.getEntry(n); return e == null ? null : z.getInputStream(e); } catch (IOException ex) { return null; } });
   }
 
@@ -146,12 +156,101 @@ public final class GameFilm {
     return l;
   }
 
+  // ---------------------------------------------------------------- the film (core FilmRun)
+
+  static final String GAME = "Commands & Colors: Medieval", GAME_PROSE = "Commands & Colors Medieval", GAME_DESIGNER = "Richard Borg", PUBLISHER = "GMT Games";
+  /** The film clock's start (any fixed time: the film's own clock, core ccue.show.Clock). */
+  static final long FILM_T0 = 1_000_000_000_000L;
+  static final ccue.film.FilmStyle STYLE = ccue.film.FilmStyle.ccn().withProperties();
+  /** The film's watermark (core "A film carries its module and version"). */
+  static String watermark() { String v = System.getProperty("version", ""); return "ccm-ue for Vassal" + (v.isEmpty() ? "" : " " + v); }
+  static void watermark(BufferedImage im, double alpha) {
+    Graphics2D g = im.createGraphics();
+    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    int fs = (int) Math.round(im.getHeight() / 77.0); g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fs));
+    FontMetrics fm = g.getFontMetrics(); String t = watermark();
+    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.max(0, Math.min(1, alpha))));
+    g.setColor(new Color(120, 116, 108));
+    g.drawString(t, im.getWidth() - fm.stringWidth(t) - (int) Math.round(12 * im.getHeight() / 1080.0), im.getHeight() - Math.max(3, fm.getDescent() + 4));
+    g.dispose();
+  }
+
+  /** Who held each side, from -Dplayers ("TOP=Jim|BOTTOM=Mark"). */
+  static final Map<ccue.engine.Side, String> PLAYERS = new EnumMap<>(ccue.engine.Side.class);
+  static void readPlayers(String spec) {
+    if (spec == null) return;
+    for (String kv : spec.split("\\|")) { int i = kv.indexOf('='); if (i <= 0) continue;
+      try { String n = kv.substring(i + 1).trim(); if (!n.isEmpty()) PLAYERS.put(ccue.engine.Side.valueOf(kv.substring(0, i).trim()), n); } catch (IllegalArgumentException e) { } }
+  }
+  static String designer(Scenario sc) { return sc.designer.isEmpty() ? GAME_DESIGNER : sc.designer; }
+  /** The scenario's collection line: a GMT box by its title, else where a Community battle comes from (Mark, 2 Dec
+   *  2026: "\"community\" need to be explicit commandsandcolors.net"). */
+  static String collectionLine(Scenario sc) {
+    if (sc.official) { java.util.Set<Integer> b = sc.boxesNeeded(); int top = 0; for (int x : b) top = Math.max(top, x); return GmtBoxes.title(top); }
+    String c = sc.collection == null ? "" : sc.collection.trim();
+    if (c.isEmpty() || c.equalsIgnoreCase("Community") || c.equalsIgnoreCase("Other")) return "commandsandcolors.net";
+    if (!sc.designer.isEmpty() && c.endsWith(sc.designer)) c = c.substring(0, c.length() - sc.designer.length()).replaceAll("[,\\s\u2013-]+$", "");
+    return c;
+  }
+  static final String LATE = ccue.film.FilmCards.LATE;
+  /** The title card (core "Battle film title card"). */
+  static List<String[]> openingLines(Game g) {
+    Scenario sc = g.scenario; List<String[]> l = new ArrayList<>();
+    l.add(new String[] { "T", sc.name.isEmpty() ? sc.code : sc.name });
+    if (!sc.date.isEmpty()) l.add(new String[] { "D", sc.date });
+    l.add(new String[] { "B", I18n.t("ui.film.armies", I18n.side(g, ccue.engine.Side.TOP), I18n.side(g, ccue.engine.Side.BOTTOM)) });
+    if (g.bannersNeeded() > 0) l.add(new String[] { "V", I18n.t("ui.film.target", g.bannersNeeded()) });
+    l.add(new String[] { "B", I18n.t("ui.film.scenarioBy", GAME_PROSE, designer(sc)) });
+    String coll = collectionLine(sc); if (!coll.isEmpty()) l.add(new String[] { "S", coll });
+    long played = Long.getLong("played", 0L);
+    if (played > 0) l.add(new String[] { "B", I18n.t("ui.film.played", new java.text.SimpleDateFormat("d MMMM yyyy", Locale.UK).format(new Date(played))), LATE });
+    if (PLAYERS.containsKey(ccue.engine.Side.TOP) && PLAYERS.containsKey(ccue.engine.Side.BOTTOM)) l.add(new String[] { "B", I18n.t("ui.film.playersVs", PLAYERS.get(ccue.engine.Side.TOP), PLAYERS.get(ccue.engine.Side.BOTTOM)), LATE });
+    return l;
+  }
+  /** The result, the battle in figures and the special rules as they played out (core film standards). */
+  static List<String[]> resultLines(Game g) {
+    Scenario sc = g.scenario; List<String[]> l = new ArrayList<>();
+    l.add(new String[] { "T", sc.name.isEmpty() ? sc.code : sc.name });
+    if (!sc.date.isEmpty()) l.add(new String[] { "D", sc.date });
+    ccue.engine.Side top = ccue.engine.Side.TOP, bot = ccue.engine.Side.BOTTOM;
+    String result;
+    if (g.phase() == Game.Phase.OVER && g.winner() != null && !g.isDraw()) { ccue.engine.Side w = g.winner(); result = I18n.t("ui.film.won", I18n.side(g, w), g.banners(w), g.banners(w.other())); }
+    else if (g.phase() == Game.Phase.OVER) result = I18n.t("ui.film.draw", g.banners(top), g.banners(bot));
+    else result = I18n.t("ui.film.unfinished", I18n.side(g, top), g.banners(top), I18n.side(g, bot), g.banners(bot));
+    l.add(new String[] { "R", result });
+    l.add(new String[] { "G", "" });
+    l.addAll(FilmEnd.figures(g));
+    List<String[]> rules = FilmEnd.rules(g);
+    if (!rules.isEmpty()) { l.add(new String[] { "G", "" }); l.addAll(rules); }
+    return l;
+  }
+  /** The credits: the players, the game, the software. */
+  static List<String[]> creditLines(Game g) {
+    Scenario sc = g.scenario; List<String[]> l = new ArrayList<>();
+    if (!PLAYERS.isEmpty()) {
+      l.add(new String[] { "H", I18n.t("ui.film.players") });
+      for (ccue.engine.Side s : new ccue.engine.Side[] { ccue.engine.Side.TOP, ccue.engine.Side.BOTTOM }) if (PLAYERS.containsKey(s)) l.add(new String[] { "B", I18n.side(g, s) + ": " + PLAYERS.get(s) });
+      l.add(new String[] { "G", "" });
+    }
+    l.add(new String[] { "H", I18n.t("ui.film.creditsGame") });
+    l.add(new String[] { "B", I18n.t("ui.film.gameBy", GAME, GAME_DESIGNER, PUBLISHER) });
+    l.add(new String[] { "B", I18n.t("ui.film.scenarioCredit", sc.name.isEmpty() ? sc.code : sc.name, designer(sc)) });
+    l.add(new String[] { "G", "" });
+    l.add(new String[] { "H", I18n.t("ui.film.creditsSoftware") });
+    l.add(new String[] { "B", I18n.t("ui.film.softwareCcm") });
+    l.add(new String[] { "S", I18n.t("ui.film.softwareTools") });
+    return l;
+  }
+
   /**
    * java ... ccmue.ui.GameFilm <log or save> <video file, without extension>
-   *   -Dccmue.vmod=<module> (art and scenarios from it) or -Dccmue.art=<folder>; -Dsegments=a-b,c-d; -Dw -Dh; -Dfast=1;
-   *   -Dscreen=1; -Dkeep=1 keeps the frames. Prints "PROGRESS done total" as it goes and "VIDEO <file>" at the end.
-   * An .mp4 (H.264, made by ffmpeg) with the battle log as a subtitle track that is off until turned on. Needs ffmpeg
-   * (the module greys out its video items without it, and says how to get it).
+   *   -Dccmue.vmod=<module> (art and scenarios from it) or -Dccmue.art=<folder>; -Dw -Dh (default 1920 x 1080);
+   *   -Dplayers=TOP=a|BOTTOM=b; -Dplayed=<ms>; -Dversion; -Dscreen=1. Prints PROGRESS, TURN and STAGE lines as it goes
+   *   (core FilmProgress reads them) and "VIDEO <file> <seconds> s" at the end.
+   * The running order is core's ccue.film.FilmRun (the same for every module: Mark, 2 Dec 2026): the title card, the
+   * battle step by step, each step's moves, dice and lost blocks played out at their true speed on the film clock, the
+   * result with the battle in figures and the special rules as they played out, then the credits; the battle log as a
+   * subtitle track and the module's sounds on the sound track. Needs ffmpeg.
    */
   public static void main(String[] a) {
     try { run(a); }
@@ -160,73 +259,135 @@ public final class GameFilm {
   static void run(String[] a) throws Exception {
     if (System.getProperty("ccmue.vmod") != null) useModule(new File(System.getProperty("ccmue.vmod")));
     else Standalone.setArt(System.getProperty("ccmue.art", "art"));
+    readPlayers(System.getProperty("players"));
+    if (System.getProperty("played") == null) System.setProperty("played", String.valueOf(new File(a[0]).lastModified()));   // when it was played: the file's last save
     GameLog log = GameLog.read(Paths.get(a[0]), "CCMUES", "CCMUEA");
     if (log == null) { System.out.println("ERROR no CCM UE game in " + a[0]); System.exit(2); }
     String text = Scenarios.text(log.scenarioRef);
     if (text == null) { System.out.println("ERROR unknown scenario " + log.scenarioRef); System.exit(2); }
-    File base = new File(a[1]); File parent = base.getAbsoluteFile().getParentFile(); parent.mkdirs();
-    Path frames = Files.createTempDirectory(parent.toPath(), "." + base.getName() + "-frames");
-    int w = Integer.getInteger("w", 1920), h = Integer.getInteger("h", 1080);
-    double speed = "1".equals(System.getProperty("fast")) ? 0.5 : 1.0;
-    List<int[]> segs = segments(System.getProperty("segments"), log.history.size());
-    int total = 0; for (int[] sg : segs) total += sg[1] - sg[0];
+    String ff = ffmpeg();
+    if (ff == null) { System.out.println("ERROR ffmpeg is not installed"); System.exit(1); }
+    int w = Integer.getInteger("w", 1920) & ~1, h = Integer.getInteger("h", 1080) & ~1;
     Scenario sc = Scenario.parse(text);
+    List<String> hist = new ArrayList<>(log.history);
+    List<Object[]> heard = new ArrayList<>(); Sounds.heardInFilm = heard;
+    ccue.show.Clock.startFilm(FILM_T0); ccue.ui.CloseUpCamera.clock = ccue.show.Clock::now;
     Game g = new Game(sc, new Random(0));
-    StringBuilder concat = new StringBuilder("ffconcat version 1.0\n"), srt = new StringBuilder();
-    List<String> names = new ArrayList<>(); List<Integer> holds = new ArrayList<>();
     final GameFilm[] f = new GameFilm[1];
-    SwingUtilities.invokeAndWait(() -> f[0] = new GameFilm(g, w, h, speed));
-    double clock = 0; int done = 0, subs = 0, applied = 0;
-    javax.imageio.ImageWriter jw = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next();
-    javax.imageio.ImageWriteParam jp = jw.getDefaultWriteParam(); jp.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT); jp.setCompressionQuality(0.92f);
-    for (int[] sg : segs) {
-      while (applied < sg[0]) g.applyRecorded(Action.decode(log.history.get(applied++)));
-      List<String> opening = new ArrayList<>(); opening.add(I18n.t("ui.film.resume", g.turn()));
-      for (int i = sg[0]; i <= sg[1]; i++) {   // the first frame of a stretch is the position it starts from
-        Action act = null; int rolls0 = g.rolls.size(), lines0 = g.logMsgs().size();
-        if (i > sg[0]) { act = Action.decode(log.history.get(applied++)); g.applyRecorded(act); done++; }
-        int newRolls = g.rolls.size() - rolls0, newLines = g.logMsgs().size() - lines0;
-        List<String> caption = new ArrayList<>();
-        if (act == null) caption.addAll(sg[0] == 0 ? Collections.singletonList(sc.name + (sc.date.isEmpty() ? "" : " (" + sc.date + ")")) : opening);
-        for (int k = lines0; k < g.logMsgs().size(); k++) {
-          String line = Text.EN.render(g, g.logMsgs().get(k)).replaceAll("\\s+", " ").trim();
-          if (!line.isEmpty()) caption.add(line);
-        }
-        final BufferedImage[] im = new BufferedImage[1];
-        SwingUtilities.invokeAndWait(() -> im[0] = f[0].frame(caption));
-        String name = String.format("f%05d.jpg", names.size());
-        try (javax.imageio.stream.ImageOutputStream os = javax.imageio.ImageIO.createImageOutputStream(frames.resolve(name).toFile())) {
-          jw.setOutput(os); jw.write(null, new javax.imageio.IIOImage(im[0], null, null), jp);
-        }
-        double t = act == null ? 2.5 * speed : f[0].hold(act, newRolls, newLines);
-        names.add(name); holds.add((int) Math.round(t * 1000));
-        concat.append("file ").append(name).append("\nduration ").append(String.format(Locale.ROOT, "%.3f", t)).append('\n');
-        if (!caption.isEmpty()) srt.append(++subs).append('\n').append(srtTime(clock)).append(" --> ").append(srtTime(clock + t)).append('\n').append(String.join("\n", caption)).append("\n\n");
-        clock += t;
-        System.out.println("PROGRESS " + done + " " + total);
-      }
-    }
-    if (!names.isEmpty()) concat.append("file ").append(names.get(names.size() - 1)).append('\n');   // ffmpeg needs the last frame again
-    Files.write(frames.resolve("frames.ffconcat"), concat.toString().getBytes(StandardCharsets.UTF_8));
-    Files.write(frames.resolve("game.srt"), srt.toString().getBytes(StandardCharsets.UTF_8));
-    String title = sc.name.isEmpty() ? log.scenarioRef : sc.name + (sc.date.isEmpty() ? "" : " - " + sc.date);
-    String ff = ffmpeg(); File video = null;
-    if (ff == null) System.out.println("ERROR ffmpeg is not installed: the frames are in " + frames);
-    else {
-      File mp4 = new File(base.getPath() + ".mp4");
-      Process pr = new ProcessBuilder(ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", "frames.ffconcat",
-          "-i", "game.srt", "-map", "0:v", "-map", "1:s", "-c:s", "mov_text", "-disposition:s:0", "0", "-metadata:s:s:0", "language=eng",
-          "-metadata", "title=" + title, "-vf", "fps=25,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-          "-movflags", "+faststart", mp4.getAbsolutePath()).directory(frames.toFile()).redirectErrorStream(true).start();
-      try (BufferedReader r = new BufferedReader(new InputStreamReader(pr.getInputStream()))) { String l; while ((l = r.readLine()) != null) System.out.println("ffmpeg: " + l); }
-      if (pr.waitFor() == 0) video = mp4; else System.out.println("ERROR ffmpeg failed: the frames are in " + frames);
-    }
-    if (video == null) System.exit(1);
-    if (!"1".equals(System.getProperty("keep"))) {   // the frames are ours: remove them
-      try (DirectoryStream<Path> ds = Files.newDirectoryStream(frames)) { for (Path q : ds) Files.delete(q); }
-      Files.delete(frames);
-    }
-    System.out.println("VIDEO " + video.getAbsolutePath() + " " + Math.round(clock) + " s");
+    SwingUtilities.invokeAndWait(() -> f[0] = new GameFilm(g, w, h, 1));
+    ccue.film.FilmRun run = new ccue.film.FilmRun(new Host(f[0], sc, hist, heard), STYLE, ff);
+    double length;
+    try { length = run.run(new File(a[1])); }
+    catch (ccue.film.FilmRun.Failed e) { System.out.println("ERROR " + e.getMessage()); System.exit(1); return; }
+    Sounds.heardInFilm = null;
+    System.out.println("SOUNDS " + heard.size());
+    System.out.println("VIDEO " + new File(a[1] + ".mp4").getAbsolutePath() + " " + Math.round(length) + " s");
     System.exit(0);
+  }
+
+  /** The strip's lines of a step: the log lines it added, as the player reads them (no blank or setup lines). */
+  static List<String> captionLines(Game g, int lines0) {
+    List<String> out = new ArrayList<>();
+    for (int k = lines0; k < g.logMsgs().size(); k++) {
+      ccue.engine.Msg m = g.logMsgs().get(k);
+      if ("log.specialRule".equals(m.key) || "log.scenario".equals(m.key) || "log.scenarioName".equals(m.key)) continue;
+      String line; try { line = I18n.text().render(g, m).replaceAll("\\s+", " ").trim(); } catch (RuntimeException e) { continue; }
+      if (!line.isEmpty()) out.add(line);
+    }
+    return out;
+  }
+  /** Whether the step at {@code i} repeats one of the three before it (an action the table sent twice). */
+  static boolean repeatsRecent(List<String> hist, int i) {
+    for (int k = i - 1; k >= Math.max(0, i - 3); k--) if (hist.get(k).equals(hist.get(i))) return true;
+    return false;
+  }
+
+  /** What this game gives core's film run: its board as filmed, the film clock, what a step is, its lines and sounds. */
+  static final class Host implements ccue.film.FilmRun.Host {
+    final GameFilm f; final Game g; final Scenario sc; final List<String> hist; final List<Object[]> heard;
+    final Map<Integer, Integer> turnAt = new HashMap<>(); int turns;
+    Host(GameFilm f, Scenario sc, List<String> hist, List<Object[]> heard) {
+      this.f = f; this.g = f.s.game; this.sc = sc; this.hist = hist; this.heard = heard;
+      try {   // each step's turn, for the progress window's "Turn 12 of 14" (core FilmRun.Host.turn)
+        Game r = new Game(sc, new Random(0));
+        for (int i = 0; i < hist.size(); i++) { try { r.applyRecorded(Action.decode(hist.get(i))); } catch (RuntimeException e) { } turnAt.put(i, r.turn()); turns = Math.max(turns, r.turn()); }
+      } catch (RuntimeException e) { turnAt.clear(); turns = 0; }
+    }
+    final class CStep extends ccue.film.FilmRun.Step {
+      Action act; int newRolls;
+      CStep(int next, List<String> caption) { super(next, caption); }
+    }
+    @Override public int width() { return f.w; }
+    @Override public int height() { return f.h; }
+    @Override public double u() { return f.u; }
+    @Override public int boardTop() { return f.bar; }
+    @Override public int stripY() { return f.h - f.caption; }
+    @Override public long t0() { return FILM_T0; }
+    @Override public long now() { return ccue.show.Clock.now(); }
+    @Override public void advance(long ms) { ccue.show.Clock.advance(ms); }
+    @Override public boolean tick() { return f.p.board.filmTick(); }
+    @Override public boolean pending() { return ccue.show.Clock.pending(); }
+    @Override public boolean drawingOn() { return f.p.board.busy() || f.p.board.diceMoving; }
+    @Override public void held() { }
+    @Override public boolean reading() { return false; }
+    @Override public BufferedImage frame(List<String> caption, boolean first) { return f.frame(caption, first); }
+    @Override public BufferedImage openingFrame() { f.dark = true; BufferedImage im = f.frame(Collections.emptyList(), true); f.dark = false; f.p.board.filmTick(); return im; }
+    @Override public BufferedImage endFrame() { f.dark = true; return f.frame(Collections.emptyList(), false); }
+    @Override public void battleBegins() { }
+    @Override public ccue.film.FilmRun.Tour tour() { return null; }
+    @Override public int size() { return hist.size(); }
+    @Override public int turn(int at) { Integer t = turnAt.get(at); return t == null ? 0 : t; }
+    @Override public int turns() { return turns; }
+    /** The scenario set out: the steps before the first card played, applied unseen. */
+    @Override public int opening() {
+      int applied = 0;
+      while (applied < hist.size() && Action.decode(hist.get(applied)).type != Action.Type.PLAY_CARD) {
+        try { g.applyRecorded(Action.decode(hist.get(applied))); } catch (RuntimeException e) { if (!repeatsRecent(hist, applied)) throw e; }
+        applied++;
+      }
+      return applied;
+    }
+    @Override public List<int[]> stretches() { return Collections.singletonList(new int[] { 0, hist.size() }); }
+    @Override public ccue.film.FilmRun.Interlude skip(int at, int to) {
+      for (int i = at; i < to; i++) try { g.applyRecorded(Action.decode(hist.get(i))); } catch (RuntimeException e) { if (!repeatsRecent(hist, i)) throw e; }
+      return new ccue.film.FilmRun.Interlude(Collections.emptyList(), Collections.emptyList());
+    }
+    @Override public void beginInterlude(ccue.film.FilmRun.Interlude i, long ms) { f.frame(i.tale, true); }
+    @Override public void endInterlude() { }
+    @Override public ccue.film.FilmRun.Step play(int at) {
+      int applied = at, lines0 = g.logMsgs().size(), rolls0 = g.rolls.size();
+      Action act = Action.decode(hist.get(applied++));
+      try { g.applyRecorded(act); }
+      catch (RuntimeException e) { if (repeatsRecent(hist, at)) return null; throw e; }   // an action sent twice is dropped, as the table dropped it
+      // the units ordered one after another: one step, one hold
+      while ((act.type == Action.Type.ORDER || act.type == Action.Type.UNORDER) && applied < hist.size()) {
+        Action nx = Action.decode(hist.get(applied)); if (nx.type != Action.Type.ORDER && nx.type != Action.Type.UNORDER) break;
+        try { g.applyRecorded(nx); } catch (RuntimeException e) { if (!repeatsRecent(hist, applied)) throw e; }
+        applied++;
+      }
+      // a correction made with the rules off (OVERRIDE) is the end result of the step before it, never a step of its own
+      // (core "Classic-log films": end results, not corrections)
+      while (applied < hist.size() && Action.decode(hist.get(applied)).type == Action.Type.OVERRIDE) {
+        try { g.applyRecorded(Action.decode(hist.get(applied))); } catch (RuntimeException e) { if (!repeatsRecent(hist, applied)) throw e; }
+        applied++;
+      }
+      CStep s = new CStep(applied, captionLines(g, lines0)); s.act = act; s.newRolls = g.rolls.size() - rolls0;
+      return s;
+    }
+    @Override public void begin(ccue.film.FilmRun.Step st) { }
+    @Override public void settle(ccue.film.FilmRun.Step st) { }
+    @Override public double hold(ccue.film.FilmRun.Step st, double played) {
+      CStep s = (CStep) st;
+      return Math.max(0.4, f.hold(s.act, s.newRolls, s.caption.size()) - (s.newRolls > 0 ? Math.min(1.5, played) : 0));   // the dice's flight already watched
+    }
+    @Override public List<String[]> openingLines() { return GameFilm.openingLines(g); }
+    @Override public List<String[]> resultLines() { return GameFilm.resultLines(g); }
+    @Override public List<String[]> creditLines() { return GameFilm.creditLines(g); }
+    @Override public String music(String kind, String not) { return null; }   // CCM has no period music yet
+    @Override public float musicDb() { return -14f; }
+    @Override public List<Object[]> heard() { return heard; }
+    @Override public float[] decode(String name, int rate) { byte[] b = Sounds.data(name); return b == null ? null : ccue.film.SoundMix.decode(b, rate); }
+    @Override public void mark(BufferedImage im, double alpha, double scale) { watermark(im, alpha); }
+    @Override public String title() { return sc.name.isEmpty() ? sc.code : sc.name + (sc.date.isEmpty() ? "" : " - " + sc.date); }
   }
 }
