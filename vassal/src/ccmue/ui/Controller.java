@@ -24,8 +24,6 @@ public interface Controller {
   void requestOverride(Action overrideAction);
   /** Take back this turn's card play (core standard "Card activation": Cancel returns the card to the hand). */
   default void cancelPlay() { }
-  /** A flare (Alt / Option + click): shown here at once and sent to the other players (never logged). */
-  default void flare(ccmue.engine.Board.Hex h) { }
   /** Before the panel draws the game: hidden hands' view of this computer's own cards brought up to date. */
   default void beforeRefresh() { }
   /** Display name of the player on a side, if known. */

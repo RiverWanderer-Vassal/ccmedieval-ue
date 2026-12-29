@@ -45,7 +45,6 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   static final String P_POINTER = "CCMUEX\t", P_POINTMARK = "CCMUEM\t";
   /** A shared line of sight thread (never logged; core LosThread). */
   static final String P_LOS = "CCMUEH\t";
-  static final String P_FLARE = "CCMUEF\t";   // a flare (Alt / Option + click), never logged
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
@@ -595,7 +594,6 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
     if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
-    if (c instanceof FlareCmd) { FlareCmd f = (FlareCmd) c; return P_FLARE + f.hex + "\t" + f.who; }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
     if (c instanceof ClocksCmd) { ClocksCmd k = (ClocksCmd) c; return P_CLOCKS + k.game.replace('\t', ' ') + "\t" + k.record + "\t" + (k.said ? "1" : "0"); }
     if (c instanceof TextCmd) { TextCmd t = (TextCmd) c; Base64.Encoder b = Base64.getEncoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
@@ -615,7 +613,6 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       try { return new PointerCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), p[4].equals("1"), p[5].equals("1")); } catch (NumberFormatException e) { return null; } }
     if (s.startsWith(P_POINTMARK)) { String[] p = s.substring(P_POINTMARK.length()).split("\t", -1); if (p.length < 4) return null;
       try { return new PointMarkCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3])); } catch (NumberFormatException e) { return null; } }
-    if (s.startsWith(P_FLARE)) { String[] p = s.substring(P_FLARE.length()).split("\t", 2); return new FlareCmd(p[0], p.length > 1 ? p[1] : ""); }
     if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_CLOCKS)) { String[] p = s.substring(P_CLOCKS.length()).split("\t", -1); return p.length < 3 ? null : new ClocksCmd(p[0], p[1], "1".equals(p[2])); }
     if (s.startsWith(P_TEXT)) {
@@ -1684,24 +1681,6 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     @Override protected Command myUndoCommand() { return null; }
     @Override public boolean isLoggable() { return false; }
-  }
-  /** A flare from another player (core v0.147.0 Flares): shown on this board at that hex. Never logged. */
-  public static final class FlareCmd extends Command {
-    final String hex, who;
-    FlareCmd(String hex, String who) { this.hex = hex; this.who = who == null ? "" : who; }
-    @Override protected void executeCommand() {
-      if (instance == null || instance.panel == null || instance.replayingLog()) return;
-      try { Board.Hex h = Board.parse(hex); SwingUtilities.invokeLater(() -> { if (instance.panel != null) instance.panel.board().flareAt(h, who); }); } catch (RuntimeException e) { }
-    }
-    @Override protected Command myUndoCommand() { return null; }
-    @Override public boolean isLoggable() { return false; }
-  }
-  /** Alt / Option + click: a flare here at once, and on the other players' boards online. */
-  @Override public void flare(Board.Hex h) {
-    if (h == null || panel == null) return;
-    String who = myName();
-    panel.board().flareAt(h, who);
-    try { VASSAL.build.module.ServerConnection sv = GameModule.getGameModule().getServer(); if (sv != null && sv.isConnected()) sv.sendToOthers(new FlareCmd(h.toString(), who)); } catch (RuntimeException e) { }
   }
   /** A line of sight thread drawn with Cmd / Ctrl held: to the other players online. */
   @Override public void shareLos(Board.Hex from, Board.Hex to) {

@@ -318,7 +318,6 @@ public final class BoardCanvas extends JComponent {
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
         cwPress = null;
-        altAt = e.isAltDown() && SwingUtilities.isLeftMouseButton(e) ? e.getPoint() : null;   // a flare if released where pressed, else a pan
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && cwHit(e.getPoint())) { cwPress = e.getPoint(); cwMoved = false; pressAt = null; return; }   // the combat window: drag it, or click to close
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !cards.plays.isEmpty()) {   // a card played, landed here: click it away, or drag it aside (core CardLanding)
           Point2D b = toBoard(e.getX(), e.getY());
@@ -339,10 +338,6 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mouseDragged(MouseEvent e) { if (cards.holding()) { Point2D b = toBoard(e.getX(), e.getY()); cards.drag(b.getX(), b.getY(), e.getPoint()); } }
       @Override public void mouseReleased(MouseEvent e) {
-        if (altAt != null && SwingUtilities.isLeftMouseButton(e)) {   // Alt / Option + click: a flare here and on every other board (core Flares)
-          Point at = altAt; altAt = null;
-          if (at.distance(e.getPoint()) < 5 && c != null) { Hex fh = hexAt(e.getPoint()); if (fh != null) { c.flare(fh); return; } }
-        }
         if (cards.holding()) { cards.release(e.getPoint()); return; }
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
@@ -491,7 +486,6 @@ public final class BoardCanvas extends JComponent {
       paintHoldObjectives(pg, true);
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
-      if (!flares.isEmpty()) flares.paint(pg, this::centre, R, ccue.show.Clock.now());   // core Flares
     } finally { pg.dispose(); }
     paintPieces(g);
     ccue.ui.ProjectingGraphics ug = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.UPRIGHT);
@@ -725,7 +719,6 @@ public final class BoardCanvas extends JComponent {
     paintLabels(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
-    if (!flares.isEmpty()) flares.paint(g, this::centre, R, ccue.show.Clock.now());   // core Flares
     paintCombatWindow(g);
     cards.paint(g);   // cards played, landed on the battlefield (core CardLanding)
     if (panel != null) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
@@ -1048,7 +1041,7 @@ public final class BoardCanvas extends JComponent {
   static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
   /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
   static double leaderScale(BufferedImage im, boolean attached) {
-    if (ViewOptions.on(Opt.LEADER_BLOCKS)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
+    if (ViewOptions.on(Opt.LEADER_BLOCKS) && !(attached && ViewOptions.pieces() == ViewOptions.Pieces.FIGURES)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
     return attached ? LEADER_ATTACHED : LEADER_ALONE;
   }
   /** Two files side by side: not with one block drawn. */
@@ -1200,6 +1193,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = art(u);
     int n = u.blocks;
     if (labels()) { paintLabel(g, u, p, d, im); return; }
+    if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
@@ -1234,6 +1228,48 @@ public final class BoardCanvas extends JComponent {
       BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;   // core PieceLook.faceNumber (v0.137.0)
       double sc2 = iw / (im == null ? 100 : im.getWidth());
       ccue.ui.PieceLook.faceNumber(g, num, n, frontX + 22 * sc2, frontY + 32 * sc2, sc2, frontX + iw / 2 - 8, frontY + ih / 2 - 8);
+    }
+  }
+  /** The unit's figure (art-gmt fig_<art>.png, stored at twice the sticker's size, no shadow of its own), or null: no
+   *  figure, or a weak cut that shows its block instead (the elephant). */
+  static BufferedImage figure(Piece u) {
+    if (u.art == null || u.art.startsWith("sas_el")) return null;
+    return Art.get("fig_" + u.art + ".png");
+  }
+  /** Figures view (Mark, 29 Dec 2026, "ok+"): a figure for each block at true scale (a block is 40% of a hex across),
+   *  in a diagonal file centred in the hex, back to front; ONE soft shadow for the group on the ground before any figure
+   *  (core GroupShadow, 0.38) and a very faint edge of each figure on those already drawn behind it (Edges, 0.14). */
+  void paintFigures(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage fig) {
+    int n = Math.max(1, u.blocks);
+    double blockW = R * SQ3 * 0.40, sc = blockW / 150.0;
+    double fw = fig.getWidth() * sc, fh = fig.getHeight() * sc;
+    double dx = blockW * 0.27 * 1.4, dy = blockW * 0.21 * 1.4, sh = fw * 0.46 * 0.30;
+    double[][] spots = new double[n][];
+    for (int i = 0; i < n; i++) { int j = n - 1 - i; spots[i] = new double[] { p.getX() + (j - (n - 1) / 2.0) * dx, p.getY() - (j - (n - 1) / 2.0) * dy + fh * 0.5 - fh * 0.25 }; }
+    double[] front = spots[n - 1];
+    base(g, u, new Point2D.Double(p.getX(), front[1] + sh * 0.6), Math.min(R * 1.65, fw * 1.4 + dx * (n - 1)), R * 0.5, d);
+    List<Shape> feet = new ArrayList<>(); for (double[] f : spots) feet.add(ccue.ui.GroupShadow.foot(f[0], f[1], fw));
+    ccue.ui.GroupShadow.paint(g, feet);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    ccue.ui.GroupShadow.Edges edges = new ccue.ui.GroupShadow.Edges();
+    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    for (double[] f : spots) {
+      double x = f[0] - fw / 2, y = f[1] - fh + sh * 0.4;
+      edges.before(g, fig, x, y, fw, fh);
+      g.drawImage(fig, (int) Math.round(x), (int) Math.round(y), (int) Math.round(fw), (int) Math.round(fh), null);
+      edges.after(fig, x, y, fw, fh);
+    }
+    if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+    g.setComposite(old);
+    // markers over the front figure's head: special unit (gold star), relic, bows, Wars of the Roses marks
+    double mx = front[0] - fw / 2, my = front[1] - fh + sh * 0.4 - 4;
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : u.mark.equals("PRINCE") ? "King.png" : null;
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
   }
   /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its
@@ -1959,12 +1995,6 @@ public final class BoardCanvas extends JComponent {
     return true;
   }
   /** The units still to move (or the possible attackers), outlined, pulsing, for a moment. */
-  /** Flares (core v0.147.0): Alt / Option + click; shown for a few seconds with the sender's name. */
-  final ccue.ui.Flares<Hex> flares = new ccue.ui.Flares<>();
-  Point altAt;
-  final javax.swing.Timer flareTimer = new javax.swing.Timer(30, e -> { if (!flares.prune(ccue.show.Clock.now())) ((javax.swing.Timer) e.getSource()).stop(); repaint(); });
-  /** Shows a flare on a hex, with the name of the player who sent it. */
-  public void flareAt(Hex h, String who) { if (h == null) return; flares.add(h, who, ccue.show.Clock.now()); flareTimer.start(); repaint(); }
   void paintStillToMove(Graphics2D g) {
     if (stillToMove.isEmpty() || g() == null) return;
     double ph = (System.currentTimeMillis() - stillAt) / 500.0, a = 0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI));

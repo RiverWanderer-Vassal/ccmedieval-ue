@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "戦力ブロックごとに1個のブロック",
  "ui.pieces.BLOCK_ICONS": "1個のブロック、戦力は側面の小さなブロックで",
  "ui.pieces.BLOCK_NUMBER": "1個のブロック、戦力は数字で",
+ "ui.pieces.FIGURES": "フィギュア、ブロック1つにつき1体",
  "ui.pieces.LABELS": "ラベル（クラシックモジュールと同じ）",
  "ui.pointer.off": "ポインターをオフにしました。",
  "ui.pointer.on": "ポインターがオンです：相手には名前付きの指として見えます。Alt（Macは Option）を押し続けると点滅、Alt / Option＋クリックでオフ。",
