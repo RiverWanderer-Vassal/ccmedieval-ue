@@ -34,6 +34,7 @@ public final class StepQueueProbe {
       final boolean[] sh = { false }; final int[] hs = { 0 };
       SwingUtilities.invokeAndWait(() -> { sh[0] = m.panel != null && (m.panel.board().animating() || !m.panel.board().caughtUp()); hs[0] = m.game.historySize(); });
       if (hs[0] > last + 1) appliedWhileShowing[0] = true;   // two steps at once: the second came before the first was shown
+      if (sh[0] && System.currentTimeMillis() - t0 > 3000 && trace.indexOf("why:") < 0) { final String[] w = { "" }; SwingUtilities.invokeAndWait(() -> w[0] = m.panel.board().showingWhy() + " caught=" + m.panel.board().caughtUp()); trace.append(" why:").append(w[0]); }
       if (hs[0] != last) trace.append(" t+").append(System.currentTimeMillis() - t0).append("=").append(hs[0]);
       last = hs[0]; showingBefore = sh[0];
       Thread.sleep(25);

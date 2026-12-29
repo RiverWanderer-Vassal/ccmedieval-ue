@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.engine;
 import ccue.engine.Side;
+import ccue.engine.Msg;
 
 import java.nio.file.*;
 import java.util.*;
@@ -33,6 +34,7 @@ public final class Soak {
           if (g.phase() != Game.Phase.OVER) throw new IllegalStateException("did not finish in " + steps + " steps (turn " + g.turn() + ", " + g.decision() + ")");
           String gp = System.getProperty("grep");
           if (gp != null) for (String l : g.log()) for (String kw : gp.split(",")) if (l.contains(kw)) hits.merge(sc.code + " '" + kw + "'", 1, Integer::sum);
+          for (Msg lm : g.logMsgs()) if ("log.autoIgnore".equals(lm.key)) autoIgnored++;
           Game rep = Game.replay(sc, g.encodedHistory());
           if (!rep.log().equals(g.log())) throw new IllegalStateException("replay differs");
           int[] res = results.computeIfAbsent(sc.code, x -> new int[3]);
@@ -47,10 +49,17 @@ public final class Soak {
     for (Map.Entry<String, int[]> e : results.entrySet()) System.out.println(e.getKey() + ": top " + e.getValue()[0] + ", bottom " + e.getValue()[1] + ", draw " + e.getValue()[2]);
     for (Map.Entry<String, Integer> e : hits.entrySet()) System.out.println("  log " + e.getKey() + ": " + e.getValue());
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
+    System.out.println("flags ignored without asking (retreat blocked): " + autoIgnored);
     System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
   }
+  static int autoIgnored;
   static void check(Game g) {
+    Decision dq = g.decision();   // flags never asked about where ignoring all is allowed and the retreat would cost a block (AUTO_IGNORE)
+    if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.AUTO_IGNORE) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
+      Piece u = g.piece(dq.subject); int fl = (Integer) dq.msg.args[1], need = fl * u.retreat();
+      if (dq.max >= fl && Combat.reach(g, u, u.hex, need) < need) throw new IllegalStateException("asked to ignore flags with a blocked retreat: " + u);
+    }
     for (Piece p : g.pieces()) {   // the way each piece went (core standard "Moves along a legal route"): hex by hex, to where it is
       List<Board.Hex> r = g.route(p.id);
       if (r == null || p.gone || p.hex == null) continue;

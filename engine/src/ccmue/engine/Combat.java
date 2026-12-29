@@ -766,6 +766,15 @@ final class Combat {
           maxIgnore = berserk || gunFire ? 0 : Math.min(flags, bolster(g, a, d));
           boolean canBrave = !berserk && !gunFire && g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY) && maxIgnore < flags;
           stage = 2;
+          // games from 0.0.69 (AUTO_IGNORE; as CCN, Mark 29 Dec 2026): when the unit may ignore every flag and retreating
+          // would cost it a block (its way out is blocked, in part or in full), it ignores them without asking; with no room
+          // to retreat at all, it ignores all it may (each flag kept costs a block either way) unless Bravery is offered. Not
+          // in a game steered by a classic log (its player chose: the question is asked and the log answers).
+          if (maxIgnore > 0 && g.option(AUTO_IGNORE) && !g.steering) {
+            int need = flags * d.retreat(), reach = reach(g, d, d.hex, need);
+            if (maxIgnore >= flags && reach < need) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
+            if (!canBrave && reach == 0) { ignored = maxIgnore; stage = 3; return run(g); }
+          }
           if (maxIgnore > 0 || canBrave) {
             Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
             dd.max = maxIgnore; dd.subject = d.id;
@@ -1069,6 +1078,8 @@ final class Combat {
     }
   }
   /** Retreat & Panic in effect for this unit: its army (PANIC:SIDE) or its army's infantry (PANIC_FOOT:SIDE). */
+  /** Games from 0.0.69: flags ignored without asking where a retreat would cost a block (as CCN's AUTO_IGNORE). */
+  static final String AUTO_IGNORE = "AUTO_IGNORE";
   static boolean panics(Game g, Piece u) { return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)); }
   /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
   static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
