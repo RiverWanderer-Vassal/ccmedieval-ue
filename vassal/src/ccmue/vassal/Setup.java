@@ -51,6 +51,10 @@ final class Setup implements CCMUEModule.SetupHook {
         final String id = gid; final Exception fail = err; final boolean hid = dealt;
         SwingUtilities.invokeLater(() -> {
           m.serviceBusy = false;
+          if (id == null && o.contains(Game.COMPETITIVE)) {   // a competitive game never starts without the online dice (as CCN UE)
+            JOptionPane.showMessageDialog(m.holder, I18n.t("ui.module.competitiveSecureOnly"), I18n.t("ui.module.secureTitle"), JOptionPane.WARNING_MESSAGE);
+            m.pendingOptions = options; return;
+          }
           if (id == null) {
             // sign-in needed (offered once a session) or banned (said plainly): the game starts without Fair Play dice (core v0.95.0)
             if (ccue.vassal.FairPlaySignIn.signIn(fail) || ccue.vassal.FairPlaySignIn.banned(fail)) {

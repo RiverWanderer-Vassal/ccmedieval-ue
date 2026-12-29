@@ -1100,6 +1100,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
           catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); return; }
         }
         String why = fail == null ? "" : (fail instanceof DiceService.Refused ? ((DiceService.Refused) fail).status + ": " : "") + fail.getMessage();
+        boolean comp = start != null ? start.contains(Game.COMPETITIVE) : game != null && game.competitive();
+        if (comp) { JOptionPane.showMessageDialog(holder, I18n.t("ui.module.competitiveSecureOnly"), I18n.t("ui.module.secureTitle"), JOptionPane.WARNING_MESSAGE); return; }   // a competitive game: never a roll on one computer alone (as CCN UE)
         // banned (core v0.95.0): said plainly once in the chat, and rolled here, marked not secured; no question
         int ok = ccue.vassal.FairPlaySignIn.refused(fail, holder, I18n::t, null) ? JOptionPane.YES_OPTION : JOptionPane.showConfirmDialog(holder, I18n.t("ui.module.serviceDown", why), I18n.t("ui.module.secureTitle"), JOptionPane.YES_NO_OPTION);
         if (ok != JOptionPane.YES_OPTION) return;

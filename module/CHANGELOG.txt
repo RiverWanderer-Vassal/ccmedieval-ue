@@ -1,5 +1,10 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.82 (29 Dec 2026) - Competitive games
+- A Competitive game tick box in the browser's options, as in Napoleonics, for league or tournament play: online dice
+  are switched on and can't be switched off, the battle log says the game is competitive, and no roll or draw is ever
+  made on one computer alone. If the online dice can't be reached, the game waits rather than rolling here.
+
 0.0.81 (29 Dec 2026) - Scenario browser: tours before the battle
 - Under the battlefield preview, four tours as in Napoleonics: Objectives (the battle, who moves first, the banners to
   win, each objective lit, then the special rules), Units (each unit type of each army, lit, with its card), Leaders
