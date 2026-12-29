@@ -459,6 +459,7 @@ public final class BoardCanvas extends JComponent {
     try {
       if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(ug);
       paintLosses(ug);
+      if (film) paintFilmArrows(ug);
       if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(ug);
       for (CombatAnim a : anims) a.paint(ug, R);
       paintCombatWindow(ug);
@@ -670,6 +671,7 @@ public final class BoardCanvas extends JComponent {
     paintPieces(g);
     if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     paintLosses(g);
+    if (film) paintFilmArrows(g);
     paintLabels(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
@@ -1292,6 +1294,7 @@ public final class BoardCanvas extends JComponent {
     cwBounds = null;
     if (!ViewOptions.on(Opt.COMBAT_WINDOW)) return;
     if (rollsKey().equals(cwClosedAt)) return;   // closed by the player until the next roll
+    if (film && gm.rolls.size() <= filmRollsSeen) return;   // a film skipped ahead: no dice of the stretch it left out
     int from = Math.max(gm.battleRollStart, gm.turnRollStart);
     seenFrom = from; seenSize = gm.rolls.size();
     List<Game.Roll> show;
@@ -1727,4 +1730,65 @@ public final class BoardCanvas extends JComponent {
     }
     m.show(this, e.getX(), e.getY());
   }
+  // ---------------------------------------------------------------- a film's interlude: what moved and fell meanwhile
+  /** A stretch the film leaves out (a highlights film's interlude, CCN's and CCA's segue): an arrow in its army's colour
+   *  from where each unit (or a section's group of units, thicker) stood to where it now stands: {from, to (board units),
+   *  shown from, gone at (film clock), colour, thickness}; a red cross where each unit fell: {where, from, to}. */
+  final List<Object[]> filmArrows = new ArrayList<>(), filmCrosses = new ArrayList<>();
+  static final long ARROW_GROW_MS = 380, ARROW_FADE_MS = 300;
+  /** The film skips ahead: the position as it now is, with no slide, no lost blocks lifting away, nothing from before. */
+  int filmRollsSeen = -1;
+  public void filmJump() {
+    Game gm = g(); if (gm != null) filmRollsSeen = gm.rolls.size();
+    lastPosHistory = -1; moving.clear(); losses.clear(); filmArrows.clear(); filmCrosses.clear(); lastBlocks.clear(); noticeUnit = -1;
+  }
+  boolean filmMarks() { long now = ccue.show.Clock.now(); for (Object[] a : filmArrows) if (now <= (Long) a[3] + ARROW_FADE_MS) return true; for (Object[] c : filmCrosses) if (now <= (Long) c[2] + ARROW_FADE_MS) return true; return false; }
+  void paintFilmArrows(Graphics2D g) {
+    long now = ccue.show.Clock.now();
+    filmCrosses.removeIf(c -> now > (Long) c[2] + ARROW_FADE_MS);
+    filmArrows.removeIf(a -> now > (Long) a[3] + ARROW_FADE_MS);
+    for (Object[] c : filmCrosses) {
+      long t0 = (Long) c[1], t1 = (Long) c[2]; if (now < t0) continue;
+      double a = Math.min(Math.min(1, (now - t0) / (double) ARROW_GROW_MS), now < t1 ? 1 : Math.max(0, 1 - (now - t1) / (double) ARROW_FADE_MS));
+      Point2D p = (Point2D) c[0]; double r = R * 0.34 * (0.7 + 0.3 * Math.min(1, (now - t0) / (double) ARROW_GROW_MS));
+      Graphics2D gg = (Graphics2D) g.create();
+      gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) a));
+      java.awt.geom.Path2D x = new java.awt.geom.Path2D.Double();
+      x.moveTo(p.getX() - r, p.getY() - r); x.lineTo(p.getX() + r, p.getY() + r); x.moveTo(p.getX() + r, p.getY() - r); x.lineTo(p.getX() - r, p.getY() + r);
+      gg.setColor(new Color(0, 0, 0, 170)); gg.setStroke(new BasicStroke((float) (R * 0.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); gg.draw(x);
+      gg.setColor(new Color(0xc8281e)); gg.setStroke(new BasicStroke((float) (R * 0.12), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); gg.draw(x);
+      gg.dispose();
+    }
+    for (Object[] a : filmArrows) {
+      long t0 = (Long) a[2], t1 = (Long) a[3]; if (now < t0) continue;
+      Point2D f = (Point2D) a[0], t = (Point2D) a[1];
+      double dx = t.getX() - f.getX(), dy = t.getY() - f.getY(), len = Math.hypot(dx, dy); if (len < 1) continue;
+      double ux = dx / len, uy = dy / len, s0 = R * 0.45, s1 = Math.max(s0 + 1, len - R * 0.55);
+      double grow = Math.min(1, (now - t0) / (double) ARROW_GROW_MS); grow = 1 - Math.pow(1 - grow, 3);
+      double alpha = now < t1 ? 1 : Math.max(0, 1 - (now - t1) / (double) ARROW_FADE_MS);
+      double e = s0 + (s1 - s0) * grow;
+      double x0 = f.getX() + ux * s0, y0 = f.getY() + uy * s0, x1 = f.getX() + ux * e, y1 = f.getY() + uy * e;
+      Graphics2D gg = (Graphics2D) g.create();
+      gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) alpha));
+      double thick = a.length > 5 ? (Double) a[5] : 1;
+      float wd = (float) (R * 0.09 * thick), dash = (float) (R * 0.22 * thick);
+      java.awt.geom.Path2D head = new java.awt.geom.Path2D.Double();
+      double hl = R * 0.36 * Math.sqrt(thick), hw = R * 0.22 * Math.sqrt(thick);
+      head.moveTo(x1 + ux * hl * 0.35, y1 + uy * hl * 0.35);
+      head.lineTo(x1 - ux * hl * 0.65 - uy * hw, y1 - uy * hl * 0.65 + ux * hw);
+      head.lineTo(x1 - ux * hl * 0.65 + uy * hw, y1 - uy * hl * 0.65 - ux * hw); head.closePath();
+      java.awt.geom.Line2D shaft = new java.awt.geom.Line2D.Double(x0, y0, x1 - ux * hl * 0.5, y1 - uy * hl * 0.5);
+      gg.setColor(new Color(0, 0, 0, 150));
+      gg.setStroke(new BasicStroke(wd * 2.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, new float[] { dash, dash * 0.6f }, 0f)); gg.draw(shaft);
+      gg.setStroke(new BasicStroke(wd * 0.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); gg.draw(head); gg.fill(head);
+      Color tint = (Color) a[4];
+      gg.setColor(tint.brighter());
+      gg.setStroke(new BasicStroke(wd, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10f, new float[] { dash, dash * 0.6f }, 0f)); gg.draw(shaft);
+      gg.setColor(tint); gg.fill(head);
+      gg.dispose();
+    }
+  }
+
 }

@@ -29,6 +29,8 @@ fi
 # the square UE tile (core standards, "The module's own Dock icon"; Mark, 8 Dec 2026): the Dock icon, the legacy About
 # Screen's image and the buildFile's aboutImage; drawn from the box cover when art/ has none, so no build needs a manual step
 [ -f "$ROOT/art/ue_tile.png" ] || python3 "$ROOT/tools/build_ue_tile.py" "$ROOT/art/box-cover.jpg" "$ROOT/art/ue_tile.png" || { echo "art/ue_tile.png missing and could not be drawn from art/box-cover.jpg"; exit 1; }
+# the films' music (tools/make_film_music.py, medieval tunes on the CC0 VSCO-2 CE samples; docs/film-music.md)
+[ -f "$ROOT/art/film_end.wav" ] || { echo "art/film_*.wav missing: copy them from iCloud CCUE/CCM/src/film-music/ or run python3 -I tools/make_film_music.py <VSCO-2-CE samples> art (github.com/sgossner/VSCO-2-CE)"; exit 1; }
 # art to images/, sounds to sounds/ (core repo standard "Sounds in sounds/"); copied unchanged, never re-encoded
 for f in $ROOT/art/*; do case "${f,,}" in *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/images/ ;; esac; done
 # no GMT rule book in the module (GMT's Fan Creation Policy; Mark, 12 Dec 2026): Help › Rules opens GMT's published copies

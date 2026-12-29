@@ -1,5 +1,23 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.56 (29 Dec 2026) - Highlights films, the battlefield tour and period music
+- Highlights films: a report's Overview and Extended now make a highlights film, as in the other Ultimate Edition
+  modules (Full still films the whole battle). The opening turns, every turn that won a Victory Banner, lost a Leader
+  or had a First Strike, the winning turn and the last are shown whole, each from its card; the turns between are told
+  in brief while the battlefield jumps ahead, with an arrow in each army's colour for what moved and a red cross where
+  a unit fell. Extended also shows the turn before each banner.
+- Headlines over the battlefield as the action happens: a unit eliminated, a Leader lost, the battle won, with the
+  Victory Banner score under them.
+- The battlefield tour after the title card: each army's forces lit on the battlefield, then each special rule, its
+  text rising in the panel below (an Overview shows the first four).
+- Music: tunes of the Middle Ages played on real recorded instruments (sackbuts, trumpet, shawms, recorder, fiddle,
+  harp, drums). L'homme armé (15th century) opens battles from 1300 on and Dies irae (13th century) the earlier ones;
+  Ce fut en mai (Moniot d'Arras, 13th century) plays under the tour and the turns told in brief; the last cadence of
+  L'homme armé closes the battle. The tunes are centuries old and the instruments' recordings are free of rights, so a
+  film can be shared anywhere.
+- Battle names, dates, special rules and army names are now in all 10 languages.
+- Still not in Medieval's films: callouts over the battlefield (Napoleonics' and Ancients' "Leader evades…" boxes).
+
 0.0.55 (29 Dec 2026) - Battle films on the shared film maker
 - Make video now uses the film maker the other Ultimate Edition modules use: a title card (the battle, its date, the
   armies, the banners to win, the scenario's designer and box, when it was played and by whom), then the battle step
