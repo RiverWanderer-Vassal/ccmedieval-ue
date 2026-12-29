@@ -715,7 +715,10 @@ final class Combat {
   static List<Hex> evadeSteps(Game g, Piece u, Hex h) {
     List<Hex> l = new ArrayList<>();
     Piece led = g.attachedLeader(u);
-    for (Hex n : g.board.rearNeighbours(h, u.side)) {
+    List<Hex> rp = g.scenario.rally.get(u.side);
+    int near = Integer.MAX_VALUE; if (rp != null) for (Hex r : rp) near = Math.min(near, Board.distance(h, r));
+    for (Hex n : rp != null ? g.board.neighbours(h) : g.board.rearNeighbours(h, u.side)) {
+      if (rp != null) { boolean closer = false; for (Hex r : rp) if (Board.distance(h, r) == near && Board.distance(n, r) < near) closer = true; if (!closer) continue; }   // 2C04: toward the closest rally point
       if (!Moves.enterable(g, u, n) || g.unitAt(n) != null) continue;
       Piece ld = g.leaderAt(n);
       if (ld != null && (ld.side != u.side || (led != null && ld != led))) continue;
