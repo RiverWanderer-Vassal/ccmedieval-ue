@@ -1091,6 +1091,7 @@ public final class BoardCanvas extends JComponent {
   }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
+    if (figures() && figure(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // figures: his standard above the unit, to the left (CCA UE)
     Point2D o = leaderOffset(u);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
@@ -1103,6 +1104,7 @@ public final class BoardCanvas extends JComponent {
       Point2D c0 = leaderSpot(centre(l.hex), u);
       Point2D b0 = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = b0.getX(), y = b0.getY();
       BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2;
+      if (standard(l, u)) { if (b0.distance(c0) < half * 1.25) return l.hex; continue; }   // figures: the whole standard shows
       if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1) return l.hex;   // the leader's visible top only: the rest is the unit
     }
     return null;
@@ -1115,6 +1117,7 @@ public final class BoardCanvas extends JComponent {
     Point2D c0 = leaderSpot(centre(h), u);
     BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2 + 3;
     Point2D b0 = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = b0.getX(), y = b0.getY();
+    if (standard(l, u)) return b0.distance(c0) < half * 1.25;   // figures: the whole standard shows
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
   }
 
@@ -1138,17 +1141,18 @@ public final class BoardCanvas extends JComponent {
         if (u != null && l != null) kp = new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
         paintLeader(g, king, kp, u != null, null);
         BufferedImage crown = Art.get("King.png");
-        if (crown != null) g.drawImage(crown, (int) (kp.getX() - 10), (int) (kp.getY() - (u != null ? 34 : 44)), 20, 20, null);
+        if (crown != null) g.drawImage(crown, (int) (kp.getX() - 10), (int) (kp.getY() - (figures() ? (u != null ? 46 : 78) : u != null ? 34 : 44)), 20, 20, null);
       }
       if (u == null && l == null) continue;
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (u != null && l != null) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (u != null && l != null && !standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         paintUnit(g, u, pu, d);
+        if (l != null && standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // figures: his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
         if (l.queen) { BufferedImage crown = Art.get("King.png"); if (crown != null) g.drawImage(crown, (int) (p.getX() - 10), (int) (p.getY() - 44), 20, 20, null); }   // Tewkesbury: Queen Margaret
@@ -1236,40 +1240,70 @@ public final class BoardCanvas extends JComponent {
     if (u.art == null || u.art.startsWith("sas_el")) return null;
     return Art.get("fig_" + u.art + ".png");
   }
-  /** Figures view (Mark, 29 Dec 2026, "ok+"): a figure for each block at true scale (a block is 40% of a hex across),
-   *  in a diagonal file centred in the hex, back to front; ONE soft shadow for the group on the ground before any figure
-   *  (core GroupShadow, 0.38) and a very faint edge of each figure on those already drawn behind it (Edges, 0.14). */
+  static boolean figures() { return ViewOptions.pieces() == ViewOptions.Pieces.FIGURES; }
+  /** Figures view: where each block's figure stands (board units from the hex centre), back first: a back row and a
+   *  front row inside the hex, staggered when they hold as many (CCA UE's layout; Mark, 29 Dec 2026: "the figures could
+   *  be larger & more spaced out in the hexes ... Use a similar approach as used for CCA"). */
+  static double[][] figLayout(int blocks, double figW) {
+    int n = Math.max(1, Math.min(blocks, 6));
+    int back = n / 2, front = n - back;
+    double step = Math.min(figW * 0.80, R * (front >= 3 ? 0.50 : 0.66));
+    List<double[]> l = new ArrayList<>();
+    double by = n == 1 ? -R * 0.05 : -R * 0.26, fy = n == 1 ? -R * 0.05 : R * 0.12;
+    for (int i = 0; i < back; i++) l.add(new double[] { (i - (back - 1) / 2.0) * step + (back == front ? step * 0.30 : 0), by });
+    for (int i = 0; i < front; i++) l.add(new double[] { (i - (front - 1) / 2.0) * step - (back == front ? step * 0.30 : 0), fy });
+    return l.toArray(new double[0][]);
+  }
+  /** Figure heights (of the hex radius), as CCA UE's (Mark, 28 Nov 2026 for CCA: "C it is then"): cavalry taller than
+   *  foot; a wide picture (artillery, horses side on) fits by width instead. */
+  static final double FIG_FOOT = 0.82, FIG_CAVALRY = 0.96, FIG_ELEPHANT = 1.36, FIG_WIDE = 1.45;
+  static double figHeight(Piece u) {
+    if (u.kind == Types.Kind.EL) return R * FIG_ELEPHANT;
+    return u.kind != null && !u.kind.foot ? R * FIG_CAVALRY : R * FIG_FOOT;
+  }
+  /** Figures view: a figure for each block in two staggered rows (CCA UE's layout and sizes); ONE soft shadow for the
+   *  group on the ground before any figure (core GroupShadow) and a very faint edge of each figure on those already
+   *  drawn behind it (Edges); the markers at the group's top right, the leader's standard at its top left. */
   void paintFigures(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage fig) {
-    int n = Math.max(1, u.blocks);
-    double blockW = R * SQ3 * 0.40, sc = blockW / 150.0;
-    double fw = fig.getWidth() * sc, fh = fig.getHeight() * sc;
-    double dx = blockW * 0.27 * 1.4, dy = blockW * 0.21 * 1.4, sh = fw * 0.46 * 0.30;
-    double[][] spots = new double[n][];
-    for (int i = 0; i < n; i++) { int j = n - 1 - i; spots[i] = new double[] { p.getX() + (j - (n - 1) / 2.0) * dx, p.getY() - (j - (n - 1) / 2.0) * dy + fh * 0.5 - fh * 0.25 }; }
-    double[] front = spots[n - 1];
-    base(g, u, new Point2D.Double(p.getX(), front[1] + sh * 0.6), Math.min(R * 1.65, fw * 1.4 + dx * (n - 1)), R * 0.5, d);
-    List<Shape> feet = new ArrayList<>(); for (double[] f : spots) feet.add(ccue.ui.GroupShadow.foot(f[0], f[1], fw));
+    double fh = figHeight(u), fw = fig.getWidth() * fh / fig.getHeight();
+    if (fw > R * FIG_WIDE) { fw = R * FIG_WIDE; fh = fig.getHeight() * fw / fig.getWidth(); }
+    double[][] f = figLayout(u.blocks, fw);
+    double minX = 0, maxX = 0; for (double[] o : f) { minX = Math.min(minX, o[0]); maxX = Math.max(maxX, o[0]); }
+    double bw = Math.min(R * 1.62, (maxX - minX) + fw * 0.90), bh = R * 0.66;
+    base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.22), bw + 8, bh + 8, d);
+    List<Shape> feet = new ArrayList<>();
+    for (double[] o : f) feet.add(ccue.ui.GroupShadow.foot(p.getX() + o[0], p.getY() + o[1] + fh * 0.47, fw * 0.87));
     ccue.ui.GroupShadow.paint(g, feet);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     ccue.ui.GroupShadow.Edges edges = new ccue.ui.GroupShadow.Edges();
     Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-    for (double[] f : spots) {
-      double x = f[0] - fw / 2, y = f[1] - fh + sh * 0.4;
+    double frontX = Double.NaN, frontY = 0;
+    for (double[] o : f) {
+      double bx = p.getX() + o[0], by = p.getY() + o[1], x = bx - fw / 2, y = by - fh / 2;
       edges.before(g, fig, x, y, fw, fh);
       g.drawImage(fig, (int) Math.round(x), (int) Math.round(y), (int) Math.round(fw), (int) Math.round(fh), null);
       edges.after(fig, x, y, fw, fh);
+      if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
     if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
     g.setComposite(old);
-    // markers over the front figure's head: special unit (gold star), relic, bows, Wars of the Roses marks
-    double mx = front[0] - fw / 2, my = front[1] - fh + sh * 0.4 - 4;
-    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    // markers at the group's top right, inside the hex: the top left is the leader's standard (CCA UE; Mark, 25 Nov
+    // 2026: "the leader standard / badge must not obscure key information about the unit")
     String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : u.mark.equals("PRINCE") ? "King.png" : null;
-    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
-      BufferedImage m = mk == null ? null : Art.get(mk);
-      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
+    List<BufferedImage> marks = new ArrayList<>();
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) { BufferedImage m = mk == null ? null : Art.get(mk); if (m != null) marks.add(m); }
+    double gx = -1e9, gy = 1e9; for (double[] o : f) { gx = Math.max(gx, o[0]); gy = Math.min(gy, o[1]); }
+    double right = Math.min(p.getX() + gx + fw * 0.45, p.getX() + R * 0.80), my = Math.max(p.getY() + gy - fh * 0.50, p.getY() - R * 0.80) - 2;
+    double mx = right - 19 * marks.size() - (u.special != null ? 18 : 0);
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    for (BufferedImage m : marks) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
+    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count at the front figure's bottom right (CCA UE)
+      double px = frontX + fw / 2 - 8, py = frontY + fh / 2 - 8;
+      g.setFont(new Font("SansSerif", Font.BOLD, 12));
+      g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
+      g.setColor(Color.WHITE); drawCentred(g, String.valueOf(u.blocks), px, py + 4, 0);
     }
   }
   /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its
@@ -1306,12 +1340,60 @@ public final class BoardCanvas extends JComponent {
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
+    if (figures() && im != null) {   // figures: a standard, not a block (CCA UE)
+      double s0 = (im.getWidth()) * (attached ? LEADER_ATTACHED : LEADER_ALONE);
+      iw = ih = s0 * (attached ? 1.22 : 1.35);
+      paintLeaderBadge(g, l, im, attached ? p : new Point2D.Double(p.getX(), p.getY() - s0 * 0.7), iw);
+      if (!attached) ih = iw * 0.6;
+    } else {
     g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2 + 3, p.getY() - ih / 2 + 3, iw, ih));
     if (im != null) g.drawImage(im, (int) (p.getX() - iw / 2), (int) (p.getY() - ih / 2), (int) iw, (int) ih, null);
     else { g.setColor(sideColor(l.side)); g.fill(new Rectangle2D.Double(p.getX() - iw / 2, p.getY() - ih / 2, iw, ih)); }
+    }
     if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
     g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
     drawCentred(g, I18n.piece(g(), l), p.getX(), attached ? p.getY() - ih / 2 - 3 : p.getY() + ih / 2 + 15, 3);
+  }
+
+  /** Whether an attached leader shows as a standard: the figures view, over a unit drawn as figures. */
+  boolean standard(Piece l, Piece u) { return figures() && u != null && figure(u) != null && art(l) != null; }
+  /** The figures view's leader (as CCA UE; Mark, 29 Dec 2026: "Use a similar approach as used for CCA with
+   *  'Standards' for leaders"): his portrait in a round medal, a gold rim inside a ring of his army's colour, carried on
+   *  a staff with a gilt crossbar and two swallow-tailed ribbons of the army's colour. */
+  private final Map<String, BufferedImage> badgeFaces = new HashMap<>();
+  void paintLeaderBadge(Graphics2D g0, Piece l, BufferedImage im, Point2D p, double dia) {
+    BufferedImage face = badgeFaces.computeIfAbsent(l.art, k -> {   // the portrait inside the block's bevel, as a disc
+      int n = 160, in = Math.round(im.getWidth() * 0.11f), w = Math.min(im.getWidth(), im.getHeight()) - 2 * in;
+      BufferedImage o = new BufferedImage(n, n, BufferedImage.TYPE_INT_ARGB); Graphics2D q = o.createGraphics();
+      q.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+      q.setClip(new Ellipse2D.Double(0, 0, n, n)); q.drawImage(im, 0, 0, n, n, in, in, in + w, in + w, null); q.dispose();
+      return o;
+    });
+    Graphics2D g = (Graphics2D) g0.create();
+    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    double r = dia / 2, x = p.getX(), y = p.getY(), ring = Math.max(2.5, dia * 0.09), rim = Math.max(1.5, dia * 0.045);
+    double staff = dia * 0.8, sw = Math.max(1.6, dia * 0.07), bar = dia * 0.62, by = y + r + dia * 0.12;
+    Color ac = sideColor(l.side), gold = new Color(214, 172, 62);
+    g.setColor(new Color(0, 0, 0, 70)); g.fill(new Rectangle2D.Double(x - sw / 2 + 2, y + 3, sw, r + staff));             // its shadow
+    g.setColor(new Color(92, 62, 28)); g.fill(new Rectangle2D.Double(x - sw / 2, y, sw, r + staff));                         // the staff
+    g.setColor(new Color(60, 38, 14)); g.fill(new Ellipse2D.Double(x - sw * 0.9, y + r + staff - sw * 0.6, sw * 1.8, sw * 1.2));   // its butt
+    for (int k = -1; k <= 1; k += 2) {   // two ribbons, swallow-tailed
+      double rx = x + k * bar * 0.27, rw = bar * 0.30, rh = dia * 0.55;
+      Path2D rb = new Path2D.Double(); rb.moveTo(rx - rw / 2, by); rb.lineTo(rx + rw / 2, by); rb.lineTo(rx + rw / 2, by + rh); rb.lineTo(rx, by + rh * 0.8); rb.lineTo(rx - rw / 2, by + rh); rb.closePath();
+      g.setColor(ac.darker()); g.fill(rb); g.setColor(gold); g.setStroke(new BasicStroke(1f)); g.draw(rb);
+    }
+    g.setColor(gold); g.fill(new RoundRectangle2D.Double(x - bar / 2, by - sw * 0.7, bar, sw * 1.4, sw, sw));   // the gilt crossbar
+    g.setColor(new Color(0, 0, 0, 80)); g.fill(new Ellipse2D.Double(x - r + 2.5, y - r + 3.5, dia, dia));          // shadow
+    g.setColor(ac); g.fill(new Ellipse2D.Double(x - r, y - r, dia, dia));                                            // the army's ring
+    g.setColor(gold); g.fill(new Ellipse2D.Double(x - r + ring, y - r + ring, dia - 2 * ring, dia - 2 * ring));      // gold rim
+    double fr = r - ring - rim;
+    g.drawImage(face, (int) Math.round(x - fr), (int) Math.round(y - fr), (int) Math.round(2 * fr), (int) Math.round(2 * fr), null);
+    g.setStroke(new BasicStroke(1.2f)); g.setColor(new Color(60, 40, 10, 200)); g.draw(new Ellipse2D.Double(x - r, y - r, dia, dia));
+    g.setColor(new Color(255, 240, 190, 110)); g.setStroke(new BasicStroke((float) Math.max(1, rim * 0.6)));
+    g.draw(new Arc2D.Double(x - r + ring * 0.5, y - r + ring * 0.5, dia - ring, dia - ring, 95, 80, Arc2D.OPEN));     // a glint
+    g.dispose();
   }
 
   void paintTargetsInfo(Graphics2D g) {
