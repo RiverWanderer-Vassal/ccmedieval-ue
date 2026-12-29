@@ -1150,7 +1150,7 @@ public final class BoardCanvas extends JComponent {
   static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
   /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
   static double leaderScale(BufferedImage im, boolean attached) {
-    if (ViewOptions.on(Opt.LEADER_BLOCKS) && !(attached && ViewOptions.pieces() == ViewOptions.Pieces.FIGURES)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
+    if (ViewOptions.on(Opt.LEADER_BLOCKS) && labels()) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
     return attached ? LEADER_ATTACHED : LEADER_ALONE;
   }
   /** Two files side by side: not with one block drawn. */
@@ -1200,7 +1200,7 @@ public final class BoardCanvas extends JComponent {
   }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
-    if (figures() && figure(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // figures: his standard above the unit, to the left (CCA UE)
+    if (standards() && art(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // his standard above the unit, to the left (CCA UE)
     Point2D o = leaderOffset(u);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
@@ -1249,8 +1249,7 @@ public final class BoardCanvas extends JComponent {
         if (u != null) kp = leaderSpot(kp, u);
         if (u != null && l != null) kp = new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
         paintLeader(g, king, kp, u != null, null);
-        BufferedImage crown = Art.get("King.png");
-        if (crown != null) g.drawImage(crown, (int) (kp.getX() - 10), (int) (kp.getY() - (figures() ? (u != null ? 46 : 78) : u != null ? 34 : 44)), 20, 20, null);
+        crown(g, king, kp, u != null);
       }
       if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
         Point2D wp = movingAt(wg.id); if (wp == null) wp = centre(h);
@@ -1269,7 +1268,7 @@ public final class BoardCanvas extends JComponent {
         if (l != null && standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // figures: his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
-        if (l.queen) { BufferedImage crown = Art.get("King.png"); if (crown != null) g.drawImage(crown, (int) (p.getX() - 10), (int) (p.getY() - 44), 20, 20, null); }   // Tewkesbury: Queen Margaret
+        if (l.queen) crown(g, l, p, false);   // Tewkesbury: Queen Margaret
       }
     }
     // the battle markers of the 2.2.0 module (Attacker, Target, Evade, Retreat) on the hexes of the battle under way
@@ -1355,6 +1354,8 @@ public final class BoardCanvas extends JComponent {
     return Art.get("fig_" + u.art + ".png");
   }
   static boolean figures() { return ViewOptions.pieces() == ViewOptions.Pieces.FIGURES; }
+  /** Leaders as a standard with his head (CCA UE; Mark, 29 Dec 2026: "scaling for leaders is too big. Use the standard + icon (head) approach from CCAue"): every view but labels. */
+  static boolean standards() { return !labels(); }
   /** Figures view: where each block's figure stands (board units from the hex centre), back first: a back row and a
    *  front row inside the hex, staggered when they hold as many (CCA UE's layout; Mark, 29 Dec 2026: "the figures could
    *  be larger & more spaced out in the hexes ... Use a similar approach as used for CCA"). */
@@ -1454,8 +1455,8 @@ public final class BoardCanvas extends JComponent {
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);
     else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
       base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.4, 16, d);
-    if (figures() && im != null) {   // figures: a standard, not a block (CCA UE)
-      double s0 = (im.getWidth()) * (attached ? LEADER_ATTACHED : LEADER_ALONE);
+    if (standards() && im != null) {   // a standard with his head, not a block (CCA UE)
+      double s0 = standardDia(im, attached) / (attached ? 1.22 : 1.35);
       iw = ih = s0 * (attached ? 1.22 : 1.35);
       paintLeaderBadge(g, l, im, attached ? p : new Point2D.Double(p.getX(), p.getY() - s0 * 0.7), iw);
       if (!attached) ih = iw * 0.6;
@@ -1469,8 +1470,30 @@ public final class BoardCanvas extends JComponent {
     drawCentred(g, I18n.piece(g(), l), p.getX(), attached ? p.getY() - ih / 2 - 3 : p.getY() + ih / 2 + 15, 3);
   }
 
+  /** A leader's standard (its medal's width), sized against the unit block as in Ancients (Mark, 29 Dec 2026: "sized as in
+   *  Ancients - relative to the block size"): CCA's medal is 0.76 of a unit block attached, 1.04 alone. Figures keep
+   *  CCA's figure size. */
+  static double standardDia(BufferedImage im, boolean attached) {
+    if (figures()) return im.getWidth() * (attached ? LEADER_ATTACHED * 1.22 : LEADER_ALONE * 1.35);
+    double bw = multi() ? MULTI_BLOCK : fullBlockW() * 0.9;   // a unit's front block as drawn (stickers 90 of 100)
+    return bw * (attached ? 0.76 : 1.04);
+  }
+  /** The Royalty marker (Wars of the Roses: King Henry VI, Queen Margaret) on top of the royal's standard or block, big
+   *  enough to read at a glance (Mark, 29 Dec 2026: "The marker for King Henry VI ... needs to be bigger"). */
+  void crown(Graphics2D g, Piece l, Point2D p, boolean attached) {
+    BufferedImage crown = Art.get("King.png"), im = art(l); if (crown == null) return;
+    double top;
+    if (standards() && im != null) {
+      double dia = standardDia(im, attached), s0 = dia / (attached ? 1.22 : 1.35);
+      double cy = attached ? p.getY() : p.getY() - s0 * 0.7; top = cy - dia / 2;
+    } else { double ih = (im == null ? 57 : im.getHeight()) * leaderScale(im, attached); top = p.getY() - ih / 2; }
+    int cs = 36; Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    g.drawImage(crown, (int) Math.round(p.getX() - cs / 2.0), (int) Math.round(top - cs + 6), cs, cs, null);
+    if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+  }
   /** Whether an attached leader shows as a standard: the figures view, over a unit drawn as figures. */
-  boolean standard(Piece l, Piece u) { return figures() && u != null && figure(u) != null && art(l) != null; }
+  boolean standard(Piece l, Piece u) { return standards() && u != null && art(l) != null; }
   /** The figures view's leader (as CCA UE; Mark, 29 Dec 2026: "Use a similar approach as used for CCA with
    *  'Standards' for leaders"): his portrait in a round medal, a gold rim inside a ring of his army's colour, carried on
    *  a staff with a gilt crossbar and two swallow-tailed ribbons of the army's colour. */
