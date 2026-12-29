@@ -78,8 +78,8 @@ public final class GamePanel extends JPanel {
    *  would do now or why it can't (core UndoRedo, standards "Undo and Redo"; from CCN, Mark's first Medieval game, 29 Dec
    *  2026: "Undo/Redo as drawn arrows like CCN"). */
   final ccue.ui.UndoRedo undoRedo = new ccue.ui.UndoRedo(new ccue.ui.UndoRedo.Host() {
-    @Override public boolean canUndo() { Game g = c.game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed() && !c.replayingLog(); }
-    @Override public String undoWhyNot() { Game g = c.game(); return g != null && g.historySize() > 1 && g.lastStepRevealed() ? I18n.t("ui.panel.noUndo") : null; }
+    @Override public boolean canUndo() { Game g = c.game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed() && !g.touchMove() && !c.replayingLog(); }
+    @Override public String undoWhyNot() { Game g = c.game(); return g != null && g.touchMove() ? I18n.t("ui.panel.noUndoTouch") : g != null && g.historySize() > 1 && g.lastStepRevealed() ? I18n.t("ui.panel.noUndo") : null; }
     @Override public void requestUndo() { c.requestUndo(); }
     @Override public boolean canRedo() { return c.canRedo(); }
     @Override public int redoSteps() { return c.redoSteps(); }
@@ -327,6 +327,9 @@ public final class GamePanel extends JPanel {
       }
       m.add(pcs);
       { JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach")); hw.addActionListener(ev -> toggleHandWindow()); m.add(hw); }
+      { Game hg = c.game(); JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(I18n.t("ui.correct.tip"));
+        hc.setEnabled(hg != null && hg.historySize() > 0 && hg.phase() != Game.Phase.OVER && !hg.hiddenHands() && !c.isObserver() && !c.replayingLog());
+        hc.addActionListener(ev -> handCorrection()); m.add(hc); }
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
@@ -435,6 +438,7 @@ public final class GamePanel extends JPanel {
     boolean on = t < n && !g.lastStepRevealed() && !c.isObserver() && g.phase() != Game.Phase.OVER;
     String tip = on ? I18n.t(PhaseReset.previous(n, i -> stepKey(g, i), now) ? "ui.reset.prevTip" : t > PhaseReset.phaseStart(n, i -> stepKey(g, i), now) ? "ui.reset.partTip" : "ui.reset.tip")
         : I18n.t(n <= 1 ? "ui.reset.none" : "ui.reset.limit");
+    if (g.touchMove()) { on = false; tip = I18n.t("ui.panel.noUndoTouch"); }
     reset.setEnabled(on);
     reset.setToolTipText(ccue.ui.UndoRedo.tip(I18n.t("ui.reset.name"), tip, I18n.t("ui.reset.rule")));
   }
@@ -674,7 +678,8 @@ public final class GamePanel extends JPanel {
   }
   static boolean optionalStep(Decision d) {
     switch (d.kind) {
-      case INSPIRE: case BONUS_DIE: case AMBUSH: case RESPOND: case ADVANCE: case BONUS_ATTACK: case END_ACTIONS: return true;
+      case END_ACTIONS: return !d.pieces.isEmpty();   // (End turn before the draw is the turn's own step)
+      case INSPIRE: case BONUS_DIE: case AMBUSH: case RESPOND: case ADVANCE: case BONUS_ATTACK: return true;
       case SELECT_PIECE: return d.canDecline;
       default: return false;
     }
@@ -754,6 +759,10 @@ public final class GamePanel extends JPanel {
         button(I18n.t("ui.panel.noInspired"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;
       case END_ACTIONS:
+        if (d.pieces.isEmpty()) {   // End turn before the draw (core PlayFlow.askEndTurn): Back can still take back the last step
+          endButton(I18n.t("ui.panel.endTurnDraw"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);
+          break;
+        }
         if (board.selected == null && flashText == null) promptText.setText(I18n.t("ui.panel.moveALeaderHint", dp));
         endButton(I18n.t("ui.panel.endTurn"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, false);
         break;
@@ -925,6 +934,26 @@ public final class GamePanel extends JPanel {
     if (reason == null || reason.trim().isEmpty()) return;
     List<String> a = new ArrayList<>(); a.add(op); a.addAll(Arrays.asList(args)); a.add(reason.trim());
     try { c.requestOverride(new Action(Action.Type.OVERRIDE, a.toArray(new String[0]))); } catch (IllegalArgumentException ex) { flash(I18n.err(c.game(), ex)); }
+    refresh();
+  }
+  /**
+   * More › Hand corrections (core PlayFlow.correction, v0.143.0; standard "Hand corrections", as CCN #167): a card drawn
+   * into either hand, or one discarded from it at random, logged. In a competitive game (touch move, or a tournament
+   * game) online against a person, the opponent is asked first; solo, hot-seat and friendly games make it at once.
+   */
+  void handCorrection() {
+    Game g = c.game(); if (g == null || g.historySize() == 0) return;
+    Object[] opts = { I18n.t("ui.correct.draw", I18n.side(g, Side.TOP)), I18n.t("ui.correct.discard", I18n.side(g, Side.TOP)), I18n.t("ui.correct.draw", I18n.side(g, Side.BOTTOM)), I18n.t("ui.correct.discard", I18n.side(g, Side.BOTTOM)) };
+    Object o = JOptionPane.showInputDialog(this, I18n.t("ui.correct.ask"), I18n.t("ui.correct.menu"), JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+    if (o == null) return;
+    int i = Arrays.asList(opts).indexOf(o);
+    Side s = i < 2 ? Side.TOP : Side.BOTTOM;
+    Action a = new Action(Action.Type.OVERRIDE, i % 2 == 0 ? "DRAW" : "DISCARD", s.name());
+    boolean competitive = g.touchMove(); for (String op : g.options()) if (op.startsWith("TOURNAMENT:")) competitive = true;
+    try {
+      if (ccue.engine.PlayFlow.correction(competitive, c.opponentPresent()) == ccue.engine.PlayFlow.Correction.OPPONENT_APPROVES) c.requestOverride(a);
+      else act(a);
+    } catch (IllegalArgumentException ex) { flash(I18n.err(g, ex)); }
     refresh();
   }
   void bannerOverride() {

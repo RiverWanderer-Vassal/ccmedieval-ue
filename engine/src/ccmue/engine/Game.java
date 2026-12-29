@@ -60,6 +60,10 @@ public final class Game {
    *  player"): of a leader's evade paths to one hex, the one he is least likely to be lost on (escapes and marsh checks
    *  weighed as chances). Older games keep fewest escapes, then fewest dice. */
   public static final String LR1 = "LR1";
+  /** Games from 0.0.74: End turn before the draw (core PlayFlow.askEndTurn, v0.143.0; standard, as CCN 0.1.476): when a
+   *  turn's play is over its player presses End turn before the card is drawn, so Back can still take back the last step.
+   *  The Move-a-Leader window is that press; games saved before go on without it. */
+  public static final String END_DRAW = "END_DRAW";
   final Map<String, String> chainHeads = new TreeMap<>();
   public final List<Roll> rolls = new ArrayList<>(); // dice shown to the UI, newest last
   public int turnRollStart, battleRollStart;
@@ -182,11 +186,16 @@ public final class Game {
     Set<String> o = new TreeSet<>(opts); o.add(SEEDED);
     o.add("FS_PAUSE");   // games from 0.0.6: the First Strike pause keeps hands hidden
     o.add(Combat.AUTO_IGNORE);   // games from 0.0.69: flags ignored without asking where retreating would cost a block (as CCN)
+    o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
     o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
   }
   public boolean option(String o) { return options.contains(o) || scenario.option(o); }
+  /** Touch move (core PlayFlow.undoAllowed, v0.143.0; standard "Touch move", as CCN): a game option chosen at the start;
+   *  nothing can be taken back, a Command card's play included. */
+  public static final String TOUCH_MOVE = "TOUCH_MOVE";
+  public boolean touchMove() { return !ccue.engine.PlayFlow.undoAllowed(options.contains(TOUCH_MOVE)); }
   public Set<String> options() { return Collections.unmodifiableSet(options); }
   public String diceGame() { for (String o : options) if (o.startsWith("DICE:")) return o.substring(5); return null; }
   /** Dice service numbers only go up; numbers taken by actions later undone stay used (the redo shows as a re-roll). */
@@ -346,7 +355,7 @@ public final class Game {
   public int[] symbolsLeft() { return symbolsLeft == null ? null : symbolsLeft.clone(); }
   /** Card activation (core standard, Mark 1 Dec 2026): the index in the history of this turn's Command card play while
    *  that play can still be taken back (orders under way or no unit moved yet, nothing rolled or drawn since), else -1. */
-  public int cancellablePlay() {
+  public int cancellablePlay() { if (touchMove()) return -1;   // touch move: a card played stays played
     if (phase != Phase.ORDER && phase != Phase.MOVE || played == null) return -1;   // orders, or before the first move
     for (int i = history.size() - 1; i >= 0; i--) {
       Action a = history.get(i);
@@ -631,6 +640,7 @@ public final class Game {
     for (Side s : Side.values()) { int n = scenario.cards.get(s); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i)); }
     if (scenario.date.isEmpty()) log("log.scenarioName", Msg.k("@scen.name")); else log("log.scenario", Msg.k("@scen.name"), Msg.k("@scen.date"));
     for (int i = 0; i < scenario.specialRules.size(); i++) log("log.specialRule", Msg.k("@scen.rule." + (i + 1)));
+    if (touchMove()) log("log.touchMove");
     active = scenario.first; turn = 1;
     if (scenario.option("ROLL_FIRST")) {   // 009: both roll dice equal to their command; the most helmets moves first
       for (int round = 0; round < 50; round++) {
@@ -724,13 +734,20 @@ public final class Game {
     push(new EndTurn());
   }
   final class EndTurn implements Proc {
-    int stage; Card a, b;
+    int stage; Card a, b; boolean askOnly;
     @Override public Decision run(Game g) {
       if (stage == 0) {
         stage = 1;
-        if (played != null && phase != Phase.OVER && canBattlefield(active, Inspired.Battlefield.MOVE_A_LEADER) && !Battlefield.movableLeaders(g).isEmpty()) {
+        boolean window = played != null && phase != Phase.OVER && canBattlefield(active, Inspired.Battlefield.MOVE_A_LEADER) && !Battlefield.movableLeaders(g).isEmpty();
+        if (window) {
           Decision d = dec(Kind.END_ACTIONS, active, "prompt.moveALeader", active);
           d.pieces.addAll(Battlefield.movableLeaders(g)); d.canDecline = true;
+          return d;
+        }
+        // End turn before the draw: the player (or the computer, at once) presses End turn; the draw comes after
+        if (phase != Phase.OVER && ccue.engine.PlayFlow.askEndTurn(false, window, !options.contains(END_DRAW))) {
+          askOnly = true;
+          Decision d = dec(Kind.END_ACTIONS, active, "prompt.endTurn", active); d.canDecline = true;
           return d;
         }
       }
@@ -768,6 +785,7 @@ public final class Game {
     @Override public boolean accept(Game g, Action x) {
       if (stage == 1 && (x.type == Action.Type.DECLINE || x.type == Action.Type.SELECT_PIECE || x.type == Action.Type.MOVE)) {
         if (x.type == Action.Type.DECLINE) return true;
+        if (askOnly) return false;   // End turn before the draw: only End turn
         return Battlefield.moveALeader(g, x);
       }
       if (stage == 2 && hh != null && decision.kind == Kind.SCOUT_PICK) { a = decision.cards.get(0); b = decision.cards.size() > 1 ? decision.cards.get(1) : a; }   // hidden hands: as revealed by this action

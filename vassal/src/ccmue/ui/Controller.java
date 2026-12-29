@@ -38,6 +38,8 @@ public interface Controller {
   default boolean tourWanted() { return true; }
   /** True when the local player controls both sides. */
   default boolean isHotSeat() { return true; }
+  /** A person on the other side is at this table online (hand corrections then ask them in a competitive game). */
+  default boolean opponentPresent() { return false; }
   /** Watching, not playing (the only case where the battlefield may be turned by hand). */
   default boolean isObserver() { return false; }
   /** Is a Vassal log being stepped through (no live decisions)? */

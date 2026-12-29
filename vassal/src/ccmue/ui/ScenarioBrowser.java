@@ -22,12 +22,16 @@ import javax.swing.tree.*;
 public final class ScenarioBrowser extends JPanel {
   /** Side choices. The values are protocol strings (compared and saved by the host): display them with {@link #sideText}. */
   public static final String TOP = "Top", BOTTOM = "Bottom", SOLO = "Solo", OBSERVER = "Observer";
+  /** Random side (core standard "Random side", PlayFlow.randomSide, v0.143.0; as CCN): drawn when Start is pressed, from
+   *  the sides still free; never handed to the host (the side drawn is selected first). */
+  public static final String RANDOM = "Random side";
   /** A side choice in the UI language, with the army of the scenario if one is given. */
   public static String sideText(String sd, Scenario s) {
     if (TOP.equals(sd)) return s == null ? I18n.t("ui.browser.side.top") : I18n.t("ui.browser.side.topArmy", army(s, Side.TOP));
     if (BOTTOM.equals(sd)) return s == null ? I18n.t("ui.browser.side.bottom") : I18n.t("ui.browser.side.bottomArmy", army(s, Side.BOTTOM));
     if (SOLO.equals(sd)) return I18n.t("ui.browser.side.solo");
     if (OBSERVER.equals(sd)) return I18n.t("ui.browser.side.observer");
+    if (RANDOM.equals(sd)) return I18n.t("ui.browser.side.random");
     return sd;
   }
   static String army(Scenario s, Side sd) { String raw = s.sideName.get(sd); return raw == null ? "" : I18n.text().rawOr("army." + raw, raw); }
@@ -122,10 +126,12 @@ public final class ScenarioBrowser extends JPanel {
   /** Turn-based (as CCN UE): the game is held on the server, the opponent opens it from Tools › Turn-based games…,
    *  with Discord notes; for a side against a person only (bot games are played here). */
   final JCheckBox turnBased = new JCheckBox(I18n.t("ui.browser.turnBased"), false);
+  /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
+  final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
   public boolean turnBased() { return turnBased.isSelected() && turnBased.isEnabled(); }
   void turnBasedEnable() {
-    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM);
-    boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected());
+    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
+    boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected()) || (r != null && r.isSelected());
     turnBased.setEnabled(Fair.serviceAvailable() && side && (opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
   }
   /** Hidden hands (Mark, 22 Nov 2026; cc-ue-core docs/fair-play.md rule 13; as CCN, CCA and Neptune UE): with online
@@ -138,6 +144,7 @@ public final class ScenarioBrowser extends JPanel {
     Set<String> o = new TreeSet<>();
     if (secureDice.isSelected() && (secureDice.isEnabled() || locked()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
     if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
+    if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -158,8 +165,8 @@ public final class ScenarioBrowser extends JPanel {
   final List<String> opponentLevels = new ArrayList<>();
   String moduleVersion;
   void opponentEnable() {
-    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM);
-    opponent.setEnabled((t != null && t.isSelected()) || (b != null && b.isSelected()));
+    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
+    opponent.setEnabled((t != null && t.isSelected()) || (b != null && b.isSelected()) || (r != null && r.isSelected()));
   }
   final JPanel titleRow = new JPanel(new BorderLayout(12, 0));
   /** Tournaments (core ccue.tournament): who this player is in the selected tournament, and which of a match's games. */
@@ -271,10 +278,11 @@ public final class ScenarioBrowser extends JPanel {
     JPanel sides = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); sides.setOpaque(false);
     sides.add(new JLabel(I18n.t("ui.browser.playAs")));
     taken.addAll(takenSides);
-    String[] sideOrder = { TOP, BOTTOM, SOLO, OBSERVER };
+    String[] sideOrder = { TOP, BOTTOM, RANDOM, SOLO, OBSERVER };
     for (String sd : sideOrder) {
       JRadioButton rb = new ccue.ui.BrowserLook.Segment(sideText(sd, null), sd.equals(sideOrder[0]), sd.equals(sideOrder[sideOrder.length - 1]), ccue.ui.BrowserLook.PICK);
       if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(I18n.t("ui.browser.taken")); }
+      if (RANDOM.equals(sd)) { boolean free = !takenSides.contains(TOP) || !takenSides.contains(BOTTOM); rb.setEnabled(free); rb.setToolTipText(I18n.t(free ? "ui.browser.side.randomTip" : "ui.browser.taken")); }
       sideGroup.add(rb); sideButtons.put(sd, rb); sides.add(rb);
     }
     JRadioButton cur = sideButtons.get(currentSide == null ? SOLO : currentSide);
@@ -305,6 +313,8 @@ public final class ScenarioBrowser extends JPanel {
     opponent.addActionListener(e -> turnBasedEnable());
     turnBasedEnable();
     opts.add(turnBased);
+    touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
+    opts.add(touchMove);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
     JPanel mid = new JPanel(new GridLayout(2, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);
@@ -314,6 +324,11 @@ public final class ScenarioBrowser extends JPanel {
       if (selected == null || !selected.ready()) return;
       String side = SOLO;
       for (Map.Entry<String, JRadioButton> en : sideButtons.entrySet()) if (en.getValue().isSelected()) side = en.getKey();
+      if (RANDOM.equals(side)) {   // drawn now, from the sides still free; the side drawn is selected, so the options follow it
+        List<String> free = new ArrayList<>(); for (String sd : new String[] { TOP, BOTTOM }) { JRadioButton rb = sideButtons.get(sd); if (rb != null && rb.isEnabled()) free.add(sd); }
+        side = ccue.engine.PlayFlow.randomSide(free, OBSERVER, new java.security.SecureRandom());
+        JRadioButton rb = sideButtons.get(side); if (rb != null) rb.setSelected(true);
+      }
       if (mayStart != null && !mayStart.test(selected)) return;   // GMT's boxes (the module's lock or its question)
       onStart.accept(selected.code, side);
     });
@@ -434,7 +449,8 @@ public final class ScenarioBrowser extends JPanel {
     for (Map.Entry<String, JRadioButton> e : sideButtons.entrySet()) {
       String k = e.getKey(); JRadioButton rb = e.getValue();
       boolean ok;
-      if (sl == null) ok = !taken.contains(k);
+      if (RANDOM.equals(k)) ok = (sl == null || sl.side == null) && (!taken.contains(TOP) || !taken.contains(BOTTOM));
+      else if (sl == null) ok = !taken.contains(k);
       else if (sl.side == null) ok = (TOP.equals(k) || BOTTOM.equals(k)) && !taken.contains(k);
       else ok = k.equals(Schedule.TOP.equals(sl.side) ? TOP : BOTTOM);
       rb.setEnabled(ok);
@@ -621,8 +637,9 @@ public final class ScenarioBrowser extends JPanel {
     }
     sb.append(I18n.t("ui.browser.victory", s.banners)).append("<br>");
     if (!s.specialRules.isEmpty()) {
-      sb.append(I18n.t("ui.browser.specialRules")).append("<ul style='margin-left:14px'>");
-      for (int i = 0; i < s.specialRules.size(); i++) sb.append("<li>").append(BattleNotes.esc(I18n.text().scenarioPart(s, "rule." + (i + 1)))).append("</li>");
+      List<List<String>> tags = BattleNotes.placeTags(s);   // commandsandcolors.net's tags at the rules they cover (core RuleTags)
+      sb.append(I18n.t("ui.browser.specialRules")).append(BattleNotes.tagsHtml(tags.get(0), 0)).append("<ul style='margin-left:14px'>");
+      for (int i = 0; i < s.specialRules.size(); i++) sb.append("<li>").append(BattleNotes.esc(I18n.text().scenarioPart(s, "rule." + (i + 1)))).append(BattleNotes.tagsHtml(tags.get(i + 1), i + 1)).append("</li>");
       sb.append("</ul>");
     }
     sb.append("</div></html>");
