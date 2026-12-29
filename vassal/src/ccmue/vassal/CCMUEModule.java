@@ -39,7 +39,7 @@ import VASSAL.command.NullCommand;
  * ("Top: Sassanid").
  */
 public final class CCMUEModule extends AbstractConfigurable implements GameComponent, CommandEncoder, Controller {
-  static final String P_ACTION = "CCMUEA\t", P_STATE = "CCMUES\t", P_REQUEST = "CCMUEQ\t", P_REPLY = "CCMUEY\t";
+  static final String P_ACTION = "CCMUEA\t", P_STATE = "CCMUES\t", P_REQUEST = "CCMUEQ\t", P_REPLY = "CCMUEY\t", P_SEATS = "CCMUEP\t";
   /** The pointer (Pointer.java), live: who, where, x, y, flashing, on; never logged. Its flashes in the log (by email).
    *  Older modules skip both. */
   static final String P_POINTER = "CCMUEX\t", P_POINTMARK = "CCMUEM\t";
@@ -582,6 +582,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public Command getRestoreCommand() {
     if (game == null) return new NullCommand();
     Command c = withText(new StateCmd(scenarioName, historyWithQueued()));   // a save holds every step received, shown or not (without applying them)
+    if (!seatNames.isEmpty()) c = c.append(new SeatsCmd(seatNames));   // the seat record travels with the game
     if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too
     return c;
   }
@@ -595,6 +596,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
     if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
+    if (c instanceof SeatsCmd) { List<String> e = new ArrayList<>(); for (Map.Entry<String, String> x : ((SeatsCmd) c).names.entrySet()) e.add(x.getKey() + "\u0001" + x.getValue()); return P_SEATS + String.join("\u0002", e); }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
     if (c instanceof ClocksCmd) { ClocksCmd k = (ClocksCmd) c; return P_CLOCKS + k.game.replace('\t', ' ') + "\t" + k.record + "\t" + (k.said ? "1" : "0"); }
     if (c instanceof TextCmd) { TextCmd t = (TextCmd) c; Base64.Encoder b = Base64.getEncoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
@@ -621,6 +623,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       Base64.Decoder d = Base64.getDecoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
       try { return new TextCmd(p[0], new String(d.decode(p.length > 1 ? p[1].trim() : ""), u), p.length > 2 ? new String(d.decode(p[2].trim()), u) : null); }
       catch (IllegalArgumentException e) { return null; }
+    }
+    if (s.startsWith(P_SEATS)) {
+      Map<String, String> m = new TreeMap<>();
+      for (String e : s.substring(P_SEATS.length()).split("\u0002")) { int i = e.indexOf('\u0001'); if (i > 0) m.put(e.substring(0, i), e.substring(i + 1)); }
+      return new SeatsCmd(m);
     }
     if (s.startsWith(P_REPLY)) { String[] p = s.substring(P_REPLY.length()).split("\t", 2); return new ReplyCmd(p[0], Boolean.parseBoolean(p[1])); }
     return null;
@@ -670,7 +677,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   public static final class StateCmd extends Command {
     final String scenario; final List<String> history;
     StateCmd(String scenario, List<String> history) { this.scenario = scenario; this.history = history; }
-    @Override protected void executeCommand() { if (instance != null) instance.loadState(scenario, history); }
+    @Override protected void executeCommand() { if (instance != null) instance.loadState(scenario, history, true); }
     @Override protected Command myUndoCommand() { return null; }
   }
   /** The scenario's own text, sent and saved just before the state line (P_TEXT). A game carrying its text replays from
@@ -711,7 +718,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The name a scenario's logs are filed under: "Akragas - 406 BC". */
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
-  void loadState(String scen, List<String> history) {
+  void loadState(String scen, List<String> history) { loadState(scen, history, false); }
+  /** seatCheck: a game arriving as a save, a log or a join (not a turn-based room's, whose seat is the room's): the seat
+   *  Vassal gives this screen by its password is checked against who took it (same-password guard, as Ancients). */
+  void loadState(String scen, List<String> history, boolean seatCheck) {
     rebuildWhy = null;
     showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
@@ -722,6 +732,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (Edition.GUEST && ccue.seat.SeatPlayers.choice(ng.options()) != null) {   // core standard "The Guest Module": no computer player
         GameModule.getGameModule().warn(I18n.t("ui.guest.computerGame")); return;
       }
+      boolean another = game == null || !scen.equals(scenarioName) || (ng.historySize() > 0 && game.historySize() > 0 && !game.encodedHistory().get(0).equals(ng.encodedHistory().get(0)));
+      if (another) { seatNames.clear(); seatClash = null; seatPending = seatCheck; }   // another game: its own record follows, if it has one
       game = ng;
       scenarioName = scen;
     } catch (RuntimeException ex) {
@@ -730,6 +742,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       return;
     }
     SwingUtilities.invokeLater(() -> { showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); } });
+    if (seatCheck && seatPending) seatCheckSoon();
   }
 
   // ---------------------------------------------------------------- steps shown in turn (cause before effect)
@@ -983,13 +996,18 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   /** Take a side in the player roster (sent to the other players and logged). */
   void claimSide(String choice) {
-    PlayerRoster pr = roster(); if (pr == null || choice == null) return;
+    PlayerRoster pr = roster(); if (pr == null || choice == null || seatClash != null) return;
     if (choice.equals(currentChoice())) return;
     GameModule gm = GameModule.getGameModule();
     String uid = GameModule.getUserId();
     Object rn = gm.getPrefs().getValue(GameModule.REAL_NAME);
     Command c = new PlayerRoster.Remove(pr, uid);
     c = c.append(new PlayerRoster.Add(pr, uid, rn == null ? "Player" : rn.toString(), toRoster(choice)));
+    // the seat record: who took the seat, by name (Vassal's roster gives a seat to any screen whose password matches)
+    Map<String, String> seats = new TreeMap<>(seatNames); String name = myName();
+    String was = PlayerRoster.getMySide(); if (was != null && name.equals(seats.get(was))) seats.remove(was);
+    if (ScenarioBrowser.TOP.equals(choice) || ScenarioBrowser.BOTTOM.equals(choice)) seats.put(toRoster(choice), name);
+    if (!seats.equals(seatNames)) c = c.append(new SeatsCmd(seats));
     c.execute();
     sendAndLogEach(c);
   }
@@ -1006,6 +1024,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     for (Command x : subs) sendAndLogEach(x);
   }
   @Override public void changeSide() {
+    if (seatClash != null) { clashNote(!roomOthers().isEmpty()); return; }
     Set<String> taken = takenChoices(); String cur = currentChoice();
     List<String> opts = new ArrayList<>();
     for (String o : new String[] { ScenarioBrowser.TOP, ScenarioBrowser.BOTTOM, ScenarioBrowser.SOLO, ScenarioBrowser.OBSERVER }) if (!taken.contains(o)) opts.add(o);
@@ -1057,7 +1076,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   @Override public boolean canAct(Side s) {
-    if (game == null || s == null || observer()) return false;
+    if (game == null || s == null || observer() || seatClash != null) return false;
     Side m = mySide();
     return m == null || m == s;
   }
@@ -1849,4 +1868,67 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }, "CCMUE report"); t.setDaemon(true); t.start();
   }
 
+
+  // ---------------------------------------------------------------- same-password seat guard (from Ancients)
+  /** The seat record (roster side to the name of who took it), saved and sent with the game. */
+  public static final class SeatsCmd extends Command {
+    final Map<String, String> names;
+    SeatsCmd(Map<String, String> names) { this.names = new TreeMap<>(names); }
+    @Override protected void executeCommand() { if (instance != null) { instance.seatNames.clear(); instance.seatNames.putAll(names); } }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  final Map<String, String> seatNames = new TreeMap<>();
+  /** A screen whose password matches another player's seat: it watches (named here), and takes no seat. */
+  String seatClash;
+  boolean seatPending;
+  /** The other players in this Vassal room (none in the Main Room or offline). */
+  static List<VASSAL.chat.Player> roomOthers() {
+    List<VASSAL.chat.Player> l = new ArrayList<>();
+    try {
+      VASSAL.build.module.ServerConnection sc = GameModule.getGameModule().getServer();
+      if (!(sc instanceof VASSAL.chat.ChatServerConnection) || !sc.isConnected()) return l;
+      VASSAL.chat.ChatServerConnection s = (VASSAL.chat.ChatServerConnection) sc;
+      VASSAL.chat.Room here = s.getRoom(); if (here == null || (s instanceof VASSAL.chat.node.NodeClient && ((VASSAL.chat.node.NodeClient) s).isDefaultRoom(here))) return l;
+      VASSAL.chat.Player me = s.getUserInfo();
+      for (VASSAL.chat.Player p : here.getPlayerList()) if (me == null || !p.getId().equals(me.getId())) l.add(p);
+    } catch (RuntimeException | LinkageError e) { }
+    return l;
+  }
+  /** The recorded holder of the seat Vassal's roster gives this screen (by its password), when that is another name. */
+  String recordedHolder() {
+    String side = PlayerRoster.getMySide(); if (side == null || side.equals(PlayerRoster.OBSERVER)) return null;
+    String n = seatNames.get(side); return n == null || n.equals(myName()) ? null : n;
+  }
+  String seatText(String rosterSide) { return ScenarioBrowser.sideText(toChoice(rosterSide), game == null ? null : game.scenario); }
+  /** "This game's <side> seat was taken by <name>, and your Vassal password matches theirs. Are you <name>?" Yes: the seat
+   *  is recorded under this name (logged). No: this screen watches. */
+  boolean askHolder(String rec) {
+    String side = PlayerRoster.getMySide();
+    int a = JOptionPane.showConfirmDialog(holder, I18n.t("ui.seat.areYou", rec, seatText(side)), I18n.t("ui.join.samePasswordTitle"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+    if (a == JOptionPane.YES_OPTION) {
+      Map<String, String> seats = new TreeMap<>(seatNames); seats.put(side, myName());
+      Command c = new SeatsCmd(seats); c.execute(); GameModule.getGameModule().sendAndLog(c);
+      return true;
+    }
+    seatClash = rec; if (panel != null) panel.refresh(); clashNote(false);
+    return false;
+  }
+  void clashNote(boolean atTable) {
+    String side = PlayerRoster.getMySide();
+    JOptionPane.showMessageDialog(holder, I18n.t(atTable ? "ui.join.samePassword" : "ui.seat.notYours", seatClash, side == null ? "" : seatText(side)), I18n.t("ui.join.samePasswordTitle"), JOptionPane.WARNING_MESSAGE);
+  }
+  /** A game arrived (joined, or a save or log opened): once Vassal has seated this screen, its seat is checked against the
+   *  record. A seat recorded under another name whose holder is in the room makes this screen a watcher; one whose holder
+   *  is not here asks "Are you ...?". Your own name on a seat is a rejoin, from any computer. */
+  void seatCheckSoon() {
+    javax.swing.Timer t = new javax.swing.Timer(1500, e -> {
+      seatPending = false;
+      if (game == null || seatClash != null) return;
+      String rec = recordedHolder(); if (rec == null) return;
+      boolean there = false; for (VASSAL.chat.Player p : roomOthers()) if (rec.equals(p.getName())) there = true;
+      if (there) { seatClash = rec; if (panel != null) panel.refresh(); clashNote(true); }
+      else askHolder(rec);
+    });
+    t.setRepeats(false); t.start();
+  }
 }
