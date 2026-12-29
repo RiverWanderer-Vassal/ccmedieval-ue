@@ -4,7 +4,8 @@ The battle films' music is made by `tools/make_film_music.py` from tunes of the 
 instruments (core film standard: period tunes in the public domain, real-instrument samples, never chiptune).
 
 `python3 -I tools/make_film_music.py <VSCO-2-CE folder> art` writes `art/film_intro_lhomme_arme.wav`,
-`art/film_intro_dies_irae.wav`, `art/film_intro_ce_fut_en_mai.wav` and `art/film_end.wav`; `tools/package.sh` puts
+`art/film_intro_dies_irae.wav`, `art/film_intro_ce_fut_en_mai.wav`, `art/film_end.wav` and `art/film_call.wav` (the
+trumpet call heard with a film's "A lucky roll!" callout); `tools/package.sh` puts
 them in the module's `sounds/`. Copies are kept in iCloud `CCUE/CCM/src/film-music/` and the project's
 `ccm/film-music/`, so a build needs no download.
 
@@ -28,6 +29,7 @@ markup or engraving is used. The articles name no manuscript beside their scores
 | `dies_irae` | Dies irae, Gregorian sequence, Dorian mode | 13th century | "Dies irae" (1393198125) |
 | `ce_fut_en_mai` | Ce fut en mai, Moniot d'Arras | 13th century | "Ce fut en mai" (1351312789) |
 | `end` | the last cadence of L'homme armé | 15th century | as above |
+| `call` | a heraldic call on L'homme armé's opening leap (G-G-C-G-D) | 15th century | as above |
 
 Notes against the transcriptions: L'homme armé's second phrase ("doibt on doubter") is taken at the upper D (D5), as the
 song is sung, where the article's relative-octave markup reads an octave higher; its last strain ends as written.

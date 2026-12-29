@@ -2,6 +2,7 @@
 package ccmue.ui;
 
 import ccmue.engine.*;
+import ccue.engine.Msg;
 import ccue.results.GameLog;
 
 import java.awt.*;
@@ -75,7 +76,8 @@ public final class GameFilm {
     paint(gr, p.leftBar, 0, 0, w / 2, BAR);
     paint(gr, p.rightBar, w / 2, 0, w - w / 2, BAR);
     paint(gr, p.board, 0, BAR, w, h - BAR - CAPTION);
-    paintHeadline(gr, BAR);
+    headRect = null; paintHeadline(gr, BAR);
+    paintCallout(gr, BAR, h - BAR - CAPTION);
     int cy = h - CAPTION;
     if (dark) { gr.setColor(GamePanel.DARK); gr.fillRect(0, cy, w, CAPTION); gr.dispose(); return im; }
     gr.setColor(GamePanel.PARCH); gr.fillRect(0, cy, w - CARDS, CAPTION);
@@ -131,7 +133,137 @@ public final class GameFilm {
       g2.setColor(m ? new Color(0xf3e7c4) : GOLD); g2.drawString(r[0], x + (boxW - fm.stringWidth(r[0])) / 2, ly + fm.getAscent()); ly += fm.getHeight();
     }
     g2.dispose();
+    headRect = new java.awt.geom.Rectangle2D.Double(x, y, boxW, boxH);
   }
+  // ---------------------------------------------------------------- callouts over the battlefield
+  /** The moments a film calls out over the battlefield in a titled box (CCN's and CCA's films: "Cannot retreat!",
+   *  "Leader lost!", "First Strike!"; Mark, 1 Dec 2026), by the log line that tells of it: the title's key, bad news
+   *  (red) or not (gold), and whether it comes as the step begins (what is about to happen) or once its dice settle. */
+  static final Map<String, String[]> CALLOUTS = new HashMap<>();
+  static {
+    for (String k : new String[] { "log.retreatBlocked", "log.panicRout" }) CALLOUTS.put(k, new String[] { "ui.film.call.noRetreat", "red", "after" });
+    for (String k : new String[] { "log.leaderEliminated", "log.leaderTrapped" }) CALLOUTS.put(k, new String[] { "ui.film.call.leaderLost", "red", "after" });
+    CALLOUTS.put("log.leaderCheck", new String[] { "ui.film.call.leaderSafe", "gold", "after" });   // only when the Leader came through it
+    for (String k : new String[] { "log.firstStrike", "log.wallStrikesFirst" }) CALLOUTS.put(k, new String[] { "ui.film.call.firstStrike", "gold", "before" });
+  }
+  /** How long a callout shows, its fade, and how much longer its step is held to read it. */
+  static final long CALL_MS = 4200, CALL_FADE_MS = 350, CALL_EXTRA_MS = 1000;
+  /** A lucky roll's call: a short heraldic call on trumpets (tools/make_film_music.py, "call"), as CCN's bugle. */
+  /** -Dcallouts=0 turns them off. */
+  static boolean calloutsWanted() { return !"0".equals(System.getProperty("callouts")); }
+  static final String CALL_SOUND = "film_call.wav"; static final long CALL_SOUND_MS = 2600; static final float CALL_DB = -6f;
+  ccue.film.Callout callout; long calloutFrom = -1;
+  /** The callouts still to come in this step, each once the one before it has gone. */
+  final Deque<ccue.film.Callout> callQueue = new ArrayDeque<>();
+  /** The step's callouts: [0] the one shown as the step begins (a First Strike), [1] those shown once the dice have
+   *  settled, in turn (a lucky roll, a unit that cannot retreat, a Leader lost or spared). A callout says the outcome in
+   *  the game's theme, never the dice (core standard "A film popup says the outcome and its theme, never the dice"). */
+  static List<List<ccue.film.Callout>> calloutsIn(Game g, int lines0, int rolls0) {
+    List<ccue.film.Callout> before = new ArrayList<>(), after = new ArrayList<>();
+    boolean[] broken = { false };
+    ccue.film.Callout lucky = lucky(g, lines0, rolls0, broken); if (lucky != null) after.add(lucky);
+    List<String> log = g.log(); List<Msg> msgs = g.logMsgs();
+    if (msgs.size() == log.size()) {
+      Set<String> seen = new HashSet<>();
+      for (int k = Math.min(lines0, log.size()); k < log.size(); k++) {
+        Msg m = msgs.get(k); String[] c = CALLOUTS.get(m.key);
+        if (c == null || broken[0] && "ui.film.call.noRetreat".equals(c[0])) continue;   // one combined box, never a second for the retreat
+        if ("log.leaderCheck".equals(m.key) && leaderFell(msgs, k)) continue;
+        boolean pre = "before".equals(c[2]);
+        if (pre ? !before.isEmpty() : !seen.add(c[0])) continue;   // one of each kind a step
+        String line = callLine(g, m); if (line == null) line = log.get(k);
+        (pre ? before : after).add(callout(I18n.t(c[0]), line, c[1], c[0], !pre));
+      }
+    }
+    return Arrays.asList(before, after);
+  }
+  /** The Leader checked at log line {@code k} fell to it (his elimination follows at once). */
+  static boolean leaderFell(List<Msg> msgs, int k) {
+    Object who = msgs.get(k).args.length > 0 ? msgs.get(k).args[0] : null;
+    for (int j = k + 1; j < Math.min(msgs.size(), k + 4); j++)
+      if ("log.leaderEliminated".equals(msgs.get(j).key) && msgs.get(j).args.length > 0 && same(who, msgs.get(j).args[0])) return true;
+    return false;
+  }
+  static boolean same(Object a, Object b) { return a instanceof Msg.P && b instanceof Msg.P ? ((Msg.P) a).id == ((Msg.P) b).id : Objects.equals(a, b); }
+  /** A callout's line in plain words, with no dice; null: the log's own line has none. */
+  static String callLine(Game g, Msg m) {
+    try {
+      switch (m.key) {
+        case "log.retreatBlocked": return I18n.r(g, Msg.of("ui.film.p.noRoom", named(g, m.args[0]), m.args[1]));
+        case "log.leaderCheck": return I18n.r(g, Msg.of("ui.film.p.leaderSafe", named(g, m.args[0])));
+        default: return null;
+      }
+    } catch (RuntimeException e) { return null; }
+  }
+  /** A unit or Leader by name, without the log's trailing "unit" (StoryReader.name). */
+  static Object named(Game g, Object o) { Piece pc = StoryReader.piece(g, o); return pc == null ? o : StoryReader.name(g, pc); }
+  static ccue.film.Callout callout(String title, String line, String colour, String key, boolean after) {
+    boolean lucky = "ui.film.call.lucky".equals(key);
+    return new ccue.film.Callout(title, line, "red".equals(colour) ? ccue.film.Callout.Tone.RED : ccue.film.Callout.Tone.GOLD, key, after, lucky ? CALL_SOUND : null, CALL_SOUND_MS);
+  }
+  /** The step's luckiest roll (CCN's and CCA's films): the blocks it took, with the blocks lost by a unit that could not
+   *  retreat from its flags, come to two or more that it had a 1 in 12 chance or less of taking (Mark, 2 Dec 2026: "lucky
+   *  retreat hits are included in lucky hits as a combined thing"). {@code broken[0]}: it counted blocks lost for want of
+   *  a retreat. Null: no such roll. */
+  static ccue.film.Callout lucky(Game g, int lines0, int rolls0, boolean[] broken) {
+    Map<Integer, Integer> blocked = new HashMap<>();   // the blocks each unit lost this step because it could not retreat
+    List<Msg> msgs = g.logMsgs();
+    for (int k = Math.max(0, lines0); k < msgs.size(); k++) {
+      Msg m = msgs.get(k);
+      if ("log.retreatBlocked".equals(m.key) && m.args.length > 1 && m.args[0] instanceof Msg.P && m.args[1] instanceof Integer) blocked.merge(((Msg.P) m.args[0]).id, (Integer) m.args[1], Integer::sum);
+    }
+    double best = ccue.film.Luck.CALL_AT; ccue.film.Callout out = null;
+    for (int i = Math.max(0, rolls0); i < g.rolls.size(); i++) {
+      Game.Roll x = g.rolls.get(i);
+      if (x.hitFaces == null || x.hits < 0 || x.title == null || "roll.leaderCheck".equals(x.title.key) || "roll.marsh".equals(x.title.key)) continue;
+      int lost = x.flags > 0 ? blocked.getOrDefault(x.targetId, 0) : 0;
+      int took = x.hits + lost, need = x.hits + (lost > 0 ? x.flags : 0), n = x.faces.size();
+      if (took < 2 || need < 1 || n < need) continue;
+      Set<Types.Face> scoring = EnumSet.noneOf(Types.Face.class); scoring.addAll(x.hitFaces); if (lost > 0) scoring.add(Types.Face.FLAG);
+      double p = scoring.size() / (double) Types.Face.DIE.length;
+      if (p <= 0 || p >= 1) continue;
+      double atLeast = ccue.film.Luck.atLeast(n, need, p);
+      if (atLeast > best) continue;
+      best = atLeast;
+      String who = x.side == null ? "" : I18n.side(g, x.side);
+      Piece t = null; try { t = g.piece(x.targetId); } catch (RuntimeException e) { }
+      String line = t == null || who.isEmpty() ? I18n.t("ui.film.call.luckyFortune", who)
+          : I18n.t(t.gone ? "ui.film.call.luckyDestroys" : lost > 0 ? "ui.film.call.luckyBroken" : "ui.film.call.luckyStrikes", who, StoryReader.name(g, t));
+      out = callout(I18n.t("ui.film.call.lucky"), line, "gold", "ui.film.call.lucky", true); broken[0] = lost > 0;
+    }
+    return out;
+  }
+  /** Shows a callout now, its call heard with it (when the film has sound). */
+  void startCallout(ccue.film.Callout c) {
+    callout = c; calloutFrom = ccue.show.Clock.now();
+    if (c != null && Boolean.getBoolean("film.debug")) System.out.println("SHOW " + c.title + " at " + String.format(Locale.ROOT, "%.1f", (calloutFrom - FILM_T0) / 1000.0));
+    List<Object[]> h = Sounds.heardInFilm;
+    if (c != null && c.sound != null && h != null && ViewOptions.on(ViewOptions.Opt.SOUND)) synchronized (h) { h.add(new Object[] { ccue.show.Clock.now() + 120, c.sound, CALL_DB, c.soundMs }); }
+  }
+  /** The next callout waiting, once the one showing has gone (false: none left). */
+  boolean nextCallout() {
+    if (calloutShowing() || callQueue.isEmpty()) return false;
+    startCallout(callQueue.poll()); return true;
+  }
+  boolean calloutShowing() { return callout != null && ccue.show.Clock.now() - calloutFrom < CALL_MS; }
+  /** The box a headline took this frame (a callout goes under it), or null. */
+  java.awt.geom.Rectangle2D headRect;
+  void paintCallout(Graphics2D gr, int top, int boardH) {
+    if (!calloutShowing()) return;
+    long t = ccue.show.Clock.now() - calloutFrom;
+    double a = Math.min(1, Math.min(t / (double) CALL_FADE_MS, (CALL_MS - t) / (double) CALL_FADE_MS)); if (a <= 0) return;
+    // a period notice (Mark, 2 Dec 2026: "in a period appropriate popup"), drawn by core's Callout in the film's style
+    Font hf = new Font(Font.SERIF, Font.BOLD, (int) Math.round(34 * u)), bf = new Font(Font.SERIF, Font.PLAIN, (int) Math.round(26 * u));
+    int bwMax = (int) Math.min(w * 0.62, 860 * u);
+    int[] sz = callout.size(gr, hf, bf, u, bwMax, STYLE.callout); int boxW = sz[0], boxH = sz[1];   // wrapped, never cut
+    int x0 = (w - boxW) / 2, y0 = (headRect != null ? (int) headRect.getMaxY() : top) + (int) Math.round(26 * u);
+    List<java.awt.geom.Rectangle2D> keep = new ArrayList<>();
+    for (java.awt.geom.Rectangle2D r : p.board.filmKeep()) keep.add(new java.awt.geom.Rectangle2D.Double(r.getX(), r.getY() + top, r.getWidth(), r.getHeight()));
+    int[] at = ccue.film.Callout.clearSpot(new Rectangle(0, top, w, boardH), (int) Math.round(16 * u), boxW, boxH, x0, y0, keep, headRect);
+    double pop = Math.min(1, t / 220.0), sc = 0.85 + 0.15 * (1 - Math.pow(1 - pop, 3));
+    callout.paint(gr, hf, bf, u, at[0], at[1], boxW, boxH, STYLE.callout, a, sc);
+  }
+
   static void paint(Graphics2D g, JComponent c, int x, int y, int cw, int ch) {
     c.setSize(cw, ch); c.doLayout(); Standalone.layout(c);
     Graphics2D sub = (Graphics2D) g.create(x, y, cw, ch); c.printAll(sub); sub.dispose();
@@ -369,7 +501,7 @@ public final class GameFilm {
       } catch (RuntimeException e) { turnAt.clear(); turns = 0; }
     }
     final class CStep extends ccue.film.FilmRun.Step {
-      Action act; int newRolls, step0; List<String> hl;
+      Action act; int newRolls, step0; List<String> hl; ccue.film.Callout call; List<ccue.film.Callout> after = Collections.emptyList();
       CStep(int next, List<String> caption) { super(next, caption); }
     }
     @Override public int width() { return f.w; }
@@ -382,9 +514,9 @@ public final class GameFilm {
     @Override public void advance(long ms) { ccue.show.Clock.advance(ms); }
     @Override public boolean tick() { return f.p.board.filmTick(); }
     @Override public boolean pending() { return ccue.show.Clock.pending(); }
-    @Override public boolean drawingOn() { return f.p.board.busy() || f.p.board.diceMoving || f.headlineShowing() || f.p.board.filmMarks(); }
-    @Override public void held() { }
-    @Override public boolean reading() { return false; }
+    @Override public boolean drawingOn() { return f.p.board.busy() || f.p.board.diceMoving || f.headlineShowing() || f.p.board.filmMarks() || f.calloutShowing() || !f.callQueue.isEmpty(); }
+    @Override public void held() { f.nextCallout(); }
+    @Override public boolean reading() { return f.calloutShowing() || !f.callQueue.isEmpty(); }
     @Override public BufferedImage frame(List<String> caption, boolean first) { return f.frame(caption, first); }
     @Override public BufferedImage openingFrame() { f.dark = true; BufferedImage im = f.frame(Collections.emptyList(), true); f.dark = false; f.p.board.filmTick(); return im; }
     @Override public BufferedImage endFrame() { f.dark = true; return f.frame(Collections.emptyList(), false); }
@@ -429,7 +561,7 @@ public final class GameFilm {
      *  line), a red cross where each unit fell, and the headline says which turns were left out and the score now. */
     @Override public void beginInterlude(ccue.film.FilmRun.Interlude told, long ms) {
       BoardCanvas b = f.p.board;
-      b.filmJump();
+      b.filmJump(); f.callout = null; f.callQueue.clear();
       f.frame(told.tale, true);   // the new position, with no slide
       long t0 = ccue.show.Clock.now() + 400, end = ccue.show.Clock.now() + ms - 500; int k = 0;
       Map<String, List<Piece>> bySection = new LinkedHashMap<>();
@@ -468,18 +600,21 @@ public final class GameFilm {
         applied++;
       }
       CStep s = new CStep(applied, captionLines(g, lines0)); s.act = act; s.newRolls = g.rolls.size() - rolls0; s.step0 = at;
+      if (calloutsWanted()) { List<List<ccue.film.Callout>> calls = calloutsIn(g, lines0, rolls0); s.call = calls.get(0).isEmpty() ? null : calls.get(0).get(0); s.after = calls.get(1); }
+      if (Boolean.getBoolean("film.debug")) { if (s.call != null) System.out.println("CALL " + at + " " + s.call.title + " | " + s.call.line); for (ccue.film.Callout c : s.after) System.out.println("CALL " + at + " " + c.title + " | " + c.line); }
       return s;
     }
-    @Override public void begin(ccue.film.FilmRun.Step st) { }
+    @Override public void begin(ccue.film.FilmRun.Step st) { CStep s = (CStep) st; f.callQueue.clear(); if (s.call != null) f.startCallout(s.call); }
     /** The step's headline, once its dice and moves have played out (never "falls" before the roll that decides it). */
     @Override public void settle(ccue.film.FilmRun.Step st) {
       CStep s = (CStep) st;
       List<String> hl = null; for (int k = s.step0; k < s.next; k++) if (story.headlines.containsKey(k)) hl = story.headlines.get(k);
       s.hl = hl; if (hl != null) f.showHeadline(hl, HEAD_MS);
+      if (!s.after.isEmpty()) { f.callQueue.addAll(s.after); if (!f.calloutShowing()) { f.callout = null; f.nextCallout(); } }   // once the dice have settled
     }
     @Override public double hold(ccue.film.FilmRun.Step st, double played) {
       CStep s = (CStep) st;
-      return Math.max(0.4, f.hold(s.act, s.newRolls, s.caption.size()) - (s.newRolls > 0 ? Math.min(1.5, played) : 0)) + (s.hl != null ? 1.2 : 0);   // the dice's flight already watched; a headline read
+      return Math.max(0.4, f.hold(s.act, s.newRolls, s.caption.size()) - (s.newRolls > 0 ? Math.min(1.5, played) : 0)) + (s.hl != null ? 1.2 : 0) + (s.call != null || !s.after.isEmpty() ? CALL_EXTRA_MS / 1000.0 : 0);   // the dice's flight already watched; a headline read
     }
     @Override public List<String[]> openingLines() { return GameFilm.openingLines(g); }
     @Override public List<String[]> resultLines() { return GameFilm.resultLines(g); }

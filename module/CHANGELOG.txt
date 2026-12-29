@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.57 (29 Dec 2026) - Callouts in films
+- Films call out the big moments over the battlefield in a period notice, as in the other Ultimate Edition modules:
+  "First Strike!" as it is played, then, once the dice have settled, "A lucky roll!" (with a trumpet call) when an
+  attack takes two or more blocks against the odds, "Cannot retreat!" when a unit has no way back, "Leader lost!" and
+  "The Leader survives". They say what came of it, never the dice, and keep clear of the dice and the unit in the fight.
+  In all 11 languages.
+
 0.0.56 (29 Dec 2026) - Highlights films, the battlefield tour and period music
 - Highlights films: a report's Overview and Extended now make a highlights film, as in the other Ultimate Edition
   modules (Full still films the whole battle). The opening turns, every turn that won a Victory Banner, lost a Leader

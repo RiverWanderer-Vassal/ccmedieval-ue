@@ -1742,6 +1742,20 @@ public final class BoardCanvas extends JComponent {
     Game gm = g(); if (gm != null) filmRollsSeen = gm.rolls.size();
     lastPosHistory = -1; moving.clear(); losses.clear(); filmArrows.clear(); filmCrosses.clear(); lastBlocks.clear(); noticeUnit = -1;
   }
+  /** What a film's callout must not cover (core: no caption, headline or callout covers the dice or a unit in the fight),
+   *  in this canvas's pixels: the dice and combat window showing, and the unit the last roll was at. */
+  List<Rectangle2D> filmKeep() {
+    List<Rectangle2D> out = new ArrayList<>(); Game gm = g(); if (gm == null || gm.rolls.size() <= filmRollsSeen) return out;
+    if (cwBounds != null && !tilting()) {
+      Point2D a = toScreen(cwBounds.getMinX(), cwBounds.getMinY()), z = toScreen(cwBounds.getMaxX(), cwBounds.getMaxY());
+      out.add(new Rectangle2D.Double(a.getX(), a.getY(), z.getX() - a.getX(), z.getY() - a.getY()));
+    }
+    try {
+      Piece t = gm.piece(gm.rolls.get(gm.rolls.size() - 1).targetId);
+      if (t != null && t.hex != null) { Point2D c = centre(t.hex), s = toScreen(c.getX(), c.getY()); double r = R * scaleAt(c); out.add(new Rectangle2D.Double(s.getX() - r, s.getY() - r, 2 * r, 2 * r)); }
+    } catch (RuntimeException e) { }
+    return out;
+  }
   boolean filmMarks() { long now = ccue.show.Clock.now(); for (Object[] a : filmArrows) if (now <= (Long) a[3] + ARROW_FADE_MS) return true; for (Object[] c : filmCrosses) if (now <= (Long) c[2] + ARROW_FADE_MS) return true; return false; }
   void paintFilmArrows(Graphics2D g) {
     long now = ccue.show.Clock.now();
