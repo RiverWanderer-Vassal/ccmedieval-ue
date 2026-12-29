@@ -318,7 +318,6 @@ public final class BoardCanvas extends JComponent {
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
         cwPress = null;
-        altAt = e.isAltDown() && SwingUtilities.isLeftMouseButton(e) ? e.getPoint() : null;   // a flare if released where pressed, else a pan
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && cwHit(e.getPoint())) { cwPress = e.getPoint(); cwMoved = false; pressAt = null; return; }   // the combat window: drag it, or click to close
         if (SwingUtilities.isLeftMouseButton(e) && !e.isAltDown() && !cards.plays.isEmpty()) {   // a card played, landed here: click it away, or drag it aside (core CardLanding)
           Point2D b = toBoard(e.getX(), e.getY());
@@ -339,10 +338,6 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mouseDragged(MouseEvent e) { if (cards.holding()) { Point2D b = toBoard(e.getX(), e.getY()); cards.drag(b.getX(), b.getY(), e.getPoint()); } }
       @Override public void mouseReleased(MouseEvent e) {
-        if (altAt != null && SwingUtilities.isLeftMouseButton(e)) {   // Alt / Option + click: a flare here and on every other board (core Flares)
-          Point at = altAt; altAt = null;
-          if (at.distance(e.getPoint()) < 5 && c != null) { Hex fh = hexAt(e.getPoint()); if (fh != null) { c.flare(fh); return; } }
-        }
         if (cards.holding()) { cards.release(e.getPoint()); return; }
         if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
@@ -491,7 +486,6 @@ public final class BoardCanvas extends JComponent {
       paintHoldObjectives(pg, true);
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
-      if (!flares.isEmpty()) flares.paint(pg, this::centre, R, ccue.show.Clock.now());   // core Flares
     } finally { pg.dispose(); }
     paintPieces(g);
     ccue.ui.ProjectingGraphics ug = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.UPRIGHT);
@@ -725,7 +719,6 @@ public final class BoardCanvas extends JComponent {
     paintLabels(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);
     for (CombatAnim a : anims) a.paint(g, R);
-    if (!flares.isEmpty()) flares.paint(g, this::centre, R, ccue.show.Clock.now());   // core Flares
     paintCombatWindow(g);
     cards.paint(g);   // cards played, landed on the battlefield (core CardLanding)
     if (panel != null) paintLosThreads(g);   // last: the line of sight on top (core standard, Mark 17 Dec 2026)
@@ -1048,7 +1041,7 @@ public final class BoardCanvas extends JComponent {
   static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
   /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
   static double leaderScale(BufferedImage im, boolean attached) {
-    if (ViewOptions.on(Opt.LEADER_BLOCKS)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
+    if (ViewOptions.on(Opt.LEADER_BLOCKS) && !(attached && ViewOptions.pieces() == ViewOptions.Pieces.FIGURES)) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
     return attached ? LEADER_ATTACHED : LEADER_ALONE;
   }
   /** Two files side by side: not with one block drawn. */
@@ -2002,12 +1995,6 @@ public final class BoardCanvas extends JComponent {
     return true;
   }
   /** The units still to move (or the possible attackers), outlined, pulsing, for a moment. */
-  /** Flares (core v0.147.0): Alt / Option + click; shown for a few seconds with the sender's name. */
-  final ccue.ui.Flares<Hex> flares = new ccue.ui.Flares<>();
-  Point altAt;
-  final javax.swing.Timer flareTimer = new javax.swing.Timer(30, e -> { if (!flares.prune(ccue.show.Clock.now())) ((javax.swing.Timer) e.getSource()).stop(); repaint(); });
-  /** Shows a flare on a hex, with the name of the player who sent it. */
-  public void flareAt(Hex h, String who) { if (h == null) return; flares.add(h, who, ccue.show.Clock.now()); flareTimer.start(); repaint(); }
   void paintStillToMove(Graphics2D g) {
     if (stillToMove.isEmpty() || g() == null) return;
     double ph = (System.currentTimeMillis() - stillAt) / 500.0, a = 0.55 + 0.45 * Math.abs(Math.sin(ph * Math.PI));
