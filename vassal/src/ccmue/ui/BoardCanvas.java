@@ -1488,7 +1488,8 @@ public final class BoardCanvas extends JComponent {
       double dia = standardDia(im, attached), s0 = dia / (attached ? 1.22 : 1.35);
       double cy = attached ? p.getY() : p.getY() - s0 * 0.7; top = cy - dia / 2;
     } else { double ih = (im == null ? 57 : im.getHeight()) * leaderScale(im, attached); top = p.getY() - ih / 2; }
-    int cs = 36; Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+    int cs = (int) Math.round(standards() && im != null ? Math.max(36, standardDia(im, attached) * 0.8) : 36);   // the Royalty marker, large enough to read (Mark, 29 Dec 2026: "needs to be bigger")
+    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     g.drawImage(crown, (int) Math.round(p.getX() - cs / 2.0), (int) Math.round(top - cs + 6), cs, cs, null);
     if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);

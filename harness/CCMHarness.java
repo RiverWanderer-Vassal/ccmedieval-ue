@@ -80,7 +80,7 @@ public class CCMHarness {
     }
     SwingUtilities.invokeAndWait(() -> m.startGame());
     idle(); Thread.sleep(800); idle();
-    log.println("STARTED: decision " + m.game().decision());
+    log.println("STARTED: decision " + m.game().decision()); log.println("OPTIONS: " + m.game().options() + " avatar TOP " + (m.avatar(ccue.engine.Side.TOP) != null));
     snap(gm, out + "/3_opening.png");
     if (Boolean.getBoolean("pieceShots")) {   // each Pieces style (core PieceLook), then back to the default
       for (ccmue.ui.ViewOptions.Pieces pv : ccmue.ui.ViewOptions.Pieces.values()) {
