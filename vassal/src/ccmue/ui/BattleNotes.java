@@ -41,7 +41,8 @@ public final class BattleNotes {
     String notes = Scenarios.notes(sc.code);
     if (!notes.isEmpty()) {
       sb.append("<h3>").append(I18n.t("ui.notes.published")).append("</h3>");   // at the body's size (Mark's first game, 29 Dec 2026: "too small")
-      for (String p : notes.split("\n\\s*\n")) sb.append("<p>").append(esc(p).replace("\n", "<br>")).append("</p>");
+      String[] ps = notes.split("\n\\s*\n"); int n = 0;   // each paragraph in this language where translated (scen.<code>.note.N, tools/i18n/scen.py)
+      for (String p : ps) { if (p.trim().isEmpty()) continue; n++; sb.append("<p>").append(esc(t.scenarioText(sc, "note." + n, p)).replace("\n", "<br>")).append("</p>"); }
     }
     String url = scenarioUrl(sc);
     if (url != null) sb.append("<p><a href='").append(url).append("'>").append(I18n.t("ui.notes.online")).append("</a></p>");
