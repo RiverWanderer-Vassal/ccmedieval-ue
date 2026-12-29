@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.45 (29 Dec 2026) - Languages and plainer words
+- The module now speaks Danish, Dutch, French, German, Italian, Japanese, Korean, Polish, Spanish and Chinese (draft
+  translations; Vassal's language setting picks it).
+- The buttons under the battle log are no longer cut short: Undo and Reset on one row, Player Aids and Battle notes on
+  the next, then More.
+- The combat preview reads "retreats 1 hex" / "retreats 2 hexes" instead of showing its template.
+- Plainer words about the dice: "Rolling the dice…", "Online dice" and "The online dice could not be reached".
+
 0.0.44 (29 Dec 2026) - Turn-based games and Discord, as the 12 Days
 - New game: tick Turn-based (a side against a person) to play at your own pace. Each move is kept on the server, so
   there are no files to swap; the dice are rolled there too. Your opponent opens the game with Turn-based games…
