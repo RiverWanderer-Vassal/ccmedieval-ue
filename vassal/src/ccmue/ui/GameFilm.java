@@ -629,7 +629,9 @@ public final class GameFilm {
         default: return null;
       }
     }
-    @Override public float musicDb() { return -14f; }
+    /** The music under the battle: the pieces are rendered at about -22 dB (tools/make_film_music.py), so -4 dB brings
+     *  them to about -28 dB in the film, under the dice and hits (peaks near -8 dB). At -14 dB they were barely heard. */
+    @Override public float musicDb() { return -4f; }
     @Override public List<Object[]> heard() { return heard; }
     @Override public float[] decode(String name, int rate) { byte[] b = Sounds.data(name); return b == null ? null : ccue.film.SoundMix.decode(b, rate); }
     @Override public void mark(BufferedImage im, double alpha, double scale) { watermark(im, alpha); }

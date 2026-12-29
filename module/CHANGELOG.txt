@@ -1,5 +1,8 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.58 (29 Dec 2026) - Film music at the right level
+- The films' music now plays at a level you can hear under the dice and the fighting (it was about 10 dB too quiet).
+
 0.0.57 (29 Dec 2026) - Callouts in films
 - Films call out the big moments over the battlefield in a period notice, as in the other Ultimate Edition modules:
   "First Strike!" as it is played, then, once the dice have settled, "A lucky roll!" (with a trumpet call) when an
