@@ -77,6 +77,7 @@ public final class RandomPlayer {
         List<Piece> must = new ArrayList<>();
         for (int id : d.pieces) { Piece p = g.piece(id); if (p.mustBattle && !p.battled) must.add(p); }
         for (String o : d.options) if (o.startsWith("DISMOUNT:") && r.nextInt(5) == 0) return new Action(Action.Type.SPEND, "DISMOUNT", o.substring(9));
+        for (String o : d.options) if (o.startsWith("MOUNT:") && r.nextInt(3) == 0) return new Action(Action.Type.SPEND, "MOUNT", o.substring(6));
         if (must.isEmpty() && (d.pieces.isEmpty() || r.nextInt(20) == 0)) return new Action(Action.Type.COMBAT_DONE);
         Piece p = must.isEmpty() ? g.piece(d.pieces.get(r.nextInt(d.pieces.size()))) : must.get(0);
         List<Hex> ts = g.targets(p);

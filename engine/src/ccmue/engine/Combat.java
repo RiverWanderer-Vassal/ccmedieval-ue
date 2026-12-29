@@ -22,6 +22,7 @@ final class Combat {
 
   static void begin(Game g) {
     g.phase = Phase.COMBAT;
+    if (Jaffa.afterMoves(g) || g.phase == Phase.OVER) return;   // JB04: a procedure first (the phase decision follows it)
     decision(g);
   }
   /** Fire and Close: the ranged units fire before any movement. */
@@ -34,7 +35,8 @@ final class Combat {
     boolean fire = g.phase == Phase.FIRE;
     g.decision = g.dec(Decision.Kind.COMBAT, g.active, fire ? "prompt.fireFirst" : "prompt.combat", g.active);
     for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
-    for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses
+    for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p) || Jaffa.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses; JB04
+    for (Piece p : g.units(g.active)) if (Jaffa.canMount(g, p)) g.decision.options.add("MOUNT:" + p.id);   // JB04
     // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
     if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && !anyBattled(g)) finish(g);
   }
@@ -53,7 +55,7 @@ final class Combat {
   // =============================================================== eligibility
 
   static boolean canBattle(Game g, Piece p) {
-    if (p.isLeader() || p.gone || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
+    if (p.isLeader() || p.gone || p.hex == null || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
     Mode m = Modes.mode(g, p);
     if (g.phase == Phase.FIRE) return m == Mode.FIRE_CLOSE && p.fires == 0;
     if (p.battled) return m == Mode.DARKEN && p.fires < (g.scenario.option("DARKEN_ONE") ? 1 : 2);   // JB06: Darken the Sky gives one shot
@@ -673,7 +675,7 @@ final class Combat {
       List<String> o = new ArrayList<>(); o.add("STAND");
       if (canEvade(g, d, a)) o.add("EVADE");
       if (canFeign(g, d, a)) o.add("FEIGN");
-      if (g.mayHold(d.side, Card.FIRST_STRIKE)) {   // (hidden hands: while a hidden card may be one)
+      if (g.mayHold(d.side, Card.FIRST_STRIKE) && !Jaffa.ferocious(g, a)) {   // (hidden hands: while a hidden card may be one)   // JB04: never against Richard's unit
         o.add("FIRST_STRIKE");
         if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) o.add("FIRST_STRIKE_BB");
       }
@@ -681,6 +683,7 @@ final class Combat {
     }
     private boolean canAdvance(Game g, Piece a, Hex to) {
       if (!a.kind.advances()) return false;   // Wars of the Roses artillery: no momentum
+      if (Jaffa.reluctant(g, a) && g.adjacentEnemyUnit(to, a.side)) return false;   // JB04: Saladin keeps away
       if (g.occupied(to) || !Moves.enterable(g, a, to)) {
         // the unit of the city left its gate hex: the gate is stormed and stays open (rule book, City Gate)
         if (!g.occupied(to) && g.board.terrain(to) == Terrain.CITY_GATE && g.board.owner(to) != a.side) { openGate(g, to); gateStormed = true; return Moves.enterable(g, a, to); }
@@ -716,7 +719,7 @@ final class Combat {
   /** Units that may answer a Momentum Advance with the Ambush card: those next to the advanced unit. */
   static List<Integer> ambushers(Game g, Piece a) {
     List<Integer> l = new ArrayList<>();
-    if (a.gone || !g.mayHold(a.side.other(), Card.AMBUSH)) return l;   // (hidden hands: while a hidden card may be one)
+    if (a.gone || !g.mayHold(a.side.other(), Card.AMBUSH) || Jaffa.ferocious(g, a)) return l;   // JB04: never against Richard's unit   // (hidden hands: while a hidden card may be one)
     for (Hex n : g.board.neighbours(a.hex)) { Piece u = g.unitAt(n); if (u != null && u.side != a.side) l.add(u.id); }
     return l;
   }
@@ -821,11 +824,11 @@ final class Combat {
           boolean backVsHitRun = type == Type.BATTLE_BACK && dm == Mode.HIT_RUN;
           boolean flagsAreSwords = type == Type.BATTLE_BACK && dm == Mode.BERSERK;
           boolean flagsIgnored = (type == Type.BATTLE_BACK && (dm == Mode.DIVINE || backVsHitRun));
-          boolean leaderHit = false;
+          boolean leaderHit = false, fierceSaved = false;
           // Shield Wall (Norse invasions): a supported foot unit of the side that played it ignores 1 symbol hit in each attack on it
           int shield = !d.isLeader() && d.side != g.active && a.side == g.active && g.shieldWall(d.side) && d.kind.foot && supported(g, d) ? 1 : 0, shield0 = shield;
           for (Face f : faces) {
-            if (d.isLeader()) { if (f == Face.LEADER) leaderHit = true; continue; }
+            if (d.isLeader()) { if (f == Face.LEADER) { if (close() && Jaffa.ferocious(g, d) && !fierceSaved) { fierceSaved = true; continue; } leaderHit = true; } continue; }   // JB04: Richard alone cancels a helmet
             if (symbolsOnly()) { if (f.weight() == d.kind.weight) { if (shield > 0) { shield--; continue; } weightHits++; } continue; }
             if (f.weight() != null) { if (f.weight() == d.kind.weight) { if (shield > 0) { shield--; continue; } weightHits++; } continue; }
             Face ff = (f == Face.FLAG && flagsAreSwords) ? Face.SWORD : f;
@@ -855,6 +858,10 @@ final class Combat {
             if (leaderHit) { r.result = Msg.of("result.leaderHit"); stage = 9; casualty(g, d); return null; }
             r.result = Msg.of("result.leaderMissed");
             stage = 9; g.push(new LeaderEvade(d.id)); return null;
+          }
+          if (close() && !symbolsOnly() && Jaffa.ferocious(g, d) && swordHits + leaderHits > 0) {   // JB04: Richard cancels a sword or helmet hit
+            if (swordHits > 0) swordHits--; else leaderHits--;
+            g.log("log.ferocity", Msg.p(g.attachedLeader(d)));
           }
           int hits = weightHits + swordHits + leaderHits;
           r.result = Msg.of("result.hits", hits, flags);
@@ -1019,6 +1026,7 @@ final class Combat {
       if (close() && type != Type.BONUS && g.scenario.option("FREE_BONUS", a.side) && g.attachedLeader(a) != null) n += g.sheet(a.side).battleBonus;   // Mu'tah: Battle Bonus with an attached leader, free
       n += extra;   // Battle Bonus, Shower Shooting
       if (g.wagonAt(a.hex) != null) n -= 1;   // 2C05: a unit sharing its hex with a baggage wagon rolls one die fewer
+      if (!a.isLeader() && (type == Type.CLOSE || type == Type.BONUS || type == Type.BATTLE_BACK || type == Type.FIRST_STRIKE) && Jaffa.ferocious(g, a)) n += 1;   // JB04: Richard's ferocity
       return Math.max(0, n);
     }
     /** Hits on swords in Ranged Combat: crossbows; Wars of the Roses hand gunners, and longbows (light bow infantry) against cavalry. */
@@ -1364,7 +1372,7 @@ final class Combat {
   static final String FEWEST_IGNORE = "FEWEST_IGNORE";
   static boolean panics(Game g, Piece u) {
     Integer at = g.scenario.panicAt.get(u.side);   // JB02: Retreat & Panic once the enemy has that many banners
-    return u.panicky || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)) || (at != null && g.banners(u.side.other()) >= at);
+    return u.panicky || Jaffa.panicWhile(g, u) || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)) || (at != null && g.banners(u.side.other()) >= at);
   }
   /** Retreat steps that fulfil as much of the retreat as possible (a path without losses must be taken when there is one). */
   static List<Hex> bestSteps(Game g, Piece u, Hex from, int left) {
@@ -1520,6 +1528,7 @@ final class Combat {
         }
       }
       if (off && offMap(g, l)) { l.hex = null; l.reserve = BOX; l.boxWith = 0; g.log("log.leaderToBox", Msg.p(l)); return true; }   // JB06: never lost off the map
+      if (off && Jaffa.sea(g, l)) { Jaffa.intoSea(g, l); return true; }   // JB04: Richard into the sea
       if (off) { g.removeNoBanner(l, "log.leaderOff"); return true; }
       g.log("log.leaderEvades", Msg.p(l), from, l.hex);
       Piece u = g.unitAt(l.hex);

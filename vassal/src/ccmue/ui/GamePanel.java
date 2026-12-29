@@ -950,7 +950,12 @@ public final class GamePanel extends JPanel {
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));
           if (board.selected != null && board.selected != id) continue;
-          button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.dismountTip"));
+          button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t(g.scenario.option("MOUNT_SWAP", d.side) ? "ui.panel.dismountTipJaffa" : "ui.panel.dismountTip"));
+        }
+        for (String o : d.options) if (o.startsWith("MOUNT:")) {   // JB04 Jaffa: mount again instead of moving or firing
+          int id = Integer.parseInt(o.substring(6));
+          if (board.selected != null && board.selected != id) continue;
+          button(I18n.t("ui.panel.mount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "MOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.mountTip"));
         }
         break;
       case RESPOND: {

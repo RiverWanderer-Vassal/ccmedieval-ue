@@ -912,6 +912,13 @@ public final class BoardCanvas extends JComponent {
       if (ot != null) tile(g, h, ot[0] + ".png", Integer.parseInt(ot[1]));
       else if (b.hasRamparts(h)) paintRampartSides(g, h);
       if (b.blocked(h) && t == Terrain.CLEAR && ot == null && rt == null) paintBlocked(g, h);   // MM01's baggage-train wall: an impassable open hex
+      if (t == Terrain.WATER && ot == null) {   // JB05: the sea (no GMT tile): the hex washed blue
+        Graphics2D w = (Graphics2D) g.create();
+        w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        w.setPaint(new Color(0x3d8fc4)); w.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.55f));
+        w.fill(hexPath(centre(h), R * 0.98));
+        w.dispose();
+      }
     }
   }
   /** An open hex the scenario makes impassable (no tile of its own): shaded and hatched, so it reads as closed. */
