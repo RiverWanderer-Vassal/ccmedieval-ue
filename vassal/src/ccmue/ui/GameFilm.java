@@ -429,6 +429,10 @@ public final class GameFilm {
     if (System.getProperty("ccmue.vmod") != null) useModule(new File(System.getProperty("ccmue.vmod")));
     else Standalone.setArt(System.getProperty("ccmue.art", "art"));
     readPlayers(System.getProperty("players"));
+    // Make video's Animation and sound choices (-DfxMoves, -DfxArrows, -DfxSound; 1 unless 0), as Ancients and Napoleonics
+    if ("0".equals(System.getProperty("fxMoves"))) ViewOptions.setQuiet(ViewOptions.Opt.MOVE_ANIM, false);
+    if (System.getProperty("fxArrows") != null) ViewOptions.setQuiet(ViewOptions.Opt.ARROWS, !"0".equals(System.getProperty("fxArrows")));
+    Sounds.filmEffects = !"0".equals(System.getProperty("fxSound"));
     if (System.getProperty("played") == null) System.setProperty("played", String.valueOf(new File(a[0]).lastModified()));   // when it was played: the file's last save
     GameLog log = GameLog.read(Paths.get(a[0]), "CCMUES", "CCMUEA");
     if (log == null) { System.out.println("ERROR no CCM UE game in " + a[0]); System.exit(2); }

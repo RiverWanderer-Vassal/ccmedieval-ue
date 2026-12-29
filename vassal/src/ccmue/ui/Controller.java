@@ -69,4 +69,6 @@ public interface Controller {
   default void shareLos(ccmue.engine.Board.Hex from, ccmue.engine.Board.Hex to) { }
   /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */
   default ccue.ui.BotStepBar.Host botSteps() { return null; }
+  /** The badge of this side's player, or null (the computer opponent's, beside the army's emblem on its bar; as Ancients). */
+  default java.awt.image.BufferedImage avatar(Side s) { return null; }
 }

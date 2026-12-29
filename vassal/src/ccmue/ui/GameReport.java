@@ -212,7 +212,7 @@ public final class GameReport {
    *  struck first, the rest told in brief between them; Overview the shorter), Full the whole game. */
   static String film(File gameFile, File dir, String level) throws Exception {
     List<String> cmd = new ArrayList<>(Arrays.asList(new File(new File(System.getProperty("java.home"), "bin"), "java").getPath(), "-Xmx1500m", "-Djava.awt.headless=true"));
-    for (String k : new String[] { "ccmue.vmod", "ccmue.art", "ccmue.ffmpeg", "players", "version", "played" }) if (System.getProperty(k) != null) cmd.add("-D" + k + "=" + System.getProperty(k));
+    for (String k : new String[] { "ccmue.vmod", "ccmue.art", "ccmue.ffmpeg", "players", "version", "played", "fxMoves", "fxArrows", "fxSound" }) if (System.getProperty(k) != null) cmd.add("-D" + k + "=" + System.getProperty(k));
     cmd.add("-Dmode=" + ("full".equals(level) ? "full" : "highlights")); cmd.add("-Dlevel=" + level);
     cmd.addAll(Arrays.asList("-cp", System.getProperty("java.class.path"), "ccmue.ui.GameFilm", gameFile.getPath(), new File(dir, VIDEO).getPath()));
     Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
