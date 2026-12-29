@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.52 (29 Dec 2026) - GMT's boxes
+- The Quick setup now asks which boxes you own: the Base Game and Expansion #1: Crusades Mid-Eastern Battles I. GMT asks
+  that one player in each game owns the game. Please answer accurately.
+- A battle you play on your own (both sides, or against the computer) needs the boxes it uses. Crusades battles, and
+  Community battles with Crusades units or sheets (most Wars of the Roses battles), need Expansion #1. Playing with
+  another person, one of you owning the boxes is enough. If you haven't answered yet, you're asked when it matters.
+- Help › Find a copy…: both boxes, with their pages at GMT Games and where to find a copy.
+
 0.0.51 (29 Dec 2026) - Battle close-up
 - Settings › Battle close-up: each attack is zoomed in on, held a moment, then the battlefield goes back to your own
   view. Scrolling, dragging or a zoom button ends it at once. Off unless ticked (not with the tilted view).
