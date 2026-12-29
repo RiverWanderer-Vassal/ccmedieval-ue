@@ -263,6 +263,7 @@ public final class BoardCanvas extends JComponent {
       @Override public void mouseMoved(MouseEvent e) {
         lastMouse = e.getPoint();
         String tip = panel == null ? null : buttonTip(e.getPoint());
+        if (tip == null && panel != null) tip = ruleNoteAt(hexAt(e.getPoint()));   // a picked unit over a hex the rules refuse it: why not (core RulesNote)
         if (!Objects.equals(tip, getToolTipText())) setToolTipText(tip);
         Hex h = hexAt(e.getPoint());
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
@@ -1291,6 +1292,14 @@ public final class BoardCanvas extends JComponent {
 
   // ---------------------------------------------------------------- input
 
+  /** Why the rules refuse the picked unit the hex under the pointer (core RulesNote, cached while the pointer stays), or null. */
+  final ccue.engine.RulesNote.Hover<Game, Piece, Hex> ruleHover = new ccue.engine.RulesNote.Hover<>(RuleNotes.SOURCE);
+  String ruleNoteAt(Hex h) {
+    Game gm = g(); if (gm == null || h == null || selected == null || recallMode) { ruleHover.clear(); return null; }
+    Decision d = gm.decision(); if (d == null || !c.canAct(d.side)) return null;
+    Piece p = gm.piece(selected); if (p == null) return null;
+    return ruleHover.at(gm, p, RuleNotes.kindNow(gm), h, gm.historySize());
+  }
   void click(Hex h, MouseEvent e) {
     Game gm = g(); Decision d = gm.decision();
     if (d == null) return;
@@ -1330,6 +1339,10 @@ public final class BoardCanvas extends JComponent {
           if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(id) && !g().destinations(g().piece(id)).isEmpty()) selected = id;
           repaint(); return;
         }
+        if (selected != null && u == null && l == null) {   // a picked unit, an empty hex it may not reach: why not (core RulesNote)
+          String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.MOVE, h);
+          if (rn != null) { panel.flash(rn); return; }
+        }
         Integer pick = null;
         if (leaderClick && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
         else if (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u))) pick = u.id;
@@ -1338,6 +1351,10 @@ public final class BoardCanvas extends JComponent {
       }
       case COMBAT: {
         if (selected != null && gm.targets(gm.piece(selected)).contains(h)) { attack(selected, h); return; }
+        if (selected != null && u != null && u.side != gm.piece(selected).side) {   // an enemy it may not battle: why not (core RulesNote)
+          String rn = ccue.engine.RulesNote.note(RuleNotes.SOURCE, gm, gm.piece(selected), ccue.engine.RulesNote.Kind.ATTACK, h);
+          if (rn != null) { panel.flash(rn); return; }
+        }
         selected = (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u)) && !Objects.equals(selected, u.id)) ? u.id : null;   // an ordered unit may be picked to take its order back
         repaint(); panel.refresh(); return;
       }

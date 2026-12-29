@@ -48,7 +48,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.46";
+  static final String P_CLOCKS = "CCMUEC\t";
+  public static final String VERSION = "0.0.47";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -454,6 +455,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         .add("ui.rules.base", "-", RULES_BASE_URL).add("ui.rules.crusades", "-", RULES_CRUSADES_URL)
         .menu("ui.rules.menu", GameModule.getGameModule().getPlayerWindow());
     if (rules != null) mm.addToSection("Documentation.Module", rules);
+    // Help › Ask AI, just after Rules (core AiNotebooks, standards "Ask AI", as CCA and CCN): the AI notebook for the rules and
+    // for using the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("ccm").
+    mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuPlayerAids")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
     }));
@@ -544,7 +548,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   @Override public Command getRestoreCommand() {
     if (game == null) return new NullCommand();
-    return withText(new StateCmd(scenarioName, game.encodedHistory()));
+    Command c = withText(new StateCmd(scenarioName, game.encodedHistory()));
+    if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too
+    return c;
   }
 
   // ---------------------------------------------------------------- encoding
@@ -557,6 +563,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (c instanceof PointMarkCmd) { PointMarkCmd p = (PointMarkCmd) c; return P_POINTMARK + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y; }
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
+    if (c instanceof ClocksCmd) { ClocksCmd k = (ClocksCmd) c; return P_CLOCKS + k.game.replace('\t', ' ') + "\t" + k.record + "\t" + (k.said ? "1" : "0"); }
     if (c instanceof TextCmd) { TextCmd t = (TextCmd) c; Base64.Encoder b = Base64.getEncoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
       return P_TEXT + t.scenario + "\t" + b.encodeToString(t.text.getBytes(u)) + (t.notes == null || t.notes.isEmpty() ? "" : "\t" + b.encodeToString(t.notes.getBytes(u))); }
     return null;
@@ -575,6 +582,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (s.startsWith(P_POINTMARK)) { String[] p = s.substring(P_POINTMARK.length()).split("\t", -1); if (p.length < 4) return null;
       try { return new PointMarkCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3])); } catch (NumberFormatException e) { return null; } }
     if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
+    if (s.startsWith(P_CLOCKS)) { String[] p = s.substring(P_CLOCKS.length()).split("\t", -1); return p.length < 3 ? null : new ClocksCmd(p[0], p[1], "1".equals(p[2])); }
     if (s.startsWith(P_TEXT)) {
       String[] p = s.substring(P_TEXT.length()).split("\t", 3);
       Base64.Decoder d = Base64.getDecoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
@@ -969,6 +977,67 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     AutoLog.flushSoon();
     TestReports.acted(this);   // played here: its report is offered at its close or after a crash (Mark, 6 Dec 2026)
     if (panel != null) { if (SwingUtilities.isEventDispatchThread()) panel.refresh(); else SwingUtilities.invokeLater(panel::refresh); }
+  }
+
+  // ---------------------------------------------------------------- player clocks (core PlayerClocks; standards "Player clocks", as CCA)
+  /** The clocks, or null: online games only, from their start (an email, file, hot-seat or solo game has none, nor one
+   *  that goes online part-way). They travel beside the record (ClocksCmd), never in it. */
+  ccue.engine.PlayerClocks clocks;
+  /** The game the clocks (or their absence) belong to: its first step; and the step they last saw. */
+  String clocksGame; int clocksStep = -1;
+  @Override public void afterRefresh() { tickClocks(); }
+  void tickClocks() {
+    if (game == null || game.historySize() == 0) return;
+    String key = game.scenario.code + "/" + game.encodedHistory().get(0);
+    if (!key.equals(clocksGame)) {   // a new game: clocks when it starts online
+      clocksGame = key; clocksStep = -1;
+      clocks = opponentPresent() && game.historySize() <= 3 ? new ccue.engine.PlayerClocks(Side.TOP.name(), Side.BOTTOM.name()) : null;
+    }
+    if (clocks == null) return;
+    long now = System.currentTimeMillis();
+    clocks.hold(game.phase() == Game.Phase.OVER || panel != null && panel.board().busy(), now);
+    if (game.historySize() != clocksStep) {   // a step: the clock flips to the side the game now waits on (and a pause ends)
+      clocksStep = game.historySize();
+      Decision d = game.decision();
+      clocks.waitOn(d == null || d.side == null ? null : d.side.name(), now);
+    }
+  }
+  @Override public void afterClockTick() { if (clocks != null && game != null) clocks.hold(game.phase() == Game.Phase.OVER || panel != null && panel.board().busy(), System.currentTimeMillis()); }
+  @Override public String clockText(Side s) { return clocks == null ? null : ccue.engine.PlayerClocks.format(clocks.ms(s.name(), System.currentTimeMillis())); }
+  @Override public boolean clocksPaused() { return clocks != null && clocks.paused(); }
+  @Override public String clocksPausedBy() { return clocks == null ? null : clocks.pausedBy(); }
+  @Override public void toggleClocks() {
+    if (clocks == null || observer()) return;
+    long now = System.currentTimeMillis();
+    if (clocks.paused()) { clocks.resume(now); panelFlash(I18n.t("ui.clock.resumedBy", myName())); } else { clocks.pause(myName(), now); panelFlash(I18n.t("ui.clock.pausedBy", myName())); }
+    GameModule gm = GameModule.getGameModule();
+    if (gm.getServer() != null && gm.getServer().isConnected()) gm.getServer().sendToOthers(new ClocksCmd(clocksGame, clocks.encode(now), true));   // the table pauses together
+  }
+  /** The clocks beside the game: in saves and logs (restore), and to the table on Pause / Resume. */
+  public static final class ClocksCmd extends Command {
+    final String game, record; final boolean said;
+    ClocksCmd(String game, String record, boolean said) { this.game = game; this.record = record; this.said = said; }
+    @Override protected void executeCommand() {
+      CCMUEModule m = instance; if (m == null) return;
+      ccue.engine.PlayerClocks c = ccue.engine.PlayerClocks.decode(record, System.currentTimeMillis()); if (c == null) return;
+      boolean wasPaused = m.clocks != null && m.clocks.paused();
+      m.clocks = c; m.clocksGame = game; if (m.game != null) m.clocksStep = m.game.historySize();
+      if (said && c.paused() != wasPaused) m.panelFlash(I18n.t(c.paused() ? "ui.clock.pausedBy" : "ui.clock.resumedBy", c.pausedBy() == null || c.pausedBy().isEmpty() ? "?" : c.pausedBy()));
+      if (m.panel != null) m.panel.repaint();
+    }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+
+  /** Mark's CCM notebooks once he makes them public: none built in, so the links come only from ai/notebooks.json. */
+  static final ccue.vassal.AiNotebooks AI_NOTEBOOKS = new ccue.vassal.AiNotebooks("ccm", java.util.Map.of()).refresh();
+  /** The line Ask AI copies: game, scenario, and whose turn and phase it is. */
+  String aiContext() {
+    Game g = game;
+    if (g == null || g.scenario == null) return I18n.t("ui.askNb.contextNone");
+    String sc = g.scenario.name + (g.scenario.date == null || g.scenario.date.isEmpty() ? "" : " (" + g.scenario.date + ")");
+    if (g.phase() == Game.Phase.OVER) return I18n.t("ui.askNb.contextOver", sc);
+    String side = g.sideName(g.active());
+    return I18n.t("ui.askNb.context", sc, side == null ? "" : side, g.turn(), ccmue.ui.GamePanel.phaseText(g));
   }
 
   boolean opponentPresent() {

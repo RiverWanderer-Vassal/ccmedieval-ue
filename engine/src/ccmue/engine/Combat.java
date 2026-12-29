@@ -100,6 +100,27 @@ final class Combat {
     }
     return l;
   }
+  /** Why the rules refuse this unit a battle against {@code h} ("rule.range:3"), or null where they allow it or give no
+   *  reason (core RulesNote, as CCA). Never speaks of what is hidden (an ambush not yet shown). */
+  static String whyNoAttack(Game g, Piece p, Hex h) {
+    if (p == null || p.isLeader() || p.hex == null || h == null || h.equals(p.hex)) return null;
+    Piece e = enemyAt(g, h, p.side);
+    if (e == null || e.hidden || e.noble != null) return null;
+    if (targets(g, p).contains(h)) return null;
+    if (!p.ordered) return "rule.notOrdered";
+    if (p.battled && p.fires == 0) return "rule.battled";
+    if (p.noBattle || p.moveOnly) return p.moved > 0 ? "rule.movedFar" : "rule.noBattle";
+    int d = Board.distance(p.hex, h);
+    if (d == 1) return closeAllowed(g, p) ? null : "rule.noClose";
+    if (!p.missile()) return "rule.noMissile";
+    if (g.adjacentEnemyUnit(p.hex, p.side)) return "rule.adjFire";
+    if ((p.kind.crossbow() || p.kind.gunpowder()) && p.moved > 0) return "rule.crossbowMoved";
+    if (!rangedAllowed(g, p)) return "rule.noFireCard";
+    if (d > range(g, p)) return "rule.range:" + range(g, p);
+    if (e.isLeader() && !g.isLoneLeader(e)) return null;
+    if (!los(g, p.hex, h)) return "rule.los";
+    return null;
+  }
   /** A closed city gate next to the unit, with no unit of the city on it, may be stormed. */
   static boolean gateToStorm(Game g, Piece p, Hex h) {
     if (g.board.terrain(h) != Terrain.CITY_GATE || g.unitAt(h) != null || g.leaderAt(h) != null) return false;

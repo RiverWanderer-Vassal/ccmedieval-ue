@@ -42,6 +42,15 @@ public interface Controller {
   default void takePhoto() { }
   /** Open the dice service's record of a game in the browser. */
   default void openDiceAudit(String game) { }
+  /** Player clocks (core PlayerClocks; standards "Player clocks"): a side's thinking time, or null (no clocks in this game). */
+  default String clockText(ccue.engine.Side s) { return null; }
+  default boolean clocksPaused() { return false; }
+  default String clocksPausedBy() { return null; }
+  /** Pause or resume both clocks (a click on a clock). */
+  default void toggleClocks() { }
+  /** Each second while a game shows, and after every refresh: the clocks follow the game. */
+  default void afterClockTick() { }
+  default void afterRefresh() { }
   /** A line of sight thread drawn with Cmd / Ctrl held: to the other players online (core LosThread). */
   default void shareLos(ccmue.engine.Board.Hex from, ccmue.engine.Board.Hex to) { }
   /** The computer player's step bar (core BotStepBar: Pause, Next move, Auto, speed), or null with no computer player. */

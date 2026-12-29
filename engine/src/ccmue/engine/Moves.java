@@ -148,6 +148,45 @@ final class Moves {
     return true;
   }
 
+  /** Why the rules refuse this unit a move to {@code want} ("rule.far:2"), or null where they allow it or give no reason
+   *  (core RulesNote; standards "Rules notes", as CCA). Quick: the same searches as {@link #destinations}, no replay. */
+  static String whyNot(Game g, Piece p, Hex want) {
+    if (p.hex == null || want == null || want.equals(p.hex) || p.isLeader()) return null;
+    if (!p.ordered) return "rule.notOrdered";
+    if (destinations(g, p).containsKey(want)) return null;
+    int d = Board.distance(p.hex, want), m = allowance(g, p);
+    Terrain here = g.board.terrain(p.hex);
+    if (d > 1 && m <= 1 && (here == Terrain.MARSH || here == Terrain.CAMP)) return "rule.leaveSlow";
+    if (d > m) return "rule.far:" + m;
+    if (!enterable(g, p, want)) return wall(g, want) ? "rule.wallHorse" : "rule.terrain";
+    Piece u = g.unitAt(want);
+    if (u != null && u != p) return u.hidden && u.side != p.side ? null : "rule.occupied";   // never speak of an ambush not yet shown
+    if (!p.isLeader() && g.phase != Phase.MOVE2 && p.kind == Kind.W && d >= 2 && !g.adjacentEnemy(want, p.side)) return "rule.warriorCharge";
+    if (Modes.mode(g, p) == Modes.Mode.FIRE_CLOSE && p.closeHex != null && !g.board.adjacent(want, p.closeHex)) return "rule.fireClose";
+    if (!openPath(g, p, want, m, true, true)) {
+      if (openPath(g, p, want, m, false, true)) return "rule.stopTerrain";
+      if (openPath(g, p, want, m, true, false)) return "rule.blocked";
+    }
+    return null;
+  }
+  /** Could the unit walk to {@code want} in {@code m} hexes, a hex at a time, over enterable hexes (stopping where terrain
+   *  stops it when {@code stops}, and not through other units when {@code units})? */
+  static boolean openPath(Game g, Piece p, Hex want, int m, boolean stopsToo, boolean units) {
+    Map<Hex, Integer> dist = new HashMap<>(); Deque<Hex> q = new ArrayDeque<>(); dist.put(p.hex, 0); q.add(p.hex);
+    while (!q.isEmpty()) {
+      Hex h = q.poll(); int d = dist.get(h);
+      if (h.equals(want)) return true;
+      if (d >= m || d > 0 && stopsToo && stops(g, p, h)) continue;
+      for (Hex n : g.board.neighbours(h)) {
+        if (dist.containsKey(n) || !enterable(g, p, n)) continue;
+        Piece u = g.unitAt(n);
+        if (units && u != null && u != p && !n.equals(want)) continue;
+        dist.put(n, d + 1); q.add(n);
+      }
+    }
+    return false;
+  }
+
   /** Legal destinations, with the number of hexes moved to reach each. */
   static Map<Hex, Integer> destinations(Game g, Piece p) {
     Map<Hex, Integer> out = new LinkedHashMap<>();

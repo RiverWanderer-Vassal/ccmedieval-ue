@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.47 (29 Dec 2026) - Player clocks, rules notes, Ask AI
+- Player clocks in online games: each side's thinking time shows beside the player's name and runs while the game waits
+  on that army. Click a clock to pause both for a break; playing on starts them again.
+- Rules notes: with a unit picked, point at or click a hex the rules refuse it and the module says why ("Rules note:
+  this unit fires at most 3 hexes", "...a unit leaving a marsh or a camp moves only 1 hex", line of sight and so on).
+- Help › Ask AI: opens an AI notebook about the rules or the module in your browser, with a line saying what you are
+  playing copied to paste ahead of your question (once a notebook for Medieval is published).
+
 0.0.46 (29 Dec 2026) - Movement signs, keys, dice record, pass and play
 - Movement signs: with a unit picked, the hexes it may reach show a Stop sign (it must stop there) and a No Battle sign
   (it could not battle after moving there). Settings › Movement signs turns them off.
