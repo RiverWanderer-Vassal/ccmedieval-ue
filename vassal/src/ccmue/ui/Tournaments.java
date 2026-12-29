@@ -44,14 +44,46 @@ public final class Tournaments {
   public static synchronized List<Schedule> schedules() { if (feed == null) init(version, null); return feed.schedules(RULES); }
   public static Schedule byId(String id) { for (Schedule s : schedules()) if (s.id.equals(id)) return s; return null; }
 
-  /** The name this player plays under in a tournament: chosen before, else their Vassal name if it is listed; null: not playing. */
-  public static String me(Schedule s, String vassalName) {
-    String saved = props().getProperty("me." + s.id);
-    if (saved != null) return saved.isEmpty() || s.player(saved) == null ? null : saved;
-    if (vassalName != null) for (Schedule.Player p : s.players) if (p.name.equalsIgnoreCase(vassalName.trim())) return p.name;
-    return null;
+  /**
+   * This player's ids, from the module (core AccountIdentity): {account key, Discord name}, both null when not signed
+   * in with Discord. The commandsandcolors.net name is kept with the account key (Mark, 29 Dec 2026: "associate it to
+   * their discord id"), so it follows their Discord sign-in, not the computer.
+   */
+  public static java.util.function.Supplier<String[]> account = () -> new String[2];
+  /** Opens the module's Sign in with Discord window; runs the Runnable once signed in. */
+  public static java.util.function.Consumer<Runnable> signIn = r -> { };
+  /** Opens a web page in the player's browser. */
+  public static java.util.function.Consumer<String> browse = u -> { try { java.awt.Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception e) { } };
+  /** Today's date (ISO), for sign-ups; replaced by tests. */
+  public static java.util.function.Supplier<String> today = () -> java.time.LocalDate.now().toString();
+
+  /** Where this player stands in a tournament. */
+  public enum Who { SIGN_IN, NEED_CCNET, NOT_LISTED, PLAYER }
+  public static Who who(Schedule s) {
+    String[] a = account.get();
+    if (a == null || a[0] == null) return Who.SIGN_IN;
+    if (Schedule.CCNET.equals(s.idKind) && ccnetName() == null) return Who.NEED_CCNET;
+    return me(s) == null ? Who.NOT_LISTED : Who.PLAYER;
   }
-  public static void setMe(Schedule s, String name) { Properties p = props(); p.setProperty("me." + s.id, name == null ? "" : name); save(p); }
+  /** The player's own id for this tournament: their commandsandcolors.net name, or their Discord name; null if none. */
+  public static String myId(Schedule s) {
+    String[] a = account.get();
+    if (a == null || a[0] == null) return null;
+    return Schedule.DISCORD.equals(s.idKind) ? a[1] : ccnetName();
+  }
+  /** The listed player this person is (their own id matches), or null: no one else's games are offered. */
+  public static String me(Schedule s) { Schedule.Player p = s.playerById(myId(s)); return p == null ? null : p.name; }
+  /** The commandsandcolors.net name entered with the current Discord sign-in, or null. */
+  public static String ccnetName() {
+    String[] a = account.get(); if (a == null || a[0] == null) return null;
+    String n = props().getProperty("ccnet." + a[0]);
+    return n == null || n.trim().isEmpty() ? null : n.trim();
+  }
+  public static void setCcnetName(String name) {
+    String[] a = account.get(); if (a == null || a[0] == null) return;
+    Properties p = props(); p.setProperty("ccnet." + a[0], name == null ? "" : name.trim()); save(p);
+  }
+  public static boolean signupOpen(Schedule s) { return s.signupOpen(today.get()); }
   static Properties props() {
     Properties p = new Properties();
     if (dir != null) try { p.load(new java.io.StringReader(new String(Files.readAllBytes(dir.resolve("players.properties")), StandardCharsets.UTF_8))); } catch (java.io.IOException ignored) { }
@@ -59,7 +91,7 @@ public final class Tournaments {
   }
   static void save(Properties p) {
     if (dir == null) return;
-    try { Files.createDirectories(dir); java.io.StringWriter w = new java.io.StringWriter(); p.store(w, "Tournament names"); Files.write(dir.resolve("players.properties"), w.toString().getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException ignored) { }
+    try { Files.createDirectories(dir); java.io.StringWriter w = new java.io.StringWriter(); p.store(w, "commandsandcolors.net names by Discord sign-in"); Files.write(dir.resolve("players.properties"), w.toString().getBytes(StandardCharsets.UTF_8)); } catch (java.io.IOException ignored) { }
   }
 
   /** The game's tournament schedule and option fields, or null for a game outside a tournament. */
