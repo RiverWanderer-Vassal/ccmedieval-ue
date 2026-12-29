@@ -56,7 +56,7 @@ public class CCMHarness {
     log.println("STARTED: decision " + m.game().decision());
     snap(gm, out + "/3_opening.png");
     Random r = new Random(Long.getLong("seed", 42)); final RandomPlayer rp = new RandomPlayer(r);
-    int done = 0; boolean battleShot = false;
+    int done = 0; boolean battleShot = false, signsShot = false;
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
       SwingUtilities.invokeAndWait(() -> {
         Action act = rp.choose(m.game());
@@ -64,6 +64,24 @@ public class CCMHarness {
       });
       done++;
       Game g = m.game();
+      // movement signs (core standards "Movement signs"): a unit picked whose reachable hexes carry a Stop or No Battle sign
+      if (!signsShot && g.decision() != null && g.decision().kind == Decision.Kind.MOVE && g.decision().side == g.active()) {
+        for (Piece p : g.pieces()) {
+          if (p.side != g.decision().side || p.isLeader()) continue;
+          boolean any = false;
+          try { for (Map.Entry<Board.Hex, Integer> e : g.destinations(p).entrySet()) if (e.getValue() > 0) { boolean[] sg = g.moveSigns(p, e.getKey(), e.getValue()); if (sg[0] || sg[1]) any = true; } } catch (RuntimeException ex) { continue; }
+          if (!any) continue;
+          final int id = p.id;
+          SwingUtilities.invokeAndWait(() -> { try {
+            Component bc = findC(gm.getPlayerWindow(), "BoardCanvas");
+            java.lang.reflect.Field f = bc.getClass().getDeclaredField("selected"); f.setAccessible(true); f.set(bc, id); bc.repaint();
+          } catch (Exception ex) { log.println("SIGNS: " + ex); } });
+          idle(); Thread.sleep(600); idle();
+          snap(gm, out + "/4b_move_signs.png"); signsShot = true; log.println("SIGNS SHOT: unit " + id + " at turn " + g.turnLabel());
+          SwingUtilities.invokeAndWait(() -> { try { Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); java.lang.reflect.Field f = bc.getClass().getDeclaredField("selected"); f.setAccessible(true); f.set(bc, null); } catch (Exception ex) { } });
+          break;
+        }
+      }
       // a battle on screen: its dice and result in the combat window, after a few turns
       if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
         Game.Roll last = g.rolls.get(g.rolls.size() - 1);
@@ -77,6 +95,12 @@ public class CCMHarness {
     }
     idle(); Thread.sleep(1500); idle();
     snap(gm, out + "/5_after_play.png");
+    {   // the Dice record (core DiceRecord): a row for every roll and draw so far
+      java.lang.reflect.Method dm = Class.forName("ccmue.ui.GamePanel").getDeclaredMethod("diceRows", Game.class); dm.setAccessible(true);
+      List<?> rows = (List<?>) dm.invoke(null, m.game());
+      log.println("DICE RECORD rows " + rows.size() + (rows.isEmpty() ? "" : ": first " + desc(rows.get(0)) + " | last " + desc(rows.get(rows.size() - 1))));
+      if (rows.isEmpty()) throw new AssertionError("Dice record empty after " + done + " actions");
+    }
     List<String> before = m.game().encodedHistory(); List<String> logBefore = new ArrayList<>(m.game().log());
     log.println("PLAYED " + done + " actions; history " + before.size() + "; turn " + m.game().turnLabel() + "; banners "
         + m.game().banners(Side.TOP) + "-" + m.game().banners(Side.BOTTOM) + "; phase " + m.game().phase());
@@ -228,4 +252,12 @@ public class CCMHarness {
     });
     t.setDaemon(true); t.start();
   }
+  static Component findC(Container c, String cls) {
+    for (Component k : c.getComponents()) {
+      if (k.getClass().getSimpleName().equals(cls)) return k;
+      if (k instanceof Container) { Component r = findC((Container) k, cls); if (r != null) return r; }
+    }
+    return null;
+  }
+  static String desc(Object o) { ccue.ui.DiceRecord.Row r = (ccue.ui.DiceRecord.Row) o; return r.index + " " + r.status + " " + r.side + " line " + r.line + ": " + r.what; }
 }

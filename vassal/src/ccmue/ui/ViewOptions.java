@@ -18,8 +18,12 @@ public final class ViewOptions {
     /** The dice thrown onto the battlefield, true to size, instead of the dice tray (as CCA UE and CCSB UE; Mark, 30 Nov 2026). */
     DICE_ON_BOARD(true),
     ARROWS(true),
+    /** Stop and No Battle signs on the hexes a picked unit may reach (core standards "Movement signs"; CCA, CCN). */
+    MOVE_SIGNS(true),
     MOVE_ANIM(true),
     SOLO_SHOW_HANDS(false),
+    /** Pass and play (core HandOver; standards "Pass and play", as CCA): two people, both sides, one computer. Off: solo as before. */
+    PASS_AND_PLAY(false),
     SOLO_RANDOM_FIRST_STRIKE(false),
     LEADER_NAMES(true),
     AUTO_LOG(true),

@@ -196,6 +196,12 @@ public final class Game {
   public int stepTurn(int step) { return step >= 0 && step < stepTurn.size() ? stepTurn.get(step) : -1; }
   public Phase stepPhase(int step) { return step >= 0 && step < stepPhase.size() ? stepPhase.get(step) : null; }
   /** Did step i roll dice or draw cards? */
+  /** A history step's index as the Dice record shows it ("t4.57": turn 4, step 57; core standards "Dice record"), or null. */
+  public String stepIndex(int step) { return step < 0 || step >= stepTurn.size() ? null : "t" + stepTurn.get(step) + "." + step; }
+  /** The online dice's roll number of a history step, or 0 (not rolled there). */
+  public int serviceNAt(int step) { if (step < 0 || step >= history.size()) return 0; Action a = history.get(step); return a.prov == 'S' ? a.serviceN() : 0; }
+  /** How a history step's dice or draw were made: ' ' none, 'S' secured (online dice or both players), 'L' on one computer. */
+  public char randomAt(int step) { if (!stepRevealed(step)) return ' '; return history.get(step).secured() ? 'S' : 'L'; }
   public boolean stepRevealed(int i) { return i >= 0 && i < history.size() && (!history.get(i).rolls.isEmpty() || history.get(i).seed != null); }
   public Side stepActor(int step) { return step >= 0 && step < stepActor.size() ? stepActor.get(step) : null; }
   Side actorOf(Action a) {
@@ -267,6 +273,8 @@ public final class Game {
   boolean adjacentEnemy(Hex h, Side s) { for (Hex n : board.neighbours(h)) { Piece u = unitAt(n), l = leaderAt(n); if ((u != null && u.side != s) || (u == null && l != null && l.side != s)) return true; } return false; }
 
   /** Where an ordered piece may move now (destination -> hexes moved). */
+  /** Movement signs for moving n hexes to {@code to}: {stop, no battle} (core MoveSigns). */
+  public boolean[] moveSigns(Piece p, Hex to, int n) { return Moves.signs(this, p, to, n); }
   public Map<Hex, Integer> destinations(Piece p) { return Moves.canMove(this, p) ? Moves.destinations(this, p) : Collections.emptyMap(); }
   /** Recall (Crusader Battlefield Action): may the unit be recalled now, and where to. */
   /** Wars of the Roses: may this cavalry unit dismount now (instead of battling). */
