@@ -470,7 +470,7 @@ final class Combat {
           if (o.equals("EVADE")) { evaded = true; g.log("log.evades", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.EVADE); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
           if (o.equals("FEIGN")) { feigned = true; g.log("log.feigns", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.FEIGN); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
           if (o.startsWith("FIRST_STRIKE")) {
-            g.hands.get(d.side).remove(Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); g.firstStrikeDraws.add(d.side);
+            g.need(g.hands.get(d.side).contains(Card.FIRST_STRIKE), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); g.firstStrikeDraws.add(d.side);
             g.log("log.firstStrike", d.side, Msg.p(d));
             firstStrike = new Strike(seq, d, at, Strike.Type.FIRST_STRIKE);
             if (o.equals("FIRST_STRIKE_BB")) { g.spend(d.side, Msg.k("bfa.BATTLE_BONUS")); firstStrike.extra = g.sheet(d.side).battleBonus; }
@@ -526,7 +526,7 @@ final class Combat {
           Piece amb = g.piece(a.intArg(0));
           if (!ambushers(g, at).contains(amb.id)) return false;
           Side s = amb.side;
-          g.hands.get(s).remove(Card.AMBUSH); g.discard.add(Card.AMBUSH); g.firstStrikeDraws.add(s);
+          g.need(g.hands.get(s).contains(Card.AMBUSH), "err.cardNotInHand"); g.hands.get(s).remove(Card.AMBUSH); g.discard.add(Card.AMBUSH); g.firstStrikeDraws.add(s);
           g.log("log.ambush", s, Msg.p(amb), Msg.p(at));
           ambusherId = amb.id; lastHex = at.hex;
           ambush = new Strike(seq, amb, at, Strike.Type.AMBUSH);
@@ -555,7 +555,7 @@ final class Combat {
       List<String> o = new ArrayList<>(); o.add("STAND");
       if (canEvade(g, d, a)) o.add("EVADE");
       if (canFeign(g, d, a)) o.add("FEIGN");
-      if (g.hands.get(d.side).contains(Card.FIRST_STRIKE)) {
+      if (g.mayHold(d.side, Card.FIRST_STRIKE)) {   // (hidden hands: while a hidden card may be one)
         o.add("FIRST_STRIKE");
         if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) o.add("FIRST_STRIKE_BB");
       }
@@ -597,7 +597,7 @@ final class Combat {
   /** Units that may answer a Momentum Advance with the Ambush card: those next to the advanced unit. */
   static List<Integer> ambushers(Game g, Piece a) {
     List<Integer> l = new ArrayList<>();
-    if (a.gone || !g.hands.get(a.side.other()).contains(Card.AMBUSH)) return l;
+    if (a.gone || !g.mayHold(a.side.other(), Card.AMBUSH)) return l;   // (hidden hands: while a hidden card may be one)
     for (Hex n : g.board.neighbours(a.hex)) { Piece u = g.unitAt(n); if (u != null && u.side != a.side) l.add(u.id); }
     return l;
   }

@@ -128,10 +128,16 @@ public final class ScenarioBrowser extends JPanel {
     boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected());
     turnBased.setEnabled(Fair.serviceAvailable() && side && (opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
   }
+  /** Hidden hands (Mark, 22 Nov 2026; cc-ue-core docs/fair-play.md rule 13; as CCN, CCA and Neptune UE): with online
+   *  dice the service deals the Command cards, so neither computer holds the other's hand. On by default when offered;
+   *  untick for a casual game. Offered once the module can use it (the host sets this: HiddenPlay.OFFERED). */
+  public static boolean hiddenHandsOffered;
+  final JCheckBox hiddenHands = new JCheckBox(I18n.t("ui.browser.hiddenHands"), true);
   /** Options ticked when Start was pressed. */
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
     if (secureDice.isSelected() && (secureDice.isEnabled() || locked()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
+    if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -279,6 +285,12 @@ public final class ScenarioBrowser extends JPanel {
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
     secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.browser.secureDiceTip" : "ui.browser.secureDiceOff") + "</body></html>");
     opts.add(secureDice);
+    if (hiddenHandsOffered) {
+      hiddenHands.setOpaque(false); hiddenHands.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.hiddenHandsTip") + "</body></html>");
+      hiddenHands.setEnabled(secureDice.isSelected() && secureDice.isEnabled());
+      secureDice.addActionListener(e -> hiddenHands.setEnabled(secureDice.isSelected() && secureDice.isEnabled()));
+      opts.add(hiddenHands);
+    }
     turnBased.setOpaque(false);
     turnBased.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.turnBasedTip") + "</body></html>");
     for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> turnBasedEnable());

@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.53";
+  public static final String VERSION = "0.0.54";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -726,7 +726,17 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (setupHook == null) { panelFlash(I18n.t("ui.guest.cannotStart")); return; }
     setupHook.startGame();
   }
-  void startWith(Action start) { game.applyRecorded(start); startedHere = true; afterStart(); }
+  void startWith(Action start) {
+    if (start.args.contains(HiddenHands.OPTION)) {   // hidden hands: the opening deal from the service
+      try { game.applyRecorded(start); }
+      catch (HiddenHands.Need n) {
+        String gid = null; for (String o : start.args) if (o.startsWith("DICE:")) gid = o.substring(5);
+        hidden.resolve(game, gid, start, n, () -> { try { startWith(start); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage()))));
+        return;
+      }
+    } else game.applyRecorded(start);
+    startedHere = true; afterStart();
+  }
   void afterStart() {
     Tours.played(scenarioName);
     sendAndLogEach(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
@@ -782,6 +792,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void show(String card) { SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;
+  static { ScenarioBrowser.hiddenHandsOffered = HiddenPlay.OFFERED; }   // hidden hands: built in, offered once switched on
   void showStart() {
     if (Edition.GUEST) { StartScreen.show(this); return; }   // the Guest sets up nothing: its Start Screen (Join, Open)
     if (startCard != null) holder.remove(startCard);
@@ -889,6 +900,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   // ---------------------------------------------------------------- Controller
 
   @Override public Game game() { return game; }
+  /** Hidden hands: this computer's seat, key and own cards (HiddenPlay). */
+  final HiddenPlay hidden = new HiddenPlay(HiddenPlay.of(this));
+  @Override public void beforeRefresh() { if (game != null && game.hiddenHands()) hidden.attach(game, mySide()); }
 
   /** The engine side this client plays, or null for solo/hot-seat (both) or observer. */
   Side mySide() {
@@ -926,6 +940,16 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0)));
     if (a.type != Action.Type.OVERRIDE && !concede && (d == null || !canAct(d.side))) throw new IllegalArgumentException(I18n.t("ui.module.notYourDecision"));
     if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
+    if (game.hiddenHands()) {   // hidden hands: checked as this computer sees it (own cards named shown); a roll, a draw or a reshuffle goes to the service
+      hidden.attach(game, mySide());
+      Game r = Game.replayHidden(game.scenario, game.encodedHistory(), hidden::opener, mySide(), false); Action t = Action.decode(a.core()); HiddenHands.prepare(r, t);
+      boolean rolls;
+      try { r.applyRecorded(t); rolls = t.random(); }
+      catch (HiddenHands.NeedDeal | HiddenHands.NeedBack n) { rolls = true; }
+      catch (HiddenHands.NeedReveal n) { rolls = t.random(); }
+      if (rolls) serviceRoll(Action.decode(a.core()), null); else actLocal(a);
+      return;
+    }
     // a game with secure dice from the UE dice service (email and offline play): the service makes the seed
     if (game.diceGame() != null && needsRandom(a)) {
       Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
@@ -978,6 +1002,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** Apply here and send to everyone (randomness, if any, made by this client: unsecured). */
   void actLocal(Action a) {
     Decision d = game.decision();
+    if (game.hiddenHands()) {   // hidden hands: own cards named are shown; what the service must do first is asked, then the action is made again
+      hidden.attach(game, mySide());
+      HiddenHands.prepare(game, a);
+      try { game.applyRecorded(a); }
+      catch (HiddenHands.Need n) { hidden.resolve(game, game.hiddenGame(), a, n, () -> { try { actLocal(a); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage())))); return; }
+    } else
     game.apply(a);   // throws if illegal; on success a carries its recorded dice and draws
     timelineAction(true);
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), a.encode()));

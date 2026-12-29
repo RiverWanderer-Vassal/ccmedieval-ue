@@ -39,10 +39,16 @@ final class Setup implements CCMUEModule.SetupHook {
       Set<String> o = new TreeSet<>(options); o.remove("SECURE_DICE");
       m.serviceBusy = true; m.panelFlash(I18n.t("ui.module.serviceWaiting"));
       String label = m.logName();   // the scenario and its date only: never GameModule.getUserId(), the VASSAL password (core docs/fair-play.md)
+      final boolean hide = HiddenPlay.wanted(g.scenario, o, m.mySide() != null);   // hidden hands (Mark, 22 Nov 2026): with the service's dice, two players, never against the computer
+      final ccue.engine.Side me = m.mySide(); final ccue.engine.Hands.SeatKey[] handKey = new ccue.engine.Hands.SeatKey[1];
       new Thread(() -> {
-        String gid = null; Exception err = null;
+        String gid = null; Exception err = null; boolean dealt = false;
         try { gid = DiceService.newGame(label); } catch (Exception e) { err = e; }
-        final String id = gid; final Exception fail = err;
+        if (gid != null && hide) {   // the service deals the Command cards: registered with the deck and both seats
+          Set<String> ho = new TreeSet<>(o); ho.add("DICE:" + gid); ho.add(HiddenHands.OPTION);
+          try { HiddenPlay.register(gid, g.scenario, ho); handKey[0] = m.hidden.claimNew(gid, me); dealt = true; } catch (Exception e) { System.err.println("CCMUE: hidden hands not used (" + e + ")"); }
+        }
+        final String id = gid; final Exception fail = err; final boolean hid = dealt;
         SwingUtilities.invokeLater(() -> {
           m.serviceBusy = false;
           if (id == null) {
@@ -59,12 +65,14 @@ final class Setup implements CCMUEModule.SetupHook {
             return;
           }
           o.add("DICE:" + id);
+          o.remove(HiddenPlay.NO_OPTION); if (hid) { o.add(HiddenHands.OPTION); o.add(HiddenHands.PROOF); m.hidden.starting(id, me, handKey[0]); } else if (hide) m.panelFlash(I18n.t("ui.hidden.notUsed"));
           m.serviceRoll(Game.startAction(o), o);
         });
       }, "ccmue-dice").start();
       return;
     }
-    g.start(options);
+    Set<String> plain = new TreeSet<>(options); plain.remove(HiddenPlay.NO_OPTION);
+    g.start(plain);
     m.startedHere = true;
     m.afterStart();
   }
