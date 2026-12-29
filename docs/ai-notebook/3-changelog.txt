@@ -1,0 +1,710 @@
+Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
+
+Commands & Colors: Medieval Ultimate Edition - change log
+
+0.0.75 (29 Dec 2026) - Start here, Find an opponent, flares
+- Start here on the Start Screen (framed in gold): three steps to your first battle against VarRobot. Open the rules,
+  look at the Player Aids, then a small battle from the base game with a side drawn at random and a hint window for
+  each step of your turn. It goes once you have finished a battle against the computer, or when you say so.
+- Tools > Find an opponent...: the battle on the board goes up in a room of its own on the Vassal server, and the first
+  player to come in plays you. Stop looking at any time.
+- Flares: Alt (Option on a Mac) + click on a hex shows red rings there for a few seconds, with your name, on every
+  player's board. Never logged.
+- About lists the module's languages, each by its own name; a click says how to switch.
+- Hovers: plain open ground no longer says "Open ground", and an empty open hex shows no hover at all.
+- In all 11 languages. Shared core v0.148.0.
+
+0.0.74 (29 Dec 2026) - Touch move, End turn before the draw, clicks that move on
+- End turn before the draw: when your turn's play is over, press End turn (draw). Until then, Back can still take back
+  your last step. The computer ends its own turns at once; the Move a Leader window counts as the press. New games only.
+- Touch move (a new option when starting a battle): nothing can be taken back, Command card play included. The log
+  says so at the start.
+- Clicks move on to the next step (a display option, on): with every order given, a click on an ordered unit starts
+  movement with it (on an unordered one, its order is swapped in); in movement, a click on an enemy ends movement and
+  battles it. Units still to move are outlined first, and a second click on the enemy goes on anyway.
+- Random side: the browser can draw your side for you when the battle starts.
+- More > Hand corrections: draw a card into either hand, or discard one at random, logged. In a competitive game online
+  (touch move, or a tournament game), your opponent is asked first.
+- Battle notes and the browser can show commandsandcolors.net's special-rule tags and a scenario FAQ (Medieval's
+  battles don't carry them yet). In all 11 languages. Shared core v0.144.0.
+
+0.0.73 (29 Dec 2026) - Dice tray, banners on the board's edge, choices beside the unit
+- The battlefield's dice button opens the dice tray in a window of its own: the last roll, or the rolls of the battle
+  under way, kept until the next roll. It remembers where you put it.
+- Victory Banners won lie along each army's edge of the board: the block of each unit or leader won (with its
+  strength, a sub-option), or the banner. Click one to open that side's banner track; hover for what and when.
+- Each army's bar shows an icon for every objective it can hold, in its colour while held (grey when not), with an
+  hourglass and "ALL n" where the whole group must be held. Hover for what it gives now.
+- The hover over pieces can be Full, Summary (army, unit type and strength) or none, and objectives have a hover of
+  their own (what each is worth and who holds it).
+- New option, off at first: choices beside the unit. A reaction, flags to ignore, a bonus attack, taking ground, a
+  Leader check or a battle bonus shows its buttons in a bubble beside the unit on the battlefield.
+- New setting: answer buttons at the left end of the question strip. A Window menu lists every open window, to
+  bring one back from behind the board. Reports name the graphics card.
+- Battle notes now appear in the chosen language. In all 11 languages. Shared core v0.142.0.
+
+0.0.72 (29 Dec 2026) - Pieces your way, a tour in step, the hand in its own window
+- Display > Pieces (also More... > Pieces): a block with its strength number (as before), a block with strength icons
+  up its side, the unit's blocks shown one by one, or labels. Leaders can stand on full-size blocks (new option, on).
+- The tour lights each terrain feature as its words come up, one after another, instead of all at once; the word
+  being shown is marked in the text. Battle films do the same.
+- The numbers beside the Command cards and Inspired Action tokens on the army bars fit the bar's height.
+- The hand can go in its own window, which you can move and size (the cards grow with it): press Esc, right-click
+  the hand, or More... > Hand in its own window. Close the window to put the hand back. (Test report 210.)
+- After a roll, the log says why a symbol did not count: a leader symbol with no leader with the unit or next to it
+  (King Henry does not count as one), or a sword cancelled by better armour, stakes, walls or a mounted unit's
+  stature. In all 11 languages. Shared core v0.137.0.
+
+0.0.71 (29 Dec 2026) - Dice that never hide a unit
+- The dice thrown onto the battlefield land as in the other UE modules: beside the target, never on the middle of a
+  hex in the fight and never two in one, so no unit's strength is hidden; all in view, else in two groups. The caption
+  keeps off the fight's hexes too. Only the dice faces are Medieval's own.
+- Each army's bar shows its Command cards in hand (the deck's back) and its Inspired Action tokens, each as an icon
+  with its number.
+- Flags a blocked retreat would cost are ignored by the shared rule: as many as the unit may, unless Bravery could
+  still change the answer. In all 11 languages. Shared core v0.133.0.
+
+0.0.70 (29 Dec 2026) - The army bars, as they should look
+- The two army bars always share the strip half and half, and look alike (both shortened only on a narrow window).
+- The Inspired Action tokens show on each bar as the 2.2 module's token and number again, with its victory track,
+  turn soldier, battle markers and strength numbers (their pictures were missing from the last builds).
+- Wars of the Roses: the Lancastrians show the red rose and the Yorkists the white rose (both showed the same emblem).
+- The card prompt says it once: "Click a Command card in your hand to play it."
+- Play online… and Resync are in the Tools menu, off the game's toolbar; their tips say plainly what they do.
+- A little room above the Victory Banners heading. In all 11 languages.
+
+0.0.69 (29 Dec 2026) - Flags ignored by themselves when the retreat is blocked
+- When a unit may ignore every flag rolled against it and retreating would cost it a block (its way out blocked in
+  part or in full), it ignores them without asking, as in the other UE modules; the log says why. With no room to
+  retreat at all, it ignores as many as it may (unless Bravery could be used, which is still asked). New games only:
+  games already under way play on as they started.
+- Pointing at a hex no longer says "Clear" unless something in the hex changes it (a camp's owner, ramparts).
+- In all 11 languages. Shared core v0.129.0.
+
+0.0.68 (29 Dec 2026) - The Victory Banner track
+- Click a side's Victory Banners on its bar to open its banner track: a window with the banners won in order (the
+  units and Leaders lost, on their army's colour, and any other banner with its reason when you point at it), the turn
+  each was won, then the objectives held now, then empty places up to the banners needed. Click again to close it.
+- A card played that has landed on the battlefield can be clicked away (or dragged) wherever the battlefield is zoomed
+  or scrolled; the click used to miss it and go to the unit or retreat underneath.
+- An ordered unit's ring turns grey once it has nothing left to do this turn (after its combat, or with no target),
+  as in the other UE modules, and only after its dice and hits have been shown.
+- In all 11 languages. Shared core v0.126.0.
+
+0.0.67 (29 Dec 2026) - Your opponent's moves shown in order
+- Moves from your opponent, a game room or a log you step through now wait their turn: each is shown (dice landed, hits
+  taken, units moved) before the next one starts, so you always see a cause before its effect. Many steps at once (a
+  long catch-up) are shown as they stand. With Animation off, steps come at once as before.
+- The computer opponent's reason for every move is kept in the game's reasons file, beside the log, whether or not you
+  asked to see the reasons in the chat.
+- Shared core v0.123.0.
+
+0.0.66 (29 Dec 2026) - Smaller standards from the other UE modules
+- Tour highlights on the battlefield are the medium blue used in every UE module.
+- Card faces, pieces and dice faces in close-ups and roll previews are drawn sharp on high-resolution screens.
+- Clicks on the scenario map's zoom buttons are never lost when the pointer moves slightly.
+- If the module stops responding, a record of what it was doing is written to the logs folder for the issue report.
+- The module's windows no longer float above other programs.
+- Help › Update this module… and the start-up check are ready for the module's public release (they show only in
+  released builds).
+
+0.0.65 (29 Dec 2026) - Cards played land on the battlefield
+- A Command card played flies in from its player's edge and lands over the section it orders (the middle for cards
+  ordering several sections or none), as in the other UE modules. Click it, or drag it to the In Play area, to put it
+  away, or drag it aside; the other side's next card sends it off. Your own card against VarRobot or an online
+  opponent goes by itself, and so do the cards in a film. With Animation off, nothing moves.
+- In all 11 languages.
+
+0.0.64 (29 Dec 2026) - Game over window and Match; files beside the log
+- When a game ends, a Game over window shows once the board has shown the deciding step: who won and how, turns and
+  actions, and the score (Victory Banners, dice luck, objective banners, Leaders and blocks lost). Play again, Swap
+  sides (a Match of two games, the players changing sides) or Save and exit. After the return game, the Match window
+  adds both games up; its tie-breaks are ticked in the module's settings. Online, change seats first, then Play again.
+- Beside each game's log: "<log> battle.txt" (the battle log in English, at the end and when the game closes),
+  "<log>.why" (VarRobot's reasons for each choice) and "<log>.undo" (each step taken back). Reports carry them.
+- Shared core v0.122.0 (game over and Match, diagnostic files, and the earlier tournament and hidden-hands fixes).
+- In all 11 languages.
+
+0.0.63 (29 Dec 2026) - Undo and Redo arrows; bigger published notes
+- Undo and Redo are a pair of drawn turning arrows, as in the other UE modules, beside Reset. Redo puts back the steps
+  you undid, one at a time, exactly as they were played, until a new step is made. Their hovers say what each would do
+  now, or why it can't. Keys: Cmd+Z / Ctrl+Z or Page Up undo; Cmd+Shift+Z / Ctrl+Y, or Page Down, redo.
+- Battle notes: the published notes are at the same size as the rest of the notes (they were too small to read).
+- In all 11 languages.
+
+0.0.62 (29 Dec 2026) - Tournament players shown to be who they say
+- Each tournament gives you a code (like UE-7KQ2MD), made from your Discord sign-in: the same on every computer, and
+  only you have it (Mark 29 Dec 2026, "A with C").
+- commandsandcolors.net tournaments: put your code in your sign-up post there. The module reads the tournament's forum
+  thread and lets you play a listed player's games only once a post BY that name holds your code (a copy in someone
+  else's post or in a quote doesn't count). Found once, it is remembered. A Tournament Director can also confirm you
+  on Discord. Copy your code and Check again sit beside your name in the browser.
+- Tournaments run on Discord: Register… asks for the name you play under and copies a line to post in the tournament's
+  Discord channel; Berthier keeps the list (first come keeps a name). You can play at once, shown as not yet confirmed
+  until a Tournament Director confirms you there. The list is read when you open the tournament, never on a timer.
+- Texts in all 11 languages.
+
+0.0.61 (29 Dec 2026) - Passwords out of finished game logs
+- When a game ends, its log no longer holds the players' Vassal passwords: each is replaced by the side it played, as in
+  the other UE modules, so a finished log is safe to share. A replay is unchanged; a game still in progress (an email
+  game) keeps them until it ends.
+
+0.0.60 (29 Dec 2026) - Tournament sign-ups; your games only under your own name
+- A tournament that hasn't started shows "(sign-ups open)" and a Sign up… button that opens its page (Mark 29 Dec
+  2026). MT08 Fall of the King opens its commandsandcolors.net page, where players sign up with the organiser.
+- Your tournament games are offered only under your own name: sign in with Discord, then enter your
+  commandsandcolors.net name once; it is kept with your Discord sign-in, on any computer. Anyone else can still play
+  the tournament's battles for practice. Tournaments run elsewhere can know their players by their Discord name.
+- Quick setup can start from your answers in another C&C Ultimate Edition module (shared core v0.120.0).
+
+0.0.59 (29 Dec 2026) - Import classic game logs
+- Tools › Import a classic game log…: pick a log of the classic Commands & Colors: Medieval module (1.9 to 2.2) and it is
+  played again as an Ultimate Edition game, following its cards, draws, dice, orders and moves, with corrections where
+  the old game was not played by the rules. The game is saved beside the log as "<log> (UE).vsav": it opens, replays
+  and can be played on here. Then make its video, or open it.
+- A report made straight from a classic log (Tools › Report a game…) imports it first, so the video comes from the
+  classic log in one step, with the players' names and the date the game was played.
+- In all 11 languages.
+
+0.0.58 (29 Dec 2026) - Film music at the right level
+- The films' music now plays at a level you can hear under the dice and the fighting (it was about 10 dB too quiet).
+
+0.0.57 (29 Dec 2026) - Callouts in films
+- Films call out the big moments over the battlefield in a period notice, as in the other Ultimate Edition modules:
+  "First Strike!" as it is played, then, once the dice have settled, "A lucky roll!" (with a trumpet call) when an
+  attack takes two or more blocks against the odds, "Cannot retreat!" when a unit has no way back, "Leader lost!" and
+  "The Leader survives". They say what came of it, never the dice, and keep clear of the dice and the unit in the fight.
+  In all 11 languages.
+
+0.0.56 (29 Dec 2026) - Highlights films, the battlefield tour and period music
+- Highlights films: a report's Overview and Extended now make a highlights film, as in the other Ultimate Edition
+  modules (Full still films the whole battle). The opening turns, every turn that won a Victory Banner, lost a Leader
+  or had a First Strike, the winning turn and the last are shown whole, each from its card; the turns between are told
+  in brief while the battlefield jumps ahead, with an arrow in each army's colour for what moved and a red cross where
+  a unit fell. Extended also shows the turn before each banner.
+- Headlines over the battlefield as the action happens: a unit eliminated, a Leader lost, the battle won, with the
+  Victory Banner score under them.
+- The battlefield tour after the title card: each army's forces lit on the battlefield, then each special rule, its
+  text rising in the panel below (an Overview shows the first four).
+- Music: tunes of the Middle Ages played on real recorded instruments (sackbuts, trumpet, shawms, recorder, fiddle,
+  harp, drums). L'homme armé (15th century) opens battles from 1300 on and Dies irae (13th century) the earlier ones;
+  Ce fut en mai (Moniot d'Arras, 13th century) plays under the tour and the turns told in brief; the last cadence of
+  L'homme armé closes the battle. The tunes are centuries old and the instruments' recordings are free of rights, so a
+  film can be shared anywhere.
+- Battle names, dates, special rules and army names are now in all 10 languages.
+- Still not in Medieval's films: callouts over the battlefield (Napoleonics' and Ancients' "Leader evades…" boxes).
+
+0.0.55 (29 Dec 2026) - Battle films on the shared film maker
+- Make video now uses the film maker the other Ultimate Edition modules use: a title card (the battle, its date, the
+  armies, the banners to win, the scenario's designer and box, when it was played and by whom), then the battle step
+  by step with every move, roll and lost block played out at its true speed, the battle log below and the game's
+  sounds, then the result, the battle in figures and the credits.
+- The battle in figures: turns, First Strikes, battle dice rolled by each side (close combat and ranged), the luckiest
+  side, hits scored against those expected, blocks and Leaders lost.
+- The special rules as they played out, with the odds where the dice decide: reserves called in and reinforcements,
+  Wars of the Roses treachery and nobles declaring, treason, artillery misfires, relics kept or lost, Retreat and
+  Panic, camps taken, city gates stormed, units dismounting, Prince Edward's fall.
+- The film's progress window now shows the turn being filmed and each stage.
+- Not yet in Medieval's films: music, the battlefield tour, highlights films, callouts and headlines.
+
+0.0.54 (29 Dec 2026) - Hidden hands (built in, switched off for now)
+- Hidden hands, as in the other Ultimate Edition modules: with online dice the Command cards are dealt online, so
+  neither computer holds the other player's hand, and your opponent's cards show only their backs until played. When
+  the game ends, both hands are shown and checked against the cards as they were dealt. Not used against the computer,
+  in solo games, or in battles whose special rules look at a hand's cards or put a drawn card back in the deck.
+- It stays switched off until a game has been played with it between two real computers, as in Napoleonics; the
+  Hidden hands tick box appears beside Online dice once it is switched on.
+- Behind the scenes: after taking an action back, the end of the turn now always works on the game as it is, not on
+  an earlier copy of it.
+
+0.0.53 (29 Dec 2026) - Game logs keep every step
+- A change of seat (and a resync) now always reaches the game's log. Before, the second half of these was lost from
+  the log once it had been saved more than once, so a film or report of that game could fail.
+
+0.0.52 (29 Dec 2026) - GMT's boxes
+- The Quick setup now asks which boxes you own: the Base Game and Expansion #1: Crusades Mid-Eastern Battles I. GMT asks
+  that one player in each game owns the game. Please answer accurately.
+- A battle you play on your own (both sides, or against the computer) needs the boxes it uses. Crusades battles, and
+  Community battles with Crusades units or sheets (most Wars of the Roses battles), need Expansion #1. Playing with
+  another person, one of you owning the boxes is enough. If you haven't answered yet, you're asked when it matters.
+- Help › Find a copy…: both boxes, with their pages at GMT Games and where to find a copy.
+
+0.0.51 (29 Dec 2026) - Battle close-up
+- Settings › Battle close-up: each attack is zoomed in on, held a moment, then the battlefield goes back to your own
+  view. Scrolling, dragging or a zoom button ends it at once. Off unless ticked (not with the tilted view).
+
+0.0.50 (29 Dec 2026) - Moves shown along their real route
+- The movement arrows and the sliding blocks follow the way each unit actually went, hex by hex (the legal route the
+  rules found), then on along any retreat, evade or advance, instead of a straight line across other hexes.
+
+0.0.49 (29 Dec 2026) - Tilted 3D battlefield
+- Settings › Tilted 3D battlefield: the battlefield as seen from your chair at the table, the blocks standing up.
+  Alt/Option + scroll turns the camera. Everything still works by clicking as before. Off unless ticked.
+
+0.0.48 (29 Dec 2026) - Where the chat sits, a layout for each set of screens
+- The chat can sit below the battlefield, on the right or left, in its own window, or as just the typing line
+  (Settings, or More… › Where the chat sits). F4 goes to the typing line.
+- The module remembers the chat's place, the main window and the battlefield's own window for each set of screens
+  (a laptop alone, a laptop with a monitor...) and puts them back when you use that set again.
+
+0.0.47 (29 Dec 2026) - Player clocks, rules notes, Ask AI
+- Player clocks in online games: each side's thinking time shows beside the player's name and runs while the game waits
+  on that army. Click a clock to pause both for a break; playing on starts them again.
+- Rules notes: with a unit picked, point at or click a hex the rules refuse it and the module says why ("Rules note:
+  this unit fires at most 3 hexes", "...a unit leaving a marsh or a camp moves only 1 hex", line of sight and so on).
+- Help › Ask AI: opens an AI notebook about the rules or the module in your browser, with a line saying what you are
+  playing copied to paste ahead of your question (once a notebook for Medieval is published).
+
+0.0.46 (29 Dec 2026) - Movement signs, keys, dice record, pass and play
+- Movement signs: with a unit picked, the hexes it may reach show a Stop sign (it must stop there) and a No Battle sign
+  (it could not battle after moving there). Settings › Movement signs turns them off.
+- Keys: F1 Player Aids, F4 the chat line, F6 back to the battlefield, F12 finishes the step (the red button),
+  Page Up and Cmd/Ctrl+Z take back an action, Esc puts line of sight away (or closes the Player Aids).
+- Dice record (More… › Dice record…): every roll and card draw of the game in order, with what it was for and how it
+  was checked; click a row to find its line in the battle log.
+- Pass and play (Settings): two people sharing one computer, both sides. When play passes, the screen is covered until
+  the other player presses, and only that side's cards are shown. Off unless ticked.
+
+0.0.45 (29 Dec 2026) - Languages and plainer words
+- The module now speaks Danish, Dutch, French, German, Italian, Japanese, Korean, Polish, Spanish and Chinese (draft
+  translations; Vassal's language setting picks it).
+- The buttons under the battle log are no longer cut short: Undo and Reset on one row, Player Aids and Battle notes on
+  the next, then More.
+- The combat preview reads "retreats 1 hex" / "retreats 2 hexes" instead of showing its template.
+- Plainer words about the dice: "Rolling the dice…", "Online dice" and "The online dice could not be reached".
+
+0.0.44 (29 Dec 2026) - Turn-based games and Discord, as the 12 Days
+- New game: tick Turn-based (a side against a person) to play at your own pace. Each move is kept on the server, so
+  there are no files to swap; the dice are rolled there too. Your opponent opens the game with Turn-based games…
+  (Tools menu, or the Start Screen), from their list or with the game's code.
+- Signed in with Discord, you can invite your opponent by name, and you are pinged when it is your move. Tools › Sign
+  in with Discord… sets your notes, your player name, and leads to the Vassal Integration Services Discord server.
+  The player who starts chooses how long a move may take (1, 3, 7 or 30 days); half way the player to move is
+  reminded, and when the time runs out the opponent may claim the game.
+- Opening a turn-based game plays back the moves made since you last had it, one at a time, with their dice and sounds.
+  The Start Screen and the Dock icon show how many games are waiting for your move.
+- A move from the other player that fails this computer's rules check is reported on the game's audit page.
+
+0.0.43 (29 Dec 2026) - Wars of the Roses: all sixteen battles
+- The other nine Wars of the Roses battles are now playable with their special rules (Mark 29 Dec 2026: "Yes"):
+  Hedgeley Moor, Hexham, Edgcote Moor, Losecoat Field, Barnet, Tewkesbury, the Siege of London, Bosworth Field and
+  Stoke Field.
+- Low morale (Hedgeley Moor, Hexham, Edgcote, Losecoat): the marked units retreat one extra hex for each flag and are
+  subject to Retreat and Panic. Hexham marks three units, as its map shows.
+- Barnet: thick fog (no fire beyond 2 hexes); Treason!, where Oxford's marked units roll 2 dice when they attack next to
+  an unmarked friend, and on a leader symbol they attack that friend instead, which battles back; the Barnet camp is a
+  Lancastrian banner while they hold it.
+- Tewkesbury: the Yorkist ambush may not be attacked until ordered; Queen Margaret (crowned) supports every friendly unit
+  in her section, may not join a unit and can be attacked as a lone leader; destroying the unit with Prince Edward (crowned)
+  gives the Yorkists an extra banner.
+- The Siege of London: two camps, each a Lancastrian banner while held; the Lancastrian fleet moves 1 or 2 hexes along
+  the river; London's walls and gates are scalable walls (on or off only from the next hex, and stop there; 2 dice into
+  or out of a wall; defenders on the wall strike first and ignore a sword and a flag; no cavalry or artillery).
+- Bosworth Field: ordering a unit of the Stanleys or Northumberland makes the noble declare. Both players may pay
+  tokens in secret for extra dice, the commander next to the noble adds a die, and the most leader symbols wins him and
+  his troops for good; a tie means none of his troops may be ordered that turn. Until then they may not be attacked.
+- Stoke Field: the two Irish auxilia ignore a flag; the rebels are "Yorkist Rebels", and both sides use the Crusader sheet.
+
+0.0.42 (29 Dec 2026) - Tournaments: MT08 Fall of the King
+- Tournaments in the scenario list (Mark 29 Dec 2026: "a good time to pilot tournament mode"). The first is MT08
+  Fall of the King (Mark McG's mini-tournament on commandsandcolors.net): each round's battle in order, with the
+  training battle. Pick your name once ("You are:") and each round shows who you play, with which side, and the
+  round's pairings. Starting a round's battle sets the tournament's side and dice for you (padlock).
+- MT08's groups and pairings are placeholders until the organiser publishes them: the module says so.
+- A tournament game's log is named as the forum asks (e.g. MT08-R1-G1-Gileforn-v-gonzo), and at the end
+  "Copy the result for the forum" gives the post: round, battle, each player with side, banners and blocks lost
+  (units that left the battlefield by an exit or evasion are not counted as lost).
+- New schedules and updated pairings will reach the module without a new version once the approved schedules
+  list is online; until then the module uses the copy it carries. Shared core v0.119.0.
+
+0.0.41 (29 Dec 2026) - Games in the shared folder, light graphics, clearer settings
+- Games are now kept in Documents/C&C Ultimate Edition for Vassal/Medieval, beside the other C&C Ultimate Edition games.
+  The old Documents/CCMUE Logs folder is moved in the first time (nothing is overwritten), and the chat says where.
+- Light graphics on slow computers: Settings › Graphics (Automatic, Full or Light). On a computer that draws the
+  battlefield slowly, thrown dice, combat animation and moves hex by hex are turned off and greyed, with the reason on
+  hover; your own choices are kept for when they come back.
+- Settings and the Display options menu show a sub-option directly under its parent, marked └, and greyed while the
+  parent is off (Throw the dice onto the battlefield, under Combat window). "Combat animation" now says what it covers.
+- Help › Privacy… opens the privacy notice (in short first, then the full details).
+- Line of sight drawn on top of everything on the battlefield (from 0.0.39, now listed).
+
+0.0.40 (29 Dec 2026) - Up to date with the shared core
+- The shared core brought up to date (v0.99.1 to v0.118.0, Mark 29 Dec 2026: "Do 3. Asap."). No new rules or battles.
+- When the game waits for your answer (a Close Combat on your unit, flags and retreats, evading, a Leader check, a
+  Momentum Advance or bonus attack, an Ambush, or the turn coming back to you), the edge of the question strip pulses
+  gold. Settings › "Draw my eye to the game's questions" (strongly in your first games, always, or no).
+- Double-click "Next phase" asks first when ending the phase would roll dice or draw a card, which can't be taken back.
+- Quick setup: three automation levels (Hands on, Standard, Full auto); "Brisk" shows dice in the tray, with no combat
+  animation and each unit placed straight on its new hex. One "How would you like to play?" page (Ultimate Edition or Customise…) saves questions.
+- Making a video shows a "Making Video for Vassal" window with what is being filmed above the bar.
+- Help › Privacy opens on a short summary, with the full details a click away. Pictures are sharper on Retina screens.
+
+0.0.39 (28 Dec 2026) - Wars of the Roses and the Fall of the King tournament
+- New collection "Wars of the Roses" (Community: Mark McGilchrist's battles, DrOrpheus's expansion notes): all 16
+  battles listed; First St Albans to Towton (WotR01 to WotR07) play fully under their special rules, the other nine are
+  listed as not ready yet (Mark, 28 Dec 2026: "add this tournament to the CCM module").
+- Tournament heading at the top of the browser: War of the Roses, Fall of the King (MT08), with its rounds: Training
+  (First St Albans), Rounds 1 to 5 (Blore Heath, Northampton, Wakefield, Mortimer's Cross, Second St Albans), Final (Towton).
+- Wars of the Roses rules: artillery (2 dice at 2 hexes, 1 die at 3 to 6, 4 dice point blank, misfires, no momentum,
+  no armour sword ignored, flags from its fire not ignored), hand gunners, longbows hit cavalry on swords when firing,
+  auxilia retreat 1 hex a flag and do not fire, cavalry may dismount instead of battling, King Henry (never ordered,
+  attacked or removed), stakes (Blore Heath), the Towton ambush, treachery (Lord Grey, the reluctant mercenaries,
+  Lovelace), Clifford's force (Wakefield), heavy rain misfires (Northampton), temporary banner objectives.
+- Also in this build (merged since 0.0.38): line of sight drawn on top; core v0.99.1 (Settings, not Preferences).
+
+0.0.38 (14 Dec 2026) - Fair Play with Discord sign-in
+- Fair Play dice need a Discord sign-in (Mark, 13 Dec 2026: "add discord sign in to all"). Tools › Sign in with Discord…
+  links this computer to your Discord account; new games then tell the Fair Play service who started them. Not signed in, a
+  new game starts at once with dice rolled here (marked not secured) and the module offers the sign-in once a session.
+- A player banned from Fair Play is told so plainly, once, in the chat; the game goes on with dice rolled here.
+- A day's share of Fair Play dice used up counts like the service being busy, not a fault (core v0.95.0).
+
+0.0.37 (13 Dec 2026) - Licence: plain heading
+- Licence: the heading reads "Commands & Colors: Medieval - Ultimate Edition" (Mark, 13 Dec 2026).
+
+0.0.36 (13 Dec 2026) - About: shorter heading
+- About: the heading reads simply "A Vassal module for Richard Borg's Commands & Colors: Medieval." (Mark, 13 Dec 2026).
+
+0.0.35 (13 Dec 2026) - About and Privacy tidied
+- About: the picture keeps only the art, title and version; the small credit lines baked into it are gone (Mark,
+  12 Dec 2026: "the top text is unreadable"). Below it, readable text: what the module is, "Produced under GMT Games'
+  Fan Creation Policy" with the policy as a clickable link, GMT's copyright line, and one "Unofficial" line.
+- Help › Privacy… is short and plain (Mark, 13 Dec 2026): what is sent and why, with no passwords, no retention
+  promises and no legal headings. New section "Turn-based games and Discord" (what the server and our Discord server
+  keep for turn-based play, Discord accounts forgotten after a year unused, and the Discord status line); "Your rights" becomes "Your data", a contact point.
+
+0.0.34 (13 Dec 2026) - reports only from the module, with only its own files
+- Reports now go only from the module (Mark, 13 Dec 2026: "don't allow anonymous, arbitrary attachments"). Help › Report
+  an issue… sends through the report service, no GitHub account needed; there is no "Open on GitHub" any more, and the
+  browser's GitHub forms are gone from the tracker. Only the module's own files go with a report: this game's log, a
+  saved game of it now and the debug details (one zip), and a picture of the window. The "Other files / Add…" choice is
+  gone. If the service can't be reached, the report is kept and Try again sends it.
+- Feedback from the tutorial and the scenario browser: the same, with Try again instead of the GitHub form.
+- Test reports leave out files of other kinds that share the game's name (its film, Report.html, pictures).
+- Core v0.93.0 (from v0.87.0): also brings the steady battlefield while the computer steps (v0.92.0), Discord
+  sign-in as the player's identity with the Discord name preference dropped (v0.90.0), the module's name in the Dock
+  (v0.89.0) and the one door to Vassal's internals (v0.91.0).
+
+0.0.33 (12 Dec 2026) - GMT Games' Fan Creation Policy: notice, rule books as links, licences
+- GMT notice, as GMT's Fan Creation Policy asks, in Help › About (wrapped), the licence and the README: "Vassal module
+  produced under GMT Games' Fan Creation Policy (gmtgames.com/t-licensing.aspx)." "All original game content for
+  Commands & Colors: Medieval is copyright and TM GMT Games, LLC, and may be used only under that policy." "An unofficial
+  community project; not an official GMT Games release." (Mark, 12 Dec 2026)
+- The rule books are no longer in the module: Help › Rules opens GMT's own published copies (the Living Rules on
+  gmtgames.com) in the browser. The box and component art, and the reference cards in Player Aids, stay.
+- Reusing this module: the licence, the repository's LICENSE and README now say that anyone reusing material from the
+  module may reuse GMT Games' content in it only under GMT's Fan Creation Policy, whatever licence covers the code
+  (Mark, 12 Dec 2026).
+- Licences: the game's own code (rules engine, computer opponents, interface, help, tools) is now under the Fan Module
+  Source Licence 1.0: play Commands & Colors: Medieval in Vassal or CyberBoard only, within GMT's policy, free of charge;
+  no ports to other platforms and no commercial use. The shared UE core stays LGPL 2.1. Both texts are in the module
+  (LICENSE-FAN-MODULE.md, LICENSE-LGPL-2.1.txt) and Help › About › Licence says which covers what. Nothing in play
+  changes.
+
+0.0.32 (8 Dec 2026) - the log names the unit a leader is ordered with
+- When a Leadership card orders an attached leader, his unit is ordered with him, and the log now names both
+  ("<leader> is ordered with <unit>.") where it named only the leader (Mark, 8 Dec 2026, from the Varrobot v Yukibot
+  games; CCA, CCM and CCSB alike). Nothing in play changes.
+
+0.0.31 (8 Dec 2026) - the module's own Dock icon; one About on every system
+- macOS: while the module is open, the Dock shows its own icon instead of Vassal's: the new UE tile (the base box's title
+  and art framed on navy with a gold "UE"), rounded, with Vassal's badge in the corner, on Vassal 3.8 as it is (Mark,
+  8 Dec 2026: "implementing this custom fix to vassal about standards and mac desktop icons for the CCUE suite"). The
+  tile is also the module's About image for Vassal (its About Screen and aboutImage), as in CCN and CCA.
+- Windows and Linux: Help ends with one "About Commands & Colors: Medieval UE" in place of "About VASSAL" (the Module
+  Manager keeps Vassal's About). macOS is unchanged: the application menu's About opens the module's About.
+- The Dock's hover name still reads "java" on stock Vassal: only Vassal can change that.
+- Core v0.82.0 -> v0.87.0 (DockIcon; ModuleAbout on every system; rooms, pass and play: nothing to call yet).
+
+0.0.30 (7 Dec 2026) - retreats and evades by the way best for their player
+- Point-and-click retreats with a marsh on the way: the marsh hex was lit as if the retreat could end there (it cannot:
+  the retreat goes on after the marsh check) and the hexes beyond it were not lit at all. Every end the retreat can
+  reach is lit again, and of two ways to the same hex it takes the one through fewer marshes (Mark, 7 Dec 2026:
+  "optimise the path, that means to maximum benefit of the retreating player"). A marsh check that ends the retreat
+  early (the unit lost) stops the rest of the clicked way.
+- A lone leader evading takes the way to his chosen hex on which he is least likely to be lost: escapes and marsh
+  checks weighed as chances (before: fewest escapes, marshes not counted). New games only; saved games replay as played.
+
+0.0.29 (7 Dec 2026) - step through VarRobot's turn; Click to Roll
+- Stepping through the computer's turn (Mark, 7 Dec 2026, from the CCA browser alpha; core v0.82.0): while VarRobot has a
+  step to make, a bar under the prompt says what it is doing and offers Pause, Next move and Auto, with the speed (Slow,
+  Normal, Fast: the same setting as the preference). Pause holds its next step: it still thinks, and its chosen step
+  waits for Next move, which plays it at once and pauses again. Auto (the default, and again at each new game) lets it
+  play on. Nothing in the game changes: no step is added to the record, the log or the wire; an undo drops a held step.
+  The Guest has no computer player, so no bar.
+- Click to Roll (Mark, 7 Dec 2026; core v0.82.0): a display option, on at Hands on in the Quick setup. When you choose a
+  target, before anything is sent the dice about to roll and the symbols that hit (by their die faces), with the flags'
+  retreat, are shown beside the target, with Roll N dice and Cancel (Esc too). Cancel sends nothing and leaves the unit
+  picked. It is yours alone: the game, its log and the other player's screen are as before.
+
+0.0.28 (7 Dec 2026) - an approved test report waits for the network
+- An approved test report now waits for the network (Mark, 6 Dec 2026: "a thought on reporting - leave it pending for
+  the next network connect, if approved"; core v0.81.0). When you press Send and the report service can't be reached (no
+  connection, or the service busy or down), the report is kept on this computer and goes by itself the next time the
+  module is online: at the next start, and every ten minutes while Vassal stays open. The chat says it is kept, and later
+  that it was sent, with the issue number. A report the service refuses for good is saved in the logs folder as before.
+
+0.0.27 (6 Dec 2026) - test reports, offered by a prompt
+- Test reports, as CCN, CCA and Samurai Battles UE (Mark, 6 Dec 2026: "no github account required is the requirement";
+  "give the player a one stop shop. prompt to report to github when they close a game or the game crashes. Except games
+  that end normally (close) with no actions taken"; "once one player per game reports, stop prompting"; "Wait for the
+  close of the game or the module itself"; core v0.79.0 TestReportPrompt): when a game with actions taken in it here is
+  closed, over or not (File › Close, another game, Vassal quit; Vassal waits for the answer), never at the moment it
+  ends; after an error in a game in play (in place of the automatic error report); and at the next start when Vassal
+  closed during a game. A box for your summary and comments, your email if you like (remembered, never on the tracker),
+  Send or Not now. One issue on the public tracker (vassal-module-issues): the summary, the #comments, the debug details
+  and the game's log files (kept privately); the issue's text never names the players. Once any player has sent a
+  game's report, no one is asked again. Preferences › CCM Ultimate Edition › "Alpha testing" turns them off.
+- core v0.79.0 (from v0.76.0).
+
+0.0.26 (3 Dec 2026) - the Guest Module
+- CCM now has a Guest Module, as CCA, CCN and Samurai Battles (Mark, 3 Dec 2026): CCMedievalUltimate-Guest.vmod, for
+  players who do not own the game. It joins games online and opens the games and email turns it is sent, but cannot set
+  up or start a game: it has no set-up code, no scenario library and no computer player. Its Start Screen offers Join
+  and Open. Each time it opens it shows the Guest welcome (how the game window works, a short, calm note on the data
+  the module sends, and a few tips), with Skip; Help › Welcome to the Guest edition… shows it again.
+- Every game now carries its scenario's text and battle notes in its saves, logs and online moves, so the Guest can
+  open it, and a scenario changed later still replays exactly as it was played. Older modules skip the new line.
+- Shared core v0.76.0 (figures that stride and the films' combat panels, for the games that have them; the Guest
+  welcome).
+
+0.0.25 (3 Dec 2026) - Back and Reset
+- Back and Reset, as in CCN (Mark, 3 Dec 2026: "Back should go back one action. Reset goes back to the last checkpoint
+  or start of current / previous (if just transitioned) phase"; now a core standard for every UE module). Undo is
+  Back: it takes back your last step. The new Reset button beside it takes back every step of the current phase, so
+  the phase starts again; when the phase has only just begun, it takes back the previous phase instead (for example
+  your moves, just after you finished moving). Reset never goes past dice, a card draw or the other side's answer:
+  it stops there, and its hover says what it will do.
+
+0.0.24 (3 Dec 2026) - greyed buttons readable
+- Greyed buttons stay easy to read (Mark, 3 Dec 2026, CCN 0.1.309's side panel: "learn how to properly grey out buttons -
+  they should still be readable!!"). A button that cannot be used now (Undo, Redo, Turn rules off…, a dialog's Back)
+  was drawn by the system as a see-through face with light grey text, which on the dark side panel was grey on grey.
+  It now keeps a solid stone-grey face, clearly unlike an enabled button's white, with its label in dark grey (6:1,
+  well above the 4.5:1 readability guide); Undo's and Redo's arrows are drawn the same dark grey. Every button of the
+  module does this (core v0.74.0, ReadableButton).
+
+0.0.23 (3 Dec 2026)
+- The game log is saved in the background after each action, as in CCA and CCN (core LogSaver), and no longer starts
+  a new Java program each time: Vassal's own save, used after every action until now, told its Module Manager about
+  the log by starting "ModuleManager --update-game" as a process of its own (Mark's iMac, 3 Dec 2026: one every 1 to 3
+  seconds in CCN). The Module Manager is told when the log is written at once (a report, the game closing). Closing a
+  game writes its log at once.
+- Core v0.73.1 (from v0.67.0). Core's 1 Dec asks (the official "May Ignore" mark, HexLabel retreat labels, card
+  activation) are not done here: still for the next feature build.
+
+0.0.22 (1 Dec 2026)
+- Card activation (UE standard): a card with one way to play is played with one click; a card that may also be a
+  Scout is raised out of the hand (the others dimmed) and the prompt shows its face and asks: Play, As a Scout or
+  Cancel. While you give its orders the card stays ahead of the prompt with Cancel, which takes the play back and
+  returns the card to your hand (until dice are rolled).
+- Point-and-click retreats (UE standard): when a unit decides on flags, every hex its retreat could end on is lit and
+  labelled (the distance, Stay, Join Leader); pointing at one draws the way, a click answers the flags and makes the
+  whole retreat. The buttons stay.
+- A forced retreat is announced: with only one way open, the unit is ringed, its way drawn and its end lit, and both
+  players see "one way open. Retreating…" under NO CHOICE for 1.5 s before it moves hex by hex.
+- The prompt's buttons follow a short sentence instead of standing at the far right.
+
+0.0.21 (1 Dec 2026)
+- Shared core v0.67.0 (from v0.63.0).
+- Prompt buttons (UE standard): every button in the prompt has a role with its own colour and shape: Go (green, the
+  step's way on, first), Optional (blue, spends or adds something, last: Inspired Actions, Battle Bonus, Bravery and
+  Rally on Leader show the token, First Strike and Ambush their card, ignoring flags the crossed flag and its count),
+  Decline (parchment: No, Stay, Not now) and Costly (red: leaving the battlefield). Bigger buttons, right after the
+  sentence. Finish movement and Finish combat are red while units can still act and green with a tick when none can.
+- The step tag before the prompt: YOUR MOVE, YOUR CHOICE or WAITING (with both sides at one screen, the army's name in
+  its colour); the sentence no longer starts with your own side's name. Retreat and evade prompts say "must".
+- Objective pennants have a dark outline and shadow, and a highlight on their hex is a ring, so they read over it.
+- Greyed buttons stay readable (Start and On the web in the scenario browser, Turn the battlefield).
+- The secure dice are named in plain words ("Dice are rolled on a secure server and may be tracked against the game"),
+  never "Fair Play".
+- A retreat with only one way open says so in the log ("(the only way open)").
+- No light streaks in a Close Combat (dust only); the last dice stay seen, then fade, when a turn ends by itself or the
+  other player or the computer acts.
+
+0.0.20 (1 Dec 2026)
+- The set-up shows the banners held at the start (UE standard): an objective scored "at the start of a turn" (the hill
+  groups of Callinicum (Phase 1) and Decimum (Phase 2)) is evaluated on the set-up itself. The side that occupies it there has it on its
+  banner bar before the battle begins, and holds it, logged once, as the battle begins, not at its own first turn.
+- Hold objectives are marked on the board: each hex ringed and a pennant with the banners it is worth, in the holder's
+  colour (pale while nobody holds it); the hover names the objective and who holds it.
+
+0.0.19 (30 Nov 2026)
+- Discord status: a battle from Expansion #1: The Crusades shows the Crusades box (its own picture), the others the
+  base game's box.
+
+0.0.18 (30 Nov 2026)
+- Report a game (new, as the other UE modules; Start Screen and Tools): the open game, one log, several logs of one
+  game joined in play order, or a match. Overview, Extended (turn by turn, a picture at each banner won) or Full (every
+  line of the battle log); a web page, a text copy on the clipboard, the pictures and the logs in one folder beside
+  the game's log, and a video of the whole game when ffmpeg is installed.
+- The battle film (new): the game replayed step by step as a video with the battle log as subtitles (used by Report a
+  game).
+- Line of sight shared online: hold Cmd (Mac) or Ctrl as you drag the thread and the other player sees it, with your
+  name, for a few seconds.
+- Quick setup uses the shared core's own English, so "Let's" and "board game's" read correctly.
+
+0.0.17 (30 Nov 2026)
+- Quick setup and the play levels (new, as the other UE modules): a few short questions (how much the module does
+  for you, board help, how much is shown, sound) set the module's preferences. It opens by itself on a new install
+  and from the Start Screen's "Quick setup?" button; every answer can be changed later in Preferences.
+- Discord status (new, as the other UE modules): "Playing Vassal · C&C Medieval · <battle>", the turn and the score,
+  and "vs VarRobot" against the computer; how much is shown is set in Preferences.
+- The line of sight thread now comes from the shared UE core (the same in every UE module).
+- Built on the shared UE core v0.63.0.
+
+0.0.16 (30 Nov 2026)
+- The Start Screen (new, as CCN and CCA UE): the box cover, What's new, New game, Join, Open, About… and Quit, and
+  "Start at the scenario browser next time". It opens when the module starts and when a game is closed; the scenario
+  browser's "‹ Start Screen" button and Tools › Start Screen go back to it. About is slim: the picture, Credits,
+  Licence, Privacy and Close, in Help (the application menu's About on a Mac).
+- The scenario browser lists the scenarios in every UE module's order: Base Game first, then Expansion #1: The
+  Crusades, then the community collections under their names, marked ✎ (Base Game was listed after the expansion).
+  Group by "Game box / designer", Armies or Year. The rows show the code, the name (wrapped, never cut) and the year,
+  and the sides are chosen with the UE modules' segmented buttons.
+- Built on the shared UE core v0.62.0.
+
+0.0.15 (30 Nov 2026)
+- VarRobot, the computer opponent (new): in the scenario browser choose your side, then Opponent "Computer: VarRobot
+  (Standard)"; it plays the other side on your computer. Preferences: its pace, and whether it says why it made each
+  choice. In tests it beat a random player in all 94 games across the 47 ready scenarios, with no stuck games.
+- The full set of map buttons, as CCN and CCA UE (shared UE core): line of sight (drag from a unit; hexes that block
+  are marked), comment on the last action into the chat (kept in the chat log beside the game's log), photo of the
+  battlefield beside the game's log, and the battlefield in its own window.
+- Errors in the module are reported to the issues list through the report relay (once per fault, at most 3 a
+  session), with the report form as the fallback; Help › Report an issue sends a report directly.
+- Help › Rules: the Commands & Colors: Medieval rule book and the Expansion #1 The Crusades rules, opened in the
+  computer's PDF viewer.
+- "Vassal", not "VASSAL", in the module's own words.
+- Built on the shared UE core v0.61.0.
+
+0.0.14 (30 Nov 2026)
+- The dice are drawn as a true rounded cube: the corners are transparent, with no square edges around the die (Mark,
+  30 Nov 2026: "dice corners - should be transparent"), as CCA UE 0.1.252.
+- The dice now scale with the board at every zoom, always 17 mm against the 54 mm hex (they were held at a 30-pixel
+  minimum, which made them too big when zoomed out).
+- Built on the shared UE core v0.56.1.
+
+0.0.13 (30 Nov 2026)
+- Dice thrown onto the battlefield (new; Preferences "Throw the dice onto the battlefield (true size)", on by default;
+  off gives the dice tray as before): each roll flies from the unit that rolled, tumbles and settles beside its
+  target with the rolled faces up. Drawn as GMT's black dice (Mark's photo, 30 Nov 2026): 17 mm against the board's
+  54 mm hex, the symbol 16 mm across, rounded glossy corners and edges, faces in opposite pairs as on the real die
+  (light/heavy, medium/flag, leader/swords). A click clears them, a drag moves them.
+- Built on the shared UE core v0.56.0 (its thrown dice, ccue.ui.Dice3D).
+
+Earlier (from the CCA UE thread, 18 Nov 2026; Mark: "pass the adaptations to CCSB and CCM")
+- Privacy fix (19 Nov 2026; CCA 0.1.84): the Fair Play game label no longer carries your VASSAL password (VASSAL's getUserId() is the Password preference, and the label shows on the service's audit page); it is the scenario and date only. Request ids between the players' modules use a random tag, and a missing VASSAL name shows as "Player".
+- Card and piece enlargements as in CCN UE and CCA UE 0.1.67: never open under the pointer, keep clear of
+  the menu bar, the Dock or task bar and the battlefield's zoom buttons, and if the system still puts one
+  under the pointer it moves off once and stays (no more flicker near a window or screen edge). A hand
+  card's enlargement goes when the game moves on (core standard "A card's enlargement goes with the card").
+- The pointer (as on Board Game Arena; from CCN UE via CCA UE 0.1.68): Alt + click (Option + click on a Mac)
+  turns your pointer on, and the other players see a pointing finger with your name follow your mouse, on
+  the same place of the battlefield whatever their zoom or view side; hold Alt / Option to flash it; its
+  flashes are kept in the log for games by email (Display option, on by default).
+- The battle log: what happened since your last action sits on a soft band that fades over your next
+  action or two; cards played, banners and units and Leaders lost are bold for good.
+
+0.0.12 (18 Nov 2026)
+- The CCMedieval 2.2.0 module's own art and tokens throughout (nothing of its art left out; every image copied as
+  it is):
+  - each unit is one block with its sticker, at the module's own size, its strength shown by the module's number
+    marker (it was drawn as a stack of overlapping blocks, foot in two files);
+  - the battle markers on the battlefield while a battle is under way: Attacker, Target, and Evade or Retreat when
+    the defender evades or feigns a retreat;
+  - the side bars: the Inspired Action token with its number, the turn soldier beside the side to play, and the
+    victory track under the Victory Banners won;
+  - Player Aids: the Inspired Leadership Action cards of the battle's armies.
+
+0.0.11 (18 Nov 2026)
+- Shared core brought up to cc-ue-core v0.10.1 (a fix to the saved chat when a game's log folder is renamed). Nothing
+  changes in play.
+
+0.0.10 (16 Nov 2026)
+- Shared core brought up to cc-ue-core v0.10.0 (from v0.5.0). Games play and replay exactly as before (141 seeded
+  games identical on 0.0.9 and 0.0.10).
+- Game logs are named as in the other UE modules: a folder per game, "CCM<scenario>-<player 1>Vs<player 2>-<key>",
+  with the log and its companion files inside; a later session of the same game is saved there as -2, -3. Logs made
+  before keep their "Game NNN" names.
+- The chat is saved beside the game's log ("... chat.txt"), each line marked with the point in the game it was
+  written ([t<turn>.<phase>.<action>]).
+- Sounds are in the module's own sounds folder; nothing changes in play.
+- The module no longer carries a copy of its source code (the source is kept separately).
+
+0.0.9 (6 Nov 2026)
+- Shared core brought up to cc-ue-core v0.5.0: the engine's messages, errors, sides, action text, seeded draws and
+  Fair Play checks are now core's, as in the other UE modules. Games play and replay exactly as before (141 seeded
+  games and the saved logs give identical results on 0.0.8 and 0.0.9).
+- Bug reports: the report code is now the same file as Samurai Battles UE's (the shape planned for core). Debug
+  details always go with a problem report when a game is open (no tick box): on the clipboard, in Debug details.txt
+  and, up to 5,000 characters, in the form's Debug details box.
+
+0.0.8 (6 Nov 2026)
+- Bug reports carry debug details (as Napoleonics UE 0.1.69): the scenario and options, the turn, side and phase,
+  the decision in hand, the last 25 battle log lines and every action of the game, from which it replays exactly.
+  Report an issue puts them in the GitHub form's Debug details box (or, for a long game, on the clipboard to paste)
+  and in "Debug details.txt" in the report folder; untick them in the report window to leave them out.
+- More… now has "Copy debug details" and "Report an issue (GitHub)…"; Help also has "Copy debug details".
+
+0.0.7 (4 Nov 2026)
+- Results recording (cc-ue-core results): each game's log now has a "Game NNN.times" file beside it (when each
+  action was made, here or received, and where a saved game was continued) and a "Game NNN.seats" file (which side
+  this computer's player held). Each roll records the faces that could score and each finished game why it ended,
+  for the end-of-battle and online results summaries; rules and replays are unchanged.
+- Fair Play: the dice client is core's (the Fair Play service's own protocol), with this module's label CCMue.
+- Licence: the module is published only on vassalengine.org; players point others to that page.
+
+0.0.6 (4 Nov 2026)
+- Hidden hands (as Samurai Battles and Ancients UE): in new games the defender is asked whenever a First Strike could
+  be in his hand as far as the attacker can see, so a pause never gives one away. "Stand; skip reactions this turn"
+  and "... until further notice" answer for you whatever you hold (More... turns the questions back on); solo
+  answers by itself.
+- The battle log wraps to its column (no sideways scroll bar).
+
+0.0.5 (4 Nov 2026)
+- Help › Report an issue (GitHub)…: choose a problem or a rules question/request and the files to send (this game's
+  log, a saved game of the game as it is now, a screenshot of the module window, any other files). The module puts
+  them in a new folder beside the game logs (Reports/<date time>; the log and saved game zipped together, as GitHub
+  does not accept .vlog or .vsav files), opens it, and opens the right form on GitHub with the details filled in and
+  the files listed. Nothing is sent until the player posts it. The error dialog's Report button uses the same steps.
+- The module is now named "Commands & Colors: Medieval UE" (no dash).
+
+0.0.4 (4 Nov 2026)
+- Error reports now go to the UE modules' shared issue tracker (github.com/RiverWanderer-Vassal/cc-ue-issues), on
+  the Medieval form, with the module, VASSAL and computer details, scenario, game state, log file name and error
+  filled in.
+
+0.0.3 (4 Nov 2026)
+- The combat window is always placed clear of the battle: never over the attacker, the target, the defender, an
+  ambushing unit or a vacated hex, and kept off the hexes around them (retreats, evades, advances, Ambush) and other
+  units wherever the board allows, on the part of the board in view. A position the player drags it to is kept for
+  that battle, and afterwards for as long as it covers nothing in the battle under way.
+
+0.0.2 (4 Nov 2026)
+- All 19 core and all 20 Crusades scenarios now play as published, with their special rules: single-unit reserves and
+  reinforcements (Dara, Callinicum...), a fordable stream (013), the Sassanid flag zone inside the walls (017),
+  exits off the battlefield (with banner counts, from given hexes, by named leaders or the relic unit), roll for first
+  player (009), no draw / Scout banner / hill majority (019), rugged hills as broken ground that blocks sight
+  (117-120), lake and mountain hexes made impassable (105, 106), gate banners (107), Crusader leaders worth 2
+  banners / 1 for evading off (109), Turkish light bow cavalry feigning with the Fatimids (111), all four camps
+  destroyed for a banner (112), Robert Fulcoy's exit (114), Saladin's growing hand (116), Command cards lost per
+  elimination and the camp sudden death (120), and Crusader camps pitched during the order phase (102).
+- Scenarios whose save holds only one army, or that put units on impassable hexes, are listed as not ready.
+- 68 scripted rule checks.
+
+0.0.1 (4 Nov 2026) - first build
+- Fully rules-enforced Standard game (CCM rule book, 2nd printing 2023, and Expansion #1 The Crusades, 2024):
+  all 65 Command cards (Scout, Ambush and Clash of Shields as Scouts, Cry Havoc, Leaders, Fire and Close, Foot
+  Onslaught...), all 20 unit types, superior armour class and stature, Evade with the 2-hex rule and Parthian Shot,
+  feigned retreat and pursuit, First Strike and Ambush, Momentum Advance, the cavalry's extra hex (Motivated
+  Knight Cavalry), bonus Close Combat, Battle Back, leader casualty checks, evade and escape.
+- Inspired Actions: tokens, each army's reference sheet (Byzantine, Sassanid, Crusader, Turk, Fatimid, Ayyubid,
+  Viking, Saxon), Inspired Leadership Actions on Leadership cards (Mounted Charge, Foot Onslaught, Rally, Fire and
+  Close, Darken the Sky, Move Fire Move, Redeploy, Fighting March / Line Command, Hit & Run, Berserk, Divine Light)
+  and Battlefield Actions (Move a Leader, Battle Bonus, Bravery, Shower Shooting, Recall, Rally on Leader).
+- Expansion #1: cavalry interpenetration, Retreat & Panic, relics, Military Order units, crossbows.
+- Terrain: hills, forests, broken ground, fordable rivers, bridges, camps (friendly/enemy), marsh, city walls and gates
+  (storming).
+- 88 scenarios converted from CCMedieval 2.2.0 and its extensions; those whose special rules are all encoded can be
+  started, the rest are listed greyed with their open points.
