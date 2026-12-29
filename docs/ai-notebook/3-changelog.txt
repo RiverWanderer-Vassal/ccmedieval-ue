@@ -2,6 +2,38 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.90 (29 Dec 2026) - My scenarios, the scenario editor, and agreed corrections in competitive games
+- Save scenario… (More › Manual, until the first Command card is played): the battle as it stands, with any changes
+  made in Manual, saved as a scenario of your own in Documents/CCMUE Scenarios. No players or seats are saved.
+- The scenario browser lists your own scenarios under My scenarios, and New scenario… opens the scenario editor on an
+  empty battlefield or a copy of the battle chosen.
+- The editor: terrain, units, Leaders and place names by clicking the battlefield; each side's name, army, block
+  colour, Command cards, Inspired Action tokens and sheet, commander and who moves first; the whole scenario text for
+  anything the tools don't cover. What it saves is read back by the module's own scenario reader, so it plays.
+- A game started from one of your scenarios carries its text, so your opponent need not have the file.
+- Competitive games: a hand correction is made only with your opponent's agreement, so only while they are connected
+  (as in Napoleonics). Going back to the rules from Manual never needs their agreement.
+- In all 11 languages.
+
+0.0.89 (29 Dec 2026) - Meander Valley
+- New battle from commandsandcolors.net: Meander Valley (2C04). Seljuq units retreat, feign retreat and evade toward
+  their closest Rally Point (a map corner), each step nearer to it; a step they cannot make costs a block. The river is
+  impassable except at the two fords.
+- 1st Constantinople, 2nd Dorylaeum and Laodicea now play under the Crusades expansion rules, as the site's Second
+  Crusade battles intend: Seljuq light cavalry may feign retreat, and mounted units may pass through friends.
+
+0.0.88 (29 Dec 2026) - Seven battles from commandsandcolors.net
+- New battles, set up from the site's maps with their special rules: Hormozdgan (GI01), Nahavand (MS07), Scalae Veteres
+  (MM01), Mammes (PR01), 1st Constantinople (2C01), 2nd Dorylaeum (2C02) and Laodicea (2C03).
+- Nahavand: Arab cavalry entering the Wadi stream rolls 2 dice for the caltrops (a block lost per sword); a Sassanid
+  unit on an Arab camp at the start of its turn gains a banner, kept while it stays.
+- Scalae Veteres: a Byzantine unit on a Rebel camp is worth a banner at once, lost the moment it leaves; the baggage
+  train wall is impassable (drawn shaded and hatched).
+- Mammes: before the battle each Byzantine cavalry unit rolls against the camel circle; anything but a helmet puts it on
+  foot (3 blocks) unless a token keeps it mounted. The Byzantine hand grows from 3 to 5.
+- 2nd Dorylaeum: Crusaders under Retreat & Panic; centre units next to a flank count for that flank's section cards.
+- Laodicea: the river is marsh; a camp may be pitched on a medium or auxilia unit; Crusaders exit for banners.
+
 0.0.87 (29 Dec 2026) - Ophlimus
 - Ophlimus (BYZ04) is playable: at the start of their turn the Byzantines may spend a token to bring their hidden heavy
   cavalry and its Leader out of any vacant woods hex (the Leader never leaves that unit and falls with it), and in the
