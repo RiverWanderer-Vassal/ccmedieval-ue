@@ -1,5 +1,23 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.104 (29 Dec 2026) - Jaffa
+- Two new battles from commandsandcolors.net: Jaffa, 1 August 1192 (JB04, The Relief of Jaffa) and 5 August 1192
+  (JB05, Saladin's Counterattack).
+- Mounting and dismounting: instead of moving or firing, an ordered unit with no enemy within 2 hexes may dismount
+  (light bow cavalry become light bow infantry, at most 3; bow cavalry become auxilia bow; light cavalry auxilia;
+  knights foot knights) and later mount again (not in the town or citadel). Ayyubid heavy cavalry never dismount.
+- Saladin and his unit never move or advance next to a Crusader unit. Richard's unit rolls a die more in Close Combat
+  and Battle Back, moves a hex further, cancels one sword or helmet hit, and faces no First Strike or Ambush.
+- The Ayyubids are under Retreat & Panic while Richard lives, and use the off-map box. Richard may evade into the sea:
+  a helmet and he drowns, otherwise he lands on his baseline at the end of the second Crusader turn.
+- The Sudanese: at the end of each Crusader turn a die (sword, helmet or flag on 1 August; sword on 5 August) gives the
+  Crusaders one Sudanese unit to move a hex and strike a neighbouring Ayyubid unit.
+- The Genoese sailors: when Richard ends an ordered move in a gap, the town or the citadel while Ayyubids threaten
+  Jaffa, a die may bring one ashore.
+- Banners for all three town hexes at once, each citadel hex held, the enemy camp, and (once) an ordered move ended
+  on the Ayyubid baseline; leaders and Ayyubid heavy cavalry are worth 2. The sea is drawn blue.
+- A unit waiting off the map is never offered a battle (screen test fault).
+
 0.0.103 (29 Dec 2026) - How each special card is played; Varrobot
 - Your hand: each special card (the Tactic cards, the Leadership cards and Scout) has a small "?" in its corner.
   Point at it to read how that card is played in this module: what it orders, what you click and when you are asked.
