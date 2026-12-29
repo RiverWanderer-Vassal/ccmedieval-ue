@@ -33,6 +33,7 @@ public final class Text {
   private Text(String lang) {
     this.lang = lang;
     load(props, "ccmue/i18n/ccmue_" + lang + ".properties");
+    if (!lang.equals("en")) load(props, "ccmue/i18n/ccmue_scen_" + lang + ".properties");   // scenario text (GMT's, so built from the private art repo: tools/get-scenarios.sh)
     if (overrideLoader != null) { try (InputStream in = overrideLoader.apply(lang)) { if (in != null) props.load(new InputStreamReader(in, StandardCharsets.UTF_8)); } catch (IOException ignored) { } }
     base = lang.equals("en") ? null : EN.props;
   }

@@ -17,3 +17,6 @@ shots*/
 
 # GMT scenario text comes from the private art repo (tools/get-scenarios.sh)
 /engine/src/ccmue/scenarios/
+# Their translations too (art-gmt cc-medieval/i18n), and the bundles built from them (tools/i18n/scen.py write)
+/tools/i18n/scen/
+/engine/src/ccmue/i18n/ccmue_scen_*.properties
