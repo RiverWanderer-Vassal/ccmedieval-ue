@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.76 (29 Dec 2026) - Figures
+- Pieces > Figures: a figure for each block, at true scale, cut from each unit's own picture. The group casts one soft
+  shadow on the ground, and a very faint edge falls only on the figures behind. Leaders keep their block, small and behind
+  their unit. The elephants keep their blocks for now.
+- Alt (Option) + click is the pointer again: the flares from 0.0.75 are gone.
+- Shared core v0.149.0.
+
 0.0.75 (29 Dec 2026) - Start here, Find an opponent, flares
 - Start here on the Start Screen (framed in gold): three steps to your first battle against VarRobot. Open the rules,
   look at the Player Aids, then a small battle from the base game with a side drawn at random and a hint window for
