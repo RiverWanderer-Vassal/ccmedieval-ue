@@ -1,5 +1,10 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.93 (29 Dec 2026) - Plain words about dice and turn-based games
+- Player texts say "online dice" where they said "Fair Play dice", "secure dice" or "secure server", and say a
+  turn-based game is "kept online" rather than "on the server". The ⚠ for a roll made on one computer is now
+  explained as "marked ⚠ in the log". In all 11 languages. The privacy notice keeps its facts about our server.
+
 0.0.92 (29 Dec 2026) - Privacy window wording
 - The Privacy window says "Online dice" where it said "Secure dice", in all 11 languages (as the rest of the module).
 
