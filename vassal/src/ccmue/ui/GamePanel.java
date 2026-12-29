@@ -128,13 +128,13 @@ public final class GamePanel extends JPanel {
       @Override public void componentResized(ComponentEvent e) { if (prompt.getWidth() != w) { w = prompt.getWidth(); if (c.game() != null) SwingUtilities.invokeLater(() -> refreshPrompt()); } }
     });
 
-    // both sides share one strip above the battlefield: the side deciding gets most of it, in full; the other is compact.
-    // The strip's height never changes, so the battlefield does not move or rescale between turns.
+    // both sides share one strip above the battlefield, half each (core standard: army bars 50/50); both are compact when
+    // the strip is narrow, so the two bars always look alike (Mark, 29 Dec 2026). The strip's height never changes, so the battlefield does not move or rescale between turns.
     JPanel sides = new JPanel(null) {
       @Override public void doLayout() {
         int w = getWidth(), h = getHeight();
-        double share = leftBar.compact == rightBar.compact ? 0.5 : leftBar.compact ? 0.38 : 0.62;
-        int a = (int) Math.round(w * share);
+        int a = (int) Math.round(w * 0.5);
+        boolean narrow = w < 1300; leftBar.compact = narrow; rightBar.compact = narrow;
         leftBar.setBounds(0, 0, a, h); rightBar.setBounds(a, 0, w - a, h);
       }
       @Override public Dimension getPreferredSize() { return new Dimension(800, StatusBar.H); }
@@ -344,10 +344,6 @@ public final class GamePanel extends JPanel {
     // the left-hand bar is the side whose baseline is at the bottom of the screen
     Side near = board.flipped ? Side.TOP : Side.BOTTOM;
     leftBar.set(g, near); rightBar.set(g, near.other());
-    Decision dd = g.decision();
-    Side deciding = g.phase() == Game.Phase.OVER || g.historySize() == 0 ? null : dd != null && dd.side != null ? dd.side : g.active();
-    boolean lc = deciding != null && deciding != near, rc = deciding != null && deciding == near;
-    if (lc != leftBar.compact || rc != rightBar.compact) { leftBar.compact = lc; rightBar.compact = rc; leftBar.getParent().revalidate(); leftBar.getParent().doLayout(); }
     sideButton.setToolTipText(I18n.t("ui.panel.youArePlaying", c.sideLabel()));
     boolean revealed = g.lastStepRevealed();
     undoRedo.refresh(g.historySize(), lastStepText(g));
@@ -612,7 +608,7 @@ public final class GamePanel extends JPanel {
           if (sc.scoutAlternative()) button(I18n.t("ui.panel.asScout"), () -> { selectedCard = null; act(new Action(Action.Type.PLAY_CARD, sc.name(), "SCOUT")); }, g.scoutOnly(sc) ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL);
           button(I18n.t("ui.panel.cancel"), () -> { selectedCard = null; refresh(); }, ccue.ui.PromptKit.Role.DECLINE);
         }
-        else if (flashText == null) promptText.setText(I18n.t("ui.panel.clickCard", dp));
+        else if (flashText == null) promptText.setText(I18n.t("ui.panel.playCardHint"));   // said once (Mark, 29 Dec 2026)
         break;
       case SCOUT_PICK:
         for (Card sc : d.cards) button(I18n.t("ui.panel.keepCard", I18n.card(sc)), () -> act(new Action(Action.Type.PLAY_CARD, sc.name())), ccue.ui.PromptKit.Role.GO, cardIcon(sc));
@@ -904,11 +900,11 @@ public final class GamePanel extends JPanel {
       if (step < iw / 2 + 2) { slots = have; step = have == 0 ? step0 : Math.min(step0, avail / Math.max(1, have)); }
       int bx = mirror ? 8 : textEdge + textW + gap;
       if (mirror) bx = Math.max(8, textEdge - textW - gap - Math.max(slots * step - (step - iw), 0));
-      int by = compact ? 21 : 19;
+      int by = 21;
       Font lab = new Font("SansSerif", Font.BOLD, compact ? 9 : 10);
       gr.setFont(lab); gr.setColor(Color.WHITE);
       String bl = clip(gr, compact ? have + " / " + need : I18n.t("ui.panel.victoryBanners", have, need), Math.max(40, avail));
-      gr.drawString(bl, bx, compact ? 15 : 13);
+      gr.drawString(bl, bx, compact ? 15 : 16);   // clear of the bar's top edge
       vbArea = new Rectangle(bx - 4, 0, Math.max(gr.getFontMetrics().stringWidth(bl), slots * step - (step - iw)) + 8, by + ih + 4);
       BufferedImage track = slots == need && need >= 5 && need <= 9 ? trackImage(need) : null;   // the 2.2.0 module's victory track
       if (track != null) gr.drawImage(track, bx - 1, by - 1, slots * step - (step - iw) + 2, ih + 2, null);

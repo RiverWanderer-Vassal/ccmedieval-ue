@@ -44,7 +44,11 @@ public final class BoardCanvas extends JComponent {
     if (gm == null) return Art.get("byz_victory_banner.png");
     String sh = gm.scenario.sheet.get(s), col = gm.scenario.colour.get(s);
     String f;
+    // Wars of the Roses: the red rose of Lancaster and the white rose of York (both sides use the Crusader sheet)
+    if ("red".equals(col)) sh = "LANCASTER"; else if ("white".equals(col)) sh = "YORK";
     switch (sh == null ? "" : sh) {
+      case "LANCASTER": f = "lan_marker.png"; break;
+      case "YORK": f = "york_marker.png"; break;
       case "CRUSADER": f = "crus_banner.png"; break;
       case "TURK": case "FATIMID": case "AYYUBID": f = "mide_banner.png"; break;
       case "VIKING": f = "Viking banner.png"; break;
