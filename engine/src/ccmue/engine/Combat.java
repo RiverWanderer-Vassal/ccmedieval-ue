@@ -770,10 +770,13 @@ final class Combat {
           // would cost it a block (its way out is blocked, in part or in full), it ignores them without asking; with no room
           // to retreat at all, it ignores all it may (each flag kept costs a block either way) unless Bravery is offered. Not
           // in a game steered by a classic log (its player chose: the question is asked and the log answers).
-          if (maxIgnore > 0 && g.option(AUTO_IGNORE) && !g.steering) {
-            int need = flags * d.retreat(), reach = reach(g, d, d.hex, need);
-            if (maxIgnore >= flags && reach < need) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
-            if (!canBrave && reach == 0) { ignored = maxIgnore; stage = 3; return run(g); }
+          // Core FlagIgnore decides (standard "Flags a blocked retreat would cost are ignored by themselves", v0.132.0);
+          // Bravery only matters while some flags could not be ignored for free.
+          if (maxIgnore > 0 && g.option(AUTO_IGNORE)) {
+            int need = flags * d.retreat(), reach = g.steering ? need : reach(g, d, d.hex, need);
+            int auto = ccue.engine.FlagIgnore.auto(flags, maxIgnore, reach < need, canBrave && maxIgnore < flags, g.steering);
+            if (auto >= flags) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
+            if (auto > 0) { ignored = auto; stage = 3; g.log("log.autoIgnore", Msg.p(d), auto); return run(g); }
           }
           if (maxIgnore > 0 || canBrave) {
             Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);

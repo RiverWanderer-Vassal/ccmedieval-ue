@@ -1,5 +1,14 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.71 (29 Dec 2026) - Dice that never hide a unit
+- The dice thrown onto the battlefield land as in the other UE modules: beside the target, never on the middle of a
+  hex in the fight and never two in one, so no unit's strength is hidden; all in view, else in two groups. The caption
+  keeps off the fight's hexes too. Only the dice faces are Medieval's own.
+- Each army's bar shows its Command cards in hand (the deck's back) and its Inspired Action tokens, each as an icon
+  with its number.
+- Flags a blocked retreat would cost are ignored by the shared rule: as many as the unit may, unless Bravery could
+  still change the answer. In all 11 languages. Shared core v0.133.0.
+
 0.0.70 (29 Dec 2026) - The army bars, as they should look
 - The two army bars always share the strip half and half, and look alike (both shortened only on a narrow window).
 - The Inspired Action tokens show on each bar as the 2.2 module's token and number again, with its victory track,

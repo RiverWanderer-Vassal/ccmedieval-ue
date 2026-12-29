@@ -1436,6 +1436,7 @@
  "ui.panel.changeSide": "更换阵营…",
  "ui.panel.clickArmy": "点击显示该军队的手牌",
  "ui.panel.clickCard": "{0} — 点击手中的一张卡打出",
+ "ui.panel.cnt.cmd": "手中有{0|other:#张}指挥卡",
  "ui.panel.combatHint": "{0} — 为{1}点击红色目标（显示骰子数）",
  "ui.panel.commandCards": "命令卡",
  "ui.panel.concede": "认输…",

@@ -861,7 +861,6 @@ public final class GamePanel extends JPanel {
       String cmd = g.scenario.commander.get(s);
       String name = I18n.side(g, s) + (cmd != null && !cmd.trim().isEmpty() && !cmd.equalsIgnoreCase("unknown") ? " — " + cmd : "");
       String pl = c.playerName(s);
-      // the Inspired Action tokens as the 2.2.0 module shows them (its token and white number), after the line below
       String clock = c.clockText(s);   // the side's thinking time (online games): after the player, before the state
       String clockShown = clock == null ? null : c.clocksPaused() ? I18n.t("ui.clock.paused", clock) : clock;
       String pre = (pl != null ? pl + " · " : "");
@@ -870,7 +869,7 @@ public final class GamePanel extends JPanel {
       int need = g.bannersNeeded(), have = g.bannersShown(s);   // before the battle: the objectives held on the set-up
       int iw = compact ? 18 : 24, ih = iw, step0 = iw + (compact ? 2 : 4);
       int markers = Math.min(need, 12) * step0 + 20;
-      int tokW = compact ? 30 : 38;   // the token and its number
+      int tokW = compact ? 64 : 76;   // the counts (cards in hand, tokens) and their numbers
       int nameMax = Math.max(60, (mirror ? textEdge : getWidth() - textEdge) - markers), subMax = Math.max(40, nameMax - tokW);
       Font nf = fit(gr, nameF, name, nameMax, compact ? 11 : 13);
       gr.setFont(nf); String shown = clip(gr, name, nameMax);
@@ -885,14 +884,16 @@ public final class GamePanel extends JPanel {
         clockArea = new Rectangle(cx - 3, base - sfm.getAscent() - 2, cw + 6, sfm.getHeight() + 4);
         if (c.clocksPaused()) { gr.setColor(new Color(255, 255, 255, 120)); gr.drawRoundRect(clockArea.x, clockArea.y, clockArea.width, clockArea.height, 6, 6); }
       }
-      BufferedImage tok = tokenImage(), num = g.tokens(s) >= 0 && g.tokens(s) <= 9 ? Art.get("number-white-" + g.tokens(s) + ".png") : null;
-      if (tok != null) {
-        int th = compact ? 13 : 16, tx = mirror ? textEdge - sw - 8 - tokW : textEdge + sw + 8, ty = (compact ? 38 : 42) - th + 2;
-        gr.drawImage(tok, tx, ty, th, th, null);
-        if (num != null) { int nh = th + 2, nw2 = (int) Math.round(num.getWidth() * (double) nh / num.getHeight()); gr.drawImage(num, tx + th + 2, ty - 1, nw2, nh, null); }
-        else { gr.drawString(String.valueOf(g.tokens(s)), tx + th + 3, compact ? 38 : 42); }
-        textW = Math.max(textW, sw + 8 + tokW);
-      }
+      // the side's counts as icons with numbers (core CountIcons, standard "Side bar counts as icons"; Mark, 29 Dec 2026:
+      // "Inspired tokens should be a visible icon and number - similar to CCN counters like Iron Will"): the Command cards
+      // in hand as the deck's back, the Inspired Action tokens as the 2.2 module's token
+      List<ccue.ui.CountIcons.Count> counts = new ArrayList<>();
+      counts.add(new ccue.ui.CountIcons.Count("CMD", g.hand(s).size(), I18n.t("ui.panel.cnt.cmd", g.hand(s).size()), true, Art.get("card_00_back.gif"), null, null, null));
+      counts.add(new ccue.ui.CountIcons.Count("IA", g.tokens(s), tokensText, false, tokenImage(), null, null, null));
+      int cw = ccue.ui.CountIcons.width(gr, counts, compact), base = compact ? 38 : 42;
+      int cx0 = mirror ? textEdge - sw - 10 - cw : textEdge + sw + 10;
+      ccue.ui.CountIcons.paint(gr, counts, cx0, base, compact, null);
+      textW = Math.max(textW, sw + 10 + cw);
       // Victory Banners: a slot for each banner needed, filled with the army's banner block as they are won
       int gap = compact ? 12 : 20;
       int avail = mirror ? textEdge - textW - gap - 8 : getWidth() - (textEdge + textW + gap) - 8;
@@ -914,7 +915,7 @@ public final class GamePanel extends JPanel {
         if (i < have && emb != null) gr.drawImage(emb, px, by, iw, ih, null);
         else { gr.setColor(new Color(255, 255, 255, 80)); gr.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1, new float[] { 3, 3 }, 0)); gr.drawRect(px, by, Math.min(iw - 1, step - 3), ih - 1); }
       }
-      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
+      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(I18n.t("ui.panel.cnt.cmd", g.hand(s).size()))).append(" · ").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("<br>").append(I18n.t("ui.track.click")).append("</i></html>").toString());

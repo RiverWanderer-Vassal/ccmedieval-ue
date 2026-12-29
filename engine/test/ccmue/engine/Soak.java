@@ -58,7 +58,8 @@ public final class Soak {
     Decision dq = g.decision();   // flags never asked about where ignoring all is allowed and the retreat would cost a block (AUTO_IGNORE)
     if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.AUTO_IGNORE) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
       Piece u = g.piece(dq.subject); int fl = (Integer) dq.msg.args[1], need = fl * u.retreat();
-      if (dq.max >= fl && Combat.reach(g, u, u.hex, need) < need) throw new IllegalStateException("asked to ignore flags with a blocked retreat: " + u);
+      boolean braveryMatters = dq.options.contains("BRAVERY") && dq.max < fl;   // core FlagIgnore: a card could change it
+      if (dq.max > 0 && !braveryMatters && Combat.reach(g, u, u.hex, need) < need) throw new IllegalStateException("asked to ignore flags with a blocked retreat: " + u);
     }
     for (Piece p : g.pieces()) {   // the way each piece went (core standard "Moves along a legal route"): hex by hex, to where it is
       List<Board.Hex> r = g.route(p.id);
