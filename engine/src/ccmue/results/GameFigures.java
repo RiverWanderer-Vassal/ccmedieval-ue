@@ -24,6 +24,7 @@ public final class GameFigures {
     for (int i = 0; i < 2; i++) {
       Side s = SIDES[i];
       f.banners[i] = g.banners(s);
+      f.objective[i] = objectiveBanners(g, s);
       f.leaders[i] = leadersLost(g, s);
       f.blocksLost[i] = blocksLost(g, s);
     }
@@ -32,6 +33,16 @@ public final class GameFigures {
     f.winner = g.phase() == Game.Phase.OVER && g.winner() != null && !g.isDraw() ? (g.winner() == Side.TOP ? 0 : 1) : -1;
     f.reason = g.phase() == Game.Phase.OVER ? (g.endReason() != null ? g.endReason() : "banners") : null;
     return f;
+  }
+  /** Banners for objectives (camps, gates, the relic, Viking markers, units leaving by an edge, and hold objectives still
+   *  held at the end; a Scout card's banner does not count), as the game over window's "Objective banners" row
+   *  (report 213: St Albans' King's-hex banner was missing there). */
+  static final Set<String> OBJECTIVE_KEYS = new HashSet<>(Arrays.asList("banner.camp", "banner.campPitched", "banner.gate", "banner.relic", "banner.marker", "banner.exit"));
+  public static int objectiveBanners(Game g, Side s) {
+    int n = 0;
+    for (Msg m : g.bannerLog(s)) if (OBJECTIVE_KEYS.contains(m.key)) n++;
+    if (g.turn() > 0) for (Map.Entry<Integer, Side> e : g.heldView().entrySet()) if (e.getValue() == s) n += g.scenario.holds.get(e.getKey()).banners;
+    return Math.min(n, g.banners(s));
   }
   /** Leaders of side s lost to the enemy (each gave the enemy a banner; one evading off the battlefield is not lost). */
   public static int leadersLost(Game g, Side s) {
