@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.80 (29 Dec 2026) - Scenario browser: commandsandcolors.net records
+- Each battle in the browser shows its historical winner, how many games have been played on commandsandcolors.net, how
+  often each side won and the average banners, as in Napoleonics.
+- A Balance filter: High (each side wins 40-60%), Medium (20-80%), Low (one side over 80%) or Indeterminate (under 30
+  games played there). The browser remembers it with the other filters.
+- Battle notes carry the commandsandcolors.net FAQ for the battle where it has one, and link to its page there (the link
+  went to Ancients' pages before).
+
 0.0.79 (29 Dec 2026) - The Viking battles
 - 13 of the 14 Norse invasions of England battles (commandsandcolors.net) are now ready to play: before, 13 were
   hidden as not ready and in Tettenhall the two armies stood on each other's side. The Saxons are now at the top, as on
