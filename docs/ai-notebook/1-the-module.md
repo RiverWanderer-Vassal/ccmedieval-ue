@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.90: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.95: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.149.0 (9136268)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.151.1 (54d8049)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.90; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.149.0 (9136268))
+- **Version:** 0.0.95; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.151.1 (54d8049))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,21 +18,16 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.90
+### What is new in 0.0.95
 
 ```
-0.0.90 (29 Dec 2026) - My scenarios, the scenario editor, and agreed corrections in competitive games
-- Save scenario… (More › Manual, until the first Command card is played): the battle as it stands, with any changes
-  made in Manual, saved as a scenario of your own in Documents/CCMUE Scenarios. No players or seats are saved.
-- The scenario browser lists your own scenarios under My scenarios, and New scenario… opens the scenario editor on an
-  empty battlefield or a copy of the battle chosen.
-- The editor: terrain, units, Leaders and place names by clicking the battlefield; each side's name, army, block
-  colour, Command cards, Inspired Action tokens and sheet, commander and who moves first; the whole scenario text for
-  anything the tools don't cover. What it saves is read back by the module's own scenario reader, so it plays.
-- A game started from one of your scenarios carries its text, so your opponent need not have the file.
-- Competitive games: a hand correction is made only with your opponent's agreement, so only while they are connected
-  (as in Napoleonics). Going back to the rules from Manual never needs their agreement.
-- In all 11 languages.
+0.0.95 (29 Dec 2026) - Length filter and Orders used
+- Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
+  hours, judged by the banners needed to win), kept with the other filters.
+- The game over window shows Orders used for each side: units ordered that then moved or battled, out of all the
+  units ordered (as in Napoleonics).
+- Shared core v0.151.1: the Privacy window falls back to its English wherever a text is missing, and core's own
+  words about dice say "online dice".
 ```
 
 ### Materials in the module
@@ -82,7 +77,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 219
 
-**Translations (keys per language):** da 2247, de 2247, en 2233, es 2247, fr 2247, it 2247, ja 2247, ko 2247, nl 2247, pl 2247, scen_da 1277, scen_de 1277, scen_es 1277, scen_fr 1277, scen_it 1277, scen_ja 1277, scen_ko 1277, scen_nl 1277, scen_pl 1277, scen_zh 1277, zh 2247
+**Translations (keys per language):** da 2276, de 2276, en 2262, es 2276, fr 2276, it 2276, ja 2276, ko 2276, nl 2276, pl 2276, scen_da 1277, scen_de 1277, scen_es 1277, scen_fr 1277, scen_it 1277, scen_ja 1277, scen_ko 1277, scen_nl 1277, scen_pl 1277, scen_zh 1277, zh 2276
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 118 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 

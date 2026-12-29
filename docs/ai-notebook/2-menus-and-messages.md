@@ -25,6 +25,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - the relic [banner.relic]
 - a Scout card exchanged [banner.scout]
 - a banner held from the start [banner.start]
+- a baggage wagon destroyed [banner.wagon]
 
 ## bfa
 
@@ -177,7 +178,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## intro.data
 
 - Your data [intro.data.head]
-- Like most online games, the module sends a little standard information: the dice of games played with Fair Play (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold. [intro.data.text]
+- Like most online games, the module sends a little standard information: the dice of games played with online dice (kept without your name), a check for a newer version, and, when you choose to send one as a game closes or after a crash, a test report with its log and the players' comments (the game files kept private). Anything you choose to send with a problem report goes too. It is used only to improve the module and so that your feedback reaches us, and it is never sold. [intro.data.text]
 
 ## intro.look
 
@@ -217,7 +218,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - F8 [intro.tip.commentKey]
 - Rest the pointer on a unit, a Leader, a hex or a card to see its rules: how it moves and battles, and what the terrain does. [intro.tip.hover]
 - Hover [intro.tip.hoverKey]
-- On the Start Screen: it lists the games open on the server. Pick one and take the free side. The chat works as in any Vassal module. [intro.tip.join]
+- On the Start Screen: it lists the games open online. Pick one and take the free side. The chat works as in any Vassal module. [intro.tip.join]
 - Join a game [intro.tip.joinKey]
 - Something wrong? Send it from here with the game attached. No account needed. [intro.tip.report]
 - Help › Report an issue [intro.tip.reportKey]
@@ -270,6 +271,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Templar Foot Knight Infantry [kind.TK]
 - Turcopole Light Bow Cavalry [kind.TLBC]
 - Warrior Infantry [kind.W]
+- Baggage Wagon [kind.WAGON]
 
 ## leader
 
@@ -460,6 +462,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} — turn {1} [log.turn]
 - {0} changes sides and now fights for {1}. [log.turncoat]
 - {0} loses its order: its leader has left it. [log.unitLosesOrder]
+- {1} destroys {0} at {2}. [log.wagonDestroyed]
 - {0} defends the wall and strikes first. [log.wallStrikesFirst]
 - {0} wins the battle! [log.wins]
 - {0} comes out of the woods at {1}. [log.woodsAmbush]
@@ -823,7 +826,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## setup.share
 
 - What may the module send? [setup.share.head]
-- Dice are rolled on a secure server and may be tracked against the game. Voice recording for feedback is asked in each test game. [setup.share.note]
+- With online dice, every roll is made online and recorded with the game. Voice recording for feedback is asked in each test game. [setup.share.note]
 - Game results [setup.share.results]
 - The scenario, sides and score of each finished game, for the ladder and statistics. [setup.share.results.text]
 - Put my commandsandcolors.net name on my results [setup.share.resultsName]
@@ -1015,6 +1018,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.about
 
+- Close [ui.about.close]
 - About {0} [ui.about.menu]
 
 ## ui.ai
@@ -1096,6 +1100,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Impassable. [ui.aid.terrain.WATER]
 - Under a treacherous noble ({0}) [ui.aid.treachery]
 - Under Oxford: may turn on its own side when it attacks [ui.aid.treason]
+- Not a unit: never battles and is never attacked. A unit sharing its hex rolls one die fewer; entering its hex ends a move. Blocks line of sight. [ui.aid.wagon]
 - War machine: moves or battles; its crew may escape when it is eliminated [ui.aid.warMachine]
 - 4 at full strength, else 3 [ui.aid.warriorDice]
 - 1, or 2 charging into Close Combat [ui.aid.warriorMove]
@@ -1237,6 +1242,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The Command cards are dealt online, so neither computer holds the other player's hand: your opponent's cards are only backs until they are played. Needs online dice; untick for a casual game. Not used against the computer, in solo games, or in battles whose special rules look at a hand's cards or put a drawn card back in the deck. [ui.browser.hiddenHandsTip]
 - Historical winner: {0} [ui.browser.historicalWinner]
 - Join an open game… [ui.browser.joinGame]
+- Length: [ui.browser.len]
+- Up to 2 hours (9–12 banners) [ui.browser.len.120]
+- Up to 3 hours (13+ banners) [ui.browser.len.180]
+- Up to 45 min (under 6 banners) [ui.browser.len.45]
+- Up to 90 min (6–8 banners) [ui.browser.len.90]
+- Any [ui.browser.len.all]
+- Show only scenarios of about this length, judged by the banners needed to win. [ui.browser.lenTip]
 - My scenarios [ui.browser.myScenarios]
 - An empty battlefield [ui.browser.newBlank]
 - A copy of {0} [ui.browser.newCopy]
@@ -1301,7 +1313,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Attached to: {0} [ui.browser.tours.with]
 - Tours: [ui.browser.toursLabel]
 - Turn-based [ui.browser.turnBased]
-- Play by turns, at your own pace: each move is kept on the server, so there are no files to swap. Your opponent opens the game with Turn-based games… (Tools menu or the Start Screen). Signed in with Discord, you can invite them by name, and each of you is pinged when it is your move. The dice are rolled on the server. Against a person only. [ui.browser.turnBasedTip]
+- Play by turns, at your own pace: each move is kept online, so there are no files to swap. Your opponent opens the game with Turn-based games… (Tools menu or the Start Screen). Signed in with Discord, you can invite them by name, and each of you is pinged when it is your move. The dice are rolled online. Against a person only. [ui.browser.turnBasedTip]
 - Ultimate Edition v{0} — rules-enforced [ui.browser.version]
 - v [ui.browser.versus]
 - Victory: {0|one:# Victory Banner|other:# Victory Banners} [ui.browser.victory]
@@ -1447,8 +1459,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.discord
 
-- Asking the server… [ui.discord.checking]
-- The server could not be asked ({0}). [ui.discord.failed]
+- Checking… [ui.discord.checking]
+- Discord could not be reached ({0}). [ui.discord.failed]
 - Sign in with Discord [ui.discord.link]
 - Approve in your browser, then press Refresh. [ui.discord.linkOpened]
 - Linked to Discord as {0}. [ui.discord.linkedAs]
@@ -1459,7 +1471,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - No notes [ui.discord.modeNone]
 - New games: [ui.discord.newGames]
 - Discord is not linked. [ui.discord.notLinked]
-- Discord notes are not switched on on the server yet. [ui.discord.notSetUp]
+- Discord notes are not available yet. [ui.discord.notSetUp]
 - Refresh [ui.discord.refresh]
 - {0} {1} – {2} {3} [ui.discord.score]
 - Your sign-in and your notes go through the Vassal Integration Services Discord server: join it with the button on the page that opens when you sign in. Each turn-based game opens a channel there that names itself (for example "CCM · Hastings · Mark v Geoff · Game 1"). When it is your move, only you are pinged in it, with a button back into the game; others hear nothing unless they choose to follow the channel. A game with no channel sends you a direct message instead. The channel closes 48 hours after the game ends. Chatting there is optional. Anticipated moves are never shown. [ui.discord.shareServer]
@@ -1540,14 +1552,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.fairplay
 
-- Fair Play: your Discord account is banned from the Vassal Integration Services server, so it can't use Fair Play dice. Your rolls are made on this computer and marked as not secured (⚠). Ask the module's maintainer if you think this is a mistake. [ui.fairplay.banned]
-- this Discord account is banned from Fair Play [ui.fairplay.bannedWhy]
-- Fair Play dice [ui.fairplay.secureTitle]
-- Fair Play dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked as not secured (⚠). Sign in now, and your next games use Fair Play dice again. [ui.fairplay.signInAsk]
-- Not now (roll here, not secured) [ui.fairplay.signInNo]
-- sign in with Discord to use Fair Play dice [ui.fairplay.signInWhy]
+- Online dice: your Discord account is banned from the Vassal Integration Services Discord, so it can't use online dice. Your rolls are made on this computer and marked ⚠ in the log. Ask the module's maintainer if you think this is a mistake. [ui.fairplay.banned]
+- this Discord account is banned from online dice [ui.fairplay.bannedWhy]
+- Online dice [ui.fairplay.secureTitle]
+- Online dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked ⚠ in the log. Sign in now, and your next games use online dice again. [ui.fairplay.signInAsk]
+- Not now (roll on this computer, marked ⚠) [ui.fairplay.signInNo]
+- sign in with Discord to use online dice [ui.fairplay.signInWhy]
 - Sign in with Discord… [ui.fairplay.signInYes]
-- Signed in with Discord: your next games use Fair Play dice again. [ui.fairplay.signedIn]
+- Signed in with Discord: your next games use online dice again. [ui.fairplay.signedIn]
 
 ## ui.feedback
 
@@ -1743,6 +1755,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Dice: hits / expected (luck) [ui.flow.row.luck]
 - Hits rolled against the hits expected from the dice thrown (each face's chance), as the results summary counts them. Over 100%: luckier than average. [ui.flow.row.luckTip]
 - Objective banners [ui.flow.row.objective]
+- Orders used [ui.flow.row.ordersUsed]
+- Units ordered that then moved or battled, out of all the units ordered. The rest were given an order and did nothing with it. [ui.flow.row.ordersUsedTip]
+- {0} of {1} [ui.flow.row.ordersUsedVal]
 - Online, change seats with your opponent first (the side button), then choose Play again. [ui.flow.swapOnline]
 - 4. Blocks lost: fewer wins [ui.flow.tie.BLOCKS]
 - 3. Leaders and Guard infantry or cavalry lost (Old Guard twice): fewer wins [ui.flow.tie.LEADERS]
@@ -2278,12 +2293,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.privacy
 
-- When a game uses secure dice, the dice are rolled on our server so neither player can change them. The server keeps each game's rolls, without your name, for 12 months, so the players can check them. [ui.privacy.fair]
+- Back to the summary [ui.privacy.back]
+- When a game uses online dice, the dice are rolled on our server so neither player can change them. The server keeps each game's rolls, without your name, for 12 months, so the players can check them. [ui.privacy.fair]
 - Online dice [ui.privacy.fairHead]
-- Dice are rolled on a secure server and may be tracked against the game. [ui.privacy.fairNote]
+- With online dice, every roll is made online and recorded with the game. [ui.privacy.fairNote]
+- Full details [ui.privacy.full]
 - These modules are made and run by Mark Benson. They send information only for the features below, and anything you choose to send to improve the software. Where something is kept on our server, the section says what and for how long. [ui.privacy.intro]
-- ui.privacy.kept [ui.privacy.keptHead]
-- ui.privacy.learn [ui.privacy.learnHead]
+- When you sign in with Discord, our server keeps your progress (for example, the lessons you finished and the games of a test you played) and the GMT boxes you say you own with your account, so they follow you from computer to computer. They are used only to run these features, never shared, and deleted with your account once a year passes without your using the modules signed in. [ui.privacy.kept]
+- Kept with your Discord sign-in [ui.privacy.keptHead]
+- Game files sent for support may also be used to teach the module's computer opponent how people play. Only the moves are used (which units were ordered and where they went), turned into counts with no names, and the counts that go into the module cannot be traced back to any player or game. To give more weight to stronger play, a player's Vassal name may be matched with published league and tournament results while this is done. The files are not used to train any outside AI model, and they are kept no longer than they would be for support. To leave your games out, turn test reports off, or ask through Help › Report an issue (choose "Request"); games already counted cannot be taken out, because the counts hold no names. [ui.privacy.learn]
+- Teaching the computer opponent [ui.privacy.learnHead]
 - Privacy [ui.privacy.link]
 - Privacy… [ui.privacy.menu]
 - This opens a public issue on GitHub with what you write, your computer's details and the game files and picture the module adds. An email you give stays private and is used only to reply to you. [ui.privacy.report]
@@ -2293,7 +2312,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Your data [ui.privacy.rightsHead]
 - Our server, on Cloudflare, sees your internet address when the module contacts it. It uses it only to stop floods of requests and forgets it within 3 days. [ui.privacy.server]
 - Server records [ui.privacy.serverHead]
-- ui.privacy.sum.dice [ui.privacy.sum.sold]
+- Our server forgets your internet address within 3 days. [ui.privacy.sum.address]
+- Questions about your data? Ask through Help › Report an issue (choose "Request"). [ui.privacy.sum.ask]
+- Online dice: each game's rolls are kept for 12 months, without your name, so the players can check them. [ui.privacy.sum.dice]
+- Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move. [ui.privacy.sum.discord]
+- Game files you send for support are kept privately, seen only by those fixing the modules. [ui.privacy.sum.files]
+- Your progress and the GMT boxes you say you own are kept with your Discord sign-in, and deleted once a year passes without use. [ui.privacy.sum.kept]
+- Game files sent for support may also teach the computer opponent how people play: only the moves are used, as counts with no names. [ui.privacy.sum.learn]
+- Reports and feedback go on a public issue. An email you give stays private. [ui.privacy.sum.report]
+- Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them. [ui.privacy.sum.sold]
+- Privacy in short [ui.privacy.sumHead]
 - The module can send a game's files privately for support: a test report when you choose to send one (the game's logs and your comments), and a game's files when you agree to send them to help with a problem. They are used only to find and fix faults in the modules. Any issue opened is public, but these files (which hold the players' Vassal names and chat) are kept privately and seen only by those fixing the modules. You can turn test reports off in Preferences. [ui.privacy.test]
 - Game files sent for support (test reports and help) [ui.privacy.testHead]
 - Privacy [ui.privacy.title]
@@ -2470,20 +2498,20 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Both sides of this game are taken. [ui.server.full]
 - {0}, {1} (game {2}) [ui.server.listLine]
 - Turn-based games… [ui.server.menu]
-- Your turn-based games, held on the server, or a code from your opponent: open one and play your part. No files to swap. [ui.server.menuTip]
-- No game on the server has that code. [ui.server.noRoom]
-- The game could not be held on the server ({0}): it goes on with log files sent by email. [ui.server.notOpened]
+- Your turn-based games, kept online, or a code from your opponent: open one and play your part. No files to swap. [ui.server.menuTip]
+- No turn-based game has that code. [ui.server.noRoom]
+- The turn-based game could not be opened online ({0}): it goes on with log files sent by email. [ui.server.notOpened]
 - Nothing was answered for you in this game. [ui.server.nothingAssumed]
-- This turn-based game is held on the server: no files to swap.Give your opponent this code. They open it with Turn-based games… (Tools menu, or the Start Screen). [ui.server.opened]
+- This turn-based game is kept online: no files to swap.Give your opponent this code. They open it with Turn-based games… (Tools menu, or the Start Screen). [ui.server.opened]
 - You ran out of time for this move: your opponent may now claim the game. Play your move to carry on. [ui.server.outOfTimeMe]
 - {0} ran out of time for their move. Claim the game (out of time) in the Tools menu ends it as your win; or wait for them to play. [ui.server.outOfTimeThem]
 - Open which game? [ui.server.pick]
 - Playing back {0} moves made since you last had this game. [ui.server.playBack]
 - Playing back 1 move made since you last had this game. [ui.server.playBack1]
-- The server refused a move ({0}). This game is brought into line with the server. [ui.server.refused]
-- This game was removed from the server after a long time with no move, so it has left your list. [ui.server.removed]
-- Removed from the server after a long time with no move, and from your list: {0}. [ui.server.removedChat]
-- Your move did not reach the server ({0}); the module keeps trying. [ui.server.sendFailed]
+- A move was not accepted ({0}). This game is brought back in line with the game kept online. [ui.server.refused]
+- This game was removed after a long time with no move, so it has left your list. [ui.server.removed]
+- Removed after a long time with no move, and from your list: {0}. [ui.server.removedChat]
+- Your move did not get through ({0}); the module keeps trying. [ui.server.sendFailed]
 - 1 day [ui.server.timer1]
 - 3 days [ui.server.timer3]
 - 30 days [ui.server.timer30]
@@ -2491,7 +2519,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - How long may each player take over a move? Half way, the player to move gets a Discord reminder; when the time runs out, the opponent may claim the game. [ui.server.timerAsk]
 - Move timer: {0} days a move. This move is due by {1}. [ui.server.timerChat]
 - Move timer [ui.server.timerTitle]
-- the server can't be reached [ui.server.unreachable]
+- the turn-based games can't be reached [ui.server.unreachable]
 - Your move: {0} turn-based games [ui.server.waiting]
 - Your move: 1 turn-based game [ui.server.waiting1]
 - Your move in {0} turn-based games: Tools › Turn-based games… [ui.server.waitingChat]
@@ -2502,20 +2530,20 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.signin
 
 - Discord's own sign-in page opens in your web browser, not in the Discord app. If it asks for your Discord password and you don't have it to hand, choose Log in with QR Code there and scan the code with the Discord app on your phone. [ui.signin.browser]
-- Asking the server… [ui.signin.checking]
+- Checking… [ui.signin.checking]
 - Close [ui.signin.close]
-- The server could not be asked ({0}). [ui.signin.failed]
+- Discord could not be reached ({0}). [ui.signin.failed]
 - Sign in with Discord [ui.signin.link]
 - Sign in with Discord… [ui.signin.menu]
-- Sign in with Discord: Fair Play dice know who started a game, as the Vassal Integration Services server's rules need. [ui.signin.menuTip]
-- Discord sign-in is not switched on on the server yet. [ui.signin.notSetUp]
+- Sign in with Discord: online dice know who started a game, as the Vassal Integration Services rules need. [ui.signin.menuTip]
+- Discord sign-in is not available yet. [ui.signin.notSetUp]
 - Not signed in with Discord. [ui.signin.notSignedIn]
 - Approve in your browser. This window sees it by itself and closes. [ui.signin.opened]
 - Refresh [ui.signin.refresh]
 - Signed in with Discord as {0}. [ui.signin.signedInAs]
 - Sign in with Discord [ui.signin.title]
 - Unlink [ui.signin.unlink]
-- Fair Play dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
+- Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
 
 ## ui.tag
 
@@ -2639,13 +2667,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.where
 
 - Turn-based [ui.where.EMAIL]
-- The game is held on the server: play your turn when it suits you, your opponent plays theirs, no files to swap. Give your opponent the game's code when it opens. [ui.where.EMAILTip]
+- The game is kept online: play your turn when it suits you, your opponent plays theirs, no files to swap. Give your opponent the game's code when it opens. [ui.where.EMAILTip]
 - Here [ui.where.HERE]
 - On this computer: solo, two players at one screen, or against the computer [ui.where.HERETip]
 - Real-time [ui.where.ONLINE]
 - Start the battle opens it in a room of its own on the Vassal server; the first player who comes in plays you. [ui.where.ONLINETip]
 - Solo and computer-opponent games are played on this computer: choose a side and a human opponent to play real-time or turn-based [ui.where.soloTip]
-- Where the game is played: here on this computer, real-time with both players at the table, or turn-based on the server [ui.where.tip]
+- Where the game is played: here on this computer, real-time with both players at the table, or turn-based online [ui.where.tip]
 
 ## ui.window
 
@@ -2655,6 +2683,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## unit
 
 - {0} {1} unit [unit.named]
+- {0} {1} [unit.namedWagon]
 - {0} ({1}) [unit.special]
 
 ## update
