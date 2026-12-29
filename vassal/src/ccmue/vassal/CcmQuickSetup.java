@@ -65,4 +65,6 @@ final class CcmQuickSetup implements QuickSetupGame {
   @Override public boolean offers(Profile.Units u) { return u == Profile.Units.BLOCKS; }
   @Override public boolean offersOpponent() { return false; }
   @Override public boolean offersComputer() { return computer; }
+  /** GMT's boxes (as CCN UE): the Base Game and Expansion #1, asked in the Quick setup; the Guest asks nothing. */
+  @Override public java.util.List<String> boxes() { return ccmue.ui.Edition.GUEST ? java.util.Collections.emptyList() : ccmue.ui.GmtBoxes.names(); }
 }

@@ -91,6 +91,26 @@ public final class Scenario {
   public final List<String> problems = new ArrayList<>();
   /** The scenario plays as published: no TODO left in its conversion, a set-up the rules engine accepts. */
   public boolean ready() { return problems.isEmpty(); }
+  /**
+   * GMT's boxes (Mark, 24 Dec 2026, as CCN UE: GMT asks that one player in each game owns the game): 0 the Base Game, 1
+   * Expansion #1: Crusades Mid-Eastern Battles I. Read from what the battle puts on the table, not from its book: the
+   * Crusades box's blocks (its own unit types: Auxilia Bow, Crossbow Infantry, the Foot Knights, Turcopoles, the Heavy
+   * Knight Cavalry and the Military Orders), its Relic marker and its Inspired Action sheets (Crusader, Ayyubid, Fatimid,
+   * Seljuk Turk), and every battle of the expansion's own book. Units no GMT box holds (the Community battles' elephants,
+   * artillery, hand gunners, mounted crossbows) ask for no box; nor do more units of a type than the boxes hold.
+   */
+  public static final Set<Kind> CRUSADES_KINDS = EnumSet.of(Kind.AB, Kind.MXB, Kind.K, Kind.TK, Kind.HK, Kind.TLBC, Kind.HKC, Kind.THKC, Kind.HHKC);
+  public static final Set<String> CRUSADES_SHEETS = new TreeSet<>(Arrays.asList("CRUSADER", "AYYUBID", "FATIMID", "TURK"));
+  public SortedSet<Integer> boxesNeeded() {
+    SortedSet<Integer> b = new TreeSet<>(); b.add(0);
+    boolean cru = collection.startsWith("Expansion #1");
+    for (UnitDef u : units) if (CRUSADES_KINDS.contains(u.kind) || u.relic) cru = true;
+    for (String sh : sheet.values()) if (sh != null && CRUSADES_SHEETS.contains(sh)) cru = true;
+    if (cru) b.add(1);
+    return b;
+  }
+  /** The boxes this battle needs that {@code owned} lacks. */
+  public SortedSet<Integer> boxesMissing(Set<Integer> owned) { SortedSet<Integer> m = boxesNeeded(); m.removeAll(owned); return m; }
   public final String source;
 
   private Scenario(String src) { source = src; }

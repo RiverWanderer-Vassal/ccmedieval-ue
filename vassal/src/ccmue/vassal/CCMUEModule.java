@@ -49,7 +49,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.51";
+  public static final String VERSION = "0.0.52";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -447,6 +447,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         .add("ui.rules.base", "-", RULES_BASE_URL).add("ui.rules.crusades", "-", RULES_CRUSADES_URL)
         .menu("ui.rules.menu", GameModule.getGameModule().getPlayerWindow());
     if (rules != null) mm.addToSection("Documentation.Module", rules);
+    if (!Edition.GUEST) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.find.menu")) {   // core Boxes ("Buy the game")
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccmue.ui.GmtBoxes.show(GameModule.getGameModule().getPlayerWindow()); }
+    }));
     // Help › Ask AI, just after Rules (core AiNotebooks, standards "Ask AI", as CCA and CCN): the AI notebook for the rules and
     // for using the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("ccm").
     mm.addToSection("Documentation.Module", AI_NOTEBOOKS.menu(k -> I18n.t("ui." + k), () -> null, this::aiContext));
@@ -788,6 +791,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
         (code, side) -> { claimSide(side); startNew(code, ref[0].chosenOptions()); server.wanted = ref[0].turnBased() && !computerGame(); });
     ref[0] = b; browser = b;
+    b.mayStart = sc -> ownsBoxesFor(sc, ref[0]);   // GMT's boxes (as CCN UE)
     Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME);
     b.setVassalName(rn == null ? null : rn.toString());   // finds the player in a tournament's list
     b.addBack(StartScreen.backButton(this));   // ‹ Start Screen, top left
@@ -1339,6 +1343,47 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         p -> { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } if (StartScreen.card != null && StartScreen.card.isShowing()) StartScreen.show(this); });
     if (d != null) ccue.ui.OneWindow.track("ccm.quicksetup", d);
   }
+
+  // ---------------------------------------------------------------- GMT's boxes (as CCN UE; Mark, 24 Dec 2026)
+  /**
+   * What a battle started from the browser may do: "play", "ask" (no boxes answer yet: ask, then start) or "lock". Only a
+   * battle played alone (both sides, or against the computer) needs its boxes owned; with another person one owner at the
+   * table is enough, which the module takes on trust (Mark, 24 Dec 2026). Community battles follow the same rule.
+   */
+  static String boxesDecision(boolean alone, Scenario sc, java.util.Set<Integer> owned) {
+    if (!alone) return "play";
+    if (sc.boxesMissing(owned == null ? java.util.Collections.singleton(0) : owned).isEmpty()) return "play";
+    return owned == null ? "ask" : "lock";
+  }
+  boolean ownsBoxesFor(Scenario sc, ScenarioBrowser b) {
+    if (Edition.GUEST || GraphicsEnvironment.isHeadless() || quickSetup == null || b == null || sc == null) return true;
+    java.util.Set<Integer> owned = quickSetup.owned();
+    String how = boxesDecision(b.playsSolo(), sc, owned);
+    if ("play".equals(how)) return true;
+    java.awt.Window w = GameModule.getGameModule().getPlayerWindow();
+    if ("ask".equals(how)) {   // never asked: ask now, then try the battle again
+      quickSetup.askBoxes(w, quickSetupGame(), o -> { savePrefs(); if (o != null) SwingUtilities.invokeLater(b::pressStart); });
+      return false;
+    }
+    java.util.SortedSet<Integer> miss = sc.boxesMissing(owned);
+    StringBuilder html = new StringBuilder("<html><body style='width:420px'><p>").append(I18n.t("ui.boxes.lockIntro")).append("</p><ul>");
+    for (int i : miss) html.append("<li>").append(ccmue.ui.GmtBoxes.title(i).replace("&", "&amp;").replace("<", "&lt;")).append("</li>");
+    html.append("</ul><p>").append(I18n.t("ui.boxes.lockPerson")).append("</p></body></html>");
+    JDialog d = new JDialog(w, I18n.t("ui.boxes.lockTitle"), java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+    JPanel p = new JPanel(new BorderLayout(10, 10)); p.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+    p.add(new JLabel(html.toString()), BorderLayout.CENTER);
+    JPanel bs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+    int[] pick = { 0 };
+    JButton find = new ccue.ui.ReadableButton(I18n.t("ui.boxes.find")), change = new ccue.ui.ReadableButton(I18n.t("ui.boxes.change")), close = new ccue.ui.ReadableButton(I18n.t("ui.boxes.close"));
+    find.addActionListener(e -> ccmue.ui.GmtBoxes.show(find));
+    change.addActionListener(e -> { pick[0] = 1; d.dispose(); }); close.addActionListener(e -> d.dispose());
+    bs.add(find); bs.add(change); bs.add(close);
+    p.add(bs, BorderLayout.SOUTH); d.setContentPane(p); d.getRootPane().setDefaultButton(close);
+    d.pack(); d.setLocationRelativeTo(w); d.setVisible(true);
+    if (pick[0] == 1) quickSetup.askBoxes(w, quickSetupGame(), o -> { savePrefs(); if (o != null && sc.boxesMissing(o).isEmpty()) SwingUtilities.invokeLater(b::pressStart); });
+    return false;
+  }
+  static void savePrefs() { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } }
 
   // ---------------------------------------------------------------- Discord status (core UeDiscordStatus, as CCN, CCA and CCSB UE)
   /** The Discord asset key of this module's box art in the shared "Vassal" Discord application. */

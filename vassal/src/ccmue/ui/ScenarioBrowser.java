@@ -170,6 +170,15 @@ public final class ScenarioBrowser extends JPanel {
   /** The way back to the Start Screen, at the top left (core FrontDoor.backButton). */
   public void addBack(JComponent back) { JPanel w = new JPanel(new GridBagLayout()); w.setOpaque(false); w.add(back); titleRow.add(w, BorderLayout.WEST); }
   Scenario selected;
+  /** Asked before a battle starts (GMT's boxes, as CCN UE); false keeps the browser open. */
+  public java.util.function.Predicate<Scenario> mayStart;
+  /** Presses Start again (after the boxes question was answered). */
+  public void pressStart() { start.doClick(); }
+  /** The player plays alone: both sides, or against the computer (GMT's boxes: a battle played alone needs them owned). */
+  public boolean playsSolo() {
+    JRadioButton s = sideButtons.get(SOLO);
+    return (s != null && s.isSelected()) || (opponent.isEnabled() && opponent.getSelectedIndex() > 0);
+  }
   final Set<String> taken = new HashSet<>();
   final Map<String, BufferedImage> previews = new LinkedHashMap<String, BufferedImage>(8, 0.75f, true) {
     @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> e) { return size() > 6; }
@@ -285,6 +294,7 @@ public final class ScenarioBrowser extends JPanel {
       if (selected == null || !selected.ready()) return;
       String side = SOLO;
       for (Map.Entry<String, JRadioButton> en : sideButtons.entrySet()) if (en.getValue().isSelected()) side = en.getKey();
+      if (mayStart != null && !mayStart.test(selected)) return;   // GMT's boxes (the module's lock or its question)
       onStart.accept(selected.code, side);
     });
     bottom.add(start, BorderLayout.EAST);
