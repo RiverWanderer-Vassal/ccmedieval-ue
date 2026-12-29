@@ -928,6 +928,7 @@
  "ui.bug.moduleReplaced": "Modulfilen blev erstattet, mens Vassal havde den åben (en ny version blev installeret), så dele af spillet kan ikke længere indlæses, og regler kan blive sprunget over. Gem, afslut Vassal og start det igen; din spillog genåbner spillet.",
  "ui.bug.report": "Rapportér på GitHub…",
  "ui.bug.title": "Noget gik galt",
+ "ui.cardplay.acknowledge": "Klik eller træk til I SPIL, eller træk det til side",
  "ui.chat.detach": "Chat i sit eget vindue",
  "ui.chat.detachTip": "Chatten i et vindue, du kan placere hvor som helst, også på en anden skærm. Luk det for at sætte chatten tilbage.",
  "ui.chat.dock": "Tilbage i hovedvinduet",

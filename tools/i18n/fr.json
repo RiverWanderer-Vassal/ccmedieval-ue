@@ -928,6 +928,7 @@
  "ui.bug.moduleReplaced": "Le fichier du module a été remplacé pendant que Vassal l'avait ouvert (une nouvelle version a été installée) : des parties du jeu ne peuvent plus se charger et des règles risquent d'être sautées. Enregistrez, quittez Vassal et relancez-le ; le journal de la partie la rouvre.",
  "ui.bug.report": "Signaler sur GitHub…",
  "ui.bug.title": "Un problème est survenu",
+ "ui.cardplay.acknowledge": "Cliquez ou glissez vers EN JEU, ou écartez-la en la glissant",
  "ui.chat.detach": "Discussion dans sa propre fenêtre",
  "ui.chat.detachTip": "La discussion dans une fenêtre à placer où vous voulez, même sur un autre écran. Fermez-la pour remettre la discussion en place.",
  "ui.chat.dock": "Retour dans la fenêtre principale",
