@@ -9,7 +9,7 @@ import ccmue.engine.Types.*;
 import java.util.*;
 
 /**
- * VarRobot, CCM UE's computer opponent (first level, "Standard"): a heuristic player on core's {@code ccue.ai.Bot}
+ * Varrobot, CCM UE's computer opponent (first level, "Standard"): a heuristic player on core's {@code ccue.ai.Bot}
  * seam, ported from CCA UE's HeuristicBot (the bot thread's first level for CCA, itself from CCN's) and fitted to
  * Medieval's rules. It answers every decision of the standard game:
  * <ul>

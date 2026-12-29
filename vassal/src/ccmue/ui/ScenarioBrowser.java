@@ -255,7 +255,7 @@ public final class ScenarioBrowser extends JPanel {
     }
     return o;
   }
-  /** Opponent: a person, or the computer (VarRobot), when the module has computer players. */
+  /** Opponent: a person, or the computer (Varrobot), when the module has computer players. */
   final JComboBox<String> opponent = new JComboBox<>();
   final List<String> opponentLevels = new ArrayList<>();
   String moduleVersion;

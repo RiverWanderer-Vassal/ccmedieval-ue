@@ -7,7 +7,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * The CCM bot (VarRobot) measured with core's harness ({@code ccue.ai.Match}): the bot on each side in turn against an opponent,
+ * The CCM bot (Varrobot) measured with core's harness ({@code ccue.ai.Match}): the bot on each side in turn against an opponent,
  * in every ready standard-board scenario given (or all of them). Every game must end and replay identically.
  *
  *   java -cp <classes> ccmue.engine.BotMatch [games per scenario and side, default 2] [--scen all|<code>,<code>...]
@@ -49,7 +49,7 @@ public final class BotMatch {
     int shown = 0;
     for (Map.Entry<String, int[]> e : per.entrySet()) if (e.getValue()[0] < e.getValue()[1] && shown++ < 40) System.out.printf("%-6s bot won %d/%d%n", e.getKey(), e.getValue()[0], e.getValue()[1]);
     for (String p : t.problems) System.out.println("  " + p);
-    System.out.println("scenarios " + per.size() + " (not ready: " + skipped + "); " + t.report("CCM VarRobot", vs) + String.format(Locale.ROOT, " (%.0f s)", (System.currentTimeMillis() - t0) / 1000.0));
+    System.out.println("scenarios " + per.size() + " (not ready: " + skipped + "); " + t.report("CCM Varrobot", vs) + String.format(Locale.ROOT, " (%.0f s)", (System.currentTimeMillis() - t0) / 1000.0));
     System.out.println("random fallbacks by decision: " + t.fallbackKinds);
     System.out.println("bot's choices: " + reasons);
     if (!t.clean()) System.exit(1);
