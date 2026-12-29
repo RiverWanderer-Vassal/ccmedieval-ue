@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.108: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.111: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.157.0 (4d54bb9)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.158.0 (0d8b3f3)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.108; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.157.0 (4d54bb9))
+- **Version:** 0.0.111; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.158.0 (0d8b3f3))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,22 +18,19 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.108
+### What is new in 0.0.111
 
 ```
-0.0.108 (29 Dec 2026) - GMT view, sharp Inspired Action sheets
-- Scenario browser: a GMT view button by the map shows GMT's own printed set-up map for the 39 battles GMT published
-  (base game and Crusades), cut from the rule books at their full resolution. Other battles grey the button out. The
-  printed map stays as printed: Swap, Tilt and Terrain only wait until you switch back to the Vassal view.
-- Player Aids: the Byzantine and Sassanid Inspired Action sheets are now sharp (2756 pixels across, about 2.7 times
-  the old ones), and the Inspired Action buttons of those armies show the sharp card on hover.
+0.0.111 (29 Dec 2026) - Battle log like Napoleonics, Chat in the Window menu
+- Battle log: dice show as die faces, each entry opens with a mark for its kind of action and the unit's own block, each turn opens with a bar in the side's colour, side and unit names are in their army's colour, losses are in red, and an action that rolled or drew ends with its small grey index, as in the Dice record.
+- Window menu: Chat comes first and shows the chat ready to type in, wherever it sits; F4 does the same. Greyed on the Start Screen and in the browser, which have no chat.
 ```
 
 ### Materials in the module
 
 Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-name prefix before the first `_`.
 
-**Images:** 520 files, 45.5 MB
+**Images:** 526 files, 52.0 MB
 
 | Family | Files | MB | Examples |
 |---|---:|---:|---|
@@ -47,6 +44,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 | `unittype` | 24 | 0.02 | `unittype-A.png`, `unittype-AB.png`, `unittype-E.png` |
 | `ia` | 17 | 4.82 | `ia_darken_the_sky.png`, `ia_fightingmarch.png`, `ia_fire_and_close.png` |
 | `terrain` | 16 | 0.74 | `terrain-bridge-corner.png`, `terrain-bridge.png`, `terrain-brokenground.png` |
+| `aid` | 12 | 11.33 | `aid_ia_ayy.jpg`, `aid_ia_byz.jpg`, `aid_ia_crus.jpg` |
 | `byz` | 12 | 0.16 | `byz_cav_hc.png`, `byz_cav_lbc.png`, `byz_cav_lc.png` |
 | `hits` | 12 | 0.01 | `hits-0-blocks.png`, `hits-0.png`, `hits-1-blocks.png` |
 | `hun` | 12 | 0.16 | `hun_cav_hc.png`, `hun_cav_lbc.png`, `hun_cav_lc.png` |
@@ -56,7 +54,6 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 | `sax` | 9 | 0.11 | `sax_cav_lc.png`, `sax_cav_mc.png`, `sax_inf_aux.png` |
 | `marker` | 7 | 0.01 | `marker-bow-circle.png`, `marker_attacker.png`, `marker_evade.png` |
 | `vik` | 7 | 0.08 | `vik_inf_aux.png`, `vik_inf_hi.png`, `vik_inf_lb.png` |
-| `aid` | 6 | 4.77 | `aid_ia_byz.jpg`, `aid_ia_sas.jpg`, `aid_reference-1.png` |
 | `dice` | 6 | 0.01 | `dice-banner.png`, `dice-heavy.png`, `dice-leader.png` |
 | `ccm` | 5 | 1.31 | `CCM.Terrain.Chart.v1.0.png`, `ccm-ref-sheet-base1.jpg`, `ccm-ref-sheet-base2.jpg` |
 | `highlight` | 5 | 0.01 | `highlight-new-block-large.png`, `highlight-new-block-med.png`, `highlight-new-block-rect.png` |
@@ -78,7 +75,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 231
 
-**Translations (keys per language):** da 2425, de 2425, en 2411, es 2425, fr 2425, it 2425, ja 2425, ko 2425, nl 2425, pl 2425, scen_da 1356, scen_de 1356, scen_es 1356, scen_fr 1356, scen_it 1356, scen_ja 1356, scen_ko 1356, scen_nl 1356, scen_pl 1356, scen_zh 1356, zh 2425
+**Translations (keys per language):** da 2439, de 2439, en 2425, es 2439, fr 2439, it 2439, ja 2439, ko 2439, nl 2439, pl 2439, scen_da 1356, scen_de 1356, scen_es 1356, scen_fr 1356, scen_it 1356, scen_ja 1356, scen_ko 1356, scen_nl 1356, scen_pl 1356, scen_zh 1356, zh 2439
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
