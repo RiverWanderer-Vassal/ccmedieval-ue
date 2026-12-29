@@ -829,7 +829,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     showGame();
     String ln = logName();
     SwingUtilities.invokeLater(() -> AutoLog.begin(ln));
-    SwingUtilities.invokeLater(() -> FirstBattle.gameStarted(this));   // Start here's battle: its hint window (core StartHere)   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Medieval)
+    SwingUtilities.invokeLater(() -> FirstBattle.gameStarted(this));
+    if (realTimeWanted && !computerGame()) { realTimeWanted = false; Side me = mySide(); SwingUtilities.invokeLater(() -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, me == Side.TOP ? 1 : 0); }); }   // Where › Real-time: a room of its own   // Start here's battle: its hint window (core StartHere)   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Medieval)
     server.afterStart();   // New game › Turn-based: the game is held on the server from here
   }
 
@@ -899,14 +900,18 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void showUpdate() {
     ccue.vassal.ModuleUpdate.showDialog(GameModule.getGameModule().getPlayerWindow(), "ccm", updateBuild(), VERSION, newerRelease, (k, x) -> StartScreen.st(k, x));
   }
+  /** Where › Real-time was chosen for the battle being set up. */
+  boolean realTimeWanted;
   void showStart() {
     if (Edition.GUEST) { StartScreen.show(this); return; }   // the Guest sets up nothing: its Start Screen (Join, Open)
     if (startCard != null) holder.remove(startCard);
     startCard = new JPanel(new GridBagLayout());
     startCard.setBackground(new Color(0x2b2a33));
     ScenarioBrowser[] ref = new ScenarioBrowser[1];
+    ScenarioBrowser.openFile = () -> GameModule.getGameModule().getGameState().loadGame();   // Open a file… (as CCN UE)
+    ScenarioBrowser.joinGame = this::playOnline;   // Join an open game…: the server's rooms
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
-        (code, side) -> { claimSide(side); startNew(code, ref[0].chosenOptions()); server.wanted = ref[0].turnBased() && !computerGame(); });
+        (code, side) -> { claimSide(side); realTimeWanted = ScenarioBrowser.ONLINE.equals(ref[0].where()); startNew(code, ref[0].chosenOptions()); server.wanted = ref[0].turnBased() && !computerGame(); });
     ref[0] = b; browser = b;
     b.mayStart = sc -> ownsBoxesFor(sc, ref[0]);   // GMT's boxes (as CCN UE)
 

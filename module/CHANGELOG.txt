@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.77 (29 Dec 2026) - Scenario browser, part 1
+- A Where row, as in Napoleonics: Here, Real-time (the battle opens in a room of its own on the Vassal server, and the
+  first player to come in plays you) or Turn-based (in place of the Turn-based tick box).
+- Open a file... and Join an open game... beside Battle notes.
+- The browser remembers its search, grouping and "not ready too" between sessions.
+
 0.0.76 (29 Dec 2026) - Figures
 - Pieces > Figures: a figure for each block, at true scale, cut from each unit's own picture. The group casts one soft
   shadow on the ground, and a very faint edge falls only on the figures behind. Leaders keep their block, small and behind

@@ -128,11 +128,12 @@ public final class ScenarioBrowser extends JPanel {
   final JCheckBox turnBased = new JCheckBox(I18n.t("ui.browser.turnBased"), false);
   /** Touch move (core standard "Touch move", PlayFlow; as CCN): nothing can be taken back in this game. */
   final JCheckBox touchMove = new JCheckBox(I18n.t("ui.browser.touchMove"), false);
-  public boolean turnBased() { return turnBased.isSelected() && turnBased.isEnabled(); }
+  public boolean turnBased() { return whereTurn.isSelected() && whereTurn.isEnabled(); }
   void turnBasedEnable() {
     JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
     boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected()) || (r != null && r.isSelected());
     turnBased.setEnabled(Fair.serviceAvailable() && side && (opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
+    whereEnable();
   }
   /** Hidden hands (Mark, 22 Nov 2026; cc-ue-core docs/fair-play.md rule 13; as CCN, CCA and Neptune UE): with online
    *  dice the service deals the Command cards, so neither computer holds the other's hand. On by default when offered;
@@ -191,8 +192,44 @@ public final class ScenarioBrowser extends JPanel {
   /** The way back to the Start Screen, at the top left (core FrontDoor.backButton). */
   public void addBack(JComponent back) { JPanel w = new JPanel(new GridBagLayout()); w.setOpaque(false); w.add(back); titleRow.add(w, BorderLayout.WEST); }
   Scenario selected;
+  // ---------------------------------------------------------------- the filters, remembered between sessions (as CCN UE)
+  static VASSAL.configure.StringConfigurer filterPref() {
+    VASSAL.build.GameModule gm = VASSAL.build.GameModule.getGameModule();
+    if (gm == null) return null;
+    VASSAL.configure.Configurer c = gm.getPrefs().getOption("ccmue.BROWSER_FILTERS");
+    if (c instanceof VASSAL.configure.StringConfigurer) return (VASSAL.configure.StringConfigurer) c;
+    VASSAL.configure.StringConfigurer sc = new VASSAL.configure.StringConfigurer("ccmue.BROWSER_FILTERS", null, "");
+    gm.getPrefs().addOption(null, sc); return sc;
+  }
+  /** search, group, not-ready-too */
+  static String[] filters() { VASSAL.configure.StringConfigurer c = filterPref(); String v = c == null ? null : c.getValueString(); return v == null || v.isEmpty() ? new String[0] : v.split("\u0001", -1); }
+  void saveFilters() {
+    VASSAL.configure.StringConfigurer c = filterPref(); if (c == null) return;
+    c.setValue(search.getText().replace('\u0001', ' ') + "\u0001" + groupBy.getSelectedIndex() + "\u0001" + (notReadyToo.isSelected() ? "1" : "0"));
+    try { VASSAL.build.GameModule.getGameModule().getPrefs().save(); } catch (Exception ignored) { }
+  }
+  // ---------------------------------------------------------------- Where (as CCN UE): here, real-time or turn-based
+  public static final String HERE = "HERE", ONLINE = "ONLINE", TURN_BASED = "EMAIL";
+  final ccue.ui.BrowserLook.Segment whereHere = new ccue.ui.BrowserLook.Segment(I18n.t("ui.where.HERE"), true, false, ccue.ui.BrowserLook.PICK),
+      whereOnline = new ccue.ui.BrowserLook.Segment(I18n.t("ui.where.ONLINE"), false, false, ccue.ui.BrowserLook.PICK),
+      whereTurn = new ccue.ui.BrowserLook.Segment(I18n.t("ui.where.EMAIL"), false, true, ccue.ui.BrowserLook.PICK);
+  /** Where the game is played: HERE, ONLINE (real-time, in a room of its own on the server) or EMAIL (turn-based). */
+  public String where() { return whereOnline.isSelected() && whereOnline.isEnabled() ? ONLINE : turnBased() ? TURN_BASED : HERE; }
+  /** Real-time and turn-based need a side against a person; turn-based needs the dice service too. */
+  void whereEnable() {
+    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM), r = sideButtons.get(RANDOM);
+    boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected()) || (r != null && r.isSelected());
+    boolean person = opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0 || !opponent.isEnabled();
+    whereOnline.setEnabled(side && person && !locked());
+    whereTurn.setEnabled(Fair.serviceAvailable() && side && person);
+    whereOnline.setToolTipText(ccue.ui.Tip.wrap(I18n.t(side && person ? "ui.where.ONLINETip" : "ui.where.soloTip")));
+    whereTurn.setToolTipText(ccue.ui.Tip.wrap(I18n.t(!Fair.serviceAvailable() ? "ui.browser.secureDiceOff" : side && person ? "ui.where.EMAILTip" : "ui.where.soloTip")));
+    if ((whereOnline.isSelected() && !whereOnline.isEnabled()) || (whereTurn.isSelected() && !whereTurn.isEnabled())) whereHere.setSelected(true);
+  }
   /** Asked before a battle starts (GMT's boxes, as CCN UE); false keeps the browser open. */
   public java.util.function.Predicate<Scenario> mayStart;
+  /** Open a file… and Join an open game… beside Battle notes (set by the module before the browser is made). */
+  public static Runnable openFile, joinGame;
   /** Presses Start again (after the boxes question was answered). */
   public void pressStart() { start.doClick(); }
   /** Start here › a starter battle (core StartHere): that battle selected, a side drawn at random, the computer on the
@@ -236,7 +273,10 @@ public final class ScenarioBrowser extends JPanel {
     JPanel sp = new JPanel(new BorderLayout(4, 0)); sp.setOpaque(false); sp.add(new JLabel(I18n.t("ui.browser.search")), BorderLayout.WEST); sp.add(search);
     JPanel gp = new JPanel(new BorderLayout(4, 0)); gp.setOpaque(false); gp.add(new JLabel(I18n.t("ui.browser.groupBy")), BorderLayout.WEST); gp.add(groupBy);
     notReadyToo.setOpaque(false); notReadyToo.setToolTipText(I18n.t("ui.browser.notReadyTip"));
-    groupBy.addActionListener(e -> rebuild()); notReadyToo.addActionListener(e -> rebuild());
+    { String[] f = filters(); if (f.length > 1) { try { int gi = Integer.parseInt(f[1]); if (gi >= 0 && gi < groupBy.getItemCount()) groupBy.setSelectedIndex(gi); } catch (NumberFormatException ignored) { } }
+      if (f.length > 2) notReadyToo.setSelected("1".equals(f[2])); if (f.length > 0 && !f[0].isEmpty()) search.setText(f[0]); }   // the filters as they were left (as CCN UE)
+    groupBy.addActionListener(e -> { rebuild(); saveFilters(); }); notReadyToo.addActionListener(e -> { rebuild(); saveFilters(); });
+    search.addFocusListener(new java.awt.event.FocusAdapter() { @Override public void focusLost(java.awt.event.FocusEvent e) { saveFilters(); } });
     JPanel tops = new JPanel(new GridLayout(3, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(notReadyToo);
     left.add(tops, BorderLayout.NORTH);
     tree.setRootVisible(false); tree.setShowsRootHandles(true);
@@ -281,6 +321,8 @@ public final class ScenarioBrowser extends JPanel {
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
+    if (openFile != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.addActionListener(e -> openFile.run()); ob.add(of); }   // as CCN UE
+    if (joinGame != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.addActionListener(e -> joinGame.run()); ob.add(jg); }
     right.add(ob, BorderLayout.SOUTH);
     add(right, BorderLayout.CENTER);
 
@@ -321,12 +363,16 @@ public final class ScenarioBrowser extends JPanel {
     turnBased.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.turnBasedTip") + "</body></html>");
     for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> turnBasedEnable());
     opponent.addActionListener(e -> turnBasedEnable());
+    ButtonGroup wg = new ButtonGroup(); wg.add(whereHere); wg.add(whereOnline); wg.add(whereTurn); whereHere.setSelected(true);
+    whereHere.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.where.HERETip")));
+    JPanel whereRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)); whereRow.setOpaque(false);
+    JLabel wl = new JLabel(I18n.t("ui.browser.where") + "  "); wl.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.where.tip"))); whereRow.add(wl);
+    whereRow.add(whereHere); whereRow.add(whereOnline); whereRow.add(whereTurn);
     turnBasedEnable();
-    opts.add(turnBased);
     touchMove.setOpaque(false); touchMove.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.touchMoveTip") + "</body></html>");
     opts.add(touchMove);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
-    JPanel mid = new JPanel(new GridLayout(2, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts);
+    JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(whereRow); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);
     start.setFont(start.getFont().deriveFont(Font.BOLD, 14f));
     start.addActionListener(e -> {
