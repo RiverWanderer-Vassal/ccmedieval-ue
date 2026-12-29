@@ -20,6 +20,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - a city gate stormed [banner.gate]
 - an objective held [banner.hold]
 - a Viking banner marker taken [banner.marker]
+- special objective: {0} [banner.once]
 - {0} [banner.piece]
 - Prince Edward killed [banner.prince]
 - the relic [banner.relic]
@@ -38,6 +39,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Order a Leader [bfa.ORDER_LEADER]
 - Rally on Leader [bfa.RALLY_ON_LEADER]
 - Recall [bfa.RECALL]
+- Back from the off-map box [bfa.REENTER]
 - Shield Wall [bfa.SHIELD_WALL]
 - Shower Shooting [bfa.SHOWER_SHOOTING]
 - Out of the woods [bfa.WOODS_AMBUSH]
@@ -285,6 +287,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - {0} plays Ambush: {1} attacks {2} with two extra dice. [log.ambush]
 - The ambush is sprung: {0} may now be attacked. [log.ambushRevealed]
+- {0} is out of arrows: no more Ranged Combat. [log.arrowsOut]
 - {0} ignores {1|one:# flag|other:# flags}: retreating would cost a block. [log.autoIgnore]
 - {0}: {1} orders {2|one:# unit|other:# units}. [log.autoOrdered]
 - {0} gains a Victory Banner ({1} of {2}). [log.banner]
@@ -361,6 +364,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} is lost: {1} wins the battle at once. [log.leaderLostBattle]
 - {0} evades off the battlefield. [log.leaderOff]
 - {0} slips away to {1}. [log.leaderSlips]
+- {0} goes to the off-map box. [log.leaderToBox]
 - {0} cannot escape a third enemy hex and is eliminated. [log.leaderTrapped]
 - Leaders orders {0|one:# leader|other:# leaders} and their units. [log.leadersOrdered]
 - {0} loses {1|one:# block|other:# blocks} ({2} left). [log.loses]
@@ -404,6 +408,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} declares for {1}. [log.nobleDeclares]
 - {0} rolls for {1}: {2} ({3} leader symbols). [log.nobleRoll]
 - {0} waits: none of his troops may be ordered this turn. [log.nobleWaits]
+- {0} is lost leaving the battlefield. [log.offMapLost]
+- {0} achieves a special objective: {1}. [log.onceBanner]
 - No units of that kind: 1 unit of the player's choice may be ordered. [log.oneUnitChoice]
 - Optional rule in force: Competitive game (settings fixed; online dice only). [log.optCompetitive]
 - Confirmed rolls: each roll waits for Ready, and the other side sees it coming. [log.optConfirmRolls]
@@ -450,10 +456,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} [log.scenarioName]
 - {0} draws one Command card and takes a Victory Banner instead (Scout, scenario rule). [log.scoutBanner]
 - {0} draws two Command cards and keeps one (Scout). [log.scoutKeeps]
+- {0} may make Close Combat as usual this turn. [log.skirmishFree]
+- {0} may make Close Combat with one unit only this turn (and its Momentum Combat). [log.skirmishOne]
 - Special rule: {0} [log.specialRule]
 - {0} spends an Inspired Action token: {1} ({2} left). [log.spendsToken]
 - {0} attacks the camp: {1}. [log.stormCamp]
 - {0} storms the city gate: {1}. [log.stormGate]
+- {0} goes to the off-map box, back to full strength. [log.toBox]
 - {0} loses all Inspired Action tokens. [log.tokensLost]
 - Touch move: nothing can be taken back in this game, Command card play included. [log.touchMove]
 - {0}: {1}. [log.treacheryRoll]
@@ -593,6 +602,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## result
 
+- arrows left [result.arrowsLeft]
+- out of arrows [result.arrowsOut]
 - thrown into disorder [result.camelHit]
 - the camp is destroyed [result.campDestroyed]
 - the camp holds [result.campHolds]
@@ -608,10 +619,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - No misfire [result.noMisfire]
 - {0} leader symbols [result.nobleSymbols]
 - no effect [result.none]
+- lost [result.offMapLost]
+- reaches the off-map box [result.offMapSafe]
 - pursuit! [result.pursues]
 - the relic is gone [result.relicGone]
 - the relic is safe [result.relicKept]
 - the relic is lost [result.relicLost]
+- Close Combat as usual [result.skirmishFree]
+- one unit's Close Combat only [result.skirmishOne]
 - light {0}, medium {1}, heavy {2}, leader {3}, flag {4} [result.symbols]
 - They turn! [result.treachery]
 - Treason! They attack their own side [result.treason]
@@ -628,6 +643,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## roll
 
 - {0}: Ambush against {1} [roll.ambush]
+- {0}: are the arrows running out? [roll.arrows]
 - {0} battles back against {1} [roll.battleBack]
 - Blast on {0} [roll.blast]
 - {0}: bonus Close Combat against {1} [roll.bonus]
@@ -648,6 +664,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Marsh check [roll.marsh]
 - Misfire check: {0} [roll.misfire]
 - {0}: which side? [roll.noble]
+- {0} leaves by its baseline [roll.offMap]
 - Panic: {0} [roll.panic]
 - {0}: Parthian Shot at {1} [roll.parthian]
 - Pursuit: {0} [roll.pursuit]
@@ -656,6 +673,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} fires at {1} [roll.ranged]
 - {0}: the reinforcement die [roll.reinforce]
 - Lost Relic check: {0} [roll.relic]
+- {0}: the running skirmish [roll.skirmish]
 - {0} [roll.treachery]
 - Treason? {0} [roll.treason]
 
@@ -782,6 +800,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The module does the admin: dice, hits and retreats worked out, full help on the board, dice thrown on the table, units as blocks. [setup.look.UE.text]
 - Like {0} [setup.look.V4]
 - At the board game's pace: you drag the pieces and give each command, a clean board, dice in the tray, units as counters, in the classic Vassal layout. The rules are still checked. [setup.look.V4.text]
+- the classic Vassal module [setup.look.classicModule]
 - How would you like to play? [setup.look.head]
 
 ## setup.me
@@ -879,9 +898,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Blocks [setup.units.BLOCKS]
 - Wooden blocks with the unit's label, as in the box. [setup.units.BLOCKS.text]
 - Figures [setup.units.FIGURES]
-- Painted soldiers, horses and guns stand in each hex in place of the blocks. [setup.units.FIGURES.text]
+- Painted soldiers and horses stand in each hex in place of the blocks. [setup.units.FIGURES.text]
 - Labels [setup.units.LABELS]
-- Blocks with a tag above them, as in the v4 module. [setup.units.LABELS.text]
+- Blocks with a tag above them, as in the classic Vassal module. [setup.units.LABELS.text]
 - How would you like the units drawn? [setup.units.head]
 
 ## setup.welcome
@@ -1062,7 +1081,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - May ignore 1 flag at full strength. [ui.aid.ignoreFlagFull]
 - Ignores 1 sword hit in Close Combat [ui.aid.ignoreSword]
 - Attached leader: {0} [ui.aid.leader]
+- {0} gives this unit no leader support. [ui.aid.leaderNoHelp]
 - Longbow: hits cavalry on swords when firing [ui.aid.longbow]
+- Low on arrows: after each Ranged Combat it rolls a die, and a green symbol, sword or helmet leaves it out of arrows for the rest of the battle. [ui.aid.lowArrows]
 - Low morale: retreats 1 extra hex for each flag, and panics when it retreats [ui.aid.lowMorale]
 - Ignores one flag [ui.aid.markFlag]
 - Military Order: leader symbols always hit in Close Combat. [ui.aid.militaryOrder]
@@ -1870,6 +1891,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Roll a die per Command card: each symbol rallies a block in an ordered unit of that type; helmets any type. [ui.ila.tip.RALLY]
 - Units and lone leaders may move up to 5 hexes, through friendly units; no combat. [ui.ila.tip.REDEPLOY]
 
+## ui.join
+
+- Your Vassal password is the same as {0}'s, who holds the {1} seat at this table, so Vassal cannot tell you apart. You are watching for now. To play, choose a password of your own in Settings (where your name is set), then Join again. [ui.join.samePassword]
+- Same password [ui.join.samePasswordTitle]
+
 ## ui.light
 
 - Automatic (light on a slow computer) [ui.light.AUTO]
@@ -2484,6 +2510,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Saved in Documents/CCMUE Scenarios. No players or seats are saved. [ui.scenario.saveNote]
 - Save the battle as it stands, with any changes made in Manual, as a scenario of your own. No players or seats are saved. It is listed in the scenario browser under My scenarios. [ui.scenario.saveTip]
 - "{0}" is saved: {1} It is in the scenario browser under My scenarios. [ui.scenario.saved]
+
+## ui.seat
+
+- This game's {1} seat was taken by {0}, and your Vassal password matches theirs. Are you {0}? [ui.seat.areYou]
+- This game's {1} seat is {0}'s; Vassal gave it to you only because your password matches theirs. You are watching. To play, choose a password of your own in Settings (where your name is set), then open the game again and take your seat. [ui.seat.notYours]
 
 ## ui.server
 

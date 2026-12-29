@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.95: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.99: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.151.1 (54d8049)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.152.0 (681b62b)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.95; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.151.1 (54d8049))
+- **Version:** 0.0.99; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.152.0 (681b62b))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,16 +18,16 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.95
+### What is new in 0.0.99
 
 ```
-0.0.95 (29 Dec 2026) - Length filter and Orders used
-- Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
-  hours, judged by the banners needed to win), kept with the other filters.
-- The game over window shows Orders used for each side: units ordered that then moved or battled, out of all the
-  units ordered (as in Napoleonics).
-- Shared core v0.151.1: the Privacy window falls back to its English wherever a text is missing, and core's own
-  words about dice say "online dice".
+0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
+- Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
+  full would cost blocks, it ignores by itself the fewest flags that save them, then retreats as far as it can for
+  free; it never holds where falling back costs nothing. Where a full retreat costs nothing, ignoring is your choice,
+  and Bravery is always yours to spend. Games started earlier keep their rule. Shared core v0.152.0.
+- Quicker first start of a new version: the pictures are kept where Vassal does not cut them into tiles (it did 468
+  of them; now only the module's icon).
 ```
 
 ### Materials in the module
@@ -75,11 +75,11 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 |---|---:|---:|---|
 | `film` | 5 | 18.11 | `film_call.wav`, `film_end.wav`, `film_intro_ce_fut_en_mai.wav` |
 
-**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 219
+**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 225
 
-**Translations (keys per language):** da 2276, de 2276, en 2262, es 2276, fr 2276, it 2276, ja 2276, ko 2276, nl 2276, pl 2276, scen_da 1277, scen_de 1277, scen_es 1277, scen_fr 1277, scen_it 1277, scen_ja 1277, scen_ko 1277, scen_nl 1277, scen_pl 1277, scen_zh 1277, zh 2276
+**Translations (keys per language):** da 2301, de 2301, en 2287, es 2301, fr 2301, it 2301, ja 2301, ko 2301, nl 2301, pl 2301, scen_da 1325, scen_de 1325, scen_es 1325, scen_fr 1325, scen_it 1325, scen_ja 1325, scen_ko 1325, scen_nl 1325, scen_pl 1325, scen_zh 1325, zh 2301
 
-**Scenario catalogue** (`scenarios/catalogue.tsv`): 118 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
+**Scenario catalogue** (`scenarios/catalogue.tsv`): 121 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
 <details><summary>CREDITS.txt</summary>
 

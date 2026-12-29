@@ -2,6 +2,42 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
+- Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
+  full would cost blocks, it ignores by itself the fewest flags that save them, then retreats as far as it can for
+  free; it never holds where falling back costs nothing. Where a full retreat costs nothing, ignoring is your choice,
+  and Bravery is always yours to spend. Games started earlier keep their rule. Shared core v0.152.0.
+- Quicker first start of a new version: the pictures are kept where Vassal does not cut them into tiles (it did 468
+  of them; now only the module's icon).
+
+0.0.98 (29 Dec 2026) - Shaizar
+- New battle from commandsandcolors.net: Shaizar (JB06). Win by two banners from 6; both sides at 7 is a draw.
+- The running skirmish: each side rolls a die at the start of its turn (Seljuks free on a sword or helmet, Crusaders
+  also on a flag); otherwise only one of its units may start a Close Combat that turn.
+- Darken the Sky gives one shot; crossbows reach 3 hexes; no Light Cavalry Swarm or feigned retreat for the Seljuks.
+- The Seljuk off-map box: their units and leaders retreat and evade off their baseline. A unit rolls a die (a sword and
+  it is lost, a banner for the Crusaders), otherwise it waits in the box at full strength, its leader with it. A Section
+  card and an Inspired Action token bring box units back onto that section's baseline, ordered, for a full move.
+- Special banners, once each: Watering the Horses and Breaking the Blockade (Crusaders), Breaching the March (Seljuks).
+
+
+0.0.97 (29 Dec 2026) - Objective banners in the summary; same-password guard; Like the classic Vassal module
+- The game over window counts Objective banners (it showed none: report 213). The Wars of the Roses battles whose
+  banners are held "as long as a unit occupies the hex" (St Albans, Northampton, Mortimer's Cross, Barnet) now give the
+  banner the moment a unit moves in and take it back the moment it leaves, instead of at the start of the next turn.
+- Seats are recorded by name and kept with the game. When Vassal gives you a seat only because your Vassal password
+  matches its holder's, you watch instead (the holder is in the room) or are asked whether you are that player, as in
+  Ancients. A player rejoining their own seat, from any computer, is not asked.
+- Quick setup: "Like the classic Vassal module" on How would you like to play? (the board game's pace, a clean board,
+  dice in the tray, the classic labels), and the units page offers Blocks, Labels and Figures.
+- In all 11 languages.
+
+0.0.96 (29 Dec 2026) - Azaz
+- New battle from commandsandcolors.net: Azaz (JB02). Leo I of Armenia gives leader support only to the Armenian units
+  (light bow infantry, auxilia, medium infantry and Turcopoles). The marked Seljuk bowmen are low on arrows: after each
+  Ranged Combat they roll a die, and a green symbol, sword or helmet leaves them out of arrows for the rest of the
+  battle (no Parthian Shot either). Once the Crusaders hold 4 banners the whole Seljuk army is under Retreat & Panic.
+
 0.0.95 (29 Dec 2026) - Length filter and Orders used
 - Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
   hours, judged by the banners needed to win), kept with the other filters.
