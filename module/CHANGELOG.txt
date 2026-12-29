@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.42 (29 Dec 2026) - Tournaments: MT08 Fall of the King
+- Tournaments in the scenario list (Mark 29 Dec 2026: "a good time to pilot tournament mode"). The first is MT08
+  Fall of the King (Mark McG's mini-tournament on commandsandcolors.net): each round's battle in order, with the
+  training battle. Pick your name once ("You are:") and each round shows who you play, with which side, and the
+  round's pairings. Starting a round's battle sets the tournament's side and dice for you (padlock).
+- MT08's groups and pairings are placeholders until the organiser publishes them: the module says so.
+- A tournament game's log is named as the forum asks (e.g. MT08-R1-G1-Gileforn-v-gonzo), and at the end
+  "Copy the result for the forum" gives the post: round, battle, each player with side, banners and blocks lost
+  (units that left the battlefield by an exit or evasion are not counted as lost).
+- New schedules and updated pairings will reach the module without a new version once the approved schedules
+  list is online; until then the module uses the copy it carries. Shared core v0.119.0.
+
 0.0.41 (29 Dec 2026) - Games in the shared folder, light graphics, clearer settings
 - Games are now kept in Documents/C&C Ultimate Edition for Vassal/Medieval, beside the other C&C Ultimate Edition games.
   The old Documents/CCMUE Logs folder is moved in the first time (nothing is overwritten), and the chat says where.

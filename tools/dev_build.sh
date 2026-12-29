@@ -9,3 +9,4 @@ compgen -G "$ROOT/engine/src/ccmue/scenarios/*.txt" >/dev/null || bash $ROOT/too
 mkdir -p $ROOT/build/mod/ccmue/i18n $ROOT/build/mod/ccmue/scenarios
 cp $ROOT/engine/src/ccmue/i18n/*.properties $ROOT/build/mod/ccmue/i18n/
 cp $ROOT/engine/src/ccmue/scenarios/*.txt $ROOT/engine/src/ccmue/scenarios/*.tsv $ROOT/build/mod/ccmue/scenarios/
+cp $ROOT/engine/src/ccmue/scenarios/*.json $ROOT/build/mod/ccmue/scenarios/ 2>/dev/null || true   # tournament schedules (docs/tournaments.md in cc-ue-core)

@@ -70,7 +70,8 @@ final class AutoLog {
   static File nextFile(File dir) {
     String[] nm = null; try { nm = names.get(); } catch (RuntimeException ignored) { }
     if (nm == null || nm.length < 4 || nm[3] == null || nm[3].isEmpty()) return new File(dir, String.format("Game %03d.vlog", LogNames.next(dir)));
-    String name = LogNames.name("CCM", nm[0], nm[1], nm[2], nm[3]);
+    // a tournament game: the tournament's own name for it, as its forum asks ("MT08-R1-G1-Gileforn-v-gonzo"), with the key
+    String name = nm.length > 4 && nm[4] != null ? nm[4] + "-" + nm[3] : LogNames.name("CCM", nm[0], nm[1], nm[2], nm[3]);
     File game = new File(dir, name);
     if (!game.isDirectory() && !game.mkdirs()) return LogNames.session(dir, name);
     return LogNames.session(game, name);

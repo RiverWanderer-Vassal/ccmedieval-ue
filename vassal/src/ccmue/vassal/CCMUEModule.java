@@ -220,7 +220,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // the chat indexed with the game's position ([t3.2.57]) and saved beside the game's log (core ChatLog, v0.10.0)
     ccue.vassal.ChatLog.position = () -> game == null || game.historySize() == 0 ? null : "t" + game.turn() + "." + game.phase().ordinal() + "." + (game.historySize() - 1);
     if (chat != null) ccue.vassal.ChatLog.install(chat);
-    AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game) };
+    AutoLog.names = () -> game == null ? null : new String[] { game.scenario.code, logPlayer(Side.TOP), logPlayer(Side.BOTTOM), gameKey(game), ccmue.ui.Tournaments.logName(game) };
+    if (!Edition.GUEST) {   // tournament schedules (core ccue.tournament): the approved ones fetched at most once a day, off the event thread
+      ccmue.ui.Tournaments.init(VERSION, new File(VASSAL.Info.getConfDir(), "ccmue/tournaments").toPath());
+      Thread tf = new Thread(ccmue.ui.Tournaments::refresh, "CCM tournaments"); tf.setDaemon(true); tf.start();
+    }
     computerSeatSetUp(gm);   // VarRobot, the computer opponent (core computer seat; not in a Guest build)
     StartScreen.installPrefs(gm, PREFS_TAB);
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
@@ -725,6 +729,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), currentChoice(), takenChoices(), VERSION,
         (code, side) -> { claimSide(side); startNew(code, ref[0].chosenOptions()); });
     ref[0] = b; browser = b;
+    Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME);
+    b.setVassalName(rn == null ? null : rn.toString());   // finds the player in a tournament's list
     b.addBack(StartScreen.backButton(this));   // ‹ Start Screen, top left
     GridBagConstraints gc = new GridBagConstraints(); gc.fill = GridBagConstraints.BOTH; gc.weightx = gc.weighty = 1; gc.insets = new Insets(10, 10, 10, 10);
     b.setPreferredSize(new Dimension(960, 640));
