@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "En blok for hver styrkeblok",
  "ui.pieces.BLOCK_ICONS": "Én blok, styrken som små blokke op ad siden",
  "ui.pieces.BLOCK_NUMBER": "Én blok, styrken som et tal",
+ "ui.pieces.FIGURES": "Figurer, en figur for hver blok",
  "ui.pieces.LABELS": "Etiketter, som i det klassiske modul",
  "ui.pointer.off": "Din pegefinger er slået fra.",
  "ui.pointer.on": "Din pegefinger er slået til: de andre spillere ser den med dit navn. Hold Alt (Option på Mac) for at blinke; Alt eller Option + klik slår den fra.",

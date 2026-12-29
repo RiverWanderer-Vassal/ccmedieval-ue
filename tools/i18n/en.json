@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "A block for each block of strength",
  "ui.pieces.BLOCK_ICONS": "One block, its strength as small blocks up its side",
  "ui.pieces.BLOCK_NUMBER": "One block, its strength as a number",
+ "ui.pieces.FIGURES": "Figures, a figure for each block",
  "ui.pieces.LABELS": "Labels, as the classic module",
  "ui.pointer.off": "Your pointer is off.",
  "ui.pointer.on": "Your pointer is on: the other players see it as a pointing finger with your name. Hold Alt (Option on a Mac) to flash it; Alt or Option + click turns it off.",

@@ -1654,6 +1654,7 @@
  "ui.pieces.BLOCKS": "Un bloque por cada bloque de fuerza",
  "ui.pieces.BLOCK_ICONS": "Un bloque, su fuerza como bloques pequeños en el lateral",
  "ui.pieces.BLOCK_NUMBER": "Un bloque, su fuerza como número",
+ "ui.pieces.FIGURES": "Figuras, una figura por cada bloque",
  "ui.pieces.LABELS": "Etiquetas, como en el módulo clásico",
  "ui.pointer.off": "Tu puntero está desactivado.",
  "ui.pointer.on": "Tu puntero está activado: los demás lo ven como un dedo con tu nombre. Mantén Alt (Opción en Mac) para que destelle; Alt u Opción + clic lo desactiva.",
