@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.68 (29 Dec 2026) - The Victory Banner track
+- Click a side's Victory Banners on its bar to open its banner track: a window with the banners won in order (the
+  units and Leaders lost, on their army's colour, and any other banner with its reason when you point at it), the turn
+  each was won, then the objectives held now, then empty places up to the banners needed. Click again to close it.
+- In all 11 languages. Shared core v0.126.0.
+
 0.0.67 (29 Dec 2026) - Your opponent's moves shown in order
 - Moves from your opponent, a game room or a log you step through now wait their turn: each is shown (dice landed, hits
   taken, units moved) before the next one starts, so you always see a cause before its effect. Many steps at once (a

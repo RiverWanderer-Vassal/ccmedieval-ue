@@ -12,6 +12,8 @@ import javax.swing.SwingUtilities;
  */
 public final class StepQueueProbe {
   private StepQueueProbe() { }
+  /** The Victory Banner track's check (ccmue.ui.TrackProbe) on this game's panel. */
+  public static String track(CCMUEModule m) throws Exception { return m.panel == null ? "TRACKCHECK SKIPPED: no panel" : ccmue.ui.TrackProbe.run(m.panel); }
   public static String run(CCMUEModule m) throws Exception {
     List<String> h = m.game.encodedHistory();
     int n = h.size(); if (n < 6) return "STEPQUEUECHECK SKIPPED: only " + n + " steps";

@@ -222,6 +222,7 @@ public class CCMHarness {
     List<String> game = m.game().encodedHistory();
     boolean ok = backed && game.equals(hist) && adds > 0;
     log.println("LOGCHECK " + (ok ? "OK" : "MISMATCH") + ": back=" + backed + " log steps=" + (hist == null ? "none" : hist.size()) + " game steps=" + game.size() + " seat changes in log=" + adds + " commands=" + enc.size());
+    log.println(ccmue.vassal.StepQueueProbe.track(m));   // the Victory Banner track (core BannerTrack)
     // a finished game's log keeps no Vassal password (core RosterScrub, fair-play.md rule 11): concede, then read the log
     java.util.Set<String> before = ccue.vassal.RosterScrub.passwords(text).keySet();
     SwingUtilities.invokeAndWait(() -> { try { m.act(new Action(Action.Type.CONCEDE, "TOP")); } catch (RuntimeException e) { e.printStackTrace(log); } });
