@@ -47,7 +47,8 @@ public final class PlayerAids {
   static String inspiredSheet(String id) {
     switch (id == null ? "" : id) {
       case "BYZ": return sharp("aid_ia_byz.jpg", "ccm-ref-sheet-inspired-byz.jpg"); case "SAS": return sharp("aid_ia_sas.jpg", "ccm-ref-sheet-inspired-sas.jpg");
-      case "CRUSADER": return "Crusader IA.png"; case "TURK": return "Turk IA.png"; case "FATIMID": return "Fatamid IA.png"; case "AYYUBID": return "Ayyubid IA.png";
+      case "CRUSADER": return sharp("aid_ia_crus.jpg", "Crusader IA.png"); case "TURK": return sharp("aid_ia_turk.jpg", "Turk IA.png");
+      case "FATIMID": return sharp("aid_ia_fat.jpg", "Fatamid IA.png"); case "AYYUBID": return sharp("aid_ia_ayy.jpg", "Ayyubid IA.png");
       case "VIKING": return "VIKING INSPIRED ACTIONS.png"; case "SAXON": return "SAXON INSPIRED ACTIONS.png";
       default: return null;
     }
@@ -71,7 +72,7 @@ public final class PlayerAids {
       String f = inspiredSheet(cur.scenario.sheet.get(sd));
       if (f != null) add(tabs, I18n.t("ui.aids.inspired", I18n.side(cur, sd)), page(f));
     }
-    add(tabs, I18n.t("ui.aids.reference"), pages("ccm-ref-sheet-base1.jpg", "ccm-ref-sheet-base2.jpg"));
+    add(tabs, I18n.t("ui.aids.reference"), pages(sharp("aid_ref_base1.jpg", "ccm-ref-sheet-base1.jpg"), sharp("aid_ref_base2.jpg", "ccm-ref-sheet-base2.jpg")));
     add(tabs, I18n.t("ui.aids.terrain"), pages(sharp("aid_terrain-1.png", "CCM.Terrain.Chart.v1.0.png"), sharp("aid_terrain-2.png", "Chart.Terrain.Gates.v1.0.png")));
     add(tabs, I18n.t("ui.aids.exp1"), pages("Exp1 Foot Unit Reference.png", "Exp1 Mounted Unit Reference.png"));
     add(tabs, I18n.t("ui.aids.card"), pages("aid_reference-1.png", "aid_reference-2.png"));   // Douglas Triggs' CCM reference card (community)
