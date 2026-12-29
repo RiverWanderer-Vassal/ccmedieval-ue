@@ -36,6 +36,8 @@ public final class PlayerAids {
       { "RALLY", "ia_rally.png" }, { "FIRE_AND_CLOSE", "ia_fire_and_close.png" }, { "DARKEN_THE_SKY", "ia_darken_the_sky.png" },
       { "MOVE_FIRE_MOVE", "ia_move_fire_move.png" }, { "REDEPLOY", "ia_redeploy.png" }, { "FIGHTING_MARCH", "ia_fightingmarch.png" },
       { "LINE_COMMAND", "ia_line_command.png" }, { "HIT_AND_RUN", "ia_hitnrun.png" } };
+  /** The Inspired Leadership Action card of an action, or null where there is none (Berserk, Divine Light). */
+  public static BufferedImage ilaCard(String action) { for (String[] c : ILA_CARDS) if (c[0].equals(action)) return Art.get(c[1]); return null; }
   static Component ilaCards(ccmue.engine.Game cur) {
     JTabbedPane p = new JTabbedPane(JTabbedPane.LEFT, JTabbedPane.SCROLL_TAB_LAYOUT); int n = 0;
     for (String[] c : ILA_CARDS) {

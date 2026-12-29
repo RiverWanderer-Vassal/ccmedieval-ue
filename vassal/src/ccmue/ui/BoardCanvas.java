@@ -1498,12 +1498,18 @@ public final class BoardCanvas extends JComponent {
     if (d == null || d.kind != Kind.COMBAT || selected == null || !c.canAct(d.side)) return;
     Piece a = g().piece(selected);
     for (Hex h : g().targets(a)) {
-      int n = g().previewDice(a, h);
+      int k = bonusDice(a, h), n = g().previewDice(a, h) + k;
       Point2D p = centre(h);
       double x = p.getX() + R * 0.5, y = p.getY() + R * 0.45;
       g.setColor(new Color(170, 20, 20)); g.fill(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
-      g.setColor(Color.WHITE); g.setStroke(new BasicStroke(2f)); g.draw(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
-      g.setFont(new Font("SansSerif", Font.BOLD, 16)); drawCentred(g, String.valueOf(n), x, y + 6, 0);
+      g.setColor(k > 0 ? new Color(0xe2ad2a) : Color.WHITE); g.setStroke(new BasicStroke(k > 0 ? 3.5f : 2f)); g.draw(new Ellipse2D.Double(x - 15, y - 15, 30, 30));
+      g.setColor(Color.WHITE); g.setFont(new Font("SansSerif", Font.BOLD, 16)); drawCentred(g, String.valueOf(n), x, y + 6, 0);
+      if (k > 0) {   // the Battlefield Action's dice, counted in and shown (Mark, 29 Dec 2026)
+        String t = "+" + k; g.setFont(new Font("SansSerif", Font.BOLD, 11));
+        double bx = x + 13, by = y - 13, bw = g.getFontMetrics().stringWidth(t) + 8;
+        g.setColor(new Color(0xe2ad2a)); g.fill(new RoundRectangle2D.Double(bx - bw / 2, by - 8, bw, 16, 8, 8));
+        g.setColor(new Color(0x3d2a00)); drawCentred(g, t, bx, by + 4, 0);
+      }
     }
   }
 
@@ -1813,7 +1819,7 @@ public final class BoardCanvas extends JComponent {
     Decision d = gm.decision();
     if (d != null && d.kind == Kind.COMBAT && selected != null) {
       Piece a = gm.piece(selected);
-      if (gm.targets(a).contains(at)) sb.append("<br><font color='#aa1111'><b>").append(I18n.t("ui.dice", gm.previewDice(a, at))).append("</b></font>");
+      if (gm.targets(a).contains(at)) { int k = bonusDice(a, at); sb.append("<br><font color='#aa1111'><b>").append(I18n.t("ui.dice", gm.previewDice(a, at) + k)).append("</b></font>"); if (k > 0) sb.append(" ").append(I18n.t("ui.bfa.inDice", k, I18n.t("SHOWER".equals(attackBonus) ? "bfa.SHOWER_SHOOTING" : "bfa.BATTLE_BONUS"))); }
     }
     if (plain && sb.length() == bare) return null;   // nothing here worth a hover
     return sb.append("</html>").toString();
@@ -2213,6 +2219,15 @@ public final class BoardCanvas extends JComponent {
   String attackBonus;
   /** Recall (Crusaders): the next move recalls the unit toward its baseline. */
   boolean recallMode;
+  /** The dice the chosen Battlefield Action adds to an attack on h: Battle Bonus to a Close Combat, Shower Shooting to
+   *  fire (not a war machine's), as Combat.declare spends them; 0 when none is chosen or it does not go with this attack. */
+  int bonusDice(Piece a, Hex h) {
+    Game gm = g(); if (attackBonus == null || gm == null || a == null || a.hex == null) return 0;
+    boolean ranged = Board.distance(a.hex, h) > 1;
+    if ("BB".equals(attackBonus)) return ranged ? 0 : gm.sheet(a.side).battleBonus;
+    if ("SHOWER".equals(attackBonus)) return ranged && a.kind != ccmue.engine.Types.Kind.ART ? 2 : 0;
+    return 0;
+  }
   void attack(int att, Hex h) {
     selected = null;
     String b = attackBonus; attackBonus = null;
@@ -2232,7 +2247,7 @@ public final class BoardCanvas extends JComponent {
     if (panel == null || gm == null || !ViewOptions.on(Opt.CLICK_TO_ROLL) || GraphicsEnvironment.isHeadless()) return false;
     Piece a = gm.piece(att), d = gm.unitAt(h); if (d == null) d = gm.leaderAt(h);
     if (a == null || d == null || a.hex == null) return false;
-    int n = gm.previewDice(a, h), dist = Board.distance(a.hex, h);
+    int n = gm.previewDice(a, h) + bonusDice(a, h), dist = Board.distance(a.hex, h);
     ccue.ui.RollPreview.Spec s = new ccue.ui.RollPreview.Spec(dist <= 1 ? I18n.t("ui.roll.preview.close", I18n.piece(gm, a), I18n.piece(gm, d)) : I18n.t("ui.roll.preview.ranged", I18n.piece(gm, a), I18n.piece(gm, d), dist), n);
     for (Face f : gm.previewHits(a, h)) s.hit(ccue.ui.SharpIcon.of(face(f), 22, 22), I18n.t("face." + f.name()));
     if (d.isLeader()) s.why(I18n.t("ui.roll.preview.leader"));
