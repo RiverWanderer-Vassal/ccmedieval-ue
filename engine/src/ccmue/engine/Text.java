@@ -184,7 +184,7 @@ public final class Text {
   public String piece(Game g, Piece p) {
     String army = g == null ? "" : side(g, p.side);
     if (p.isLeader()) return p.name == null || p.name.isEmpty() ? format(g, raw("leader.generic"), new Object[] { army }) : p.name;
-    String n = format(g, raw("unit.named"), new Object[] { army, raw("kind." + p.kind.name()) });
+    String n = format(g, raw(p.kind == Kind.WAGON ? "unit.namedWagon" : "unit.named"), new Object[] { army, raw("kind." + p.kind.name()) });   // 2C05: a wagon is not a unit
     return p.special != null ? format(g, raw("unit.special"), new Object[] { p.special, n }) : n;
   }
   public String kind(Kind k) { return raw("kind." + k.name()); }

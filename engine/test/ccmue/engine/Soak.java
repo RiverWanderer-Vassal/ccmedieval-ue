@@ -76,14 +76,14 @@ public final class Soak {
       for (int i = 1; i < r.size(); i++) if (!g.board.adjacent(r.get(i - 1), r.get(i))) throw new IllegalStateException("route jumps " + r.get(i - 1) + " to " + r.get(i) + " for " + p + ": " + r);
       if (!r.get(r.size() - 1).equals(p.hex)) throw new IllegalStateException("route ends at " + r.get(r.size() - 1) + " not " + p.hex + " for " + p + ": " + r);
     }
-    Set<Board.Hex> units = new HashSet<>(), leaders = new HashSet<>();
+    Set<Object> units = new HashSet<>(); Set<Board.Hex> leaders = new HashSet<>();
     for (Piece p : g.pieces()) {
       if (p.gone || (p.hex == null && p.reserve != null)) continue;
       if (p.hex == null || !g.board.onBoard(p.hex)) throw new IllegalStateException("off board " + p);
       if (g.board.impassable(p.hex) && !Moves.wall(g, p.hex) && !Moves.fleet(g, p)) throw new IllegalStateException("on impassable " + p);
       if (Moves.wall(g, p.hex) && !p.isLeader() && p.kind.mounted()) throw new IllegalStateException("cavalry on a wall " + p);
       if (p.isLeader()) { if (!p.royal && !leaders.add(p.hex)) throw new IllegalStateException("two leaders " + p.hex); }
-      else { if (!units.add(p.hex)) throw new IllegalStateException("two units " + p.hex); if (p.blocks < 1 || p.blocks > p.startBlocks) throw new IllegalStateException("blocks " + p); }
+      else { if (!units.add(p.kind == Types.Kind.WAGON ? "W" + p.hex : p.hex)) throw new IllegalStateException("two units " + p.hex); if (p.blocks < 1 || p.blocks > p.startBlocks) throw new IllegalStateException("blocks " + p); }
     }
   }
 }

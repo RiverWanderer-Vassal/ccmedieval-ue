@@ -133,7 +133,7 @@ public final class Game {
     List<Msg> l = new ArrayList<>(); Map<Hex, Integer> units = new HashMap<>(), leaders = new HashMap<>();
     for (Piece p : pieces) {
       if (p.gone || p.hex == null) continue;
-      (p.isLeader() ? leaders : units).merge(p.hex, 1, Integer::sum);
+      if (p.isLeader() || p.kind != Types.Kind.WAGON) (p.isLeader() ? leaders : units).merge(p.hex, 1, Integer::sum);   // 2C05: a wagon shares a hex
       if (!p.isLeader() && (p.blocks < 1 || p.blocks > Math.max(p.kind.blocks, p.startBlocks))) l.add(Msg.of("check.blocks", Msg.p(p), p.blocks));
     }
     for (Map.Entry<Hex, Integer> e : units.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackUnits", e.getKey()));
@@ -425,7 +425,9 @@ public final class Game {
   public List<Hex> lastRetreatPath() { return Collections.unmodifiableList(lastRetreatPath); }
   public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
 
-  public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && h.equals(p.hex)) return p; return null; }
+  public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && p.kind != Types.Kind.WAGON && h.equals(p.hex)) return p; return null; }
+  /** 2C05: the baggage wagon in this hex (it may share the hex with a unit), or null. */
+  public Piece wagonAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.kind == Types.Kind.WAGON && h.equals(p.hex)) return p; return null; }
   public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && !p.royal && h.equals(p.hex)) return p; return null; }
   /** Wars of the Roses: the royal (King Henry VI) in this hex, or null. He is never ordered, attacked or removed, and
    *  either side's units may stand in his hex; he blocks sight and bolsters his own side's unit there like a leader. */
@@ -435,7 +437,7 @@ public final class Game {
   public boolean isLoneLeader(Piece p) { return p.isLeader() && !p.royal && !p.gone && unitAt(p.hex) == null; }
   /** A side's pieces on the battlefield. */
   List<Piece> own(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && !p.royal && p.hex != null && p.side == s) l.add(p); return l; }
-  List<Piece> units(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s && !p.isLeader()) l.add(p); return l; }
+  List<Piece> units(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && p.hex != null && p.side == s && !p.isLeader() && p.kind != Types.Kind.WAGON) l.add(p); return l; }
   /** Pieces waiting off the battlefield to enter (e.g. an ambush force). */
   public List<Piece> reserves(Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : pieces) if (!p.gone && !p.royal && p.hex == null && p.side == s) l.add(p); return l; }
   /** An enemy unit (not a lone leader) next to this hex. */
@@ -986,6 +988,16 @@ public final class Game {
         if (phase == Phase.OVER) return;
         break;
       }
+    }
+    // 2C05: an enemy baggage wagon sharing a hex with one of the side's units, no enemy unit next to it, is destroyed: a banner, kept
+    for (Piece w : new ArrayList<>(pieces)) {
+      if (w.gone || w.hex == null || w.kind != Types.Kind.WAGON || w.side == active) continue;
+      Piece u = unitAt(w.hex);
+      if (u == null || u.side != active || adjacentEnemyUnit(w.hex, active)) continue;
+      w.gone = true; Hex h = w.hex; w.hex = null;
+      log("log.wagonDestroyed", Msg.p(w), Msg.p(u), h);
+      gainBanner(active, Msg.of("banner.wagon"));
+      if (phase == Phase.OVER) return;
     }
     scoreHolds();
   }

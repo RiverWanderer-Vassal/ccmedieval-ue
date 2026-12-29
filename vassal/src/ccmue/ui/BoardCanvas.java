@@ -1221,10 +1221,10 @@ public final class BoardCanvas extends JComponent {
     Graphics2D g = g0;
     try {
     for (Hex h : hexes) {
-      Piece u = gm.unitAt(h), l = gm.leaderAt(h), king = gm.royalAt(h);
-      if (tilted && (u != null || l != null || king != null)) {   // tilted: this hex's pieces stand up, placed and sized as the board is where they stand
+      Piece u = gm.unitAt(h), l = gm.leaderAt(h), king = gm.royalAt(h), wg = gm.wagonAt(h);
+      if (tilted && (u != null || l != null || king != null || wg != null)) {   // tilted: this hex's pieces stand up, placed and sized as the board is where they stand
         if (g != g0) g.dispose();
-        Piece who = u != null ? u : l != null ? l : king; Point2D mv0 = movingAt(who.id);
+        Piece who = u != null ? u : l != null ? l : king != null ? king : wg; Point2D mv0 = movingAt(who.id);
         g = (Graphics2D) g0.create(); g.transform(tilt.upright(mv0 != null ? mv0 : centre(h)));
       }
       if (king != null) {   // Wars of the Roses: King Henry, with whichever unit stands in his hex, or alone
@@ -1234,6 +1234,11 @@ public final class BoardCanvas extends JComponent {
         paintLeader(g, king, kp, u != null, null);
         BufferedImage crown = Art.get("King.png");
         if (crown != null) g.drawImage(crown, (int) (kp.getX() - 10), (int) (kp.getY() - (figures() ? (u != null ? 46 : 78) : u != null ? 34 : 44)), 20, 20, null);
+      }
+      if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
+        Point2D wp = movingAt(wg.id); if (wp == null) wp = centre(h);
+        if (u != null || l != null) wp = new Point2D.Double(wp.getX() - R * 0.42, wp.getY() - R * 0.30);
+        paintUnit(g, wg, wp, d);
       }
       if (u == null && l == null) continue;
       Point2D p = centre(h);
@@ -1796,6 +1801,7 @@ public final class BoardCanvas extends JComponent {
       if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
         .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
     } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
+    { Piece w = gm.wagonAt(at); if (w != null) sb.append(sb.length() > bare ? "<br>" : "").append("<b>").append(I18n.piece(gm, w)).append("</b>").append(w.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "").append("<br><font size=2>").append(I18n.t("ui.aid.wagon")).append("</font>"); }   // 2C05
     { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append(sb.length() > bare ? "<hr>" : "").append(tt); }
     for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
       Scenario.Hold hd = gm.scenario.holds.get(i);
@@ -1883,6 +1889,8 @@ public final class BoardCanvas extends JComponent {
         // the hex orders its unit (an attached leader goes with it); a click on the leader's own block orders the leader
         // separately (to detach)
         Piece p = leaderClick ? l : u != null ? u : l;
+        Piece wg = gm.wagonAt(h);   // 2C05: the baggage wagon, when the hex has nothing else that may take the order
+        if (wg != null && (p == null || (!p.ordered && !p.detached && !d.pieces.contains(p.id))) && (wg.ordered || d.pieces.contains(wg.id))) p = wg;
         if (p == null) return;
         if ((orderSwap != null || ordersFull(gm, d)) && fullOrdersClick(gm, d, p)) return;   // every order given: on to movement, or a swap
         if (!p.ordered && !p.detached && !d.pieces.contains(p.id)) {
@@ -1919,6 +1927,7 @@ public final class BoardCanvas extends JComponent {
         if (leaderClick && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
         else if (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u))) pick = u.id;
         else if (l != null && (d.pieces.contains(l.id) || gm.canUnorder(l))) pick = l.id;
+        else { Piece wg = gm.wagonAt(h); if (wg != null && (d.pieces.contains(wg.id) || gm.canUnorder(wg))) pick = wg.id; }   // 2C05
         selected = Objects.equals(pick, selected) ? null : pick; repaint(); panel.refresh(); return;
       }
       case COMBAT: {

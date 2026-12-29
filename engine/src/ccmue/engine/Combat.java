@@ -53,7 +53,7 @@ final class Combat {
   // =============================================================== eligibility
 
   static boolean canBattle(Game g, Piece p) {
-    if (p.isLeader() || p.gone || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active) return false;
+    if (p.isLeader() || p.gone || !p.ordered || p.noBattle || p.moveOnly || p.passedThrough || p.side != g.active || p.kind.wagon()) return false;
     Mode m = Modes.mode(g, p);
     if (g.phase == Phase.FIRE) return m == Mode.FIRE_CLOSE && p.fires == 0;
     if (p.battled) return m == Mode.DARKEN && p.fires < 2;
@@ -175,7 +175,7 @@ final class Combat {
     for (Hex h : seen) {
       Terrain t = g.board.terrain(h);
       if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)
-          || (t == Terrain.HILL && !(fromHill && toHill)) || g.occupied(h) || g.royalAt(h) != null) out.add(h);
+          || (t == Terrain.HILL && !(fromHill && toHill)) || g.occupied(h) || g.royalAt(h) != null || g.wagonAt(h) != null) out.add(h);
     }
     return out;
   }
@@ -193,7 +193,7 @@ final class Combat {
       Terrain t = g.board.terrain(h);
       if (t == Terrain.FOREST || t == Terrain.CAMP || t == Terrain.CITY_WALL || t == Terrain.CITY_GATE || g.board.blocksSight(h)) return true;
       if (t == Terrain.HILL && !(fromHill && toHill)) return true;   // a hill blocks, except across a plateau
-      if (g.occupied(h) || g.royalAt(h) != null) return true;
+      if (g.occupied(h) || g.royalAt(h) != null || g.wagonAt(h) != null) return true;   // 2C05: a baggage wagon blocks sight
     }
     return false;
   }
@@ -950,6 +950,7 @@ final class Combat {
       if (type == Type.BATTLE_BACK && a.kind == Kind.A && g.scenario.option("AUX_BATTLEBACK", a.side)) n += 1;   // Norse invasions: auxilia battle back with 1 extra die
       if (close() && type != Type.BONUS && g.scenario.option("FREE_BONUS", a.side) && g.attachedLeader(a) != null) n += g.sheet(a.side).battleBonus;   // Mu'tah: Battle Bonus with an attached leader, free
       n += extra;   // Battle Bonus, Shower Shooting
+      if (g.wagonAt(a.hex) != null) n -= 1;   // 2C05: a unit sharing its hex with a baggage wagon rolls one die fewer
       return Math.max(0, n);
     }
     /** Hits on swords in Ranged Combat: crossbows; Wars of the Roses hand gunners, and longbows (light bow infantry) against cavalry. */

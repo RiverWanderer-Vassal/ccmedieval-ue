@@ -75,7 +75,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   // ================================================================ the board, as the bot reads it
 
-  static List<Piece> units(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && p.hex != null && !p.isLeader() && p.side == s) l.add(p); return l; }
+  static List<Piece> units(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && p.hex != null && !p.isLeader() && !p.kind.wagon() && p.side == s) l.add(p); return l; }
   static List<Piece> leaders(Game g, Side s) { List<Piece> l = new ArrayList<>(); for (Piece p : g.pieces()) if (!p.gone && !p.royal && p.hex != null && p.isLeader() && p.side == s) l.add(p); return l; }
   static boolean adjacentEnemyUnit(Game g, Hex h, Side s) { for (Hex n : g.board.neighbours(h)) { Piece u = g.unitAt(n); if (u != null && u.side != s) return true; } return false; }
   static int distEnemy(Game g, Hex h, Side s) { int d = 99; for (Piece e : units(g, s.other())) d = Math.min(d, Board.distance(e.hex, h)); return d; }

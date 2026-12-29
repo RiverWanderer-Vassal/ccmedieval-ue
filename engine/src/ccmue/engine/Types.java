@@ -63,7 +63,10 @@ public final class Types {
     // Wars of the Roses (DrOrpheus's unofficial expansion notes, New Units): artillery (2 blocks, 1 hex and no battle,
     // fire 6 hexes) and hand gunners (2 hexes and no battle, fire 3 hexes). Their dice and misfires are in Combat.
     ART("Artillery",                      true,  Weight.HEAVY,  Armour.HEAVY,   1, 0, 4, 6, 1, true,  Evade.NEVER, 2),
-    LHG("Light Hand Gunners",             true,  Weight.LIGHT,  Armour.LIGHT,   2, 0, 2, 3, 2, false, Evade.ALWAYS);
+    LHG("Light Hand Gunners",             true,  Weight.LIGHT,  Armour.LIGHT,   2, 0, 2, 3, 2, false, Evade.ALWAYS),
+    // 2C05 Mount Cadmus (C&C: Ancients' rule): a baggage wagon, one black block. Not a unit: it never battles, is never
+    // attacked, shares its hex with a unit (Game.wagonAt; Game.unitAt never returns it) and moves as mounted units do.
+    WAGON("Baggage Wagon",                false, Weight.MEDIUM, Armour.LIGHT,   2, 0, 0, 0, 0, false, Evade.NEVER, 1);
 
     public final String name; public final boolean foot; public final Weight weight; public final Armour armour;
     public final int blocks, move, moveBattle, cc, range, retreat;
@@ -78,6 +81,8 @@ public final class Types {
     /** Wars of the Roses gunpowder units: no battle after moving, no fire after moving, flags from their fire may not be ignored. */
     public boolean gunpowder() { return this == ART || this == LHG; }
     public boolean mounted() { return !foot; }
+    /** 2C05: a baggage wagon (not a unit; see WAGON). */
+    public boolean wagon() { return this == WAGON; }
     /** Light foot for Order Light Troops and Move Fire Move moving through friends: light bow and auxilia. */
     public boolean lightFoot() { return this == LB || this == A || this == AB; }
     /** Ordered by Order Light Troops (green symbol). */
