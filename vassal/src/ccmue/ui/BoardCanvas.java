@@ -1354,8 +1354,9 @@ public final class BoardCanvas extends JComponent {
     return Art.get("fig_" + u.art + ".png");
   }
   static boolean figures() { return ViewOptions.pieces() == ViewOptions.Pieces.FIGURES; }
-  /** Leaders as a standard with his head (CCA UE; Mark, 29 Dec 2026: "scaling for leaders is too big. Use the standard + icon (head) approach from CCAue"): every view but labels. */
-  static boolean standards() { return !labels(); }
+  /** Leaders as a standard with his head, in every view (CCA UE; Mark, 29 Dec 2026: "scaling for leaders is too big. Use the
+   *  standard + icon (head) approach from CCAue"; "a standard with the head icon, sized as in Ancients", relative to the block). */
+  static boolean standards() { return true; }
   /** Figures view: where each block's figure stands (board units from the hex centre), back first: a back row and a
    *  front row inside the hex, staggered when they hold as many (CCA UE's layout; Mark, 29 Dec 2026: "the figures could
    *  be larger & more spaced out in the hexes ... Use a similar approach as used for CCA"). */
