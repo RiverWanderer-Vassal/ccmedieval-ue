@@ -186,7 +186,17 @@ public class CCMHarness {
       SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
       idle();
       final int n = m.game().historySize();
-      if (n > 2 && !m.game().lastStepRevealed()) { SwingUtilities.invokeAndWait(m::requestUndo); idle(); backed = m.game().historySize() == n - 1; }
+      if (n > 2 && !m.game().lastStepRevealed()) {
+        String last = m.game().encodedHistory().get(n - 1);
+        SwingUtilities.invokeAndWait(m::requestUndo); idle(); backed = m.game().historySize() == n - 1;
+        if (backed) {   // Redo puts the step back exactly; then Back again, so the log check below still sees a Back
+          boolean could = m.canRedo();
+          SwingUtilities.invokeAndWait(m::requestRedo); idle();
+          boolean same = m.game().historySize() == n && m.game().encodedHistory().get(n - 1).equals(last) && !m.canRedo();
+          log.println("REDOCHECK " + (could && same ? "OK" : "MISMATCH") + ": could=" + could + " back to " + m.game().historySize() + " of " + n + " same step=" + same);
+          SwingUtilities.invokeAndWait(m::requestUndo); idle(); backed = m.game().historySize() == n - 1;
+        }
+      }
     }
     java.lang.reflect.Method cs = CCMUEModule.class.getDeclaredMethod("claimSide", String.class); cs.setAccessible(true);
     SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, ccmue.ui.ScenarioBrowser.TOP); } catch (Exception e) { e.printStackTrace(log); } });

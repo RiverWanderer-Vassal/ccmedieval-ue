@@ -686,6 +686,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   void loadState(String scen, List<String> history) {
     rebuildWhy = null;
+    if (!undoing) clearRedo();   // a save, a resync, the other player's undo: nothing can be redone
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
     try {
@@ -705,6 +706,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   void receive(ActionCmd c) {
     refusedWhy = null;
+    clearRedo();   // another player's step: nothing here can be redone
     if (game == null) { GameModule.getGameModule().warn(I18n.t("ui.module.actionBeforeSetup")); return; }
     try {
       Action a = Action.decode(c.action);
@@ -1019,6 +1021,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       catch (HiddenHands.Need n) { hidden.resolve(game, game.hiddenGame(), a, n, () -> { try { actLocal(a); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); } }, ex -> panelFlash(I18n.t("ui.hidden.serviceDown", String.valueOf(ex.getMessage())))); return; }
     } else
     game.apply(a);   // throws if illegal; on success a carries its recorded dice and draws
+    clearRedo();   // a new step: what was undone can't be redone
     timelineAction(true);
     GameModule.getGameModule().sendAndLog(new ActionCmd(d == null || d.side == null ? "" : d.side.name(), a.encode()));
     server.sent(d == null || d.side == null ? "" : d.side.name());   // a turn-based game: the server gets it too
@@ -1103,10 +1106,44 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     List<String> back = new ArrayList<>(h.subList(0, h.size() - 1));
     Decision bd = Game.replay(game.scenario, back).decision();
     if (bd == null || bd.side == null || !canAct(bd.side)) { panelFlash(I18n.t("ui.module.undoOwnOnly")); return; }
-    loadState(scenarioName, back);
+    String first = h.get(0);
+    redo.undone(h.get(h.size() - 1), h.size());
+    undoing = true;
+    try { loadState(scenarioName, back); } finally { undoing = false; }
+    redoGame = first;
     GameModule.getGameModule().sendAndLog(new StateCmd(scenarioName, back));
     server.undone(back.size());
     GameModule.getGameModule().warn(I18n.t("ui.module.undone"));
+  }
+
+  // ---------------------------------------------------------------- redo (core Undo.Redo and UndoRedo; from CCN)
+  /** The steps undone in this game, for Redo (never in a save; cleared by any other change to the game). */
+  final ccue.engine.Undo.Redo redo = new ccue.engine.Undo.Redo();
+  /** The game the redo list belongs to (its first action); set while this player's own undo is being loaded. */
+  String redoGame; boolean undoing;
+  void clearRedo() { redo.clear(); redoGame = null; }
+  @Override public boolean canRedo() {
+    return game != null && !replayingLog() && !game.hiddenHands() && redoGame != null && game.historySize() > 0
+        && redoGame.equals(game.encodedHistory().get(0)) && redo.canRedo(game.historySize());
+  }
+  @Override public int redoSteps() { return canRedo() ? redo.size() : 0; }
+  /** Redo: the next undone step put back as it was played, with its recorded results (nothing new is rolled or drawn). */
+  @Override public void requestRedo() {
+    if (!canRedo()) return;
+    if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
+    String step = redo.redo(game.historySize());
+    if (step == null) return;
+    Decision d = game.decision();
+    try { game.applyRecorded(Action.decode(step)); }
+    catch (IllegalArgumentException ex) { clearRedo(); panelFlash(I18n.err(game, ex)); return; }
+    Side actor = game.stepActor(game.historySize() - 1);
+    String sd = actor != null ? actor.name() : d == null || d.side == null ? "" : d.side.name();
+    timelineAction(true);
+    GameModule.getGameModule().sendAndLog(new ActionCmd(sd, step));   // logged again: the log shows the game as finally played
+    server.sent(sd);
+    GameModule.getGameModule().warn(I18n.t("ui.module.redone"));
+    AutoLog.flushSoon();
+    if (panel != null) panel.refresh();
   }
 
   /** Card activation's Cancel: back to before this turn's card play (the card returns to the hand), as an undo. */

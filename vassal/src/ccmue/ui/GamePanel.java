@@ -74,7 +74,18 @@ public final class GamePanel extends JPanel {
   Card selectedCard;
   int tourStep = -1; boolean tourShown, wasSetOut;
   final JButton sideButton = new ccue.ui.ReadableButton(I18n.t("ui.panel.changeSide"));
-  final JButton undo = new ccue.ui.ReadableButton(I18n.t("ui.panel.undo"));
+  /** Undo and Redo: core's pair of drawn turning arrows, the one the other's mirror image, with hovers that say what each
+   *  would do now or why it can't (core UndoRedo, standards "Undo and Redo"; from CCN, Mark's first Medieval game, 29 Dec
+   *  2026: "Undo/Redo as drawn arrows like CCN"). */
+  final ccue.ui.UndoRedo undoRedo = new ccue.ui.UndoRedo(new ccue.ui.UndoRedo.Host() {
+    @Override public boolean canUndo() { Game g = c.game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed() && !c.replayingLog(); }
+    @Override public String undoWhyNot() { Game g = c.game(); return g != null && g.historySize() > 1 && g.lastStepRevealed() ? I18n.t("ui.panel.noUndo") : null; }
+    @Override public void requestUndo() { c.requestUndo(); }
+    @Override public boolean canRedo() { return c.canRedo(); }
+    @Override public int redoSteps() { return c.redoSteps(); }
+    @Override public void requestRedo() { c.requestRedo(); }
+  }, I18n::t);
+  final JButton undo = undoRedo.undo, redo = undoRedo.redo;
   /** Reset, beside Undo (Back): this phase's steps, or the previous phase's when this one has just begun (core
    *  standards "Back and Reset"; Mark, 3 Dec 2026). */
   final JButton reset = new ccue.ui.ReadableButton(I18n.t("ui.reset.name"));
@@ -195,18 +206,9 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
-        .bind(KeyEvent.VK_PAGE_UP, ccue.ui.KeyRouter.Scope.GAME, () -> { if (undo.isEnabled()) undo.doClick(); })
         .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } PlayerAids.close(); });
-    final int menuKey = GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
-    undoKeys = e -> {
-      if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_Z || (e.getModifiersEx() & (menuKey | InputEvent.SHIFT_DOWN_MASK | InputEvent.ALT_DOWN_MASK)) != menuKey) return false;
-      if (!isShowing() || c.game() == null || !undo.isEnabled()) return false;
-      KeyboardFocusManager kfm = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-      Window main = SwingUtilities.getWindowAncestor(this), active = kfm.getActiveWindow();
-      if (main == null || active == null || !ccue.ui.KeyRouter.ownedBy(active, main) && !ccue.ui.BattlefieldWindow.isActive()) return false;
-      if (kfm.getFocusOwner() instanceof javax.swing.text.JTextComponent && ((javax.swing.text.JTextComponent) kfm.getFocusOwner()).isEditable()) return false;
-      undo.doClick(); return true;
-    };
+    // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo (core UndoRedo.keys)
+    undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(), null);
   }
   /** F12: the phase's finish button (Done ordering, Finish movement, Finish combat, End turn), as if clicked. */
   void finishKey() {
@@ -229,12 +231,11 @@ public final class GamePanel extends JPanel {
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes")); notes.addActionListener(e -> BattleNotes.show(this, c.game()));
     JButton aids = new ccue.ui.ReadableButton(I18n.t("ui.panel.playerAids")); aids.addActionListener(e -> PlayerAids.show(this));
     sideButton.addActionListener(e -> { c.changeSide(); refresh(); });
-    undo.addActionListener(e -> c.requestUndo());
     reset.addActionListener(e -> resetPhase());
     flip.addActionListener(e -> { if (c.isObserver()) { board.flipped = !board.flipped; refresh(); } });
     JButton banner = new ccue.ui.ReadableButton(I18n.t("ui.panel.overrideBanners")); banner.addActionListener(e -> bannerOverride());
     JButton concede = new ccue.ui.ReadableButton(I18n.t("ui.panel.concede")); concede.addActionListener(e -> concede());
-    for (JButton b : new JButton[] { undo, reset, flip, banner, tour, sideButton, notes, aids, concede }) {   // long translations: smaller type, full text on hover
+    for (JButton b : new JButton[] { reset, flip, banner, tour, sideButton, notes, aids, concede }) {   // long translations: smaller type, full text on hover
       b.setMargin(new Insets(2, 3, 2, 3));
       if (b.getFontMetrics(b.getFont()).stringWidth(b.getText()) > 100) b.setFont(b.getFont().deriveFont(10.5f));
       if (b.getToolTipText() == null) b.setToolTipText(b.getText());
@@ -277,10 +278,17 @@ public final class GamePanel extends JPanel {
     // Undo | Reset, Player Aids | Battle notes, then More: each button half the column or more, so no label is cut
     // short (core standard "Wrap, never truncate"; Undo and Reset were cut in every language, 29 Dec 2026)
     p.setLayout(new GridLayout(3, 1, 4, 4));
-    JPanel ur = new JPanel(new GridLayout(1, 2, 4, 0)); ur.setOpaque(false); ur.add(undo); ur.add(reset);
+    JPanel ur = new JPanel(new GridLayout(1, 2, 4, 0)); ur.setOpaque(false); ur.add(undoRedo.pair()); ur.add(reset);
     JPanel an = new JPanel(new GridLayout(1, 2, 4, 0)); an.setOpaque(false); an.add(aids); an.add(notes);
     p.add(ur); p.add(an); p.add(more);
     return p;
+  }
+
+  /** The last step's first log line, in the player's language ("–" before the first): Undo's hover (as CCN). */
+  static String lastStepText(Game g) {
+    int step = g.historySize() - 1; java.util.List<ccue.engine.Msg> ms = g.logMsgs();
+    for (int i = 0; i < ms.size(); i++) if (g.logStep(i) == step) { try { return I18n.r(g, ms.get(i)).replaceAll("<[^>]+>", "").trim(); } catch (RuntimeException e) { break; } }
+    return "–";
   }
 
   public BoardCanvas board() { return board; }
@@ -342,8 +350,7 @@ public final class GamePanel extends JPanel {
     if (lc != leftBar.compact || rc != rightBar.compact) { leftBar.compact = lc; rightBar.compact = rc; leftBar.getParent().revalidate(); leftBar.getParent().doLayout(); }
     sideButton.setToolTipText(I18n.t("ui.panel.youArePlaying", c.sideLabel()));
     boolean revealed = g.lastStepRevealed();
-    undo.setEnabled(g.historySize() > 1 && !revealed);
-    undo.setToolTipText(I18n.t(revealed ? "ui.panel.noUndo" : "ui.panel.undoTip"));
+    undoRedo.refresh(g.historySize(), lastStepText(g));
     refreshReset(g);
     refreshPrompt();
     c.afterRefresh();   // the player clocks follow the game

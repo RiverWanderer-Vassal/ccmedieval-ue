@@ -16,6 +16,10 @@ public interface Controller {
   void act(Action a);
   /** Ask to undo the last step (the host decides whether the opponent must agree). */
   void requestUndo();
+  /** Redo (core UndoRedo, from CCN): whether an undone step can be put back now, how many, and put the next one back. */
+  default boolean canRedo() { return false; }
+  default int redoSteps() { return canRedo() ? 1 : 0; }
+  default void requestRedo() { }
   /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
   void requestOverride(Action overrideAction);
   /** Take back this turn's card play (core standard "Card activation": Cancel returns the card to the hand). */

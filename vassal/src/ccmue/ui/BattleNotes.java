@@ -27,8 +27,8 @@ public final class BattleNotes {
     }
     sb.append("<h3>").append(I18n.t("ui.notes.warCouncil")).append("</h3><table cellpadding=4><tr>");
     for (Side s : new Side[] { Side.TOP, Side.BOTTOM }) {
-      sb.append("<td valign=top width=50%><b>").append(I18n.t("ui.notes.army", esc(ScenarioBrowser.army(sc, s)))).append("</b> <font size=2>(")
-        .append(I18n.t(s == Side.TOP ? "ui.notes.top" : "ui.notes.bottom")).append(")</font><br>");
+      sb.append("<td valign=top width=50%><b>").append(I18n.t("ui.notes.army", esc(ScenarioBrowser.army(sc, s)))).append("</b> (")
+        .append(I18n.t(s == Side.TOP ? "ui.notes.top" : "ui.notes.bottom")).append(")<br>");
       String cmd = sc.commander.get(s); if (cmd != null && !cmd.isEmpty()) sb.append("• ").append(I18n.t("ui.notes.commander", esc(cmd))).append("<br>");
       sb.append("• ").append(I18n.t("ui.notes.cards", sc.cards.get(s))).append("<br>");
       if (sc.first == s) sb.append("• <b>").append(I18n.t("ui.notes.moveFirst")).append("</b><br>");
@@ -40,9 +40,8 @@ public final class BattleNotes {
     else { sb.append("<ul>"); for (int i = 1; i <= sc.specialRules.size(); i++) sb.append("<li>").append(esc(t.scenarioPart(sc, "rule." + i))).append("</li>"); sb.append("</ul>"); }
     String notes = Scenarios.notes(sc.code);
     if (!notes.isEmpty()) {
-      sb.append("<h3>").append(I18n.t("ui.notes.published")).append("</h3><font size=2>");
+      sb.append("<h3>").append(I18n.t("ui.notes.published")).append("</h3>");   // at the body's size (Mark's first game, 29 Dec 2026: "too small")
       for (String p : notes.split("\n\\s*\n")) sb.append("<p>").append(esc(p).replace("\n", "<br>")).append("</p>");
-      sb.append("</font>");
     }
     String url = scenarioUrl(sc);
     if (url != null) sb.append("<p><a href='").append(url).append("'>").append(I18n.t("ui.notes.online")).append("</a></p>");

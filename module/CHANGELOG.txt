@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.63 (29 Dec 2026) - Undo and Redo arrows; bigger published notes
+- Undo and Redo are a pair of drawn turning arrows, as in the other UE modules, beside Reset. Redo puts back the steps
+  you undid, one at a time, exactly as they were played, until a new step is made. Their hovers say what each would do
+  now, or why it can't. Keys: Cmd+Z / Ctrl+Z or Page Up undo; Cmd+Shift+Z / Ctrl+Y, or Page Down, redo.
+- Battle notes: the published notes are at the same size as the rest of the notes (they were too small to read).
+- In all 11 languages.
+
 0.0.62 (29 Dec 2026) - Tournament players shown to be who they say
 - Each tournament gives you a code (like UE-7KQ2MD), made from your Discord sign-in: the same on every computer, and
   only you have it (Mark 29 Dec 2026, "A with C").
