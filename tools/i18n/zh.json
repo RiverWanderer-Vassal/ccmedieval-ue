@@ -1089,6 +1089,8 @@
  "ui.browser.specialRules": "<b>特殊规则：</b>",
  "ui.browser.start": "开始战斗",
  "ui.browser.taken": "已被其他玩家选择",
+ "ui.browser.terrainOnly": "仅地形",
+ "ui.browser.terrainOnlyTip": "仅地形：隐藏部队和将领",
  "ui.browser.touchMove": "落子无悔",
  "ui.browser.touchMoveTip": "一旦打出便不能撤回，指挥卡也一样（如同俱乐部或比赛的牌桌）。开局时记入日志。",
  "ui.browser.tours.cancel": "取消",

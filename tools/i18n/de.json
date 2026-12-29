@@ -1089,6 +1089,8 @@
  "ui.browser.specialRules": "<b>Sonderregeln:</b>",
  "ui.browser.start": "Die Schlacht beginnen",
  "ui.browser.taken": "Von einem anderen Spieler belegt",
+ "ui.browser.terrainOnly": "Nur Gelände",
+ "ui.browser.terrainOnlyTip": "Nur Gelände: Einheiten und Anführer ausblenden",
  "ui.browser.touchMove": "Berührt – geführt",
  "ui.browser.touchMoveTip": "Einmal Gespieltes kann nicht zurückgenommen werden, auch Befehlskarten nicht (wie am Vereins- oder Turniertisch). Steht zu Beginn im Protokoll.",
  "ui.browser.tours.cancel": "Abbrechen",

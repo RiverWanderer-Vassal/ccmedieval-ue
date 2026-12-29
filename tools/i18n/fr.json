@@ -1089,6 +1089,8 @@
  "ui.browser.specialRules": "<b>Règles spéciales :</b>",
  "ui.browser.start": "Commencer la bataille",
  "ui.browser.taken": "Pris par un autre joueur",
+ "ui.browser.terrainOnly": "Terrain seul",
+ "ui.browser.terrainOnlyTip": "Terrain seul : masquer les unités et les chefs",
  "ui.browser.touchMove": "Pièce touchée",
  "ui.browser.touchMoveTip": "Rien ne peut être repris une fois joué, cartes de commandement comprises (comme à une table de club ou de tournoi). Indiqué dans le journal au début.",
  "ui.browser.tours.cancel": "Annuler",

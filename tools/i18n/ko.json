@@ -1089,6 +1089,8 @@
  "ui.browser.specialRules": "<b>특수 규칙:</b>",
  "ui.browser.start": "전투 시작",
  "ui.browser.taken": "다른 플레이어가 선택함",
+ "ui.browser.terrainOnly": "지형만",
+ "ui.browser.terrainOnlyTip": "지형만: 부대와 지휘관 숨기기",
  "ui.browser.touchMove": "터치 무브",
  "ui.browser.touchMoveTip": "한 번 플레이한 것은 명령 카드를 포함해 되돌릴 수 없습니다(클럽이나 대회 테이블처럼). 시작할 때 로그에 표시됩니다.",
  "ui.browser.tours.cancel": "취소",

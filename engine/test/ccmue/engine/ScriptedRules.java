@@ -21,6 +21,8 @@ public final class ScriptedRules {
     leaderHelmets();
     evadeRules();
     leaderEvadeRoute();
+    loneLeaderStopsRetreat();
+    loneLeaderOrIgnore();
     parthianShot();
     hillCaps();
     campCaps();
@@ -80,6 +82,47 @@ public final class ScriptedRules {
       g.apply(new Action(Action.Type.LEADER_RETREAT, "5,7"));
       StringBuilder sb = new StringBuilder(); for (int i = n; i < g.logMsgs().size(); i++) if (!g.logMsgs().get(i).key.equals("log.leaderEvades")) sb.append(g.logMsgs().get(i).key).append(' ');
       eq(c[0], c[1], sb.toString());
+    }
+  }
+  /** A retreat that reaches a lone friendly leader stops there and loses no blocks for the rest (Mark, 29 Dec 2026: "a
+   *  retreating unit that stops on a lone leader will ignore all further retreats"), and the automatic flags count it. */
+  static void loneLeaderStopsRetreat() {
+    Game g0 = game("unit: BOTTOM M 6,5");
+    List<Board.Hex> back = Combat.evadeSteps(g0, at(g0, "6,5"), Board.parse("6,5"));
+    yes("a way back to test with", !back.isEmpty());
+    Board.Hex lh = back.get(0);
+    List<String> l = new ArrayList<>(); l.add("unit: BOTTOM M 6,5"); l.add("leader: BOTTOM General " + lh);
+    for (int i = 1; i < back.size(); i++) l.add("unit: TOP M " + back.get(i));   // every other way back blocked
+    Game g = game(l.toArray(new String[0]));
+    Piece u = at(g, "6,5"); int blocks = u.blocks;
+    eq("a lone leader on the way back: the whole retreat counts as made", 3, Combat.reach(g, u, u.hex, 3));
+    g.push(new Combat.Retreat(null, u.id, 3, false)); g.pump();
+    while (g.decision() != null && g.decision().kind == Decision.Kind.RETREAT) g.apply(new Action(Action.Type.RETREAT, String.valueOf(g.decision().hexes.get(0))));
+    eq("the unit stops on the leader's hex", lh, u.hex);
+    eq("no block lost for the hexes left", blocks, u.blocks);
+    yes("the log says it stopped with the leader", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.leaderAttachesStop")));
+  }
+  /** Mark, 29 Dec 2026: stopping on a lone leader is an alternative to ignoring flags; where neither loses blocks the player
+   *  chooses (no flag ignored by itself). Without the leader the same unit ignores its free flag by itself. */
+  static void loneLeaderOrIgnore() {
+    for (boolean withLeader : new boolean[] { true, false }) {
+      Game g0 = game("unit: TOP K 6,6");
+      Piece k0 = at(g0, "6,6");
+      List<Board.Hex> back = Combat.evadeSteps(g0, k0, Board.parse("6,6"));
+      Board.Hex lh = back.get(0);
+      Set<Board.Hex> block = new LinkedHashSet<>(back.subList(1, back.size()));
+      for (Board.Hex h : Combat.evadeSteps(g0, k0, lh)) if (!h.equals(Board.parse("6,6"))) block.add(h);
+      List<String> l = new ArrayList<>(); l.add("unit: BOTTOM H 6,7"); l.add("unit: TOP K 6,6"); l.add("option: FEWEST_IGNORE");
+      if (withLeader) l.add("leader: TOP General " + lh);
+      for (Board.Hex h : block) l.add("unit: TOP M " + h);
+      Game g = game(l.toArray(new String[0]));
+      Piece h = at(g, "6,7");
+      play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+      attack(g, h, "6,6", "FFLL");
+      boolean auto = g.logMsgs().stream().anyMatch(x -> x.key.equals("log.autoIgnore"));
+      Decision d = g.decision();
+      if (withLeader) yes("a lone leader behind: retreat to him or ignore the flag, the player's choice", !auto && d != null && d.kind == Decision.Kind.IGNORE_FLAGS && d.min == 0 && d.max >= 1);
+      else yes("no leader: the knight ignores its free flag by itself", auto || (d != null && d.kind == Decision.Kind.IGNORE_FLAGS && d.min == 1));
     }
   }
   static String rolls(String faces) {

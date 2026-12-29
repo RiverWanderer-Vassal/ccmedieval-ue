@@ -1,5 +1,15 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.102 (29 Dec 2026) - Terrain only; a named river lit whole
+- Scenario browser: a Terrain only tick beside the tours shows the battlefield without its units and Leaders, as in
+  Ancients and Napoleonics.
+- Tours: a river the battlefield names ("the Sarus River", "River Nene") lights that whole river, under its bridges
+  too, rather than every river; bridges and fords light only where the rule names them.
+- A rule check that a retreat reaching a lone friendly leader stops there and loses nothing, and that where both that
+  and ignoring flags save every block, the player chooses.
+- Shared core v0.154.0.
+- In all 11 languages.
+
 0.0.101 (29 Dec 2026) - More flags your choice; VarRobot's badge; video choices
 - Retreat flags (Mark's rule, shared core v0.153.0): after the flags a unit ignores by itself, if it could still ignore
   more (more free flags, or Bravery), you are asked at once, with the automatic ones as the least you may choose.

@@ -1089,6 +1089,8 @@
  "ui.browser.specialRules": "<b>Special rules:</b>",
  "ui.browser.start": "Start the battle",
  "ui.browser.taken": "Taken by another player",
+ "ui.browser.terrainOnly": "Terrain only",
+ "ui.browser.terrainOnlyTip": "Terrain only: hide the units and Leaders",
  "ui.browser.touchMove": "Touch move",
  "ui.browser.touchMoveTip": "Nothing can be taken back once played, Command cards included (as at a club or tournament table). Shown in the log at the start.",
  "ui.browser.tours.cancel": "Cancel",
