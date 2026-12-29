@@ -301,6 +301,25 @@ public final class BoardCanvas extends JComponent {
     return im;
   }
 
+  /** The outlines of hexes in a {@link #preview} picture of this width (picture pixels), for the browser's tours. */
+  public static List<Shape> previewHexes(Game g, int width, Collection<Hex> hexes) {
+    Controller stub = new Controller() {
+      public Game game() { return g; }
+      public boolean canAct(Side s) { return false; }
+      public Side viewSide() { return Side.BOTTOM; }
+      public void act(Action a) { }
+      public void requestUndo() { }
+      public void requestOverride(Action a) { }
+    };
+    BoardCanvas bc = new BoardCanvas(null, stub);
+    bc.setSize(width, (int) Math.round(width * bc.boardH() / bc.boardW()));
+    bc.layoutView();
+    java.awt.geom.AffineTransform t = new java.awt.geom.AffineTransform(); t.translate(bc.ox, bc.oy); t.scale(bc.scale, bc.scale);
+    List<Shape> l = new ArrayList<>();
+    for (Hex h : hexes) l.add(t.createTransformedShape(hexPath(bc.centre(h), R - 3)));
+    return l;
+  }
+
   BoardCanvas(GamePanel panel, Controller c) {
     this.panel = panel; this.c = c;
     setOpaque(true);

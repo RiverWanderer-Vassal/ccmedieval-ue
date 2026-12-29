@@ -52,6 +52,8 @@ public final class ScenarioBrowser extends JPanel {
   /** The battlefield preview: the whole map fitted to the pane; the mouse wheel zooms, dragging pans, ⤢ fits it again. */
   static final class FitImage extends JComponent {
     BufferedImage im; double zoom = 1, cx = 0.5, cy = 0.5;
+    /** The tour's lit hexes, in picture pixels. */
+    List<Shape> lit = Collections.emptyList();
     Point drag;
     FitImage() {
       setToolTipText(I18n.t("ui.browser.previewTip"));
@@ -107,6 +109,11 @@ public final class ScenarioBrowser extends JPanel {
       int x = (int) Math.round(getWidth() / 2.0 - cx * w), y = (int) Math.round(getHeight() / 2.0 - cy * h);
       g.setClip(0, 0, getWidth(), getHeight());
       g.drawImage(im, x, y, w, h, null);
+      if (!lit.isEmpty()) {   // the tour's hexes, in the tour's blue (core TourHighlight)
+        Graphics2D q = (Graphics2D) g.create(); q.translate(x, y); q.scale(w / (double) im.getWidth(), h / (double) im.getHeight());
+        for (Shape sh : lit) ccue.ui.TourHighlight.light(q, sh);
+        q.dispose();
+      }
       g.setColor(new Color(0x8c7a52)); g.drawRect(x, y, w - 1, h - 1);
       String[] t = { "+", "−", "⤢" }; Rectangle[] r = { zoomButton(true), zoomButton(false), fitButton() };
       g.setFont(new Font("SansSerif", Font.BOLD, 15));
@@ -118,6 +125,63 @@ public final class ScenarioBrowser extends JPanel {
       }
       g.dispose();
     }
+  }
+
+  // ------------------------------------------------------------------ tours of the battle before it is played (as CCN UE)
+  final JPanel guidePick = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)), guideRun = new JPanel(new BorderLayout(8, 0));
+  final JLabel guideText = new JLabel();
+  final JButton guideBack = new ccue.ui.ReadableButton(I18n.t("ui.panel.tourBack")), guideNext = new ccue.ui.ReadableButton(I18n.t("ui.panel.tourNext")), guideClose = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.cancel"));
+  final Map<BrowserTours.Kind, JButton> guideButtons = new EnumMap<>(BrowserTours.Kind.class);
+  String detailsBeforeTour;
+  BrowserTours.Kind guideKind; int guideStep = -1; List<BrowserTours.Step> guideSteps = Collections.emptyList(); Game guideGame;
+  JPanel guideBar() {
+    JPanel bar = new JPanel(new BorderLayout()); bar.setOpaque(false);
+    guidePick.setOpaque(false); guideRun.setOpaque(false);
+    guidePick.add(new JLabel(I18n.t("ui.browser.toursLabel")));
+    for (BrowserTours.Kind k : BrowserTours.Kind.values()) {
+      JButton b = new ccue.ui.ReadableButton(BrowserTours.name(k));
+      b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours." + k.name().toLowerCase(Locale.ROOT) + "Tip")));
+      b.addActionListener(e -> guide(k, 0)); guideButtons.put(k, b); guidePick.add(b);
+    }
+    // the step's text goes in the details below, so the battlefield keeps its size (CCN UE, Mark 20 Nov 2026)
+    guideText.setFont(guideText.getFont().deriveFont(Font.BOLD));
+    JPanel bs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); bs.setOpaque(false); bs.add(guideBack); bs.add(guideNext); bs.add(guideClose);
+    guideRun.add(guideText); guideRun.add(bs, BorderLayout.EAST); guideRun.setVisible(false);
+    guideBack.addActionListener(e -> guide(guideKind, guideStep - 1));
+    guideNext.addActionListener(e -> guide(guideKind, guideStep + 1));   // after the last step, Next ends the tour (as CCN UE)
+    guideClose.addActionListener(e -> guide(null, 0));
+    JPanel both = new JPanel(); both.setOpaque(false); both.setLayout(new OverlayLayout(both));
+    guidePick.setAlignmentX(0); guideRun.setAlignmentX(0); both.add(guideRun); both.add(guidePick);
+    bar.add(both);
+    return bar;
+  }
+  /** Show step i of a tour of the selected battle, or end the tour (kind null, or past its last step). */
+  void guide(BrowserTours.Kind k, int i) {
+    if (k != null && selected != null && (k != guideKind || guideGame == null || !guideGame.scenario.source.equals(selected.source))) {
+      try { guideGame = new Game(Scenario.parse(selected.source)); guideSteps = BrowserTours.steps(guideGame, k); } catch (RuntimeException ex) { guideSteps = Collections.emptyList(); }
+    }
+    if (k == null || selected == null || i < 0 || i >= guideSteps.size()) {
+      guideKind = null; guideStep = -1; guideGame = null; guideSteps = Collections.emptyList();
+      boolean was = guideRun.isVisible();
+      guideRun.setVisible(false); guidePick.setVisible(true); preview.lit = Collections.emptyList(); preview.repaint(); revalidate();
+      if (was && detailsBeforeTour != null) { details.setText(detailsBeforeTour); detailsBeforeTour = null; }
+      if (selected != null) {
+        Game g0 = null; try { g0 = new Game(Scenario.parse(selected.source)); } catch (RuntimeException ignored) { }
+        boolean leaders = false; if (g0 != null) for (Piece p : g0.pieces()) if (p.isLeader() && !p.gone && !p.hidden) leaders = true;
+        JButton lb = guideButtons.get(BrowserTours.Kind.LEADERS); if (lb != null) lb.setVisible(leaders);
+      }
+      return;
+    }
+    guideKind = k; guideStep = i;
+    BrowserTours.Step st = guideSteps.get(i);
+    guideText.setText(BrowserTours.name(k) + " " + (i + 1) + "/" + guideSteps.size());
+    if (detailsBeforeTour == null) detailsBeforeTour = details.getText();
+    details.setText("<html><div style='width:430px'>" + I18n.t("ui.browser.tours.step", BrowserTours.name(k), i + 1, guideSteps.size(), st.text) + "</div></html>");
+    guideBack.setEnabled(i > 0);
+    preview.lit = st.hexes.isEmpty() || preview.im == null ? Collections.emptyList() : BoardCanvas.previewHexes(guideGame, preview.im.getWidth(), st.hexes);
+    guidePick.setVisible(false); guideRun.setVisible(true);
+    preview.repaint(); revalidate();
+    SwingUtilities.invokeLater(() -> guideNext.requestFocusInWindow());
   }
 
   final ButtonGroup sideGroup = new ButtonGroup();
@@ -308,7 +372,8 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, preview, ds);
+    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(preview); top.add(guideBar(), BorderLayout.SOUTH);
+    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top, ds);
     split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
     right.add(split, BorderLayout.CENTER);
     tourBar.setOpaque(false); tourBar.setVisible(false);
@@ -681,6 +746,7 @@ public final class ScenarioBrowser extends JPanel {
     fillTourBar();
     applyLock(s);
     preview.setImage(previewImage(s));
+    guide(null, 0);
     StringBuilder sb = new StringBuilder("<html><div style='width:430px'>");
     if (tourItem != null && tourItem.s == s) sb.append(tourHtml(s));
     sb.append("<span style='font-size:14pt'><b>").append(BattleNotes.esc(name(s))).append("</b></span>");

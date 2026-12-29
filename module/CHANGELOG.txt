@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.81 (29 Dec 2026) - Scenario browser: tours before the battle
+- Under the battlefield preview, four tours as in Napoleonics: Objectives (the battle, who moves first, the banners to
+  win, each objective lit, then the special rules), Units (each unit type of each army, lit, with its card), Leaders
+  (each Leader, lit, with the unit he is attached to) and Terrain (each kind of terrain, lit, with how it affects
+  movement and battle). Back, Next and Cancel step through them; the battlefield keeps its size. A unit hidden in
+  ambush is never shown.
+
 0.0.80 (29 Dec 2026) - Scenario browser: commandsandcolors.net records
 - Each battle in the browser shows its historical winner, how many games have been played on commandsandcolors.net, how
   often each side won and the average banners, as in Napoleonics.
