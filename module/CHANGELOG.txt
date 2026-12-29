@@ -1,5 +1,19 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.74 (29 Dec 2026) - Touch move, End turn before the draw, clicks that move on
+- End turn before the draw: when your turn's play is over, press End turn (draw). Until then, Back can still take back
+  your last step. The computer ends its own turns at once; the Move a Leader window counts as the press. New games only.
+- Touch move (a new option when starting a battle): nothing can be taken back, Command card play included. The log
+  says so at the start.
+- Clicks move on to the next step (a display option, on): with every order given, a click on an ordered unit starts
+  movement with it (on an unordered one, its order is swapped in); in movement, a click on an enemy ends movement and
+  battles it. Units still to move are outlined first, and a second click on the enemy goes on anyway.
+- Random side: the browser can draw your side for you when the battle starts.
+- More > Hand corrections: draw a card into either hand, or discard one at random, logged. In a competitive game online
+  (touch move, or a tournament game), your opponent is asked first.
+- Battle notes and the browser can show commandsandcolors.net's special-rule tags and a scenario FAQ (Medieval's
+  battles don't carry them yet). In all 11 languages. Shared core v0.144.0.
+
 0.0.73 (29 Dec 2026) - Dice tray, banners on the board's edge, choices beside the unit
 - The battlefield's dice button opens the dice tray in a window of its own: the last roll, or the rolls of the battle
   under way, kept until the next roll. It remembers where you put it.
