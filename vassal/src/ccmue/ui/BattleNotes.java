@@ -41,7 +41,8 @@ public final class BattleNotes {
     sb.append("<h3>").append(I18n.t("ui.notes.specialRules")).append(tagsHtml(tags.get(0), 0)).append("</h3>");
     if (sc.specialRules.isEmpty()) sb.append(I18n.t("ui.notes.none"));
     else { sb.append("<ul>"); for (int i = 1; i <= sc.specialRules.size(); i++) sb.append("<li>").append(esc(t.scenarioPart(sc, "rule." + i))).append(tagsHtml(tags.get(i), i)).append("</li>"); sb.append("</ul>"); }
-    sb.append(ccue.ui.RuleTags.faqHtml(esc(I18n.t("ui.notes.faq")), sc.faqs, i -> esc(t.scenarioText(sc, "faq." + i, sc.faqs.get(i - 1)[2])), (a, d) -> esc(d.isEmpty() ? a : I18n.t("ui.notes.faqBy", a, d))));
+    List<String[]> faqs = Scenarios.faqs(sc);   // its own, or else commandsandcolors.net's
+    sb.append(ccue.ui.RuleTags.faqHtml(esc(I18n.t("ui.notes.faq")), faqs, i -> esc(sc.faqs.isEmpty() ? faqs.get(i - 1)[2] : t.scenarioText(sc, "faq." + i, faqs.get(i - 1)[2])), (a, d) -> esc(d.isEmpty() ? a : I18n.t("ui.notes.faqBy", a, d))));
     String notes = Scenarios.notes(sc.code);
     if (!notes.isEmpty()) {
       sb.append("<h3>").append(I18n.t("ui.notes.published")).append("</h3>");   // at the body's size (Mark's first game, 29 Dec 2026: "too small")
@@ -69,8 +70,8 @@ public final class BattleNotes {
   static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
   /** commandsandcolors.net scenario page (by the scenario's code), or null. */
   static String scenarioUrl(Scenario sc) {
-    if (sc.code.isEmpty() || !sc.code.matches("[0-9]{3}")) return null;
-    return "https://www.commandsandcolors.net/ancients/maps/" + sc.code + ".html";
+    String[] c = Scenarios.cnet(sc.code);   // its page on commandsandcolors.net (the old link pointed at Ancients' pages)
+    return c == null || c[2].isEmpty() ? null : c[2];
   }
   static JEditorPane pane(Scenario sc, Game g) {
     JEditorPane ep = new JEditorPane("text/html", html(sc, g)); ep.setEditable(false); ep.setCaretPosition(0);

@@ -41,6 +41,8 @@ public final class ScenarioBrowser extends JPanel {
   final JTree tree = new JTree();
   final JTextField search = new JTextField();
   final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year") });
+  final JComboBox<String> balanceFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.bal.all"), I18n.t("ui.browser.bal.high"), I18n.t("ui.browser.bal.medium"), I18n.t("ui.browser.bal.low"), I18n.t("ui.browser.bal.unknown", ccmue.engine.Balance.MIN_GAMES) });
+  static String balanceName(ccmue.engine.Balance.Band b) { return I18n.t("ui.browser.bal." + (b == ccmue.engine.Balance.Band.INDETERMINATE ? "unknown" : b.name().toLowerCase(Locale.ROOT)), ccmue.engine.Balance.MIN_GAMES); }
   final JCheckBox notReadyToo = new JCheckBox(I18n.t("ui.browser.notReadyToo"), false);
   final JButton online = new ccue.ui.ReadableButton(I18n.t("ui.notes.online"));
   final FitImage preview = new FitImage();
@@ -205,7 +207,7 @@ public final class ScenarioBrowser extends JPanel {
   static String[] filters() { VASSAL.configure.StringConfigurer c = filterPref(); String v = c == null ? null : c.getValueString(); return v == null || v.isEmpty() ? new String[0] : v.split("\u0001", -1); }
   void saveFilters() {
     VASSAL.configure.StringConfigurer c = filterPref(); if (c == null) return;
-    c.setValue(search.getText().replace('\u0001', ' ') + "\u0001" + groupBy.getSelectedIndex() + "\u0001" + (notReadyToo.isSelected() ? "1" : "0"));
+    c.setValue(search.getText().replace('\u0001', ' ') + "\u0001" + groupBy.getSelectedIndex() + "\u0001" + (notReadyToo.isSelected() ? "1" : "0") + "\u0001" + balanceFilter.getSelectedIndex());
     try { VASSAL.build.GameModule.getGameModule().getPrefs().save(); } catch (Exception ignored) { }
   }
   // ---------------------------------------------------------------- Where (as CCN UE): here, real-time or turn-based
@@ -274,10 +276,14 @@ public final class ScenarioBrowser extends JPanel {
     JPanel gp = new JPanel(new BorderLayout(4, 0)); gp.setOpaque(false); gp.add(new JLabel(I18n.t("ui.browser.groupBy")), BorderLayout.WEST); gp.add(groupBy);
     notReadyToo.setOpaque(false); notReadyToo.setToolTipText(I18n.t("ui.browser.notReadyTip"));
     { String[] f = filters(); if (f.length > 1) { try { int gi = Integer.parseInt(f[1]); if (gi >= 0 && gi < groupBy.getItemCount()) groupBy.setSelectedIndex(gi); } catch (NumberFormatException ignored) { } }
+      if (f.length > 3) { try { int bi = Integer.parseInt(f[3]); if (bi >= 0 && bi < balanceFilter.getItemCount()) balanceFilter.setSelectedIndex(bi); } catch (NumberFormatException ignored) { } }
       if (f.length > 2) notReadyToo.setSelected("1".equals(f[2])); if (f.length > 0 && !f[0].isEmpty()) search.setText(f[0]); }   // the filters as they were left (as CCN UE)
     groupBy.addActionListener(e -> { rebuild(); saveFilters(); }); notReadyToo.addActionListener(e -> { rebuild(); saveFilters(); });
+    JPanel bp = new JPanel(new BorderLayout(4, 0)); bp.setOpaque(false); bp.add(new JLabel(I18n.t("ui.browser.bal")), BorderLayout.WEST); bp.add(balanceFilter);
+    balanceFilter.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.balTip", ccmue.engine.Balance.MIN_GAMES)));
+    balanceFilter.addActionListener(e -> { rebuild(); saveFilters(); });
     search.addFocusListener(new java.awt.event.FocusAdapter() { @Override public void focusLost(java.awt.event.FocusEvent e) { saveFilters(); } });
-    JPanel tops = new JPanel(new GridLayout(3, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(notReadyToo);
+    JPanel tops = new JPanel(new GridLayout(4, 1, 0, 3)); tops.setOpaque(false); tops.add(sp); tops.add(gp); tops.add(bp); tops.add(notReadyToo);
     left.add(tops, BorderLayout.NORTH);
     tree.setRootVisible(false); tree.setShowsRootHandles(true);
     tree.addTreeSelectionListener(e -> {
@@ -443,6 +449,7 @@ public final class ScenarioBrowser extends JPanel {
     }
     for (Scenario s : sorted) {
       if (!s.ready() && !notReadyToo.isSelected()) continue;
+      if (balanceFilter.getSelectedIndex() > 0 && Scenarios.balance(s).ordinal() + 1 != balanceFilter.getSelectedIndex()) continue;
       String hay = (s.code + " " + s.name + " " + name(s) + " " + s.date + " " + s.commander.values() + " " + s.collection + " " + s.sideName.values() + " " + String.join(" ", s.specialRules)).toLowerCase(Locale.ROOT);
       if (!q.isEmpty() && !hay.contains(q)) continue;
       DefaultMutableTreeNode g = groups.computeIfAbsent(groupKey(s, by), k -> { DefaultMutableTreeNode n = new DefaultMutableTreeNode(groupLabel(k, by)); root.add(n); return n; });
@@ -692,6 +699,14 @@ public final class ScenarioBrowser extends JPanel {
       sb.append(": ").append(I18n.t(s.first == sd ? "ui.browser.cardsFirst" : "ui.browser.cards", s.cards.getOrDefault(sd, 0), units)).append("<br>");
     }
     sb.append(I18n.t("ui.browser.victory", s.banners)).append("<br>");
+    String[] c = Scenarios.cnet(s.code);   // commandsandcolors.net's record (as CCN UE): historical winner, games, balance
+    if (c != null) {
+      if (!c[13].isEmpty()) sb.append(I18n.t("ui.browser.historicalWinner", BattleNotes.esc(c[13]))).append("<br>");
+      int games = ccmue.engine.Balance.num(c[3]);
+      if (games > 0) sb.append("<font color='#5a4a2a'>").append(I18n.t("ui.browser.ccnStats", games, BattleNotes.esc(c[4]), c[5], BattleNotes.esc(c[6]), c[7]))
+          .append(c[8].isEmpty() ? "" : "<br>" + I18n.t("ui.browser.avgVp", BattleNotes.esc(c[4]), c[8], BattleNotes.esc(c[6]), c[9]))
+          .append("<br>").append(I18n.t("ui.browser.balLine", balanceName(Scenarios.balance(s)))).append("</font><br>");
+    }
     if (!s.specialRules.isEmpty()) {
       List<List<String>> tags = BattleNotes.placeTags(s);   // commandsandcolors.net's tags at the rules they cover (core RuleTags)
       sb.append(I18n.t("ui.browser.specialRules")).append(BattleNotes.tagsHtml(tags.get(0), 0)).append("<ul style='margin-left:14px'>");

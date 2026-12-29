@@ -17,7 +17,7 @@ public final class Scenarios {
   private static Map<String, String> texts;
   private static final Map<String, String> notes = new HashMap<>();
 
-  public static synchronized void setLoader(Function<String, InputStream> l) { loader = l; texts = null; notes.clear(); }
+  public static synchronized void setLoader(Function<String, InputStream> l) { loader = l; texts = null; cnet = null; notes.clear(); }
 
   static String read(String name) {
     try (InputStream in = loader.apply(name)) { return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8); }
@@ -47,6 +47,32 @@ public final class Scenarios {
   }
   /** The battle notes a game carried (its TextCmd): the Guest Module has no scenario library to read them from. */
   public static synchronized void carryNotes(String code, String n) { if (code != null && n != null && !n.trim().isEmpty()) notes.putIfAbsent(code, n.trim()); }
+  /** commandsandcolors.net's record of a scenario (scenarios/cnet.tsv, read 29 Dec 2026), or null. Fields: code, title,
+   *  url, games, top army, top win %, bottom army, bottom win %, avg banners top, avg banners bottom, author, category,
+   *  site tags, historical winner, FAQ ("author | date | text", " || " between). */
+  public static synchronized String[] cnet(String code) {
+    if (cnet == null) {
+      cnet = new HashMap<>();
+      String t = read("ccmue/scenarios/cnet.tsv");
+      if (t != null) for (String l : t.split("\n")) { if (l.startsWith("#") || l.isEmpty()) continue; String[] f = l.split("\t", -1); if (f.length >= 15) cnet.put(f[0], f); }
+    }
+    return code == null ? null : cnet.get(code);
+  }
+  private static Map<String, String[]> cnet;
+  /** The scenario's FAQ: its own, or else commandsandcolors.net's (author, date, text). */
+  public static List<String[]> faqs(Scenario s) {
+    if (!s.faqs.isEmpty()) return s.faqs;
+    String[] c = cnet(s.code); List<String[]> l = new ArrayList<>();
+    if (c == null || c[14].trim().isEmpty()) return l;
+    for (String e : c[14].split(" \\|\\| ")) { String[] p = e.split(" \\| ", 3); l.add(p.length == 3 ? new String[] { p[0].trim(), p[1].trim(), p[2].trim() } : new String[] { "", "", e.trim() }); }
+    return l;
+  }
+  /** The scenario's balance band from commandsandcolors.net's games. */
+  public static ccmue.engine.Balance.Band balance(Scenario s) {
+    String[] c = cnet(s.code);
+    if (c == null) return ccmue.engine.Balance.Band.INDETERMINATE;
+    return ccmue.engine.Balance.band(ccmue.engine.Balance.num(c[3]), ccmue.engine.Balance.num(c[5]));
+  }
   /** The year of a date such as "406 BC" or "AD 9" (BC years negative), or 0. */
   public static int year(Scenario s) {
     java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4})").matcher(s.date);
