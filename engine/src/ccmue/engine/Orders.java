@@ -238,7 +238,7 @@ final class Orders {
   static boolean canAdd(Game g, Piece p) {
     if (p.ordered || p.detached || p.hex == null || p.royal || Wotr.nobleBlocked(g, p)) return false;
     if (p.bound && p.isLeader() && !g.isLoneLeader(p) && !(g.effective != null && g.effective.group == Card.Group.LEADERSHIP && !g.oneUnitChoice)) return false;   // BYZ04: never ordered apart from his unit
-    if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) return crySymbol(g, p) >= 0;
+    if (g.effective == Card.CRY_HAVOC && !g.oneUnitChoice) return !(p.kind != null && p.kind.wagon()) && crySymbol(g, p) >= 0;   // 2C05: never a wagon
     if (p.isLeader() && !g.isLoneLeader(p)) { p.detached = true; } else { p.ordered = true; }
     boolean ok;
     int lead = g.leadershipLeader;
@@ -255,6 +255,8 @@ final class Orders {
       if (c.group == Card.Group.LEADERSHIP && !g.oneUnitChoice) continue;
       return false;
     }
+    // 2C05: a baggage wagon is ordered only by Section and Leadership cards, Line Command and Mounted Charge
+    for (Piece p : ord) if (!p.isLeader() && p.kind.wagon() && (g.oneUnitChoice || !(c.group == Card.Group.SECTION || c.group == Card.Group.LEADERSHIP || c == Card.LINE_COMMAND || c == Card.MOUNTED_CHARGE))) return false;
     if (g.oneUnitChoice) return ord.size() <= 1 && (ord.isEmpty() || !ord.get(0).isLeader());
     switch (c.group) {
       case SECTION: return c.anySection() ? ord.size() <= 1 : sectionFit(g, ord, c);

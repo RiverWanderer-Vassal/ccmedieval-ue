@@ -58,6 +58,7 @@ final class Moves {
       return g.effective == Card.LEADERS && p.ordered && !g.oneUnitChoice;   // Leaders: an attached leader may detach
     }
     if (!p.ordered) return false;
+    if (p.kind.wagon() && (g.unitAt(p.hex) != null || g.leaderAt(p.hex) != null)) return false;   // 2C05: a wagon may not move while a unit or leader shares its hex
     if (m == Mode.FIRE_CLOSE && !second) return closeTargetStill(g, p);
     return true;
   }
@@ -86,6 +87,7 @@ final class Moves {
         default: break;
       }
     }
+    if (!p.isLeader() && p.kind.wagon()) a = m == Mode.LINE ? 1 : m == Mode.CHARGE ? 3 : 2;   // 2C05: a baggage wagon moves 2 (Line Command 1, Mounted Charge 3)
     if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = fleet(g, p) ? 2 : Math.min(a, 1);   // artillery: one hex, whatever the card (London's fleet: 2 along the river)
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only
@@ -130,6 +132,7 @@ final class Moves {
     if (wall(g, h) || wall(g, p.hex)) return true;   // onto or off a scalable wall: no further movement
     if (t == Terrain.BROKEN && (p.isLeader() || p.kind.mounted())) return true;
     if (t == Terrain.HILL && g.scenario.option("RUGGED_HILLS")) return true;   // 014: rugged hills stop movement
+    Piece w = g.wagonAt(h); if (w != null && w != p) return true;   // 2C05: entering a baggage wagon's hex ends the move
     return false;
   }
   /** The Siege of London (SCALABLE_WALLS): city walls and gates are hexes foot may scale, as in C&C: Ancients. */
@@ -250,6 +253,7 @@ final class Moves {
         if (d > 0 && wall(g, n)) continue;   // onto a scalable wall: only from the hex next to it
         if (prev != null) prev.put(n, h);
         Piece u = g.unitAt(n), l = g.leaderAt(n);
+        if (!leader && p.kind.wagon() && (u != null || l != null || g.wagonAt(n) != null)) continue;   // 2C05: a wagon enters no hex with a unit, leader or wagon
         if (leader) {
           if (u != null && u.side != p.side) continue;
           if (u == null && l != null && l.side != p.side) continue;
@@ -274,7 +278,7 @@ final class Moves {
   }
 
   static boolean canInterpenetrate(Game g, Piece p) {
-    return !p.isLeader() && p.hex != null && p.kind.mounted() && g.phase != Phase.MOVE2 && g.scenario.option("INTERPENETRATE", p.side) && Modes.mode(g, p) != Mode.REDEPLOY;
+    return !p.isLeader() && p.hex != null && p.kind.mounted() && !p.kind.wagon() && g.phase != Phase.MOVE2 && g.scenario.option("INTERPENETRATE", p.side) && Modes.mode(g, p) != Mode.REDEPLOY;
   }
   /** Destinations reached only by moving through one adjacent friendly foot unit on the first hex: destination -> that hex. */
   /** An interpenetrating move's route: onto the friendly foot unit's hex, then on by the legal search from there. */
@@ -508,7 +512,7 @@ final class Moves {
 
   /** Up to 3 ordered mounted units may be recalled up to 6 hexes toward their baseline, through friendly units; they may not battle. */
   static boolean canRecall(Game g, Piece p) {
-    return !p.isLeader() && p.ordered && p.kind.mounted() && !p.moveDone && !p.battled && g.phase == Phase.MOVE && !p.leaderJoined && !recallDestinations(g, p).isEmpty();
+    return !p.isLeader() && p.ordered && p.kind.mounted() && !p.kind.wagon() && !p.moveDone && !p.battled && g.phase == Phase.MOVE && !p.leaderJoined && !recallDestinations(g, p).isEmpty();
   }
   static Map<Hex, Integer> recallDestinations(Game g, Piece p) { return recallDestinations(g, p, null); }
   static Map<Hex, Integer> recallDestinations(Game g, Piece p, Map<Hex, Hex> prev) {

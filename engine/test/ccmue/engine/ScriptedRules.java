@@ -1191,5 +1191,36 @@ public final class ScriptedRules {
     for (Board.Hex h : Combat.evadeSteps(g, at(g, "6,4"), at(g, "6,4").hex)) yes("rally: nearer 1,1 (" + h + ")", Board.distance(h, Board.parse("1,1")) < Board.distance(Board.parse("6,4"), Board.parse("1,1")));
     yes("rally: none from the rally point itself", Combat.evadeSteps(g, at(g, "1,1"), at(g, "1,1").hex).isEmpty());
     eq("rally: the other side retreats as usual", g.board.rearNeighbours(Board.parse("6,9"), Side.BOTTOM).size(), Combat.evadeSteps(g, at(g, "6,9"), at(g, "6,9").hex).size());
+    // 2C05: baggage wagons
+    g = game("unit: BOTTOM WAGON 6,9", "unit: BOTTOM M 7,9", "unit: BOTTOM M 6,10", "unit: TOP M 1,1");
+    Piece w = g.wagonAt(Board.parse("6,9")), m = at(g, "7,9");
+    yes("wagon: not a unit (unitAt skips it)", w != null && g.unitAt(Board.parse("6,9")) == null && !g.units(Side.BOTTOM).contains(w));
+    play(g, Card.ORDER_MEDIUM);
+    if (dk(g) == Decision.Kind.INSPIRE) g.apply(new Action(Action.Type.DECLINE));
+    yes("wagon: a troop card never orders it", !Orders.canAdd(g, w));
+    g = game("unit: BOTTOM WAGON 6,9", "unit: BOTTOM M 7,9", "unit: BOTTOM M 5,8", "unit: TOP M 1,1");
+    w = g.wagonAt(Board.parse("6,9")); m = at(g, "7,9");
+    play(g, Card.ORDER_2_CENTER); order(g, w, m);
+    yes("wagon: ordered by a section card", w.ordered);
+    Map<Board.Hex, Integer> wd = g.destinations(w);
+    yes("wagon: moves 2", wd.containsKey(Board.parse("6,7")) && !wd.containsKey(Board.parse("6,6")));
+    yes("wagon: never into a unit's hex", !wd.containsKey(Board.parse("5,8")));
+    Map<Board.Hex, Integer> md = g.destinations(m);
+    yes("wagon: a unit may enter its hex but stops there", md.containsKey(Board.parse("6,9")) && !md.containsKey(Board.parse("5,9")));
+    g.apply(new Action(Action.Type.MOVE, "" + m.id, "6,9"));
+    yes("wagon: shares the hex with the unit", g.unitAt(Board.parse("6,9")) == m && g.wagonAt(Board.parse("6,9")) == w);
+    yes("wagon: may not move with a unit in its hex", g.destinations(w).isEmpty());
+    // one die fewer for a unit sharing its hex
+    g = game("unit: BOTTOM WAGON 6,9", "unit: BOTTOM M 6,9", "unit: BOTTOM M 8,9", "unit: TOP M 6,8", "unit: TOP M 8,8");
+    eq("wagon: one die fewer", Combat.diceByRules(g, at(g, "8,9"), at(g, "8,8")) - 1, Combat.diceByRules(g, at(g, "6,9"), at(g, "6,8")));
+    // destroyed at the start of the enemy's turn: a unit in its hex, no enemy unit next to it
+    g = game("unit: TOP WAGON 6,5", "unit: BOTTOM M 6,5", "unit: TOP M 1,1", "unit: TOP WAGON 9,5", "unit: BOTTOM M 9,5", "unit: TOP M 9,4");
+    eq("wagon: destroyed for a banner", 1, g.banners(Side.BOTTOM));
+    yes("wagon: kept while an enemy unit is next to it", g.wagonAt(Board.parse("9,5")) != null && g.wagonAt(Board.parse("6,5")) == null);
+    // exit off the centre of its own baseline
+    g = game("exit: BOTTOM own CENTER kinds=WAGON", "unit: BOTTOM WAGON 7,10", "unit: BOTTOM M 3,9", "unit: TOP M 1,1");
+    w = g.wagonAt(Board.parse("7,10"));
+    play(g, Card.ORDER_2_CENTER); order(g, w);
+    yes("wagon: may leave by the centre of its own baseline", g.canExit(w));
   }
 }
