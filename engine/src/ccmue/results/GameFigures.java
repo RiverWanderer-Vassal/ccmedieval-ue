@@ -18,7 +18,7 @@ public final class GameFigures {
   static final Side[] SIDES = { Side.TOP, Side.BOTTOM };
 
   /** Two decimals, as the Match figures are kept (core MatchScore). */
-  public static String round(double v) { return String.valueOf(Math.round(v * 100) / 100.0); }
+  public static String round(double v) { return ccue.results.MatchScore.round(v); }
   public static MatchScore.Figures of(Game g) {
     MatchScore.Figures f = new MatchScore.Figures();
     for (int i = 0; i < 2; i++) {

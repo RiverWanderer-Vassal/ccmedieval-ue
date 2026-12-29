@@ -1,5 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.67 (29 Dec 2026) - Your opponent's moves shown in order
+- Moves from your opponent, a game room or a log you step through now wait their turn: each is shown (dice landed, hits
+  taken, units moved) before the next one starts, so you always see a cause before its effect. Many steps at once (a
+  long catch-up) are shown as they stand. With Animation off, steps come at once as before.
+- The computer opponent's reason for every move is kept in the game's reasons file, beside the log, whether or not you
+  asked to see the reasons in the chat.
+- Shared core v0.123.0.
+
 0.0.66 (29 Dec 2026) - Smaller standards from the other UE modules
 - Tour highlights on the battlefield are the medium blue used in every UE module.
 - Card faces, pieces and dice faces in close-ups and roll previews are drawn sharp on high-resolution screens.

@@ -89,6 +89,7 @@ final class EndOfGame implements GameOver.Host {
 
   /** Play again, Swap sides, or the next game of a Match: the same battle with the same choices, started at once. */
   @Override public void restart(boolean swap, boolean asMatch) {
+    m.showAll();
     Game g = m.game; if (g == null || m.scenarioName == null) return;
     if (Edition.GUEST) { m.panelFlash(I18n.t("ui.guest.cannotStart")); return; }
     if (swap && m.opponentPresent()) { m.panelFlash(I18n.t("ui.flow.swapOnline")); return; }   // online: the players change seats themselves first

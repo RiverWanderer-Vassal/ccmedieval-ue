@@ -222,7 +222,13 @@ public final class BoardCanvas extends JComponent {
   /** Something is still being animated (moves, combat volleys, lost blocks): the battlefield must not be turned yet. */
   /** Cards played, landing on the battlefield (core CardLanding, v0.122.0). */
   final CardPlays cards = new CardPlays(this);
-  public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
+  public boolean busy() { return !film && stepsWaiting.getAsBoolean() || animating(); }
+  /** What is still being animated (moves, combat volleys, lost blocks), received steps waiting aside. */
+  public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving; }
+  /** Received steps are waiting their turn (CCMUEModule.showQueue): the board counts as busy meanwhile. */
+  public static java.util.function.BooleanSupplier stepsWaiting = () -> false;
+  /** The board has taken in the game's last step (drawn it at least once). */
+  public boolean caughtUp() { Game gm = g(); return gm == null || lastPosHistory == gm.historySize(); }
   /** Dice still flying or tumbling on the battlefield (as last drawn). */
   boolean diceMoving;
   /** A film's frame (core FilmRun.Host.tick): the animations moved on to the film clock's now, what has ended let go, as
