@@ -928,6 +928,7 @@
  "ui.bug.moduleReplaced": "Vassal 打开模块时，模块文件被替换了（安装了新版本），游戏的部分内容已无法加载，规则可能被跳过。请保存、退出 Vassal 并重新启动；游戏日志可以重新打开这局游戏。",
  "ui.bug.report": "在 GitHub 上报告…",
  "ui.bug.title": "出现问题",
+ "ui.cardplay.acknowledge": "点击或拖到“使用中”，也可拖到一旁",
  "ui.chat.detach": "聊天放入独立窗口",
  "ui.chat.detachTip": "把聊天放进一个可放在任意位置（包括另一块屏幕）的窗口。关闭窗口即放回原处。",
  "ui.chat.dock": "放回主窗口",

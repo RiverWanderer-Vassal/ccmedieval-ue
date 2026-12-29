@@ -332,7 +332,7 @@ public final class GamePanel extends JPanel {
     }
     if (botBar != null) botBar.refresh();
     if (ccue.ui.RollPreview.up() && g.historySize() != board.previewAt) ccue.ui.RollPreview.close();   // the game moved on: the preview goes
-    Sounds.update(g); board.animateNewRolls(); board.animateMoves();
+    Sounds.update(g); board.animateNewRolls(); board.animateMoves(); board.cards.update(g, c.replayingLog());
     if (!tourShown && g.historySize() == 0 && c.tourWanted()) { tourShown = true; tourStep = 0; }   // set out for its tour, not yet started
     if (g.historySize() > 0 && wasSetOut) tourStep = -1;   // started (from the tour or not): the tour has done its job
     wasSetOut = g.historySize() == 0;

@@ -1,5 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.65 (29 Dec 2026) - Cards played land on the battlefield
+- A Command card played flies in from its player's edge and lands over the section it orders (the middle for cards
+  ordering several sections or none), as in the other UE modules. Click it, or drag it to the In Play area, to put it
+  away, or drag it aside; the other side's next card sends it off. Your own card against VarRobot or an online
+  opponent goes by itself, and so do the cards in a film. With Animation off, nothing moves.
+- In all 11 languages.
+
 0.0.64 (29 Dec 2026) - Game over window and Match; files beside the log
 - When a game ends, a Game over window shows once the board has shown the deciding step: who won and how, turns and
   actions, and the score (Victory Banners, dice luck, objective banners, Leaders and blocks lost). Play again, Swap

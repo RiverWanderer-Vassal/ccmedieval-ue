@@ -928,6 +928,7 @@
  "ui.bug.moduleReplaced": "Die Moduldatei wurde ersetzt, während Vassal sie geöffnet hatte (eine neue Version wurde installiert). Teile des Spiels lassen sich nicht mehr laden, und Regeln könnten übersprungen werden. Bitte speichern, Vassal beenden und neu starten; dein Spielprotokoll öffnet das Spiel wieder.",
  "ui.bug.report": "Auf GitHub melden…",
  "ui.bug.title": "Etwas ist schiefgegangen",
+ "ui.cardplay.acknowledge": "Klicken oder nach IM SPIEL ziehen, oder beiseiteziehen",
  "ui.chat.detach": "Chat in einem eigenen Fenster",
  "ui.chat.detachTip": "Der Chat in einem Fenster, das du überall platzieren kannst, auch auf einem anderen Bildschirm. Schließe es, um den Chat zurückzusetzen.",
  "ui.chat.dock": "Zurück ins Hauptfenster",
