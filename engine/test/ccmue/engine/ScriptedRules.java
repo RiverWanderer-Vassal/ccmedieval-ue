@@ -22,6 +22,7 @@ public final class ScriptedRules {
     evadeRules();
     leaderEvadeRoute();
     loneLeaderStopsRetreat();
+    loneLeaderOrIgnore();
     parthianShot();
     hillCaps();
     campCaps();
@@ -100,6 +101,29 @@ public final class ScriptedRules {
     eq("the unit stops on the leader's hex", lh, u.hex);
     eq("no block lost for the hexes left", blocks, u.blocks);
     yes("the log says it stopped with the leader", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.leaderAttachesStop")));
+  }
+  /** Mark, 29 Dec 2026: stopping on a lone leader is an alternative to ignoring flags; where neither loses blocks the player
+   *  chooses (no flag ignored by itself). Without the leader the same unit ignores its free flag by itself. */
+  static void loneLeaderOrIgnore() {
+    for (boolean withLeader : new boolean[] { true, false }) {
+      Game g0 = game("unit: TOP K 6,6");
+      Piece k0 = at(g0, "6,6");
+      List<Board.Hex> back = Combat.evadeSteps(g0, k0, Board.parse("6,6"));
+      Board.Hex lh = back.get(0);
+      Set<Board.Hex> block = new LinkedHashSet<>(back.subList(1, back.size()));
+      for (Board.Hex h : Combat.evadeSteps(g0, k0, lh)) if (!h.equals(Board.parse("6,6"))) block.add(h);
+      List<String> l = new ArrayList<>(); l.add("unit: BOTTOM H 6,7"); l.add("unit: TOP K 6,6"); l.add("option: FEWEST_IGNORE");
+      if (withLeader) l.add("leader: TOP General " + lh);
+      for (Board.Hex h : block) l.add("unit: TOP M " + h);
+      Game g = game(l.toArray(new String[0]));
+      Piece h = at(g, "6,7");
+      play(g, Card.ORDER_2_CENTER); order(g, h); movesDone(g);
+      attack(g, h, "6,6", "FFLL");
+      boolean auto = g.logMsgs().stream().anyMatch(x -> x.key.equals("log.autoIgnore"));
+      Decision d = g.decision();
+      if (withLeader) yes("a lone leader behind: retreat to him or ignore the flag, the player's choice", !auto && d != null && d.kind == Decision.Kind.IGNORE_FLAGS && d.min == 0 && d.max >= 1);
+      else yes("no leader: the knight ignores its free flag by itself", auto || (d != null && d.kind == Decision.Kind.IGNORE_FLAGS && d.min == 1));
+    }
   }
   static String rolls(String faces) {
     StringBuilder sb = new StringBuilder("|~");

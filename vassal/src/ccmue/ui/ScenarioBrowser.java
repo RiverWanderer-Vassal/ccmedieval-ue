@@ -147,6 +147,9 @@ public final class ScenarioBrowser extends JPanel {
       b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours." + k.name().toLowerCase(Locale.ROOT) + "Tip")));
       b.addActionListener(e -> guide(k, 0)); guideButtons.put(k, b); guidePick.add(b);
     }
+    terrainOnly.setOpaque(false); terrainOnly.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.terrainOnlyTip")));
+    terrainOnly.addActionListener(e -> { if (selected != null) { preview.setImage(previewImage(selected)); preview.repaint(); } });
+    guidePick.add(Box.createHorizontalStrut(10)); guidePick.add(terrainOnly);
     // the step's text goes in the details below, so the battlefield keeps its size (CCN UE, Mark 20 Nov 2026)
     guideText.setFont(guideText.getFont().deriveFont(Font.BOLD));
     JPanel bs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); bs.setOpaque(false); bs.add(guideBack); bs.add(guideNext); bs.add(guideClose);
@@ -517,8 +520,14 @@ public final class ScenarioBrowser extends JPanel {
   }
 
   BufferedImage previewImage(Scenario s) {
-    return previews.computeIfAbsent(s.code + "|" + s.name, k -> BoardCanvas.preview(new Game(Scenario.parse(s.source)), 1600));
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|" + terrainOnly.isSelected(), k -> {
+      Scenario sc = Scenario.parse(s.source);
+      if (terrainOnly.isSelected()) { sc.units.clear(); sc.leaders.clear(); }   // Terrain only: the battlefield without its pieces (as Ancients and Napoleonics)
+      return BoardCanvas.preview(new Game(sc), 1600);
+    });
   }
+  /** Terrain only: the preview without the units and Leaders (as Ancients and Napoleonics), kept while the browser is open. */
+  final JCheckBox terrainOnly = new JCheckBox(I18n.t("ui.browser.terrainOnly"), false);
 
   static final class Item {
     final Scenario s; final String round; final Schedule t; final Schedule.Round r;
