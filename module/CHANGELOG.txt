@@ -1,5 +1,8 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.92 (29 Dec 2026) - Privacy window wording
+- The Privacy window says "Online dice" where it said "Secure dice", in all 11 languages (as the rest of the module).
+
 0.0.91 (29 Dec 2026) - Privacy window texts
 - The Privacy window showed raw text names ("ui.privacy.sum.dice" as its first point, "ui.about.close" on its button,
   and two headings under Full details). Every point, heading and button now has its words, in all 11 languages; the
