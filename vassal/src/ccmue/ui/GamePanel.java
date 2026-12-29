@@ -183,7 +183,8 @@ public final class GamePanel extends JPanel {
     Window owner = SwingUtilities.getWindowAncestor(this);
     handWin = new JDialog(owner, I18n.t("ui.hand.window"), Dialog.ModalityType.MODELESS);
     handWin.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { dockHand(); } });
+    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { dockHand(); }
+      @Override public void windowClosed(WindowEvent e) { dockHand(); } });   // closed any other way: the hand still comes home
     int loc = left.getDividerLocation();
     JPanel gap = new JPanel(); gap.setBackground(new Color(0x23222a)); gap.setMinimumSize(new Dimension(0, 0)); gap.setPreferredSize(new Dimension(0, 0));
     left.setLeftComponent(gap); left.setDividerLocation(0);
@@ -202,7 +203,8 @@ public final class GamePanel extends JPanel {
   private int leftDivider = HandBar.W;
   void dockHand() {
     if (handWin == null) return;
-    handWin.getContentPane().remove(hand); handWin.dispose(); handWin = null;
+    JDialog w = handWin; handWin = null;
+    w.getContentPane().remove(hand); w.dispose();
     left.setLeftComponent(hand); left.setDividerLocation(Math.max(HandBar.W, leftDivider)); left.revalidate(); hand.repaint();
   }
 
