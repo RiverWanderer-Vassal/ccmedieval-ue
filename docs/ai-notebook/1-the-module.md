@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.85: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.86: module description and reuse guide
 
 Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.149.0 (9136268)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.85; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Version:** 0.0.86; **library description:** Ultimate Edition - taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.149.0 (9136268))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,14 +18,18 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.85
+### What is new in 0.0.86
 
 ```
-0.0.85 (29 Dec 2026) - Confirmed rolls
-- New game option "Confirmed rolls", for a game against a person (as in Napoleonics): the attacker presses Ready (its
-  dice are shown) before each Close or Ranged Combat, the defender always answers (Stand, or its Evade or First Strike),
-  and the other side sees a fire, a First Strike or a Battle Back coming ("Seen") before the dice fall.
-- The computer answers these at once; in a solo game they pass by themselves.
+0.0.86 (29 Dec 2026) - Four more battles: Emesa, Aghdam, Tempsford, Liegnitz
+- Emesa (MS05) is playable: banners come only from objectives; the Arabs storm a gate (2 dice, a sword) for two banners,
+  the Romans attack an Arab camp they stand on (2 dice, a sword) to destroy it for two banners; Sword of Allah; the
+  Roman light bows' Rain of Arrows (1 die up to 5 hexes, no line of sight needed).
+- Aghdam (BYZ06) is playable: at the start of each Sassanid turn a die brings a new unit or Leader onto their baseline,
+  lets a unit next to the enemy battle without moving (sword), or lets a unit fall back 1 hex (flag); each is optional.
+  Byzantine units exiting from the Sassanid baseline score.
+- Tempsford (VIK14) is playable: its three banner-marker hexes are drawn as pennants on the battlefield.
+- Liegnitz is playable: the river is fordable (a Mongol unit sets up on it).
 ```
 
 ### Materials in the module
@@ -75,7 +79,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 203
 
-**Translations (keys per language):** da 2132, de 2132, en 2118, es 2132, fr 2132, it 2132, ja 2132, ko 2132, nl 2132, pl 2132, scen_da 1232, scen_de 1232, scen_es 1232, scen_fr 1232, scen_it 1232, scen_ja 1232, scen_ko 1232, scen_nl 1232, scen_pl 1232, scen_zh 1232, zh 2132
+**Translations (keys per language):** da 2153, de 2153, en 2139, es 2153, fr 2153, it 2153, ja 2153, ko 2153, nl 2153, pl 2153, scen_da 1232, scen_de 1232, scen_es 1232, scen_fr 1232, scen_it 1232, scen_ja 1232, scen_ko 1232, scen_nl 1232, scen_pl 1232, scen_zh 1232, zh 2153
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 110 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
