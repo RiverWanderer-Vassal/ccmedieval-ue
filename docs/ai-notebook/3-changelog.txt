@@ -2,6 +2,81 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.106 (29 Dec 2026) - The browser's map buttons and Game pieces list
+- Scenario browser: a column of buttons under the map's zoom buttons, as in Napoleonics:
+  - Swap the view, so the other side's army is at the bottom.
+  - Tilted 3D view or flat.
+  - Terrain only (this replaces the tick box).
+  - Game pieces: the list of what to set out, each side's units by type with counts and its Leaders, then the terrain
+    tiles by kind. Point at a piece for its name. Another button saves the list as a text file.
+  - The battlefield in a window of its own (F6 switches windows). The game you start carries on in that window.
+- Tours light their hexes on the tilted and swapped views too.
+- In 11 languages.
+
+0.0.105 (29 Dec 2026) - Whole player aids; clearer action buttons; bonus dice counted
+- Player Aids: every aid is shown as its whole sheet, opening with the whole sheet in view. The wheel zooms at the
+  pointer, drag moves it, double-click shows the whole sheet again, and buttons give zoom out, zoom in, whole sheet and
+  full width. The separate Inspired Leadership cards tab is gone.
+- The terrain chart is now sharp at any zoom, and Douglas Triggs' CCM reference card is added as a new tab.
+- Inspired Actions: point at an action's button to see its whole card.
+- Battlefield Actions (Battle Bonus, Shower Shooting, Rally on Leader, Recall, Shield Wall and the rest) are large
+  buttons with the action's name; point at one for the details.
+- Battle Bonus and Shower Shooting: once chosen, the button turns gold with a tick and "+1 die" (or "+2 dice"), and the
+  dice shown on each target go up, with a gold ring and "+1", so you can see the bonus is counted.
+- In 11 languages.
+
+0.0.104 (29 Dec 2026) - Jaffa
+- Two new battles from commandsandcolors.net: Jaffa, 1 August 1192 (JB04, The Relief of Jaffa) and 5 August 1192
+  (JB05, Saladin's Counterattack).
+- Mounting and dismounting: instead of moving or firing, an ordered unit with no enemy within 2 hexes may dismount
+  (light bow cavalry become light bow infantry, at most 3; bow cavalry become auxilia bow; light cavalry auxilia;
+  knights foot knights) and later mount again (not in the town or citadel). Ayyubid heavy cavalry never dismount.
+- Saladin and his unit never move or advance next to a Crusader unit. Richard's unit rolls a die more in Close Combat
+  and Battle Back, moves a hex further, cancels one sword or helmet hit, and faces no First Strike or Ambush.
+- The Ayyubids are under Retreat & Panic while Richard lives, and use the off-map box. Richard may evade into the sea:
+  a helmet and he drowns, otherwise he lands on his baseline at the end of the second Crusader turn.
+- The Sudanese: at the end of each Crusader turn a die (sword, helmet or flag on 1 August; sword on 5 August) gives the
+  Crusaders one Sudanese unit to move a hex and strike a neighbouring Ayyubid unit.
+- The Genoese sailors: when Richard ends an ordered move in a gap, the town or the citadel while Ayyubids threaten
+  Jaffa, a die may bring one ashore.
+- Banners for all three town hexes at once, each citadel hex held, the enemy camp, and (once) an ordered move ended
+  on the Ayyubid baseline; leaders and Ayyubid heavy cavalry are worth 2. The sea is drawn blue.
+- A unit waiting off the map is never offered a battle (screen test fault).
+
+0.0.103 (29 Dec 2026) - How each special card is played; Varrobot
+- Your hand: each special card (the Tactic cards, the Leadership cards and Scout) has a small "?" in its corner.
+  Point at it to read how that card is played in this module: what it orders, what you click and when you are asked.
+  In 11 languages.
+- The computer player is now written Varrobot everywhere you see it (badge, log, menus, Quick setup, credits), as in
+  Ancients. Saved games are not affected.
+
+0.0.102 (29 Dec 2026) - Terrain only; a named river lit whole
+- Scenario browser: a Terrain only tick beside the tours shows the battlefield without its units and Leaders, as in
+  Ancients and Napoleonics.
+- Tours: a river the battlefield names ("the Sarus River", "River Nene") lights that whole river, under its bridges
+  too, rather than every river; bridges and fords light only where the rule names them.
+- A rule check that a retreat reaching a lone friendly leader stops there and loses nothing, and that where both that
+  and ignoring flags save every block, the player chooses.
+- Shared core v0.154.0.
+- In all 11 languages.
+
+0.0.101 (29 Dec 2026) - More flags your choice; VarRobot's badge; video choices
+- Retreat flags (Mark's rule, shared core v0.153.0): after the flags a unit ignores by itself, if it could still ignore
+  more (more free flags, or Bravery), you are asked at once, with the automatic ones as the least you may choose.
+- VarRobot's badge beside its army's emblem on the army bar, as in Ancients and Napoleonics.
+- Make video: Animation and sound choices (moves hex by hex, attack arrows, sound effects), kept for the next video.
+- In all 11 languages.
+
+0.0.100 (29 Dec 2026) - Aintab
+- New battle from commandsandcolors.net: Aintab (JB03). The Crusaders take a Leadership Center card into their hand.
+- Baggage trains: they move 1 hex, ordered by a Section card from any section or by Mounted Charge. Lone trains can be
+  shot at (a sword or helmet hits), and a hit train may not be ordered in the Crusaders' next turn. Each train
+  destroyed is a Turkish banner; each one led off the Crusader baseline is a Crusader banner.
+- Command hesitation: the Turks roll a die each turn; unless it is a sword or helmet, only one unit may start a Close
+  Combat. No feigned retreat or Light Cavalry Swarm for the Turks; Crusader crossbows reach 3 hexes; no Crusader Close
+  Combat in their first turn.
+
+
 0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
 - Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
   full would cost blocks, it ignores by itself the fewest flags that save them, then retreats as far as it can for
