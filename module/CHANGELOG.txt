@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.91 (29 Dec 2026) - Privacy window texts
+- The Privacy window showed raw text names ("ui.privacy.sum.dice" as its first point, "ui.about.close" on its button,
+  and two headings under Full details). Every point, heading and button now has its words, in all 11 languages; the
+  summary points that were English only are translated too.
+- The translation check now fails on any text that is the name of a text, and on any Privacy window text left out.
+
 0.0.90 (29 Dec 2026) - My scenarios, the scenario editor, and agreed corrections in competitive games
 - Save scenario… (More › Manual, until the first Command card is played): the battle as it stands, with any changes
   made in Manual, saved as a scenario of your own in Documents/CCMUE Scenarios. No players or seats are saved.
