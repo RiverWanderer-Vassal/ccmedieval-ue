@@ -160,9 +160,8 @@ final class TestReports {
     List<String> out = new ArrayList<>();
     try {
       VASSAL.build.module.Chatter ch = GameModule.getGameModule().getChatter();
-      java.lang.reflect.Field fp = VASSAL.build.module.Chatter.class.getDeclaredField("conversationPane");
-      fp.setAccessible(true);
-      javax.swing.text.JTextComponent pane = (javax.swing.text.JTextComponent) fp.get(ch);
+      javax.swing.text.JTextComponent pane = ccue.vassal.VassalHooks.chatPane(ch);   // core's one door to Vassal's internals (v0.91.0)
+      if (pane == null) return out;
       javax.swing.text.Document d = pane.getDocument();
       for (String s : d.getText(0, d.getLength()).split("\\R")) { s = s.trim(); if (!s.isEmpty()) out.add(s); }
     } catch (Exception | Error ignored) { }

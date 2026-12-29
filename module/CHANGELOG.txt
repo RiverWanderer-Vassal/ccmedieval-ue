@@ -1,5 +1,16 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.41 (29 Dec 2026) - Games in the shared folder, light graphics, clearer settings
+- Games are now kept in Documents/C&C Ultimate Edition for Vassal/Medieval, beside the other C&C Ultimate Edition games.
+  The old Documents/CCMUE Logs folder is moved in the first time (nothing is overwritten), and the chat says where.
+- Light graphics on slow computers: Settings › Graphics (Automatic, Full or Light). On a computer that draws the
+  battlefield slowly, thrown dice, combat animation and moves hex by hex are turned off and greyed, with the reason on
+  hover; your own choices are kept for when they come back.
+- Settings and the Display options menu show a sub-option directly under its parent, marked └, and greyed while the
+  parent is off (Throw the dice onto the battlefield, under Combat window). "Combat animation" now says what it covers.
+- Help › Privacy… opens the privacy notice (in short first, then the full details).
+- Line of sight drawn on top of everything on the battlefield (from 0.0.39, now listed).
+
 0.0.40 (29 Dec 2026) - Up to date with the shared core
 - The shared core brought up to date (v0.99.1 to v0.118.0, Mark 29 Dec 2026: "Do 3. Asap."). No new rules or battles.
 - When the game waits for your answer (a Close Combat on your unit, flags and retreats, evading, a Leader check, a

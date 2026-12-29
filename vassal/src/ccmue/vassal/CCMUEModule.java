@@ -48,7 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.40";
+  public static final String VERSION = "0.0.41";
   /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
    *  12 Dec 2026). */
   static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
@@ -226,19 +226,51 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
     newInstall = gm.getPrefs().getValue("ccmue.QUICK_SETUP") == null;
     quickSetup = ccue.vassal.QuickSetupLink.install("ccmue", PREFS_TAB, I18n::t);
-    startDiscord();   // the player's Discord status (core UeDiscordStatus)
+    ccue.vassal.VassalHooks.guard("Discord status", this::startDiscord);   // the player's Discord status (core UeDiscordStatus)
     // display options in File > Preferences > CCM Ultimate Edition (persisted by VASSAL)
+    java.util.Map<ViewOptions.Opt, VASSAL.configure.Configurer> optCfgs = new java.util.EnumMap<>(ViewOptions.Opt.class);
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
-      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.name(), o.text(), o.def);
+      // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
+      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
       gm.getPrefs().addOption(PREFS_TAB, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
+      optCfgs.put(o, cfg);
     }
+    for (java.util.Map.Entry<ViewOptions.Opt, ViewOptions.Opt> e : ViewOptions.PARENT.entrySet()) {   // greyed while the parent is off
+      VASSAL.configure.Configurer child = optCfgs.get(e.getKey()), up = optCfgs.get(e.getValue());
+      if (child == null || !(up instanceof VASSAL.configure.BooleanConfigurer)) continue;
+      VASSAL.configure.BooleanConfigurer pc = (VASSAL.configure.BooleanConfigurer) up;
+      subOf(child, () -> Boolean.TRUE.equals(pc.booleanValue()), pc);
+    }
+    // ---- Graphics (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers"; Mark, 17 Dec 2026: "not just
+    // allow - actually turn off and grey out the option to switch it on"): Automatic (light on a computer measured as
+    // slow) / Full / Light; the heavy options greyed with the reason while light, the saved choices kept
+    { final String[] gk = { "AUTO", "FULL", "LIGHT" }; final String[] gn = new String[3];
+      for (int i = 0; i < 3; i++) gn[i] = I18n.t("ui.light." + gk[i]);
+      VASSAL.configure.StringEnumConfigurer gc = new VASSAL.configure.StringEnumConfigurer("ccmue.GRAPHICS", I18n.t("ui.light.pref"), gn);
+      gc.setValue(gn[0]); gm.getPrefs().addOption(PREFS_TAB, gc);
+      Runnable ap = () -> ccue.ui.GraphicsPower.setMode(ccue.ui.GraphicsPower.Mode.valueOf(gk[Math.max(0, java.util.Arrays.asList(gn).indexOf(gc.getValueString()))]));
+      ap.run(); gc.addPropertyChangeListener(e -> ap.run());
+      // hidden: the real frames found this computer too slow in an earlier session (cleared by choosing Full)
+      final VASSAL.configure.BooleanConfigurer slow = new VASSAL.configure.BooleanConfigurer("ccmue.GRAPHICS_SLOW", null, false);
+      gm.getPrefs().addOption(null, slow);
+      ccue.ui.GraphicsPower.restore(Boolean.TRUE.equals(slow.booleanValue()));
+      ccue.ui.GraphicsPower.setSaver(v -> SwingUtilities.invokeLater(() -> { slow.setValue(v); try { gm.getPrefs().save(); } catch (IOException ignored) { } }));
+      gc.addPropertyChangeListener(e -> { if (gn[1].equals(gc.getValueString()) && Boolean.TRUE.equals(slow.booleanValue())) slow.setValue(false); });
+      ccue.ui.GraphicsPower.addListener(() -> SwingUtilities.invokeLater(() -> {
+        java.util.logging.Logger.getLogger("ccmue").info("CCMue: " + ccue.ui.GraphicsPower.summary());
+        ViewOptions.lightChanged(); lightPrefs(optCfgs);
+        if (ccue.ui.GraphicsPower.light() && panel != null && game != null) gm.warn(I18n.t("ui.light.now"));
+      }));
+      lightPrefs(optCfgs);
+    }
+    measureGraphics();   // light graphics on a slow computer: a battlefield-like drawing timed a few seconds after opening
     ViewOptions.setSaver((o, v) -> {
       gm.getPrefs().setValue("ccmue." + o.name(), v);
       try { gm.getPrefs().save(); } catch (IOException ignored) { }
     });
-    Tours.register(gm);
+    ccue.vassal.VassalHooks.guard("tours", () -> Tours.register(gm));
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       VASSAL.configure.StringConfigurer du = new VASSAL.configure.StringConfigurer("ccmue.DICE_URL", I18n.t("ui.module.diceUrl"), DiceService.url);
       gm.getPrefs().addOption(PREFS_TAB, du);
@@ -282,7 +314,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (sv != null) sv.addPropertyChangeListener(VASSAL.build.module.ServerConnection.CONNECTED, ev -> SwingUtilities.invokeLater(this::updateRetire));
       updateRetire();
     });
-    addHelpMenu();
+    ccue.vassal.VassalHooks.guard("Help menu", this::addHelpMenu);   // optional start-up steps never stop the module loading (core v0.91.0)
     SwingUtilities.invokeLater(TestReports::startUp);   // a game Vassal closed under last time: its report offered (once a session)
     SwingUtilities.invokeLater(() -> { if (game == null && !GameModule.getGameModule().getGameState().isGameStarted()) { if (StartScreen.startAtBrowser() && !Edition.GUEST) newGame(); else StartScreen.show(this); } });   // the Start Screen first (core standard)
     if (Edition.GUEST) SwingUtilities.invokeLater(() -> showGuestWelcome(null));   // the Guest welcome, each time the module opens (core GuestIntro)
@@ -329,7 +361,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     try {
       if (cp.getTopLevelAncestor() == null) sc.toggleVisible();
       VASSAL.tools.swing.SplitPane sp = null;
-      try { java.lang.reflect.Field f = VASSAL.chat.ui.ChatServerControls.class.getDeclaredField("splitPane"); f.setAccessible(true); sp = (VASSAL.tools.swing.SplitPane) f.get(sc); } catch (Exception e) { }
+      { javax.swing.JSplitPane js = ccue.vassal.VassalHooks.chatSplit(sc); if (js instanceof VASSAL.tools.swing.SplitPane) sp = (VASSAL.tools.swing.SplitPane) js; }   // core's one door to Vassal's internals (v0.91.0)
       if (sp != null) {
         sp.showRight();
         final VASSAL.tools.swing.SplitPane split = sp;
@@ -351,13 +383,13 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system (the macOS application
     // menu's; elsewhere the last item of Help, in place of About VASSAL, core v0.87.0)
-    ccue.vassal.ModuleAbout.install(Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE"), () -> StartScreen.showAbout(this));
+    ccue.vassal.VassalHooks.guard("About", () -> ccue.vassal.ModuleAbout.install(Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE"), () -> StartScreen.showAbout(this)));
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
-    ccue.vassal.DockIcon.install();
+    ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
     if (Edition.GUEST) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(ccue.ui.GuestIntro.t((k, a) -> I18n.has(k) ? I18n.t(k, a) : null, "intro.menu")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { showGuestWelcome(null); }   // the Guest welcome again (core GuestIntro v0.75.1)
     }));
-    SwingUtilities.invokeLater(this::addToolsMenu);   // Tools › Start Screen, once Vassal has built its menus
+    SwingUtilities.invokeLater(() -> ccue.vassal.VassalHooks.guard("Tools menu", this::addToolsMenu));   // Tools › Start Screen, once Vassal has built its menus
     // Help › Rules (core RuleBooks): GMT's own published rule books (the Living Rules on the game's gmtgames.com pages),
     // opened in the browser. The module carries no GMT rule book: GMT's Fan Creation Policy allows box and component art
     // with attribution, not "lengthy passages from our rules, charts or playbooks" (Mark, 12 Dec 2026)
@@ -376,6 +408,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.panel.copyDebug")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.copyDebug(); }
+    }));
+    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice (v0.11.0; summary first, v0.115.0)
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
     }));
     ccmue.ui.GamePanel.copyDebug = BugReports::copyDebug;
     ccmue.ui.GamePanel.reportIssue = BugReports::reportManually;
@@ -401,8 +436,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    */
   void quickStart(GameModule gm) {
     try {
-      java.lang.reflect.Field f = GameModule.class.getDeclaredField("wizardSupport"); f.setAccessible(true);
-      f.set(gm, new VASSAL.build.module.WizardSupport() {
+      ccue.vassal.VassalHooks.set(gm, "VASSAL.build.GameModule", "wizardSupport", new VASSAL.build.module.WizardSupport() {
         @Override public void showWelcomeWizard() {
           if (!ViewOptions.on(ViewOptions.Opt.QUICK_START)) { super.showWelcomeWizard(); return; }
           gm.getPlayerWindow().setVisible(true);
@@ -427,9 +461,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void updateRetire() {
     GameModule gm = GameModule.getGameModule();
     try {
-      java.lang.reflect.Field f = PlayerRoster.class.getDeclaredField("retireButton"); f.setAccessible(true);
       for (PlayerRoster r : gm.getComponentsOf(PlayerRoster.class)) {
-        Object b = f.get(r);
+        Object b = ccue.vassal.VassalHooks.retireButton(r);   // core's one door to Vassal's internals (v0.91.0)
         if (b instanceof JComponent && ((JComponent) b).isVisible()) { ((JComponent) b).setVisible(false); gm.getToolBar().revalidate(); gm.getToolBar().repaint(); }
       }
     } catch (Exception e) { /* leave it as VASSAL shows it */ }
@@ -634,7 +667,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     GameModule.getGameModule().sendAndLog(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
     showGame();
     String ln = logName();
-    SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/CCMUE Logs)
+    SwingUtilities.invokeLater(() -> AutoLog.begin(ln));   // every game is logged (Documents/C&C Ultimate Edition for Vassal/Medieval)
   }
 
   // ---------------------------------------------------------------- results: when each action happened, who held which side
@@ -1056,6 +1089,57 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   /** Tools › Start Screen below the dividing line (core standard "Module utilities in Tools", as CCA UE). */
+  static final String PREF_SUB_MARK = "    \u2514 ";
+  /** A sub-option's control greyed while its parent does not call for it; follows the parent's control as it is changed
+   *  in the dialog (Vassal holds back the preference's own change events until OK). As CCA. */
+  static void subOf(VASSAL.configure.Configurer child, java.util.function.BooleanSupplier parentOn, VASSAL.configure.Configurer parent) {
+    Runnable ap = () -> SwingUtilities.invokeLater(() -> setControlsEnabled(child, parentOn.getAsBoolean() && !lightOff(child)));
+    parent.addPropertyChangeListener(e -> ap.run());
+    for (java.awt.Component x : all(parent.getControls())) {   // the dialog's own control, before OK
+      if (x instanceof javax.swing.AbstractButton) ((javax.swing.AbstractButton) x).addActionListener(e -> ap.run());
+      if (x instanceof javax.swing.JComboBox) ((javax.swing.JComboBox<?>) x).addActionListener(e -> ap.run());
+    }
+    ap.run();
+  }
+  static final String LIGHT_OFF = "ccmue.lightOff";
+  static boolean lightOff(VASSAL.configure.Configurer c) { return c.getControls() instanceof JComponent && Boolean.TRUE.equals(((JComponent) c.getControls()).getClientProperty(LIGHT_OFF)); }
+  static void setControlsEnabled(VASSAL.configure.Configurer c, boolean on) { for (java.awt.Component x : all(c.getControls())) x.setEnabled(on); }
+  static java.util.List<java.awt.Component> all(java.awt.Component c) {
+    java.util.List<java.awt.Component> out = new java.util.ArrayList<>(); if (c == null) return out; out.add(c);
+    if (c instanceof java.awt.Container) for (java.awt.Component k : ((java.awt.Container) c).getComponents()) out.addAll(all(k));
+    return out;
+  }
+  /** Light graphics (core GraphicsPower): each heavy option's control greyed, with the reason as its hover, while the
+   *  computer is judged too slow (its sub-options greyed with it); back as its parent says once it is not. The saved
+   *  values stay. As CCA. */
+  static void lightPrefs(java.util.Map<ViewOptions.Opt, VASSAL.configure.Configurer> cfgs) {
+    String tip = "<html><body style='width:340px'>" + ViewOptions.lightTip() + "</body></html>";
+    for (java.util.Map.Entry<ViewOptions.Opt, VASSAL.configure.Configurer> e : cfgs.entrySet()) {
+      ViewOptions.Opt o = e.getKey(), p = ViewOptions.PARENT.get(o);
+      boolean off = ViewOptions.heavyOff(o) || p != null && ViewOptions.heavyOff(p);
+      boolean byParent = p == null || !(cfgs.get(p) instanceof VASSAL.configure.BooleanConfigurer) || Boolean.TRUE.equals(((VASSAL.configure.BooleanConfigurer) cfgs.get(p)).booleanValue());
+      VASSAL.configure.Configurer c = e.getValue();
+      if (c.getControls() instanceof JComponent) ((JComponent) c.getControls()).putClientProperty(LIGHT_OFF, off);
+      for (java.awt.Component x : all(c.getControls())) {
+        if (!(x instanceof JComponent)) continue;
+        JComponent j = (JComponent) x;
+        if (off) { j.setEnabled(false); j.setToolTipText(tip); }
+        else { if (tip.equals(j.getToolTipText())) j.setToolTipText(null); j.setEnabled(byParent); }
+      }
+    }
+  }
+  /** Light graphics (core GraphicsPower; as CCN 0.1.420 and CCA): a few seconds after the module opens, a battlefield-like
+   *  drawing at the benchmark size (1440x875) is timed on a background thread. Once per session; never in a film. */
+  static boolean graphicsMeasured;
+  void measureGraphics() {
+    if (graphicsMeasured || Boolean.getBoolean("ccmue.noGraphicsMeasure") || java.awt.GraphicsEnvironment.isHeadless()) return;
+    graphicsMeasured = true;
+    javax.swing.Timer d = new javax.swing.Timer(4000, e -> {
+      int w = 1440, h = 875;
+      ccue.ui.GraphicsPower.measure(w, h, ccue.ui.GraphicsPower.typicalFrame(w, h), () -> java.util.logging.Logger.getLogger("ccmue").info("CCMue: " + ccue.ui.GraphicsPower.summary() + " (" + w + "x" + h + ")"));
+    });
+    d.setRepeats(false); d.start();
+  }
   void addToolsMenu() {
     try {
       javax.swing.JMenuBar mb = GameModule.getGameModule().getPlayerWindow().getJMenuBar();

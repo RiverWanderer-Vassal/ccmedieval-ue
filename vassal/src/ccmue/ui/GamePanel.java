@@ -207,7 +207,16 @@ public final class GamePanel extends JPanel {
       if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled() && !ccue.ui.FrontDoor.suppressed(b)); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
       JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
-      for (ViewOptions.Opt o : ViewOptions.Opt.values()) { JCheckBoxMenuItem it = new JCheckBoxMenuItem(o.text(), ViewOptions.on(o)); it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it); }
+      if (ccue.ui.GraphicsPower.light()) { JMenuItem lt = new JMenuItem(I18n.t("ui.light.menu")); lt.setEnabled(false); lt.setToolTipText(ViewOptions.lightTip()); opts.add(lt); }   // why some are greyed
+      for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
+        // a sub-option directly under its parent with the branch mark, greyed while the parent is off (core standard of
+        // 14 Dec 2026); a heavy option greyed while light graphics has it off, its saved choice shown (core v0.97.0)
+        boolean sub = ViewOptions.PARENT.containsKey(o), light = ViewOptions.heavyOff(o);
+        JCheckBoxMenuItem it = new JCheckBoxMenuItem((sub ? "    " + ViewOptions.SUB_MARK : "") + o.text(), ViewOptions.raw(o));
+        it.setEnabled(ViewOptions.parentOn(o) && !light);
+        if (light) it.setToolTipText(ViewOptions.lightTip());
+        it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it);
+      }
       m.add(opts);
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();

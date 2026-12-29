@@ -44,10 +44,39 @@ public final class ViewOptions {
   private static final List<Runnable> listeners = new ArrayList<>();
   private ViewOptions() {}
 
-  public static boolean on(Opt o) { return vals.getOrDefault(o, o.def); }
+  /** Is the option in effect now: the player's choice, unless light graphics has it off ({@link #heavyOff}). */
+  public static boolean on(Opt o) { return !heavyOff(o) && raw(o); }
+  /** The player's own choice (saved, or the default), whatever light graphics says. */
+  public static boolean raw(Opt o) { return vals.getOrDefault(o, o.def); }
   public static void set(Opt o, boolean v) { setQuiet(o, v); if (saver != null) saver.accept(o, v); }
   /** Set without saving (used when the host's own preference changes). */
-  public static void setQuiet(Opt o, boolean v) { if (on(o) == v && vals.containsKey(o)) return; vals.put(o, v); for (Runnable r : listeners) r.run(); }
+  public static void setQuiet(Opt o, boolean v) { if (raw(o) == v && vals.containsKey(o)) return; vals.put(o, v); for (Runnable r : new ArrayList<>(listeners)) r.run(); }
+
+  // ---- light graphics on slow computers (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers")
+
+  /** The heavy options (Mark, 17 Dec 2026: "not just allow - actually turn off and grey out the option to switch it on"):
+   *  off and greyed while this computer is judged too slow, or Settings › Graphics is Light. The lighter way takes their
+   *  place: dice in the tray, no combat animation, moves straight there. The player's saved choice is kept. Never in a
+   *  film, which is drawn off the screen at its own pace. */
+  public static final Set<Opt> HEAVY = EnumSet.of(Opt.DICE_ON_BOARD, Opt.MOVE_ANIM, Opt.ANIMATION);
+  /** Is this heavy option off for light graphics just now (greyed, with {@link #lightTip()} as its hover)? */
+  public static boolean heavyOff(Opt o) { return HEAVY.contains(o) && ccue.ui.GraphicsPower.light() && !ccue.show.Clock.filming(); }
+  /** The hover of an option greyed for light graphics. */
+  public static String lightTip() { return I18n.t(ccue.ui.GraphicsPower.mode() == ccue.ui.GraphicsPower.Mode.LIGHT ? "ui.light.tipSet" : "ui.light.tipSlow"); }
+  /** Tell the listeners (menus, the battlefield) that light graphics came or went. */
+  public static void lightChanged() { for (Runnable r : new ArrayList<>(listeners)) r.run(); }
+
+  // ---- sub-options under their parent (core standard of 14 Dec 2026, "Sub-options are marked under their parent; no
+  // contradictory ticks"; Mark: "make it core"). No preference key changes.
+
+  /** Sub-options and the option they hang under: shown directly under it with the branch mark, greyed while it is off.
+   *  Where the dice land needs the dice shown at all (the combat window). */
+  public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); }
+  /** The branch mark in front of a sub-option's label (as Vassal's own Preferences). */
+  public static final String SUB_MARK = "\u2514 ";
+  /** Is the option's parent (if it has one) on? */
+  public static boolean parentOn(Opt o) { Opt p = PARENT.get(o); return p == null || raw(p); }
   public static void setSaver(BiConsumer<Opt, Boolean> s) { saver = s; }
   /** Hover delay before the enlarged piece and details appear (ms); the host may set it (VASSAL: its stack-viewer delay setting). */
   private static int hoverDelay = 450;

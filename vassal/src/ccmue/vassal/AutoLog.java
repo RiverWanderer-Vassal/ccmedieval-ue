@@ -12,7 +12,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 /**
- * Every game is logged without asking: Documents/CCMUE Logs/&lt;scenario&gt;/Game NNN.vlog, a standard VASSAL log file
+ * Every game is logged without asking: Documents/C&amp;C Ultimate Edition for Vassal/Medieval/&lt;scenario&gt;/&lt;game&gt;/&lt;game&gt;.vlog, a standard VASSAL log file
  * (open it with File › Load Saved Game to step through it). The file is rewritten after each action, so it is
  * always complete, even if VASSAL is closed without ending the log. On by default (Preferences › CCM Ultimate Edition).
  *
@@ -36,11 +36,28 @@ final class AutoLog {
     } catch (RuntimeException ignored) { }
   }
 
-  /** The logs folder for a scenario: Documents/CCMUE Logs/&lt;scenario name&gt;. */
+  /** The game's folder name inside Documents/C&amp;C Ultimate Edition for Vassal (core LogFolders), and the folder it had before. */
+  static final String GAME = "Medieval", OLD = "CCMUE Logs";
+  /**
+   * The logs folder (core standards "Where games are kept"; Mark, 24 Nov 2026): Documents/C&amp;C Ultimate Edition for
+   * Vassal/Medieval. The first call in a session moves the old Documents/CCMUE Logs in (core LogFolders: never overwrites,
+   * never deletes).
+   */
+  public static File base() { return ccue.vassal.LogFolders.forGame(GAME, OLD); }
+  /** The logs folder for a scenario: &lt;logs folder&gt;/&lt;scenario name&gt;. */
   static File folder(String scenario) {
     String safe = scenario == null ? "Unknown" : scenario.replace("\u2014", "-").replace("\u2013", "-").replaceAll("[\\\\/:*?\"<>|]", "-").trim();
     if (safe.length() > 80) safe = safe.substring(0, 80).trim();
-    return new File(new File(new File(System.getProperty("user.home"), "Documents"), "CCMUE Logs"), safe);
+    return new File(base(), safe);
+  }
+  private static boolean movedTold;
+  /** Once a session, after the old folder was moved: say where the games went (and what stayed behind). */
+  static void tellMoved(GameModule gm) {
+    if (movedTold) return; movedTold = true;
+    ccue.vassal.LogFolders.Moved m = ccue.vassal.LogFolders.moved(GAME);
+    if (m == null || gm == null) return;
+    if (m.any()) gm.warn(I18n.t("ui.log.moved", m.from.getPath(), m.to.getPath()));
+    if (!m.left.isEmpty()) gm.warn(I18n.t("ui.log.movedLeft", m.left.size(), m.from.getPath()));
   }
   /** The game's {scenario code, player 1 (TOP), player 2 (BOTTOM), game key} for its log name (set by the module), or null. */
   static java.util.function.Supplier<String[]> names = () -> null;
@@ -94,7 +111,8 @@ final class AutoLog {
       current = f;
       ChatLog.saveTo(LogNames.beside(f, " chat.txt").toPath());   // the chat, indexed, saved beside the log as it goes
       CCMUEModule m = CCMUEModule.getInstance(); if (m != null) m.timelineBegin(f);
-      gm.warn(I18n.t("ui.module.autoLog", "Documents/CCMUE Logs/" + dir.getName() + "/" + (f.getParentFile().equals(dir) ? "" : f.getParentFile().getName() + "/") + f.getName()));
+      tellMoved(gm);
+      gm.warn(I18n.t("ui.module.autoLog", f.getPath()));
       bl.write();
     } catch (Exception | LinkageError e) {
       current = null;
@@ -124,7 +142,11 @@ final class AutoLog {
     } catch (Exception e) { /* try again after the next action */ }
   }
 
-  private static Field field(String n) throws NoSuchFieldException { Field f = BasicLogger.class.getDeclaredField(n); f.setAccessible(true); return f; }
+  private static Field field(String n) throws NoSuchFieldException {   // through core's one door to Vassal's internals (v0.91.0)
+    Field f = ccue.vassal.VassalHooks.field("VASSAL.build.module.BasicLogger", n);
+    if (f == null) throw new NoSuchFieldException(n);
+    return f;
+  }
   private static void set(BasicLogger bl, String n, Object v) throws Exception { field(n).set(bl, v); }
   private static Object get(BasicLogger bl, String n) throws Exception { return field(n).get(bl); }
   private static void action(BasicLogger bl, String n, boolean on) throws Exception { Object a = get(bl, n); if (a instanceof javax.swing.Action) ((javax.swing.Action) a).setEnabled(on); }

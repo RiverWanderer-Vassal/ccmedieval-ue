@@ -20,7 +20,7 @@ final class CcmQuickSetup implements QuickSetupGame {
   final boolean computer;
   CcmQuickSetup(Supplier<Profile> stored, boolean computer) { this.stored = stored; this.computer = computer; }
 
-  static boolean on(Opt o) { return ViewOptions.on(o); }
+  static boolean on(Opt o) { return ViewOptions.raw(o); }   // the player's own choices, whatever light graphics has off
   static void set(Opt o, boolean v) { if (on(o) != v) ViewOptions.set(o, v); }
 
   @Override public Profile current() {
