@@ -33,10 +33,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Leader's escape [bfa.ESCAPE]
 - Light Cavalry Swarm [bfa.LIGHT_CAVALRY_SWARM]
 - Move a Leader [bfa.MOVE_A_LEADER]
+- Order a Leader [bfa.ORDER_LEADER]
 - Rally on Leader [bfa.RALLY_ON_LEADER]
 - Recall [bfa.RECALL]
 - Shield Wall [bfa.SHIELD_WALL]
 - Shower Shooting [bfa.SHOWER_SHOOTING]
+- Out of the woods [bfa.WOODS_AMBUSH]
 
 ## card
 
@@ -455,6 +457,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} loses its order: its leader has left it. [log.unitLosesOrder]
 - {0} defends the wall and strikes first. [log.wallStrikesFirst]
 - {0} wins the battle! [log.wins]
+- {0} comes out of the woods at {1}. [log.woodsAmbush]
 
 ## log.why
 
@@ -540,6 +543,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0}: form a Shield Wall against {1}? One token: this turn your supported foot units ignore one symbol hit in each attack on them. [prompt.shieldWall]
 - Treason! Choose the friendly unit {0} attacks. [prompt.treasonTarget]
 - {0} wins the battle. [prompt.wins]
+- {0}: spend a token to bring the heavy cavalry and its Leader out of the woods? Click a vacant woods hex. [prompt.woodsAmbush]
 
 ## report
 
@@ -2093,6 +2097,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Objective: permanent Victory Banner [ui.panel.objTipPerm]
 - Objective: temporary Victory Banner [ui.panel.objTipTemp]
 - Objective: wins the game [ui.panel.objTipWin]
+- Order a Leader [ui.panel.orderLeader]
+- Which Leader (with the unit he is attached to) is ordered? [ui.panel.orderLeaderWho]
 - Override banners… [ui.panel.overrideBanners]
 - Reason for this override (kept with the game): [ui.panel.overrideReason]
 - Umpire override [ui.panel.overrideTitle]

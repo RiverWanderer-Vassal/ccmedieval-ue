@@ -2,6 +2,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.87 (29 Dec 2026) - Ophlimus
+- Ophlimus (BYZ04) is playable: at the start of their turn the Byzantines may spend a token to bring their hidden heavy
+  cavalry and its Leader out of any vacant woods hex (the Leader never leaves that unit and falls with it), and in the
+  order phase a token may order a Leader with his unit besides the card ("Order a Leader").
+
 0.0.86 (29 Dec 2026) - Four more battles: Emesa, Aghdam, Tempsford, Liegnitz
 - Emesa (MS05) is playable: banners come only from objectives; the Arabs storm a gate (2 dice, a sword) for two banners,
   the Romans attack an Arab camp they stand on (2 dice, a sword) to destroy it for two banners; Sword of Allah; the
