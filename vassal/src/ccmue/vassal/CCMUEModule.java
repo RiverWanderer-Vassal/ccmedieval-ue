@@ -395,15 +395,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     PlayerAids.game = () -> game;
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
     gm.getToolBar().add(aids);
-    JButton online = new ccue.ui.ReadableButton(I18n.t("ui.module.playOnline"));
-    online.setToolTipText(I18n.t("ui.module.playOnlineTip"));
-    online.setFont(online.getFont().deriveFont(java.awt.Font.BOLD));
-    online.addActionListener(e -> playOnline());
-    gm.getToolBar().add(online, 0);
-    JButton rs = new ccue.ui.ReadableButton(I18n.t("ui.module.resync"));
-    rs.setToolTipText(I18n.t("ui.module.resyncTip"));
-    rs.addActionListener(e -> resync());
-    gm.getToolBar().add(rs);
+    // Play online… and Resync live in Tools, not on the game's toolbar (as CCA and Neptune; Mark, 29 Dec 2026)
   }
 
   static final int CHAT_SLIM = 58, CHAT_ONLINE = 130;
@@ -1472,6 +1464,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       tools.add(front);
       // Tools › Turn-based games… and Sign in with Discord… (Discord notes, as CCN UE; Mark, 13 Dec 2026: "add discord
       // sign in to all"; 29 Dec 2026: "the same level of integration as 12 days"). The Guest too: it joins turn-based games.
+      javax.swing.JMenuItem online = new javax.swing.JMenuItem(I18n.t("ui.module.playOnline")); online.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.module.playOnlineTip")));
+      online.addActionListener(e -> playOnline()); tools.add(online);
+      javax.swing.JMenuItem rs = new javax.swing.JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.module.resyncTip")));
+      rs.addActionListener(e -> resync()); tools.add(rs);
       javax.swing.JMenuItem held = new javax.swing.JMenuItem(I18n.t("ui.server.menu")); held.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.server.menuTip")));
       held.addActionListener(e -> server.choose(GameModule.getGameModule().getPlayerWindow())); tools.add(held);
       javax.swing.JMenuItem claim = new javax.swing.JMenuItem(I18n.t("ui.server.claim"));
