@@ -1801,7 +1801,7 @@ public final class BoardCanvas extends JComponent {
       if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
         .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
     } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
-    { Piece w = gm.wagonAt(at); if (w != null) sb.append(sb.length() > bare ? "<br>" : "").append("<b>").append(I18n.piece(gm, w)).append("</b>").append(w.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "").append("<br><font size=2>").append(I18n.t("ui.aid.wagon")).append("</font>"); }   // 2C05
+    { Piece w = gm.wagonAt(at); if (w != null) sb.append(sb.length() > bare ? "<br>" : "").append("<b>").append(I18n.piece(gm, w)).append("</b>").append(w.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "").append("<br><font size=2>").append(I18n.t(gm.scenario.option("BAGGAGE_TRAIN", w.side) ? "ui.aid.baggageTrain" : "ui.aid.wagon")).append(w.stallUntil != 0 && w.stallUntil == gm.sideTurns(w.side) + 1 ? "<br>" + I18n.t("ui.aid.baggageStalled") : "").append("</font>"); }   // 2C05; JB03
     { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append(sb.length() > bare ? "<hr>" : "").append(tt); }
     for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
       Scenario.Hold hd = gm.scenario.holds.get(i);

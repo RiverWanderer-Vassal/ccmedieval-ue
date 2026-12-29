@@ -257,6 +257,9 @@ final class Orders {
     }
     // 2C05: a baggage wagon is ordered only by Section and Leadership cards, Line Command and Mounted Charge
     for (Piece p : ord) if (!p.isLeader() && p.kind.wagon() && (g.oneUnitChoice || !(c.group == Card.Group.SECTION || c.group == Card.Group.LEADERSHIP || c == Card.LINE_COMMAND || c == Card.MOUNTED_CHARGE))) return false;
+    // JB03: a baggage train only by a Section card or Mounted Charge, and not on the turn after a missile hit
+    for (Piece p : ord) if (!p.isLeader() && p.kind.wagon() && g.scenario.option("BAGGAGE_TRAIN", p.side)
+        && (!(c.group == Card.Group.SECTION || c == Card.MOUNTED_CHARGE) || stalled(g, p))) return false;
     if (g.oneUnitChoice) return ord.size() <= 1 && (ord.isEmpty() || !ord.get(0).isLeader());
     switch (c.group) {
       case SECTION: return c.anySection() ? ord.size() <= 1 : sectionFit(g, ord, c);
@@ -315,12 +318,15 @@ final class Orders {
   }
 
   /** Section cards: every ordered piece fits one of its sections' allotments (a hex on a dotted line counts in either). */
+  /** JB03: a baggage train hit by missile fire last enemy turn may not be ordered this turn. */
+  static boolean stalled(Game g, Piece p) { return p.stallUntil != 0 && p.stallUntil == g.sideTurns(p.side) + 1; }
   private static boolean sectionFit(Game g, List<Piece> ord, Card c) {
     int[] cap = new int[3];
     for (Flank f : Flank.values()) { int o = c.orders(f); cap[f.ordinal()] = o < 0 ? g.command : o; }
     List<EnumSet<Flank>> need = new ArrayList<>();
     for (Piece p : ord) {
       if (p.hex == null) { Scenario.Reserve r = g.scenario.reserve(p.reserve); need.add(r != null && r.flank != null ? EnumSet.of(r.flank) : EnumSet.allOf(Flank.class)); }
+      else if (!p.isLeader() && p.kind.wagon() && g.scenario.option("BAGGAGE_TRAIN", p.side)) need.add(EnumSet.allOf(Flank.class));   // JB03: from any section
       else need.add(stretched(g, p.hex));
     }
     return assign(need, 0, cap);

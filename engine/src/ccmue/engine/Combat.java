@@ -83,6 +83,7 @@ final class Combat {
   static boolean closeAllowed(Game g, Piece p) {
     if (g.phase == Phase.FIRE) return false;
     if (g.skirmishLimited && g.skirmishUnit != 0 && g.skirmishUnit != p.id) return false;   // JB06: one unit's Close Combat this turn
+    if (g.scenario.option("NO_CLOSE_FIRST", p.side) && g.sideTurns(p.side) == 0) return false;   // JB03: no Close Combat in the side's first turn
     return !Modes.noClose(Modes.mode(g, p));
   }
 
@@ -104,6 +105,7 @@ final class Combat {
     if (adjUnit || !rangedAllowed(g, p)) return l;   // next to an enemy unit: Close Combat only
     for (Piece e : g.pieces) {
       if (e.gone || e.hex == null || e.side == p.side || e.hidden || e.noble != null || (e.isLeader() && !g.isLoneLeader(e))) continue;
+      if (!e.isLeader() && e.kind.wagon() && (g.unitAt(e.hex) != null || g.leaderAt(e.hex) != null || !g.scenario.option("WAGON_TARGET", e.side))) continue;   // JB03: a lone baggage train may be fired on
       int d = Board.distance(p.hex, e.hex);
       if (d >= 2 && d <= range(g, p) && (los(g, p.hex, e.hex) || rainOfArrows(g, p))) l.add(e.hex);   // MS05: Rain of Arrows needs no line of sight
     }
@@ -219,6 +221,7 @@ final class Combat {
     }
     g.battleRollStart = g.rolls.size();
     if (!ranged && enemyAt(g, t, a.side) == null) { g.push(new GateStorm(a, t)); return; }
+    if (ranged && enemyAt(g, t, a.side) == null && g.wagonAt(t) != null) { g.push(new WagonFire(a, g.wagonAt(t), bonus)); return; }   // JB03
     Battle b = new Battle(a, t, false); b.attBonus = bonus;
     g.push(b);
     if (g.confirmRolls()) { Piece d = enemyAt(g, t, a.side); if (d != null) g.push(new Confirm(a.side, a.id, d.id, diceByRules(g, a, d) + bonus, ranged ? "prompt.confirmFire" : "prompt.confirmAttack", "READY")); }   // Confirmed rolls: the attacker's Ready
@@ -257,6 +260,30 @@ final class Combat {
     /** A Ranged Combat (leader checks after it are not "in Close Combat": LEADER_CHECK_ONE). */
     boolean ranged;
     boolean full(Piece p) { return fullAtStart.computeIfAbsent(p.id, k -> p.full()); }
+  }
+
+  // =============================================================== missile fire on a baggage train
+
+  /** JB03 (WAGON_TARGET:SIDE): missile fire on a lone baggage train; a sword or a helmet hits, and a hit stops the train
+   *  being ordered in its side's next turn (Piece.stallUntil). The train itself is never destroyed by fire. */
+  static final class WagonFire implements Game.Proc {
+    final int att, wagon, extra; boolean done;
+    WagonFire(Piece a, Piece w, int extra) { att = a.id; wagon = w.id; this.extra = extra; }
+    @Override public Decision run(Game g) {
+      if (done) return null;
+      done = true;
+      Piece a = g.piece(att), w = g.piece(wagon);
+      a.battled = true; a.fires++;
+      g.log("log.firesWagon", Msg.p(a), Msg.p(w));
+      int n = Math.max(1, diceByRules(g, a, w) + extra);
+      List<Face> f = g.rollDice(n);
+      Game.Roll r = g.showRoll(a.side, Msg.of("roll.wagonFire", Msg.p(a)), f, -1);
+      r.hitsOn(EnumSet.of(Face.SWORD, Face.LEADER));
+      boolean hit = f.contains(Face.SWORD) || f.contains(Face.LEADER);
+      r.result = Msg.of(hit ? "result.wagonHit" : "result.wagonMissed");
+      if (hit) { w.stallUntil = g.sideTurns(w.side) + 1; g.log("log.wagonHit", Msg.p(w)); } else g.log("log.wagonMissed", Msg.p(w));
+      return null;
+    }    @Override public boolean accept(Game g, Action x) { return false; }
   }
 
   // =============================================================== storming a city gate
