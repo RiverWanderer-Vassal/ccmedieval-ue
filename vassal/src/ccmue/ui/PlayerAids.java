@@ -57,6 +57,10 @@ public final class PlayerAids {
   /** The game whose Battle Notes head the aids (set by the host). */
   public static java.util.function.Supplier<ccmue.engine.Game> game = () -> null;
   private static Object shownFor;
+  /** F1: open the aids, or close them when they are open (core KeyRouter standard). */
+  public static void toggle(Component near) { if (frame != null && frame.isShowing()) frame.dispose(); else show(near); }
+  /** Esc: close the aids if they are open; whether it did. */
+  public static boolean close() { if (frame != null && frame.isShowing()) { frame.dispose(); return true; } return false; }
   public static void show(Component near) {
     ccmue.engine.Game cur = game.get(); Object key = cur == null ? "" : cur.scenario;
     if (frame != null && frame.isDisplayable() && shownFor == key) { frame.setState(java.awt.Frame.NORMAL); frame.setVisible(true); frame.toFront(); return; }   // already open: bring it forward

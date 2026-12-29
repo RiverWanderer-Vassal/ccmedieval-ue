@@ -498,6 +498,21 @@ public final class BoardCanvas extends JComponent {
     else if (los.shared && panel != null) panel.c.shareLos(los.from, los.to);
     repaint();
   }
+  /** Movement signs (core standards "Movement signs", ccue.ui.MoveSigns; as CCA and CCN): while a picked unit's
+   *  reachable hexes show, each carries at its upper right a Stop sign where the terrain stops its movement and a No
+   *  Battle sign where it could not battle after moving there, as its move would work it out. */
+  void paintMoveSigns(Graphics2D g) {
+    Decision d = g().decision();
+    if (d == null || d.kind != Kind.MOVE || selected == null || recallMode || !c.canAct(d.side)) return;
+    Piece p = g().piece(selected); if (p == null) return;
+    for (Map.Entry<Hex, Integer> e : g().destinations(p).entrySet()) {
+      if (e.getValue() == 0) continue;
+      boolean[] sg = g().moveSigns(p, e.getKey(), e.getValue());
+      if (!sg[0] && !sg[1]) continue;
+      Point2D ct = centre(e.getKey());
+      ccue.ui.MoveSigns.paint(g, ct.getX(), ct.getY(), R, sg[0], sg[1]);
+    }
+  }
   void paintLosThreads(Graphics2D g) {
     long now = System.currentTimeMillis();
     for (LosThread<Hex> t : new ArrayList<>(losShared.values())) paintLosThread(g, t, Math.min(1f, (LosThread.SHOWN_MS - (now - t.at)) / 1500f));
@@ -545,6 +560,7 @@ public final class BoardCanvas extends JComponent {
     paintHoldObjectives(g, true);   // the pennants over the highlights (standard "Markers stand off highlights")
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
     paintPieces(g);
+    if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     paintLosses(g);
     paintLabels(g);
     if (ViewOptions.on(Opt.DICE_PREVIEW)) paintTargetsInfo(g);

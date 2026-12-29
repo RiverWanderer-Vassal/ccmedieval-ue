@@ -48,7 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
-  public static final String VERSION = "0.0.45";
+  public static final String VERSION = "0.0.46";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -603,7 +603,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     @Override protected void executeCommand() { if (instance != null && instance.replayingLog() && ccmue.ui.ViewOptions.on(ccmue.ui.ViewOptions.Opt.LOG_POINTERS)) ccmue.ui.Pointer.markFromLog(who, where, x, y); }
     @Override protected Command myUndoCommand() { return null; }
   }
-  boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
+  @Override public boolean replayingLog() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getBasicLogger() != null && gm.getBasicLogger().isReplaying(); }
   static String pointerName() { Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME); return rn == null || rn.toString().isEmpty() ? "Player" : rn.toString(); }
   /** The pointer (Pointer.java, from CCN/CCA UE): live to the other players online, and its flashes into the log (by email). */
   void installPointer() {

@@ -1,5 +1,15 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.46 (29 Dec 2026) - Movement signs, keys, dice record, pass and play
+- Movement signs: with a unit picked, the hexes it may reach show a Stop sign (it must stop there) and a No Battle sign
+  (it could not battle after moving there). Settings › Movement signs turns them off.
+- Keys: F1 Player Aids, F4 the chat line, F6 back to the battlefield, F12 finishes the step (the red button),
+  Page Up and Cmd/Ctrl+Z take back an action, Esc puts line of sight away (or closes the Player Aids).
+- Dice record (More… › Dice record…): every roll and card draw of the game in order, with what it was for and how it
+  was checked; click a row to find its line in the battle log.
+- Pass and play (Settings): two people sharing one computer, both sides. When play passes, the screen is covered until
+  the other player presses, and only that side's cards are shown. Off unless ticked.
+
 0.0.45 (29 Dec 2026) - Languages and plainer words
 - The module now speaks Danish, Dutch, French, German, Italian, Japanese, Korean, Polish, Spanish and Chinese (draft
   translations; Vassal's language setting picks it).

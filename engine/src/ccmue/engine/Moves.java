@@ -305,6 +305,21 @@ final class Moves {
     return l;
   }
 
+  /** Moving n hexes to {@code to} takes away this unit's battle (its battle allowance, forest, broken ground for mounted). */
+  static boolean barsBattle(Game g, Piece p, Hex to, int n) {
+    int ba = battleAllowance(g, p);
+    if (ba < 0 || n > ba) return true;
+    Terrain t = g.board.terrain(to);
+    return t == Terrain.FOREST && !p.kind.forestFighter() || t == Terrain.BROKEN && p.kind.mounted();
+  }
+  /** Movement signs (core MoveSigns): {stop, no battle} for moving n hexes to {@code to}, as the move works them out. */
+  static boolean[] signs(Game g, Piece p, Hex to, int n) {
+    boolean stop = n > 0 && stops(g, p, to);
+    if (p.isLeader() || n == 0 || g.phase == Phase.MOVE2) return new boolean[] { stop, false };   // no battle follows a second move
+    boolean bar = p.noBattle || p.moveOnly || barsBattle(g, p, to, n)
+        || (p.kind.crossbow() || p.kind.gunpowder());   // a crossbow or gun that moves may not fire (Combat.canBattle)
+    return new boolean[] { stop, bar };
+  }
   static void move(Game g, Piece p, Hex to, boolean recall) {
     if (recall) { recall(g, p, to); return; }
     g.need(p.side == g.active && canMove(g, p), "err.cannotMove", Msg.p(p));
@@ -338,13 +353,9 @@ final class Moves {
     // after the move: battle restrictions
     if (!second) {
       Kind k = p.kind; Mode m = Modes.mode(g, p);
-      int ba = battleAllowance(g, p);
-      if (ba < 0 || n > ba) p.noBattle = true;
+      if (barsBattle(g, p, to, n)) p.noBattle = true;
       if (k == Kind.W && n >= 2 && m != Mode.DOUBLE && m != Mode.ONSLAUGHT) p.mustBattle = true;
       if (k == Kind.W && n >= 3 && m == Mode.ONSLAUGHT) p.mustBattle = true;
-      Terrain t = g.board.terrain(to);
-      if (t == Terrain.FOREST && !k.forestFighter()) p.noBattle = true;
-      if (t == Terrain.BROKEN && k.mounted()) p.noBattle = true;
     }
     Piece lone = g.leaderAt(to);
     if (lone != null && lone != led) { g.log("log.leaderAttaches", Msg.p(lone), Msg.p(p)); }

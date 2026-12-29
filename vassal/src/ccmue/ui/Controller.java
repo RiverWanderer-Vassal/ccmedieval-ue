@@ -34,6 +34,8 @@ public interface Controller {
   default boolean isHotSeat() { return true; }
   /** Watching, not playing (the only case where the battlefield may be turned by hand). */
   default boolean isObserver() { return false; }
+  /** Is a Vassal log being stepped through (no live decisions)? */
+  default boolean replayingLog() { return false; }
   /** The photo of the battlefield as it stands now (the map's camera button), or null when there is none to take. */
   default java.io.File photoFile() { return null; }
   /** Takes that photo. */

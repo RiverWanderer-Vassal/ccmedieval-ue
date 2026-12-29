@@ -183,6 +183,43 @@ public final class GamePanel extends JPanel {
     centreSlot.revalidate(); centreSlot.repaint(); board.repaint();
   }
 
+  /** Function keys wherever the focus is (core KeyRouter, standards "Function keys work wherever the focus is"; as CCA
+   *  and CCN): F1 the player aids (again: closed), F4 the chat's typing line, F6 the battlefield in its own window,
+   *  F12 the phase's finish button; Esc the line of sight off, else the player aids closed; PgUp and Ctrl+Z (Cmd+Z on
+   *  a Mac) Undo, from the game's own windows. */
+  ccue.ui.KeyRouter fnKeys;
+  java.awt.KeyEventDispatcher undoKeys;
+  void installKeys() {
+    fnKeys = new ccue.ui.KeyRouter(this, () -> c.game() != null, null)
+        .bind(KeyEvent.VK_F1, ccue.ui.KeyRouter.Scope.MODULE, () -> PlayerAids.toggle(this))
+        .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
+        .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
+        .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
+        .bind(KeyEvent.VK_PAGE_UP, ccue.ui.KeyRouter.Scope.GAME, () -> { if (undo.isEnabled()) undo.doClick(); })
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } PlayerAids.close(); });
+    final int menuKey = GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+    undoKeys = e -> {
+      if (e.getID() != KeyEvent.KEY_PRESSED || e.getKeyCode() != KeyEvent.VK_Z || (e.getModifiersEx() & (menuKey | InputEvent.SHIFT_DOWN_MASK | InputEvent.ALT_DOWN_MASK)) != menuKey) return false;
+      if (!isShowing() || c.game() == null || !undo.isEnabled()) return false;
+      KeyboardFocusManager kfm = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+      Window main = SwingUtilities.getWindowAncestor(this), active = kfm.getActiveWindow();
+      if (main == null || active == null || !ccue.ui.KeyRouter.ownedBy(active, main) && !ccue.ui.BattlefieldWindow.isActive()) return false;
+      if (kfm.getFocusOwner() instanceof javax.swing.text.JTextComponent && ((javax.swing.text.JTextComponent) kfm.getFocusOwner()).isEditable()) return false;
+      undo.doClick(); return true;
+    };
+  }
+  /** F12: the phase's finish button (Done ordering, Finish movement, Finish combat, End turn), as if clicked. */
+  void finishKey() {
+    String done = I18n.t("ui.panel.doneOrdering", "\u0000"); done = done.substring(0, Math.max(0, done.indexOf('\u0000')));
+    for (Component x : promptButtons.getComponents()) {
+      if (!(x instanceof JButton) || !x.isVisible() || !x.isEnabled()) continue;
+      String t = ccue.ui.PromptKit.text((JButton) x);
+      if (t.equals(I18n.t("ui.panel.finishMovement")) || t.equals(I18n.t("ui.panel.finishCombat")) || t.equals(I18n.t("ui.panel.endTurn")) || !done.isEmpty() && t.startsWith(done)) { ((JButton) x).doClick(); return; }
+    }
+  }
+  @Override public void addNotify() { super.addNotify(); if (fnKeys == null) installKeys(); fnKeys.start(); KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(undoKeys); }
+  @Override public void removeNotify() { if (fnKeys != null) fnKeys.stop(); if (undoKeys != null) KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(undoKeys); super.removeNotify(); }
+
   JPanel toolStrip() {
     JPanel p = new JPanel(new GridLayout(2, 2, 4, 4)); p.setBackground(DARK); p.setBorder(new EmptyBorder(6, 6, 6, 6));
     JButton tour = new ccue.ui.ReadableButton(I18n.t("ui.panel.tour")); tour.addActionListener(e -> startTour());
@@ -226,6 +263,7 @@ public final class GamePanel extends JPanel {
       }
       m.add(dbl);
       Game gm = c.game();
+      { JMenuItem dr = new JMenuItem(I18n.t("ui.dice.menu")); dr.setEnabled(gm != null); dr.addActionListener(ev -> diceRecord()); m.add(dr); }
       if (gm != null && gm.diceGame() != null) { JMenuItem au = new JMenuItem(I18n.t("ui.panel.diceAudit")); au.addActionListener(ev -> c.openDiceAudit(gm.diceGame())); m.add(au); }
       if (copyDebug != null || reportIssue != null) m.addSeparator();
       if (copyDebug != null) { JMenuItem cd = new JMenuItem(I18n.t("ui.panel.copyDebug")); cd.setToolTipText(I18n.t("ui.panel.copyDebugTip")); cd.setEnabled(gm != null); cd.addActionListener(ev -> copyDebug.run()); m.add(cd); }
@@ -271,6 +309,9 @@ public final class GamePanel extends JPanel {
   public void refresh() {
     Game g = c.game();
     if (g == null) return;
+    if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
+    passPlaySeen = g.historySize();
+    handOver().refresh();
     {   // a step taken: a hand card's enlargement goes, as the card may have left the hand under a pointer that has not
         // moved (core standard "A card's enlargement goes with the card"; CCN UE #310); moving the pointer brings it back
       int st = g.historySize();
@@ -302,6 +343,7 @@ public final class GamePanel extends JPanel {
     refreshPrompt();
     hand.repaint(); table.repaint(); board.repaint(); leftBar.repaint(); rightBar.repaint();
     appendLog(g);
+    if (ccue.ui.OneWindow.get(DICE_KEY) != null) ccue.ui.DiceRecord.refresh(DICE_KEY, () -> diceRows(c.game()));
   }
 
   /** Each step's phase key for Reset: its turn and the phase it was taken in. */
@@ -335,6 +377,48 @@ public final class GamePanel extends JPanel {
   /** Each log line's place in the pane: {offset, message index} (for the bands). */
   final List<int[]> logSpans = new ArrayList<>();
   final LogBands logBands = new LogBands(log);
+  /** The Dice record (core DiceRecord; standards "Dice record", as CCA): one row for every action that rolled or drew. */
+  public void diceRecord() {
+    Game g = c.game(); if (g == null) return;
+    ccue.ui.DiceRecord.open(SwingUtilities.getWindowAncestor(this), DICE_KEY, I18n::t, () -> diceRows(c.game()), this::showLogLine,
+        g.diceGame() == null ? null : () -> c.openDiceAudit(g.diceGame()));
+  }
+  static final String DICE_KEY = "ccm.diceRecord";
+  static List<ccue.ui.DiceRecord.Row> diceRows(Game g) {
+    List<ccue.ui.DiceRecord.Row> out = new ArrayList<>(); if (g == null) return out;
+    List<Msg> lm = g.logMsgs();
+    Map<Integer, List<Integer>> lines = new HashMap<>();
+    for (int i = 0; i < lm.size(); i++) if (!lm.get(i).key.equals("log.turn")) lines.computeIfAbsent(g.logStep(i), k -> new ArrayList<>()).add(i);
+    for (int step = 0; step < g.historySize(); step++) {
+      char how = g.randomAt(step); if (how == ' ') continue;
+      List<Integer> ls = lines.getOrDefault(step, Collections.emptyList());
+      int line = ls.isEmpty() ? -1 : ls.get(0);
+      StringBuilder what = new StringBuilder();
+      if (step == 0) what.append(I18n.t("ui.dice.deal"));   // the start: the deck shuffled, hands dealt (its log lines are the scenario's notes)
+      else for (int j : ls) if (g.logMark(j) != ' ') { if (what.length() > 0) what.append("  \u00b7  "); what.append(I18n.r(g, lm.get(j))); }
+      if (what.length() == 0) for (int j : ls) { if (what.length() > 0) what.append("  \u00b7  "); what.append(I18n.r(g, lm.get(j))); }
+      if (what.length() == 0) what.append(I18n.t("ui.dice.hiddenDraw"));
+      int n = g.serviceNAt(step);
+      ccue.ui.DiceRecord.Status st = how == 'L' ? ccue.ui.DiceRecord.Status.LOCAL : n > 0 ? ccue.ui.DiceRecord.Status.SERVICE : ccue.ui.DiceRecord.Status.BOTH;
+      Side sd = g.stepActor(step);
+      out.add(new ccue.ui.DiceRecord.Row(n, n, line, st, sd == null ? "" : I18n.side(g, sd), g.stepIndex(step), what.toString()));
+    }
+    return ccue.ui.DiceRecord.withGaps(out, I18n::t);
+  }
+  /** Shows a log message's line in the battle log, lit for a moment (the Dice record's rows). */
+  public void showLogLine(int i) {
+    for (int k = 0; k < logSpans.size(); k++) {
+      if (logSpans.get(k)[1] != i) continue;
+      int from = logSpans.get(k)[0], to = k + 1 < logSpans.size() ? logSpans.get(k + 1)[0] : log.getDocument().getLength();
+      try {
+        java.awt.geom.Rectangle2D r = log.modelToView2D(from);
+        if (r != null) log.scrollRectToVisible(r.getBounds());
+        Object h = log.getHighlighter().addHighlight(from, Math.max(from, to - 1), new javax.swing.text.DefaultHighlighter.DefaultHighlightPainter(new Color(0xbfe0ff)));
+        javax.swing.Timer t = new javax.swing.Timer(2500, e -> log.getHighlighter().removeHighlight(h)); t.setRepeats(false); t.start();
+      } catch (BadLocationException ignored) { }
+      return;
+    }
+  }
   void appendLog(Game g) {
     List<Msg> l = g.logMsgs();
     boolean sec = g.secureGame();
@@ -948,8 +1032,42 @@ public final class GamePanel extends JPanel {
    * played here) the side not deciding keeps its hand face down, except a First Strike it could play right now, unless
    * the "show both hands" option is on.
    */
+  // ------------------------------------------------------------------ pass and play (core HandOver; standards "Pass and play", as CCA)
+
+  /** Pass and play: two people, both sides, this one screen. When the decision passes to the other side every window is covered
+   *  until that side's player presses; no hand is shown but the side's whose player pressed. Off by default: solo sees no change. */
+  ccue.ui.HandOver handOver;
+  private int passPlaySeen = Integer.MAX_VALUE;
+  ccue.ui.HandOver handOver() {
+    if (handOver == null) {
+      handOver = new ccue.ui.HandOver(new ccue.ui.HandOver.Host() {
+        public boolean on() {
+          Game g = c.game();
+          return g != null && ViewOptions.on(ViewOptions.Opt.PASS_AND_PLAY) && c.isHotSeat() && !c.isObserver() && !c.replayingLog()
+              && c.canAct(Side.TOP) && c.canAct(Side.BOTTOM) && g.phase() != Game.Phase.OVER && isShowing();
+        }
+        public String deciding() {
+          Game g = c.game(); if (g == null) return null;
+          Decision d = g.decision();
+          if (d != null && d.side != null) return d.side.name();
+          return d == null && g.active() != null && g.historySize() == 0 ? g.active().name() : null;
+        }
+        public String sideName(String side) { Game g = c.game(); return g == null ? side : I18n.side(g, Side.valueOf(side)); }
+        public Color sideColour(String side) { return board.sideColor(Side.valueOf(side)); }
+        public boolean busy() { return board.busy(); }
+        public void revealed(String side) { GamePanel.this.refresh(); repaintAll(); }
+        public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
+      });
+      ViewOptions.addListener(() -> SwingUtilities.invokeLater(() -> { if (handOver != null) { handOver.refresh(); repaintAll(); } }));
+    }
+    return handOver;
+  }
+  boolean passPlay() { return handOver().active(); }
+  private void repaintAll() { repaint(); for (Window w : Window.getWindows()) if (w.isShowing()) w.repaint(); }
+
   boolean faceUp(Side s, Card cd) {
     Game g = c.game(); if (g == null || !c.canAct(s)) return false;
+    if (passPlay()) return handOver().mayShow(s.name());   // pass and play: the side whose player pressed sees its whole hand, nobody else any
     if (!(c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))) return true;   // not solo: your own hand
     if (ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS)) return true;
     Decision d = g.decision();
