@@ -23,6 +23,8 @@ public final class ViewOptions {
     MOVE_ANIM(true),
     /** The battlefield tilted, as seen from the player's chair, the pieces standing up (core TiltView; as CCN and CCA). */
     TILT(false),
+    /** Battle close-up: each attack zoomed in on, held, then back (core CloseUpCamera; as CCA and CCN). */
+    BATTLE_CLOSEUP(false),
     SOLO_SHOW_HANDS(false),
     /** Pass and play (core HandOver; standards "Pass and play", as CCA): two people, both sides, one computer. Off: solo as before. */
     PASS_AND_PLAY(false),

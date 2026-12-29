@@ -222,6 +222,24 @@ public final class BoardCanvas extends JComponent {
   /** Something is still being animated (moves, combat volleys, lost blocks): the battlefield must not be turned yet. */
   public boolean busy() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0; }
 
+  /** The battle close-up (core CloseUpCamera, standards "Combat zoom", as CCA and CCN): each attack zoomed in on, a moment
+   *  held, then back to the player's own view. A wheel zoom, a drag or a zoom button ends it at once. Not tilted, not in
+   *  the scenario browser's preview. */
+  final ccue.ui.CloseUpCamera camera = new ccue.ui.CloseUpCamera(new ccue.ui.CloseUpCamera.View() {
+    @Override public double zoom() { return userZoom; }
+    @Override public double panX() { return panX; }
+    @Override public double panY() { return panY; }
+    @Override public void set(double z, double px, double py) { userZoom = z; panX = px; panY = py; layoutView(); }
+    @Override public int width() { return getWidth(); }
+    @Override public int height() { return getHeight(); }
+    @Override public double boardW() { return BoardCanvas.this.boardW(); }
+    @Override public double boardH() { return BoardCanvas.this.boardH(); }
+    @Override public double hexR() { return R; }
+    @Override public void repaint() { BoardCanvas.this.repaint(); }
+  }, () -> !anims.isEmpty() || pendingAnims > 0 || !losses.isEmpty());
+  boolean closeUpOn() { return panel != null && !film && !tilting() && ViewOptions.on(Opt.BATTLE_CLOSEUP) && isShowing(); }
+  /** The player takes the view back: a close-up under way ends at once, on the player's own view. */
+  void closeUpCancel() { if (camera.active()) camera.cancel(); }
   void animateNewRolls() {
     Game gm = g(); if (gm == null) return;
     int n = gm.rolls.size();
@@ -230,6 +248,7 @@ public final class BoardCanvas extends JComponent {
     for (int i = rollsSeen; i < n; i++) {
       CombatAnim a = CombatAnim.of(gm, gm.rolls.get(i), this::centre);
       if (a == null) continue;
+      if (closeUpOn()) camera.start(a.from, a.to, (int) delay + CombatAnim.DUR);   // the battle close-up: in on the fight, hold, back (core CloseUpCamera)
       if (delay == 0) anims.add(a);
       else { pendingAnims++; javax.swing.Timer t = new javax.swing.Timer((int) delay, ev -> { pendingAnims--; anims.add(a.again()); animTimer.start(); }); t.setRepeats(false); t.start(); }
       delay += 900;
@@ -302,6 +321,7 @@ public final class BoardCanvas extends JComponent {
           if (tilt.setElevation(tilt.elevation() - e.getPreciseWheelRotation() * 3)) { layoutView(); repaint(); }
           return;
         }
+        closeUpCancel();
         if (!ViewOptions.on(Opt.WHEEL_ZOOM) || g() == null) return;
         // wheel / two-finger scroll moves the map (Shift: sideways); Ctrl or Cmd + wheel zooms about the pointer
         if (!(e.isControlDown() || e.isMetaDown())) {
@@ -335,6 +355,7 @@ public final class BoardCanvas extends JComponent {
           if (pressAt == null || pressAt.distance(e.getPoint()) < 6) return;
           dragged = true; Magnifier.hide(); setCursor(Cursor.getPredefinedCursor(Cursor.MOVE_CURSOR));
         }
+        closeUpCancel();
         panX += e.getX() - drag.x; panY += e.getY() - drag.y; drag = e.getPoint(); layoutView(); repaint();
       }
       @Override public void mouseReleased(MouseEvent e) { drag = null; if (!losDragging) setCursor(losMode ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR) : Cursor.getDefaultCursor()); }
@@ -355,7 +376,7 @@ public final class BoardCanvas extends JComponent {
   Point pressAt; boolean dragged;
   /** Fit the board to the window, apply the wheel zoom and keep the board in view when zoomed. */
   void layoutView() {
-    if (!ViewOptions.on(Opt.WHEEL_ZOOM)) { userZoom = 1; panX = panY = 0; }
+    if (!ViewOptions.on(Opt.WHEEL_ZOOM) && !camera.active()) { userZoom = 1; panX = panY = 0; }
     double fit = Math.min(getWidth() / viewW(), getHeight() / viewH());
     scale = fit * userZoom;
     double w = viewW() * scale, h = viewH() * scale;
@@ -526,6 +547,7 @@ public final class BoardCanvas extends JComponent {
       case ccue.ui.BoardButtons.SLOT_PHOTO: { java.io.File f = photoFile(); if (f.exists()) panel.note(I18n.t("ui.photo.taken", f.getName())); else c.takePhoto(); return true; }
       default:
     }
+    closeUpCancel();
     if (hit == ccue.ui.BoardButtons.FIT) { userZoom = 1; panX = panY = 0; }
     else {
       double old = scale, z = Math.max(1, Math.min(4, userZoom * (hit == ccue.ui.BoardButtons.ZOOM_IN ? 1.25 : 0.8)));

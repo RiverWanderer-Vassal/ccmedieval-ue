@@ -98,6 +98,36 @@ public class CCMHarness {
     }
     idle(); Thread.sleep(1500); idle();
     snap(gm, out + "/5_after_play.png");
+    if (Arrays.asList(System.getProperty("opts", "").split(",")).contains("BATTLE_CLOSEUP")) {   // the close-up centres the fight, then gives the view back
+      Thread.sleep(4500); idle();
+      final Object[] cu = new Object[4];
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); Class<?> k = bc.getClass();
+        java.lang.reflect.Method cen = k.getDeclaredMethod("centre", Board.Hex.class), ts = k.getDeclaredMethod("toScreen", double.class, double.class);
+        cen.setAccessible(true); ts.setAccessible(true);
+        java.lang.reflect.Field cam = k.getDeclaredField("camera"); cam.setAccessible(true);
+        java.lang.reflect.Field uz = k.getDeclaredField("userZoom"); uz.setAccessible(true);
+        cu[0] = uz.get(bc);
+        Board.Hex h1 = Board.parse("3,7"), h2 = Board.parse("4,7");
+        java.awt.geom.Point2D a1 = (java.awt.geom.Point2D) cen.invoke(bc, h1), a2 = (java.awt.geom.Point2D) cen.invoke(bc, h2);
+        ((ccue.ui.CloseUpCamera) cam.get(bc)).start(a1, a2, 0);
+        cu[1] = bc; cu[2] = new double[] { (a1.getX() + a2.getX()) / 2, (a1.getY() + a2.getY()) / 2 }; cu[3] = ts;
+      } catch (Exception e) { e.printStackTrace(log); } });
+      Thread.sleep(900);
+      final double[] got = new double[3];
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component bc = (Component) cu[1]; double[] mm = (double[]) cu[2];
+        java.awt.geom.Point2D q = (java.awt.geom.Point2D) ((java.lang.reflect.Method) cu[3]).invoke(bc, mm[0], mm[1]);
+        got[0] = q.getX() - bc.getWidth() / 2.0; got[1] = q.getY() - bc.getHeight() / 2.0;
+      } catch (Exception e) { e.printStackTrace(log); } });
+      snap(gm, out + "/5b_closeup.png");
+      log.println("CLOSEUP before zoom " + cu[0] + "; fight centre off the middle by " + Math.round(got[0]) + "," + Math.round(got[1]) + " px");
+      if (Math.abs(got[0]) > 40 || Math.abs(got[1]) > 40) throw new AssertionError("close-up not centred on the fight");
+      Thread.sleep(3500); idle();
+      SwingUtilities.invokeAndWait(() -> { try { Component bc = (Component) cu[1]; java.lang.reflect.Field uz = bc.getClass().getDeclaredField("userZoom"); uz.setAccessible(true); got[2] = (Double) uz.get(bc); } catch (Exception e) { e.printStackTrace(log); } });
+      log.println("CLOSEUP after: zoom " + got[2]);
+      if (Math.abs(got[2] - (Double) cu[0]) > 1e-6) throw new AssertionError("close-up did not give the view back");
+    }
     {   // the Dice record (core DiceRecord): a row for every roll and draw so far
       java.lang.reflect.Method dm = Class.forName("ccmue.ui.GamePanel").getDeclaredMethod("diceRows", Game.class); dm.setAccessible(true);
       List<?> rows = (List<?>) dm.invoke(null, m.game());
