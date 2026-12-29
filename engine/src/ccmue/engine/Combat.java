@@ -213,7 +213,28 @@ final class Combat {
     if (!ranged && enemyAt(g, t, a.side) == null) { g.push(new GateStorm(a, t)); return; }
     Battle b = new Battle(a, t, false); b.attBonus = bonus;
     g.push(b);
+    if (g.confirmRolls()) { Piece d = enemyAt(g, t, a.side); if (d != null) g.push(new Confirm(a.side, a.id, d.id, diceByRules(g, a, d) + bonus, ranged ? "prompt.confirmFire" : "prompt.confirmAttack", "READY")); }   // Confirmed rolls: the attacker's Ready
   }
+
+  /** Confirmed rolls (Game.CONFIRM_ROLLS, as CCN UE's ReadyProc and AckProc): one side presses READY (it is about to roll)
+   *  or SEEN (it has seen the other side's roll coming): the piece rolling, its target and its dice are shown first. */
+  static final class Confirm implements Game.Proc {
+    final Side side; final int pieceId, targetId, dice; final String key, option; boolean done;
+    Confirm(Side side, int pieceId, int targetId, int dice, String key, String option) { this.side = side; this.pieceId = pieceId; this.targetId = targetId; this.dice = dice; this.key = key; this.option = option; }
+    @Override public Decision run(Game g) {
+      Piece p = g.piece(pieceId), t = g.piece(targetId);
+      if (done || p.gone || t.gone || p.hex == null || t.hex == null) return null;
+      Decision d = g.dec(Decision.Kind.RESPOND, side, key, Msg.p(p), Msg.p(t), dice);
+      d.options.add(option); d.pieces.add(p.id); d.hexes.add(t.hex); d.subject = p.id;
+      return d;
+    }
+    @Override public boolean accept(Game g, Action a) {
+      if (done || a.type != Action.Type.RESPOND || !option.equals(a.arg(0))) return false;
+      done = true; return true;
+    }
+  }
+  /** The dice a strike will roll, for its confirmation (0 if they cannot be worked out here). */
+  static int diceOf(Game g, Strike s, Piece by, Piece at) { try { return Math.max(0, s.dice(g, by, at)); } catch (RuntimeException e) { return 0; } }
 
   /** Shared by the steps of one combat sequence: one leader casualty check per leader; units' strength at its start. */
   /** The dice the rules give a attacking d (ranged when not adjacent), for a classic log's import. */
@@ -348,7 +369,9 @@ final class Combat {
             a.fires++; seq.full(a); if (!d.isLeader()) seq.full(d);
             if (Modes.mode(g, a) == Mode.FIRE_CLOSE && g.phase == Phase.FIRE) { a.closeTarget = d.id; a.closeHex = d.hex; }
             g.log("log.fires", Msg.p(a), Msg.p(d));
-            strike = new Strike(seq, a, d, Strike.Type.RANGED); strike.extra = attBonus; stage = 9; g.push(strike); return null;
+            strike = new Strike(seq, a, d, Strike.Type.RANGED); strike.extra = attBonus; stage = 9; g.push(strike);
+            if (g.confirmRolls()) g.push(new Confirm(d.side, a.id, d.id, diceOf(g, strike, a, d), "prompt.seeFire", "SEEN"));   // Confirmed rolls: the target's side sees it coming
+            return null;
           }
           seq.full(a); if (!d.isLeader()) seq.full(d);
           g.log(bonus ? "log.bonusCombat" : "log.closeCombat", Msg.p(a), Msg.p(d));
@@ -356,11 +379,13 @@ final class Combat {
           if (Moves.wall(g, d.hex)) {   // London: a unit defending on a scalable wall strikes first
             g.log("log.wallStrikesFirst", Msg.p(d));
             firstStrike = new Strike(seq, d, a, Strike.Type.FIRST_STRIKE);
-            stage = 10; g.push(firstStrike); return null;
+            stage = 10; g.push(firstStrike);
+            if (g.confirmRolls()) g.push(new Confirm(a.side, d.id, a.id, diceOf(g, firstStrike, d, a), "prompt.seeFirstStrike", "SEEN"));
+            return null;
           }
           stage = 1;
           List<String> opts = responses(g, a, d);
-          if (opts.size() > 1 || respondPossible(g, a, d)) {   // pause whenever a First Strike could be held (hidden hands)
+          if (opts.size() > 1 || respondPossible(g, a, d) || g.confirmRolls()) {   // Confirmed rolls: the defender always confirms   // pause whenever a First Strike could be held (hidden hands)
             Decision dd = g.dec(Decision.Kind.RESPOND, d.side, "prompt.respond", Msg.p(d), Msg.p(a));
             dd.options.addAll(opts); dd.subject = d.id;
             return dd;
@@ -402,7 +427,9 @@ final class Combat {
           if (d.gone || a.gone || !target.equals(d.hex)) return null;
           g.log("log.battleBack", Msg.p(d), Msg.p(a));
           back = new Strike(seq, d, a, Strike.Type.BATTLE_BACK); back.extra = backExtra;
-          g.push(back); return null;
+          g.push(back);
+          if (g.confirmRolls()) g.push(new Confirm(a.side, d.id, a.id, diceOf(g, back, d, a), "prompt.seeBattleBack", "SEEN"));   // Confirmed rolls: the attacker sees the Battle Back coming
+          return null;
         }
         case 5: {   // advanced: the cavalry's extra hex
           if (!bonus && a.kind.extraHex() && !cavExtraOffered && !gateStormed && !Moves.stops(g, a, a.hex)) {
@@ -484,7 +511,9 @@ final class Combat {
             g.log("log.firstStrike", d.side, Msg.p(d));
             firstStrike = new Strike(seq, d, at, Strike.Type.FIRST_STRIKE);
             if (o.equals("FIRST_STRIKE_BB")) { g.spend(d.side, Msg.k("bfa.BATTLE_BONUS")); firstStrike.extra = g.sheet(d.side).battleBonus; }
-            stage = 10; g.push(firstStrike); return true;
+            stage = 10; g.push(firstStrike);
+            if (g.confirmRolls()) g.push(new Confirm(at.side, d.id, at.id, diceOf(g, firstStrike, d, at), "prompt.seeFirstStrike", "SEEN"));   // Confirmed rolls: the attacker sees the First Strike coming
+            return true;
           }
           stage = 2; return true;
         }
