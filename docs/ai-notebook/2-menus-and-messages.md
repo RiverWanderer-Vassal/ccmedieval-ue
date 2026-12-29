@@ -287,6 +287,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} battles back against {1}. [log.battleBack]
 - The blast strikes {0}: {1}, {2|one:# hit|other:# hits}. [log.blast]
 - {0} makes a bonus Close Combat against {1}. [log.bonusCombat]
+- The camp at {0} is destroyed. [log.campDestroyed]
 - {0} reaches the enemy camp at {1}. [log.campOnce]
 - {0} pitches a camp where it stands. [log.campPlaced]
 - {0} destroys the camp at {1}. [log.campRemoved]
@@ -384,6 +385,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} moves first. [log.movesFirst]
 - {0} must retreat {1|one:# hex|other:# hexes}. [log.mustRetreat]
 - A new leader, {0}, steps forward from the ranks of {1}. [log.newLeader]
+- No banner: in this battle banners come only from objectives. [log.noBannerObjectives]
 - {0} has no battle dice here. [log.noDice]
 - {0} draws no Command card (scenario rule). [log.noDraw]
 - No personal challenge. [log.noDuel]
@@ -420,6 +422,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} rallies to {1|one:# block|other:# blocks}. [log.rallied]
 - {0} rallies the units around him: {1}. [log.rallyOnLeader]
 - {0} is recalled from {1} to {2}. [log.recalled]
+- {0} places no new unit. [log.reinforceDeclined]
+- {0} rolls the reinforcement die: {1}. [log.reinforceRoll]
 - {0} arrives at {1}. [log.reinforces]
 - Lost Relic check for {0}: {1}. [log.relicCheck]
 - {0} loses the relic! [log.relicLost]
@@ -439,6 +443,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} draws two Command cards and keeps one (Scout). [log.scoutKeeps]
 - Special rule: {0} [log.specialRule]
 - {0} spends an Inspired Action token: {1} ({2} left). [log.spendsToken]
+- {0} attacks the camp: {1}. [log.stormCamp]
 - {0} storms the city gate: {1}. [log.stormGate]
 - {0} loses all Inspired Action tokens. [log.tokensLost]
 - Touch move: nothing can be taken back in this game, Command card play included. [log.touchMove]
@@ -521,6 +526,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0}: {1} — choose the leader (or a unit in or beside his hex); he and up to {2} linked units are ordered. A unit away from your leaders takes the 1-unit alternative. [prompt.orderLeadership]
 - {0}: play a Command card. [prompt.playCard]
 - Rally: choose units to rally (light {0}, medium {1}, heavy {2}, leader {3} left). [prompt.rally]
+- {0}: pick a unit to retreat 1 hex now, or decline. [prompt.reinforceFlag]
+- {0}: place the new {1} on your baseline? Click a hex. [prompt.reinforceLeader]
+- {0}: pick a unit next to the enemy to battle without moving, or decline. [prompt.reinforceSword]
+- {0}: pick the enemy unit to battle. [prompt.reinforceTarget]
+- {0}: place the new {1} on your baseline? Click a hex. [prompt.reinforceUnit]
 - {0} is attacked by {1}: stand, evade, feign a retreat or play First Strike? [prompt.respond]
 - {0} must retreat ({1|one:# hex|other:# hexes} to go): choose the hex. [prompt.retreat]
 - {0}: Scout — keep one of the two cards drawn. [prompt.scoutPick]
@@ -570,6 +580,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## result
 
+- the camp is destroyed [result.campDestroyed]
+- the camp holds [result.campHolds]
 - the gate holds [result.gateHolds]
 - the gate is open [result.gateOpen]
 - {0|one:# helmet|other:# helmets} [result.helmets]
@@ -590,12 +602,22 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - They turn! [result.treachery]
 - Treason! They attack their own side [result.treason]
 
+## result.reinforce
+
+- a unit may fall back [result.reinforce.FLAG]
+- heavy bow cavalry [result.reinforce.HEAVY]
+- a leader [result.reinforce.LEADER]
+- light cavalry [result.reinforce.LIGHT]
+- medium bow cavalry [result.reinforce.MEDIUM]
+- a unit may battle [result.reinforce.SWORD]
+
 ## roll
 
 - {0}: Ambush against {1} [roll.ambush]
 - {0} battles back against {1} [roll.battleBack]
 - Blast on {0} [roll.blast]
 - {0}: bonus Close Combat against {1} [roll.bonus]
+- {0} attacks the camp [roll.camp]
 - {0} attacks {1} [roll.close]
 - Cry Havoc [roll.cryHavoc]
 - Personal combat: {0} against {1} [roll.duel]
@@ -616,6 +638,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Rally [roll.rally]
 - Rally on Leader: {0} [roll.rallyOnLeader]
 - {0} fires at {1} [roll.ranged]
+- {0}: the reinforcement die [roll.reinforce]
 - Lost Relic check: {0} [roll.relic]
 - {0} [roll.treachery]
 - Treason? {0} [roll.treason]
@@ -1088,6 +1111,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Double-click a piece: end this phase and act with it in the next. [ui.dblclickTip]
 - {0|one:# die|other:# dice} [ui.dice]
 - Pieces [ui.pieces]
+- Leader [ui.reinforceLeader]
 
 ## ui.alpha
 
