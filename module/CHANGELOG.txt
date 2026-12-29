@@ -1,5 +1,17 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.72 (29 Dec 2026) - Pieces your way, a tour in step, the hand in its own window
+- Display > Pieces (also More... > Pieces): a block with its strength number (as before), a block with strength icons
+  up its side, the unit's blocks shown one by one, or labels. Leaders can stand on full-size blocks (new option, on).
+- The tour lights each terrain feature as its words come up, one after another, instead of all at once; the word
+  being shown is marked in the text. Battle films do the same.
+- The numbers beside the Command cards and Inspired Action tokens on the army bars fit the bar's height.
+- The hand can go in its own window, which you can move and size (the cards grow with it): press Esc, right-click
+  the hand, or More... > Hand in its own window. Close the window to put the hand back. (Test report 210.)
+- After a roll, the log says why a symbol did not count: a leader symbol with no leader with the unit or next to it
+  (King Henry does not count as one), or a sword cancelled by better armour, stakes, walls or a mounted unit's
+  stature. In all 11 languages. Shared core v0.137.0.
+
 0.0.71 (29 Dec 2026) - Dice that never hide a unit
 - The dice thrown onto the battlefield land as in the other UE modules: beside the target, never on the middle of a
   hex in the fight and never two in one, so no unit's strength is hidden; all in view, else in two groups. The caption
