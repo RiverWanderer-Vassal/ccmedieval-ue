@@ -88,7 +88,7 @@ final class Moves {
       }
     }
     if (p.hex == null && p.reserve != null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).free) a += 1;   // JB06: placed on the baseline, then a full move
-    if (!p.isLeader() && p.kind.wagon()) a = m == Mode.LINE ? 1 : m == Mode.CHARGE ? 3 : 2;   // 2C05: a baggage wagon moves 2 (Line Command 1, Mounted Charge 3)
+    if (!p.isLeader() && p.kind.wagon()) a = g.scenario.option("BAGGAGE_TRAIN", p.side) ? 1 : m == Mode.LINE ? 1 : m == Mode.CHARGE ? 3 : 2;   // JB03: a baggage train moves 1   // 2C05: a baggage wagon moves 2 (Line Command 1, Mounted Charge 3)
     if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = fleet(g, p) ? 2 : Math.min(a, 1);   // artillery: one hex, whatever the card (London's fleet: 2 along the river)
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
     if (here == Terrain.MARSH || here == Terrain.CAMP) a = Math.min(a, 1);   // leaving a marsh or a camp: one hex only

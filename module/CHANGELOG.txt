@@ -1,11 +1,21 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-0.0.100 (29 Dec 2026) - More flags your choice; VarRobot's badge; video choices
+0.0.101 (29 Dec 2026) - More flags your choice; VarRobot's badge; video choices
 - Retreat flags (Mark's rule, shared core v0.153.0): after the flags a unit ignores by itself, if it could still ignore
   more (more free flags, or Bravery), you are asked at once, with the automatic ones as the least you may choose.
 - VarRobot's badge beside its army's emblem on the army bar, as in Ancients and Napoleonics.
 - Make video: Animation and sound choices (moves hex by hex, attack arrows, sound effects), kept for the next video.
 - In all 11 languages.
+
+0.0.100 (29 Dec 2026) - Aintab
+- New battle from commandsandcolors.net: Aintab (JB03). The Crusaders take a Leadership Center card into their hand.
+- Baggage trains: they move 1 hex, ordered by a Section card from any section or by Mounted Charge. Lone trains can be
+  shot at (a sword or helmet hits), and a hit train may not be ordered in the Crusaders' next turn. Each train
+  destroyed is a Turkish banner; each one led off the Crusader baseline is a Crusader banner.
+- Command hesitation: the Turks roll a die each turn; unless it is a sword or helmet, only one unit may start a Close
+  Combat. No feigned retreat or Light Cavalry Swarm for the Turks; Crusader crossbows reach 3 hexes; no Crusader Close
+  Combat in their first turn.
+
 
 0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
 - Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
