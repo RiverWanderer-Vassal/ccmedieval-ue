@@ -74,6 +74,8 @@ public final class MiniAid {
     if (u.special != null) notes.add(I18n.t("ui.aid.special", u.special));
     Piece l = gm.attachedLeader(u);
     if (l != null) notes.add(I18n.t("ui.aid.leader", I18n.piece(gm, l)));
+    if (l != null && l.mark != null && gm.scenario.option("ALLY_LEADER_" + l.mark) && !l.mark.equals(u.mark)) notes.add(I18n.t("ui.aid.leaderNoHelp", I18n.piece(gm, l)));   // JB02: Leo I
+    if (u.mark != null && gm.scenario.option("LOW_ARROWS_" + u.mark)) notes.add(I18n.t("ui.aid.lowArrows"));   // JB02
     Piece king = gm.royalAt(u.hex);
     if (king != null) notes.add(I18n.t("ui.aid.royal", I18n.piece(gm, king)));
     if (!notes.isEmpty()) sb.append("<font size=2>• ").append(String.join("<br>• ", notes)).append("</font>");

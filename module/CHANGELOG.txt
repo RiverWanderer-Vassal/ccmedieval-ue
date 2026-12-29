@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.96 (29 Dec 2026) - Azaz
+- New battle from commandsandcolors.net: Azaz (JB02). Leo I of Armenia gives leader support only to the Armenian units
+  (light bow infantry, auxilia, medium infantry and Turcopoles). The marked Seljuk bowmen are low on arrows: after each
+  Ranged Combat they roll a die, and a green symbol, sword or helmet leaves them out of arrows for the rest of the
+  battle (no Parthian Shot either). Once the Crusaders hold 4 banners the whole Seljuk army is under Retreat & Panic.
+
 0.0.95 (29 Dec 2026) - Length filter and Orders used
 - Scenario browser: a Length filter, as in Ancients and Napoleonics (up to 45 minutes, 90 minutes, 2 hours or 3
   hours, judged by the banners needed to win), kept with the other filters.
