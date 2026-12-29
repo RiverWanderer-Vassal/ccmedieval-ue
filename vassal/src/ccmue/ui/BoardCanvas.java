@@ -861,8 +861,7 @@ public final class BoardCanvas extends JComponent {
     if (!tour.isEmpty()) {
       for (Hex h : tour) {
         Path2D hp = hexPath(centre(h), R - 3);
-        g.setColor(new Color(255, 215, 60, 95)); g.fill(hp);
-        g.setColor(new Color(255, 200, 30)); g.setStroke(new BasicStroke(5f)); g.draw(hp);
+        ccue.ui.TourHighlight.light(g, hp);   // the tour's medium blue (core TourHighlight)
       }
       return;
     }
@@ -1561,7 +1560,7 @@ public final class BoardCanvas extends JComponent {
     endsBusy = true;
     final List<String> hist = gm.encodedHistory(); final ccmue.engine.Scenario sc = gm.scenario; final int unit = d.subject, max = d.max, rolls0 = gm.rolls.size();
     final Hex start = gm.piece(unit).hex;
-    new Thread(() -> {
+    ccue.engine.Workers.pool().execute(() -> {   // the shared pool (core Workers)
       Map<Hex, RetreatEnd> out = new LinkedHashMap<>();
       try {
         for (int n = max; n >= 0; n--) {   // most flags ignored first: one hex reached either way keeps the shorter retreat
@@ -1570,7 +1569,7 @@ public final class BoardCanvas extends JComponent {
         }
       } catch (RuntimeException ex) { out.clear(); }
       SwingUtilities.invokeLater(() -> { ends = out; endsKey = key; endsBusy = false; repaint(); });
-    }, "ccm-retreat-ends").start();
+    });
     return Collections.emptyMap();
   }
   static void walkRetreat(ccmue.engine.Scenario sc, List<String> hist, List<String[]> pre, int unit, Hex start, int rolls0, int n, Map<Hex, RetreatEnd> out, int depth) {
@@ -1701,7 +1700,7 @@ public final class BoardCanvas extends JComponent {
     if (a == null || d == null || a.hex == null) return false;
     int n = gm.previewDice(a, h), dist = Board.distance(a.hex, h);
     ccue.ui.RollPreview.Spec s = new ccue.ui.RollPreview.Spec(dist <= 1 ? I18n.t("ui.roll.preview.close", I18n.piece(gm, a), I18n.piece(gm, d)) : I18n.t("ui.roll.preview.ranged", I18n.piece(gm, a), I18n.piece(gm, d), dist), n);
-    for (Face f : gm.previewHits(a, h)) s.hit(new ImageIcon(face(f).getScaledInstance(22, 22, Image.SCALE_SMOOTH)), I18n.t("face." + f.name()));
+    for (Face f : gm.previewHits(a, h)) s.hit(ccue.ui.SharpIcon.of(face(f), 22, 22), I18n.t("face." + f.name()));
     if (d.isLeader()) s.why(I18n.t("ui.roll.preview.leader"));
     else if (d.kind != null) s.flags(I18n.t("ui.roll.preview.flags", I18n.piece(gm, d), d.kind.retreat));
     previewAt = gm.historySize();

@@ -67,6 +67,8 @@ final class StartScreen {
     s.versionLine = Edition.GUEST ? I18n.t("ui.guest.title", CCMUEModule.VERSION) : I18n.t("ui.browser.version", CCMUEModule.VERSION).replaceAll("<[^>]+>", "");
     s.privacy = false;   // on About
     s.whatsNewLabel = I18n.t("ui.front.whatsNew", CCMUEModule.VERSION); s.whatsNew = ccue.ui.FrontDoor.whatsNewAll(changelog(), CCMUEModule.VERSION);
+    m.checkForUpdate();
+    if (m.newerRelease != null) { s.updateText = st("start.updateLine", m.newerRelease.version); s.updateLink = st("start.updateLink"); s.onUpdate = m::showUpdate; }
     s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> m.show("game")).always());
     if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), m::newGame));   // the Guest joins and opens games, never sets one up
