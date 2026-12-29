@@ -157,7 +157,7 @@ public final class GamePanel extends JPanel {
     centreSlot.setMinimumSize(new Dimension(200, 200));
     JSplitPane right = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, centreSlot, east);
     right.setResizeWeight(1.0); right.setOneTouchExpandable(true); right.setContinuousLayout(true); right.setBorder(null); right.setDividerSize(9);
-    JSplitPane left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, hand, right);
+    left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, hand, right);
     left.setResizeWeight(0.0); left.setOneTouchExpandable(true); left.setContinuousLayout(true); left.setBorder(null); left.setDividerSize(9);
     left.setDividerLocation(HandBar.W);
     right.addComponentListener(new ComponentAdapter() {   // first layout: the side panel at its natural width
@@ -167,6 +167,43 @@ public final class GamePanel extends JPanel {
     add(left, BorderLayout.CENTER);
     ViewOptions.addListener(() -> SwingUtilities.invokeLater(this::refresh));
     new javax.swing.Timer(400, e -> { if (flashText != null && System.currentTimeMillis() > flashUntil) { flashText = null; if (c.game() != null) refreshPrompt(); } }).start();
+  }
+
+  // ------------------------------------------------------------------ the hand in its own window
+  /** The split holding the hand column. */
+  JSplitPane left;
+  /** The hand's own window while the hand is detached (Mark's test report 210, 29 Dec 2026: "detachable hand window ??
+   *  not working"; as CCN's hand window): the same hand, larger as the window grows, moved back when it closes. Esc, the
+   *  hand's right-click menu or More… › "Hand in its own window" open and close it; its place is kept. */
+  JDialog handWin;
+  static final java.util.prefs.Preferences HAND_PREFS = java.util.prefs.Preferences.userRoot().node("ccmue/handWindow");
+  boolean handDetached() { return handWin != null && handWin.isVisible(); }
+  public void toggleHandWindow() {
+    if (handDetached()) { dockHand(); return; }
+    Window owner = SwingUtilities.getWindowAncestor(this);
+    handWin = new JDialog(owner, I18n.t("ui.hand.window"), Dialog.ModalityType.MODELESS);
+    handWin.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { dockHand(); } });
+    int loc = left.getDividerLocation();
+    JPanel gap = new JPanel(); gap.setBackground(new Color(0x23222a)); gap.setMinimumSize(new Dimension(0, 0)); gap.setPreferredSize(new Dimension(0, 0));
+    left.setLeftComponent(gap); left.setDividerLocation(0);
+    hand.setPreferredSize(new Dimension(HandBar.W, 600));
+    handWin.getContentPane().add(hand);
+    Rectangle r = new Rectangle(HAND_PREFS.getInt("x", owner == null ? 40 : owner.getX() + 20), HAND_PREFS.getInt("y", owner == null ? 80 : owner.getY() + 80),
+        HAND_PREFS.getInt("w", HandBar.W * 2 + 16), HAND_PREFS.getInt("h", 760));
+    handWin.setBounds(r); handWin.setResizable(true);
+    handWin.addComponentListener(new ComponentAdapter() {
+      @Override public void componentMoved(ComponentEvent e) { keep(); } @Override public void componentResized(ComponentEvent e) { keep(); }
+      void keep() { Rectangle b = handWin.getBounds(); HAND_PREFS.putInt("x", b.x); HAND_PREFS.putInt("y", b.y); HAND_PREFS.putInt("w", b.width); HAND_PREFS.putInt("h", b.height); }
+    });
+    handWin.setVisible(true); hand.repaint();
+    leftDivider = loc;
+  }
+  private int leftDivider = HandBar.W;
+  void dockHand() {
+    if (handWin == null) return;
+    handWin.getContentPane().remove(hand); handWin.dispose(); handWin = null;
+    left.setLeftComponent(hand); left.setDividerLocation(Math.max(HandBar.W, leftDivider)); left.revalidate(); hand.repaint();
   }
 
   /** The battlefield part (side bars, prompt, battlefield), and the place it sits in this window; the place holds a note
@@ -206,7 +243,7 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
-        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } PlayerAids.close(); });
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (PlayerAids.close()) return; toggleHandWindow(); });
     // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo (core UndoRedo.keys)
     undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(), null);
   }
@@ -265,6 +302,7 @@ public final class GamePanel extends JPanel {
         it.addActionListener(ev -> { ViewOptions.setPieces(pv, true); board.repaint(); }); pg.add(it); pcs.add(it);
       }
       m.add(pcs);
+      { JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach")); hw.addActionListener(ev -> toggleHandWindow()); m.add(hw); }
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
@@ -1011,8 +1049,8 @@ public final class GamePanel extends JPanel {
           Card cd = cards.get(i);
           if (!faceUp(handSide(), cd)) { Magnifier.hide(); return; }
           BufferedImage im = CardFaces.image(cd); if (im == null) return;
-          Rectangle r = rects.get(i); Point p = new Point(r.x, r.y); SwingUtilities.convertPointToScreen(p, HandBar.this);
-          Magnifier.show(HandBar.this, "hand" + i + cd, Magnifier.card(im, 280), new Point(p.x + W, Math.max(0, p.y - 120)));
+          Rectangle r = rects.get(i); Point p = new Point((int) (r.x * k + off), (int) (r.y * k)); SwingUtilities.convertPointToScreen(p, HandBar.this);
+          Magnifier.show(HandBar.this, "hand" + i + cd, Magnifier.card(im, 280), new Point(p.x + (int) (W * k), Math.max(0, p.y - 120)));
         }
         @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; Magnifier.hide(); }
       };
@@ -1020,6 +1058,10 @@ public final class GamePanel extends JPanel {
       addMouseListener(new MouseAdapter() {
         @Override public void mousePressed(MouseEvent e) {
           Magnifier.hide();
+          if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) {   // the hand in its own window, or back
+            JPopupMenu pm = new JPopupMenu(); JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach"));
+            hw.addActionListener(ev -> toggleHandWindow()); pm.add(hw); pm.show(HandBar.this, e.getX(), e.getY()); return;
+          }
           Game g = c.game(); if (g == null) return; Decision d = g.decision();
           int i = hit(e.getPoint()); if (i < 0) return;
           if (d == null || !c.canAct(d.side)) return;
@@ -1035,7 +1077,9 @@ public final class GamePanel extends JPanel {
         }
       });
     }
-    int hit(Point pt) { for (int i = rects.size() - 1; i >= 0; i--) if (rects.get(i).contains(pt)) return i; return -1; }
+    /** The scale the hand is drawn at: 1 in its column; in its own window, as large as the window's width allows. */
+    double k = 1, off = 0;
+    int hit(Point pt) { Point q = new Point((int) ((pt.x - off) / k), (int) (pt.y / k)); for (int i = rects.size() - 1; i >= 0; i--) if (rects.get(i).contains(q)) return i; return -1; }
     /** The hand shown: an army clicked this turn, else the side deciding now (if it plays here), else the player's own side, else the side to play. */
     Side handSide() {
       Game g = c.game(); if (g == null) return Side.BOTTOM;
@@ -1061,7 +1105,10 @@ public final class GamePanel extends JPanel {
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
       boolean fromBottom = s == (board.flipped ? Side.TOP : Side.BOTTOM);
-      int H = getHeight(), x = (W - CW) / 2, y = 6;
+      k = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0)) : 1;
+      off = k > 1 ? (getWidth() - W * k) / 2 : 0;
+      if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
+      int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
       int headY = fromBottom ? H - 6 - 34 : y;
       gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
       gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));

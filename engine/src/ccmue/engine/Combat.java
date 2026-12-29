@@ -692,7 +692,7 @@ final class Combat {
           if (a.kind == Kind.ART && !d.isLeader() && g.scenario.option("WOTR") && Wotr.misfireCheck(g, a, faces)) {   // the cannon burst
             if (a.gone || g.phase == Phase.OVER) { stage = 9; return null; }
           }
-          int swordIgnore = !d.isLeader() && close() ? swordIgnores(g, a, d) : 0;
+          int swordIgnore = !d.isLeader() && close() ? swordIgnores(g, a, d) : 0, swordIgnore0 = swordIgnore, leaderFaces = 0;
           int swordHits = 0, weightHits = 0, leaderHits = 0; flags = 0;
           boolean helmetsHit = close() && !d.isLeader() && leaderHelmets(g, a);
           boolean swords = !d.isLeader() && (close() ? swordsHitCC(g, a) : rangedSwords(g, a, d));
@@ -710,7 +710,7 @@ final class Combat {
               if (backVsHitRun || !(swords || flagsAreSwords)) continue;
               if (swordIgnore > 0) { swordIgnore--; continue; }
               swordHits++;
-            } else if (ff == Face.LEADER) { if (helmetsHit) leaderHits++; }
+            } else if (ff == Face.LEADER) { if (helmetsHit) leaderHits++; else leaderFaces++; }
             else if (ff == Face.FLAG && !flagsIgnored) flags++;
           }
           Game.Roll r = g.showRoll(a.side, Msg.of(rollTitle(), Msg.p(a), Msg.p(d)), faces, d.id);
@@ -736,6 +736,13 @@ final class Combat {
           int hits = weightHits + swordHits + leaderHits;
           r.result = Msg.of("result.hits", hits, flags);
           g.log("log.roll", Msg.p(a), Msg.dice(faces), hits, flags);
+          // why a rolled symbol did not count, in plain words (Mark's test report 210, 29 Dec 2026)
+          if (leaderFaces > 0 && close() && !symbolsOnly() && !backVsHitRun) {
+            Piece king = royalNear(g, a);
+            g.log(king != null ? "log.why.noLeaderKing" : "log.why.noLeader", leaderFaces, Msg.p(a));
+          }
+          List<String> why = swordIgnoreReasons(g, a, d);
+          for (int i = 0; i < swordIgnore0 - swordIgnore && i < why.size(); i++) g.log("log.why.sword." + why.get(i), Msg.p(d));
           Piece led = g.attachedLeader(d);
           boolean relic = d.relic;
           int lost = g.removeBlocks(d, hits, null);
@@ -879,6 +886,21 @@ final class Combat {
       if (Moves.wall(g, d.hex)) n++;   // London: a defender on a scalable wall ignores a sword
       if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) n++;
       return Math.min(2, n);
+    }
+    /** The reasons swordIgnores counts, in its order (armour, stakes, wall, stature), capped as it is. */
+    private List<String> swordIgnoreReasons(Game g, Piece a, Piece d) {
+      List<String> l = new ArrayList<>();
+      if (d.kind.armour.compareTo(a.kind.armour) > 0 && d.kind != Kind.ART) l.add("armour");
+      if (stakes(g, d)) l.add("stakes");
+      if (Moves.wall(g, d.hex)) l.add("wall");
+      if (!g.scenario.crusadesEra() && d.kind.mounted() && a.kind.foot) l.add("stature");
+      return l.size() > 2 ? l.subList(0, 2) : l;
+    }
+    /** A royal (King Henry VI) with the attacker or next to it: he counts as no leader for leader symbols. */
+    private Piece royalNear(Game g, Piece a) {
+      Piece k = g.royalAt(a.hex); if (k != null && k.side == a.side) return k;
+      for (Hex n : g.board.neighbours(a.hex)) { k = g.royalAt(n); if (k != null && k.side == a.side) return k; }
+      return null;
     }
     /** Hits on leader helmets: a friendly leader attached or adjacent; the Military Orders always. */
     private boolean leaderHelmets(Game g, Piece a) {
