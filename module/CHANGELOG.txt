@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.98 (29 Dec 2026) - Retreat flags: the fewest that save blocks
+- Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in
+  full would cost blocks, it ignores by itself the fewest flags that save them, then retreats as far as it can for
+  free; it never holds where falling back costs nothing. Where a full retreat costs nothing, ignoring is your choice,
+  and Bravery is always yours to spend. Games started earlier keep their rule. Shared core v0.152.0.
+
 0.0.97 (29 Dec 2026) - Objective banners in the summary; same-password guard; Like the classic Vassal module
 - The game over window counts Objective banners (it showed none: report 213). The Wars of the Roses battles whose
   banners are held "as long as a unit occupies the hex" (St Albans, Northampton, Mortimer's Cross, Barnet) now give the

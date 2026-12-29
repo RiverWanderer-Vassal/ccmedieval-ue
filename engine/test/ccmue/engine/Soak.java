@@ -70,6 +70,14 @@ public final class Soak {
       boolean braveryMatters = dq.options.contains("BRAVERY") && dq.max < fl;   // core FlagIgnore: a card could change it
       if (dq.max > 0 && !braveryMatters && Combat.reach(g, u, u.hex, need) < need) throw new IllegalStateException("asked to ignore flags with a blocked retreat: " + u);
     }
+    if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.FEWEST_IGNORE) && !g.steering && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
+      Piece u = g.piece(dq.subject); int fl = (Integer) dq.msg.args[1];   // Mark's ruling: asked only where ignoring saves no block
+      boolean bravery = dq.options.contains("BRAVERY");
+      if (dq.max > 0 && !bravery) {
+        int need0 = fl * u.retreat(), lost0 = Math.min(u.blocks, need0 - Combat.reach(g, u, u.hex, need0));
+        for (int k = 1; k <= dq.max; k++) { int need = (fl - k) * u.retreat(), lost = need <= 0 ? 0 : Math.min(u.blocks, need - Combat.reach(g, u, u.hex, need)); if (lost < lost0) throw new IllegalStateException("asked to ignore flags where ignoring " + k + " saves a block: " + u); }
+      }
+    }
     for (Piece p : g.pieces()) {   // the way each piece went (core standard "Moves along a legal route"): hex by hex, to where it is
       List<Board.Hex> r = g.route(p.id);
       if (r == null || p.gone || p.hex == null) continue;
