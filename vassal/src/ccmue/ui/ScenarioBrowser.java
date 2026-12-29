@@ -119,10 +119,19 @@ public final class ScenarioBrowser extends JPanel {
   final JButton start = new ccue.ui.ReadableButton(I18n.t("ui.browser.start"));
   /** Secure dice from the UE dice service (email and offline play; needs internet). */
   final JCheckBox secureDice = new JCheckBox(I18n.t("ui.browser.secureDice"), false);
+  /** Turn-based (as CCN UE): the game is held on the server, the opponent opens it from Tools › Turn-based games…,
+   *  with Discord notes; for a side against a person only (bot games are played here). */
+  final JCheckBox turnBased = new JCheckBox(I18n.t("ui.browser.turnBased"), false);
+  public boolean turnBased() { return turnBased.isSelected() && turnBased.isEnabled(); }
+  void turnBasedEnable() {
+    JRadioButton t = sideButtons.get(TOP), b = sideButtons.get(BOTTOM);
+    boolean side = (t != null && t.isSelected()) || (b != null && b.isSelected());
+    turnBased.setEnabled(Fair.serviceAvailable() && side && (opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
+  }
   /** Options ticked when Start was pressed. */
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
-    if (secureDice.isSelected() && (secureDice.isEnabled() || locked())) o.add("SECURE_DICE");
+    if (secureDice.isSelected() && (secureDice.isEnabled() || locked()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -261,6 +270,12 @@ public final class ScenarioBrowser extends JPanel {
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
     secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.browser.secureDiceTip" : "ui.browser.secureDiceOff") + "</body></html>");
     opts.add(secureDice);
+    turnBased.setOpaque(false);
+    turnBased.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.turnBasedTip") + "</body></html>");
+    for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> turnBasedEnable());
+    opponent.addActionListener(e -> turnBasedEnable());
+    turnBasedEnable();
+    opts.add(turnBased);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
     JPanel mid = new JPanel(new GridLayout(2, 1)); mid.setOpaque(false); mid.add(sides); mid.add(opts);
     bottom.add(mid, BorderLayout.CENTER);
@@ -410,6 +425,7 @@ public final class ScenarioBrowser extends JPanel {
       lockNote.setVisible(false);
       if (!opponentLevels.isEmpty()) opponentEnable();
     }
+    turnBasedEnable();
   }
   /** Who is playing, and which game: the bar above the preview for a tournament round. */
   void fillTourBar() {

@@ -43,9 +43,14 @@ public final class Sounds {
   }
 
   public static void play(String name, int delayMs) {
+    pendingUntil = Math.max(pendingUntil, System.currentTimeMillis() + Math.max(0, delayMs) + 150);
     if (delayMs <= 0) { start(name); return; }
     javax.swing.Timer t = new javax.swing.Timer(delayMs, e -> start(name)); t.setRepeats(false); t.start();
   }
+  /** When the last sound already scheduled starts (ms clock): moves from a turn-based game's server wait for it, so a
+   *  turn's sounds never ring before the hits of the fight before it (as CCN UE). */
+  static volatile long pendingUntil;
+  public static boolean pending() { return System.currentTimeMillis() < pendingUntil; }
   private static void start(String name) {
     byte[] b = bytes(name); if (b == null) return;
     new Thread(() -> {

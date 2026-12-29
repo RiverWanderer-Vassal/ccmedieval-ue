@@ -71,6 +71,13 @@ final class StartScreen {
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> m.show("game")).always());
     if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), m::newGame));   // the Guest joins and opens games, never sets one up
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), m::playOnline));
+    {   // Turn-based games (as CCN UE): "Your move: N turn-based games" while any wait for this player
+      java.util.List<String> w = ServerPlay.waiting; final int nw = w == null ? 0 : w.size(); shownWaiting = nw;
+      String label = nw == 0 ? I18n.t("ui.server.menu") : I18n.t(nw == 1 ? "ui.server.waiting1" : "ui.server.waiting", nw);
+      String tip = nw == 0 ? I18n.t("ui.server.menuTip") : "<html>" + I18n.t("ui.server.waitingTip") + "<br>" + ServerPlay.waitingList() + "</html>";
+      ccue.ui.FrontDoor.Action a = ccue.ui.FrontDoor.Action.staying(label, tip, () -> { if (nw > 0) m.server.chooseWaiting(m.holder); else m.server.choose(gm.getPlayerWindow()); });
+      s.verbs.add(nw > 0 ? a.always() : a);
+    }
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.open"), I18n.t("ui.front.openTip"), () -> gm.getGameState().loadGame()));
     if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.report"), st("start.reportTip"), () -> m.showReportDialog(null)).always());
     s.defaultVerb = 0;
@@ -90,7 +97,11 @@ final class StartScreen {
 
   static JPanel card;
   /** The Start Screen in the module's own window; Enter presses the default verb. */
+  /** The count the Start Screen's turn-based button showed when it was drawn. */
+  static int shownWaiting;
+  static boolean showing() { return card != null && card.isShowing(); }
   static void show(CCMUEModule m) {
+    m.checkServerGames();
     if (card != null) m.holder.remove(card);
     card = ccue.ui.FrontDoor.card(spec(m), null);
     m.holder.add(card, "front");
