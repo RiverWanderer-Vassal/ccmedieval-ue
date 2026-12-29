@@ -20,6 +20,28 @@ import javax.swing.*;
  */
 public class CCMHarness {
   static volatile boolean diceBad;
+  static int diceChecks, diceCrowded; static boolean diceShot;
+  /** Dice on the battlefield (core DiceLanding): the dice last thrown lie clear of the fight's hexes (no die near the
+   *  middle of one, never two in one), so no unit's strength is covered. */
+  static void checkDice(GameModule gm, PrintStream log, String out) throws Exception {
+    final boolean[] crowded = { false };
+    SwingUtilities.invokeAndWait(() -> { try {
+      Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); Class<?> k = bc.getClass();
+      bc.paint(new BufferedImage(Math.max(1, bc.getWidth()), Math.max(1, bc.getHeight()), BufferedImage.TYPE_INT_ARGB).createGraphics());
+      java.lang.reflect.Field fd = k.getDeclaredField("lastDice"), fk = k.getDeclaredField("lastKeep"), fr = k.getDeclaredField("R");
+      fd.setAccessible(true); fk.setAccessible(true); fr.setAccessible(true);
+      double[][] pos = (double[][]) fd.get(bc); @SuppressWarnings("unchecked") Set<Board.Hex> keep = (Set<Board.Hex>) fk.get(bc);
+      if (pos == null || keep == null || keep.isEmpty()) return;
+      java.lang.reflect.Method cm = k.getDeclaredMethod("centre", Board.Hex.class); cm.setAccessible(true);
+      List<java.awt.geom.Point2D> fight = new ArrayList<>(); for (Board.Hex hx : keep) fight.add((java.awt.geom.Point2D) cm.invoke(bc, hx));
+      boolean ok = ccue.ui.DiceLanding.clear(pos, fight, ((Number) fr.get(bc)).doubleValue());
+      diceChecks++; if (keep.size() >= 3) { diceCrowded++; crowded[0] = pos.length - 1 >= 3; }
+      if (!ok) { diceBad = true; log.println("DICECHECK FAIL: " + (pos.length - 1) + " dice over " + keep); }
+      fd.set(bc, null);
+    } catch (Exception ex) { log.println("DICECHECK " + ex); } });
+    if (crowded[0] && !diceShot) { Thread.sleep(2500); idle(); snap(gm, out + "/4c_dice_crowded.png"); diceShot = true; log.println("DICE SHOT"); }
+  }
+
   static PrintStream log; static String OUT;
   public static void main(String[] a) throws Exception {
     String vmod = a[0], out = a[1]; int steps = Integer.parseInt(a[2]); OUT = out;
@@ -86,6 +108,7 @@ public class CCMHarness {
           break;
         }
       }
+      if (g.rolls.size() > 0 && g.rolls.get(g.rolls.size() - 1).targetId > 0) checkDice(gm, log, out);
       // a battle on screen: its dice and result in the combat window, after a few turns
       if (!battleShot && g.turn() >= 4 && g.rolls.size() > g.turnRollStart && g.decision() != null && g.decision().kind == Decision.Kind.COMBAT) {
         Game.Roll last = g.rolls.get(g.rolls.size() - 1);
@@ -98,20 +121,7 @@ public class CCMHarness {
       }
     }
     idle(); Thread.sleep(1500); idle();
-    // dice on the battlefield (core DiceLanding): the dice last thrown lie clear of the fight's hexes (no die near the middle
-    // of one, never two in one), so no unit's strength is covered
-    SwingUtilities.invokeAndWait(() -> { try {
-      Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); Class<?> k = bc.getClass();
-      java.lang.reflect.Field fd = k.getDeclaredField("lastDice"), fk = k.getDeclaredField("lastKeep"), fr = k.getDeclaredField("R");
-      fd.setAccessible(true); fk.setAccessible(true); fr.setAccessible(true);
-      double[][] pos = (double[][]) fd.get(bc); @SuppressWarnings("unchecked") Set<Board.Hex> keep = (Set<Board.Hex>) fk.get(bc);
-      if (pos == null) { log.println("DICECHECK no dice thrown"); return; }
-      java.lang.reflect.Method cm = k.getDeclaredMethod("centre", Board.Hex.class); cm.setAccessible(true);
-      List<java.awt.geom.Point2D> fight = new ArrayList<>(); for (Board.Hex h : keep) fight.add((java.awt.geom.Point2D) cm.invoke(bc, h));
-      boolean ok = ccue.ui.DiceLanding.clear(pos, fight, ((Number) fr.get(bc)).doubleValue());
-      log.println("DICECHECK " + (ok ? "OK" : "FAIL") + ": " + (pos.length - 1) + " dice, " + keep.size() + " hexes in the fight");
-      if (!ok) diceBad = true;
-    } catch (Exception ex) { log.println("DICECHECK " + ex); } });
+    log.println("DICECHECK " + (diceBad ? "FAIL" : "OK") + ": " + diceChecks + " throws checked, " + diceCrowded + " beside a crowded fight");
     snap(gm, out + "/5_after_play.png");
     if (Arrays.asList(System.getProperty("opts", "").split(",")).contains("BATTLE_CLOSEUP")) {   // the close-up centres the fight, then gives the view back
       Thread.sleep(4500); idle();
