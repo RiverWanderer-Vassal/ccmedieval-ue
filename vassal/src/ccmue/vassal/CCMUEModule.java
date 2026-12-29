@@ -358,6 +358,17 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       hd.addPropertyChangeListener(e -> ViewOptions.setHoverDelay(hd.getIntValue(ViewOptions.hoverDelay())));
     }
     SwingUtilities.invokeLater(() -> syncMute(gm));   // after VASSAL's own options are registered
+    { // Pieces (core PieceLook): one block with its number / with block icons / a block for each / labels
+      ViewOptions.Pieces[] ps = ViewOptions.Pieces.values(); String[] labels = new String[ps.length];
+      for (int i = 0; i < ps.length; i++) labels[i] = I18n.t("ui.pieces." + ps[i].name());
+      VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccmue.PIECES", I18n.t("ui.pieces"), labels);
+      pc.setValue(labels[0]);
+      gm.getPrefs().addOption(PREFS_TAB, pc);
+      java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < ps.length; i++) if (labels[i].equals(v) || ps[i].name().equals(v)) ViewOptions.setPieces(ps[i], false); };
+      apply.accept(pc.getValueString());
+      pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
+      ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[p.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+    }
     { // Double-click: no effect / skip to the next phase (always) / only if it can be undone
       String[] modes = ViewOptions.DOUBLE_CLICK_MODES, labels = new String[modes.length];
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.dblclick." + modes[i]);

@@ -81,6 +81,31 @@ public class CCMHarness {
     idle(); Thread.sleep(800); idle();
     log.println("STARTED: decision " + m.game().decision());
     snap(gm, out + "/3_opening.png");
+    if (Boolean.getBoolean("pieceShots")) {   // each Pieces style (core PieceLook), then back to the default
+      for (ccmue.ui.ViewOptions.Pieces pv : ccmue.ui.ViewOptions.Pieces.values()) {
+        SwingUtilities.invokeAndWait(() -> { ccmue.ui.ViewOptions.setPieces(pv, false); gm.getPlayerWindow().repaint(); });
+        idle(); Thread.sleep(500); idle(); snap(gm, out + "/3_pieces_" + pv.name() + ".png");
+      }
+      SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setPieces(ccmue.ui.ViewOptions.Pieces.BLOCK_NUMBER, false));
+    }
+    {   // the hand in its own window (test report 210): out, larger, its cards still hit; then back in its column
+      final Object[] res = new Object[3];
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component gp = findC(gm.getPlayerWindow(), "GamePanel");
+        gp.getClass().getMethod("toggleHandWindow").invoke(gp);
+        Component hb = findC(gm.getPlayerWindow(), "HandBar");
+        res[0] = hb == null ? null : SwingUtilities.getWindowAncestor(hb);
+        java.lang.reflect.Field wf = gp.getClass().getDeclaredField("handWin"); wf.setAccessible(true); res[1] = wf.get(gp);
+      } catch (Exception ex) { res[2] = ex; } });
+      idle(); Thread.sleep(600); idle();
+      if (res[1] instanceof Window) snapWindow((Window) res[1], out + "/3_hand_window.png");
+      boolean outOk = res[2] == null && res[1] != null && res[0] != gm.getPlayerWindow();
+      SwingUtilities.invokeAndWait(() -> { try { Component gp = findC(gm.getPlayerWindow(), "GamePanel"); gp.getClass().getMethod("toggleHandWindow").invoke(gp);
+        res[0] = findC(gm.getPlayerWindow(), "HandBar"); } catch (Exception ex) { res[2] = ex; } });
+      boolean backOk = res[0] != null && res[2] == null;
+      log.println("HANDWINDOW " + (outOk && backOk ? "OK" : "FAIL out=" + outOk + " back=" + backOk + " " + res[2]));
+      if (!(outOk && backOk)) handBad = true;
+    }
     Random r = new Random(Long.getLong("seed", 42)); final RandomPlayer rp = new RandomPlayer(r);
     int done = 0; boolean battleShot = false, signsShot = false;
     for (int i = 0; i < steps && m.game().phase() != Game.Phase.OVER; i++) {
@@ -197,7 +222,7 @@ public class CCMHarness {
     log.println("HISTORY NOW " + (m.game() == null ? 0 : m.game().historySize()));
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
-    log.println(same && logSame && !diceBad ? "RESULT OK" : "RESULT MISMATCH");
+    log.println(same && logSame && !diceBad && !handBad ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }
@@ -382,6 +407,13 @@ public class CCMHarness {
   static boolean browserShown(GameModule gm) { final boolean[] b = { false }; try { SwingUtilities.invokeAndWait(() -> b[0] = find(gm.getPlayerWindow(), "ScenarioBrowser")); } catch (Exception e) { } return b[0]; }
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
+  static boolean handBad;
+  static void snapWindow(Window w, String f) throws Exception {
+    SwingUtilities.invokeAndWait(() -> { try {
+      BufferedImage im = new BufferedImage(Math.max(1, w.getWidth()), Math.max(1, w.getHeight()), BufferedImage.TYPE_INT_RGB);
+      Graphics2D g = im.createGraphics(); ((RootPaneContainer) w).getRootPane().paint(g); g.dispose(); ImageIO.write(im, "png", new File(f));
+    } catch (Exception e) { e.printStackTrace(log); } });
+  }
   static void snap(GameModule gm, String f) throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       try {
@@ -400,7 +432,7 @@ public class CCMHarness {
       while (true) {
         try {
           Thread.sleep(300);
-          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle())) {
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.hand.window").equals(((JDialog) w).getTitle())) {
             JDialog d = (JDialog) w;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");

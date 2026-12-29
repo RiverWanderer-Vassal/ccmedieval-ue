@@ -157,7 +157,7 @@ public final class GamePanel extends JPanel {
     centreSlot.setMinimumSize(new Dimension(200, 200));
     JSplitPane right = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, centreSlot, east);
     right.setResizeWeight(1.0); right.setOneTouchExpandable(true); right.setContinuousLayout(true); right.setBorder(null); right.setDividerSize(9);
-    JSplitPane left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, hand, right);
+    left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, hand, right);
     left.setResizeWeight(0.0); left.setOneTouchExpandable(true); left.setContinuousLayout(true); left.setBorder(null); left.setDividerSize(9);
     left.setDividerLocation(HandBar.W);
     right.addComponentListener(new ComponentAdapter() {   // first layout: the side panel at its natural width
@@ -167,6 +167,45 @@ public final class GamePanel extends JPanel {
     add(left, BorderLayout.CENTER);
     ViewOptions.addListener(() -> SwingUtilities.invokeLater(this::refresh));
     new javax.swing.Timer(400, e -> { if (flashText != null && System.currentTimeMillis() > flashUntil) { flashText = null; if (c.game() != null) refreshPrompt(); } }).start();
+  }
+
+  // ------------------------------------------------------------------ the hand in its own window
+  /** The split holding the hand column. */
+  JSplitPane left;
+  /** The hand's own window while the hand is detached (Mark's test report 210, 29 Dec 2026: "detachable hand window ??
+   *  not working"; as CCN's hand window): the same hand, larger as the window grows, moved back when it closes. Esc, the
+   *  hand's right-click menu or More… › "Hand in its own window" open and close it; its place is kept. */
+  JDialog handWin;
+  static final java.util.prefs.Preferences HAND_PREFS = java.util.prefs.Preferences.userRoot().node("ccmue/handWindow");
+  boolean handDetached() { return handWin != null && handWin.isVisible(); }
+  public void toggleHandWindow() {
+    if (handDetached()) { dockHand(); return; }
+    Window owner = SwingUtilities.getWindowAncestor(this);
+    handWin = new JDialog(owner, I18n.t("ui.hand.window"), Dialog.ModalityType.MODELESS);
+    handWin.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { dockHand(); }
+      @Override public void windowClosed(WindowEvent e) { dockHand(); } });   // closed any other way: the hand still comes home
+    int loc = left.getDividerLocation();
+    JPanel gap = new JPanel(); gap.setBackground(new Color(0x23222a)); gap.setMinimumSize(new Dimension(0, 0)); gap.setPreferredSize(new Dimension(0, 0));
+    left.setLeftComponent(gap); left.setDividerLocation(0);
+    hand.setPreferredSize(new Dimension(HandBar.W, 600));
+    handWin.getContentPane().add(hand);
+    Rectangle r = new Rectangle(HAND_PREFS.getInt("x", owner == null ? 40 : owner.getX() + 20), HAND_PREFS.getInt("y", owner == null ? 80 : owner.getY() + 80),
+        HAND_PREFS.getInt("w", HandBar.W * 2 + 16), HAND_PREFS.getInt("h", 760));
+    handWin.setBounds(r); handWin.setResizable(true);
+    handWin.addComponentListener(new ComponentAdapter() {
+      @Override public void componentMoved(ComponentEvent e) { keep(); } @Override public void componentResized(ComponentEvent e) { keep(); }
+      void keep() { Rectangle b = handWin.getBounds(); HAND_PREFS.putInt("x", b.x); HAND_PREFS.putInt("y", b.y); HAND_PREFS.putInt("w", b.width); HAND_PREFS.putInt("h", b.height); }
+    });
+    handWin.setVisible(true); hand.repaint();
+    leftDivider = loc;
+  }
+  private int leftDivider = HandBar.W;
+  void dockHand() {
+    if (handWin == null) return;
+    JDialog w = handWin; handWin = null;
+    w.getContentPane().remove(hand); w.dispose();
+    left.setLeftComponent(hand); left.setDividerLocation(Math.max(HandBar.W, leftDivider)); left.revalidate(); hand.repaint();
   }
 
   /** The battlefield part (side bars, prompt, battlefield), and the place it sits in this window; the place holds a note
@@ -206,7 +245,7 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
-        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } PlayerAids.close(); });
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (PlayerAids.close()) return; toggleHandWindow(); });
     // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo (core UndoRedo.keys)
     undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(), null);
   }
@@ -259,6 +298,13 @@ public final class GamePanel extends JPanel {
         it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it);
       }
       m.add(opts);
+      JMenu pcs = new JMenu(I18n.t("ui.pieces")); ButtonGroup pg = new ButtonGroup();
+      for (ViewOptions.Pieces pv : ViewOptions.Pieces.values()) {
+        JRadioButtonMenuItem it = new JRadioButtonMenuItem(I18n.t("ui.pieces." + pv.name()), pv == ViewOptions.pieces());
+        it.addActionListener(ev -> { ViewOptions.setPieces(pv, true); board.repaint(); }); pg.add(it); pcs.add(it);
+      }
+      m.add(pcs);
+      { JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach")); hw.addActionListener(ev -> toggleHandWindow()); m.add(hw); }
       JMenu dbl = new JMenu(I18n.t("ui.dblclick")); dbl.setToolTipText(I18n.t("ui.dblclickTip"));
       ButtonGroup dg = new ButtonGroup();
       for (String mode : ViewOptions.DOUBLE_CLICK_MODES) {
@@ -462,6 +508,16 @@ public final class GamePanel extends JPanel {
   /** A new scenario set out: its tour may be shown again. */
   public void resetTour() { tourShown = false; tourStep = -1; }
   void startTour() { if (c.game() != null) { tourStep = 0; refresh(); } }
+  /** The terrain a rule names, lit as its words come up (TourBeats). */
+  final TourBeats tourBeats = new TourBeats(() -> { if (GamePanel.this.board != null) GamePanel.this.board.repaint(); refreshTourText(); });
+  /** The tour step's text with the word being lit in bold (English rules only: the words are matched in English). */
+  void refreshTourText() {
+    Game g = c.game(); if (g == null || tourStep < 0) return;
+    List<String[]> steps = tourSteps(g); if (tourStep >= steps.size()) return;
+    String t = steps.get(tourStep)[1], w = tourBeats.word();
+    if (w != null && "en".equals(I18n.language())) t = t.replaceFirst("(?i)\\b" + java.util.regex.Pattern.quote(w) + "\\b", "<b><u>" + w + "</u></b>");
+    promptText.setText(I18n.t("ui.panel.tourStep", tourStep + 1, steps.size(), t)); wrapPrompt();
+  }
 
   /** The tour, made from the scenario itself: the battle and who moves first, each side's forces and hand, then each
    *  special rule. Each step: {hexes to highlight, text}. */
@@ -478,9 +534,7 @@ public final class GamePanel extends JPanel {
     }
     if (sc.specialRules.isEmpty()) l.add(new String[] { "", I18n.t("ui.tour.noRules") });
     for (int i = 0; i < sc.specialRules.size(); i++) {
-      String en = sc.specialRules.get(i).toLowerCase(Locale.ROOT);
-      String spec = en.matches(".*\\b(river|stream|ford)s?\\b.*") ? "RIVER" : "";
-      l.add(new String[] { spec, I18n.t("ui.tour.rule", i + 1, I18n.text().scenarioPart(sc, "rule." + (i + 1))) });
+      l.add(new String[] { "RULE:" + i, I18n.t("ui.tour.rule", i + 1, I18n.text().scenarioPart(sc, "rule." + (i + 1))) });
     }
     return l;
   }
@@ -491,7 +545,7 @@ public final class GamePanel extends JPanel {
     Game g = c.game(); if (g == null || tourStep < 0) return l;
     List<String[]> steps = tourSteps(g); if (tourStep >= steps.size()) return l;
     for (String tok : steps.get(tourStep)[0].split("\\s+")) {
-      if (tok.equals("RIVER")) { for (Board.Hex h : g.board.allHexes()) { Board.Terrain t = g.board.terrain(h); if (t == Board.Terrain.RIVER || t == Board.Terrain.FORDABLE_RIVER || t == Board.Terrain.BRIDGE) l.add(h); } }
+      if (tok.startsWith("RULE:")) l.addAll(tourBeats.hexes());   // the terrain it names, each in step with its words
       else if (tok.startsWith("UNITS:")) { Side sd = Side.valueOf(tok.substring(6)); for (Piece p : g.pieces()) if (p.side == sd && !p.gone && p.hex != null && !l.contains(p.hex)) l.add(p.hex); }
     }
     return l;
@@ -564,13 +618,16 @@ public final class GamePanel extends JPanel {
     List<String[]> steps = tourSteps(g);
     if (tourStep >= 0 && tourStep < steps.size()) {
       int n = steps.size();
+      String spec = steps.get(tourStep)[0];
+      tourBeats.show(tourStep + ":" + spec, spec.startsWith("RULE:") ? TourBeats.beats(g, g.scenario.specialRules.get(Integer.parseInt(spec.substring(5)))) : Collections.emptyList());
       promptText.setText(I18n.t("ui.panel.tourStep", tourStep + 1, n, steps.get(tourStep)[1]));
       if (tourStep > 0) button(I18n.t("ui.panel.tourBack"), () -> { tourStep--; refresh(); }, ccue.ui.PromptKit.Role.DECLINE);
-      if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { tourStep++; refresh(); }, ccue.ui.PromptKit.Role.GO);
+      if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { if (!tourBeats.nextBeat()) { tourStep++; refresh(); } }, ccue.ui.PromptKit.Role.GO);
       boolean notStarted = g.historySize() == 0;   // before the game: "Start game" on every page; during a game: back to it
       button(I18n.t(notStarted ? "ui.panel.startGame" : "ui.panel.tourEnd"), () -> { tourStep = -1; if (notStarted) c.startGame(); refresh(); }, tourStep == n - 1 || notStarted ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.DECLINE);
-      donePrompt(); return;
+      donePrompt(); refreshTourText(); return;
     }
+    tourBeats.stop();
     if (g.historySize() == 0) {   // set out, not started: every scenario waits for "Start game"
       int nr = g.scenario.specialRules.size();
       promptText.setText(I18n.t("ui.panel.ready", I18n.text().scenarioPart(g.scenario, "name"), nr > 0 ? I18n.t("ui.panel.readyRules", nr) : I18n.t("ui.panel.readyNoRules")));
@@ -890,9 +947,9 @@ public final class GamePanel extends JPanel {
       List<ccue.ui.CountIcons.Count> counts = new ArrayList<>();
       counts.add(new ccue.ui.CountIcons.Count("CMD", g.hand(s).size(), I18n.t("ui.panel.cnt.cmd", g.hand(s).size()), true, Art.get("card_00_back.gif"), null, null, null));
       counts.add(new ccue.ui.CountIcons.Count("IA", g.tokens(s), tokensText, false, tokenImage(), null, null, null));
-      int cw = ccue.ui.CountIcons.width(gr, counts, compact), base = compact ? 38 : 42;
+      int cw = countsWidth(counts, compact), base = compact ? 38 : 42;
       int cx0 = mirror ? textEdge - sw - 10 - cw : textEdge + sw + 10;
-      ccue.ui.CountIcons.paint(gr, counts, cx0, base, compact, null);
+      paintCounts(gr, counts, cx0, base, compact);
       textW = Math.max(textW, sw + 10 + cw);
       // Victory Banners: a slot for each banner needed, filled with the army's banner block as they are won
       int gap = compact ? 12 : 20;
@@ -920,6 +977,35 @@ public final class GamePanel extends JPanel {
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("<br>").append(I18n.t("ui.track.click")).append("</i></html>").toString());
       gr.dispose();
+    }
+    /** The counts with the 2.2 module's white numerals, each numeral as tall as its icon and on the same line (Mark,
+     *  29 Dec 2026, on 0.0.70's bar: "lovely. Only criticism - the font for number of tokens is a little too large for
+     *  the available height"); core CountIcons' icon sizes and spacing. A number the art lacks is written. */
+    int countsWidth(List<ccue.ui.CountIcons.Count> l, boolean compact) {
+      int ih = ccue.ui.CountIcons.iconH(compact), w = 0;
+      for (ccue.ui.CountIcons.Count k : l) { if (w > 0) w += compact ? 6 : 8; w += ccue.ui.CountIcons.iconW(k, compact) + 3 + numeralW(k.n, ih); }
+      return w;
+    }
+    int numeralW(int n, int h) {
+      int w = 0;
+      for (char ch : String.valueOf(Math.max(0, n)).toCharArray()) { BufferedImage d = Art.get("number-white-" + ch + ".png"); w += d == null ? (int) (h * 0.6) : (int) Math.round(d.getWidth() * (double) h / d.getHeight()); }
+      return w;
+    }
+    void paintCounts(Graphics2D gr, List<ccue.ui.CountIcons.Count> l, int x, int baseY, boolean compact) {
+      int ih = ccue.ui.CountIcons.iconH(compact), top = baseY - ih + 2, x0 = x;
+      for (ccue.ui.CountIcons.Count k : l) {
+        if (x > x0) x += compact ? 6 : 8;
+        int iw = ccue.ui.CountIcons.iconW(k, compact);
+        if (k.card) { if (k.art != null) gr.drawImage(k.art, x, top, iw, ih, null); gr.setColor(new Color(0, 0, 0, 90)); gr.drawRect(x, top, iw - 1, ih - 1); }
+        else if (k.art != null) gr.drawImage(ccue.ui.CountIcons.icon(k.kind, k.art, ih), x, top, iw, ih, null);
+        x += iw + 3;
+        for (char ch : String.valueOf(Math.max(0, k.n)).toCharArray()) {
+          BufferedImage d = Art.get("number-white-" + ch + ".png");
+          if (d == null) { gr.setFont(ccue.ui.CountIcons.countFont(compact)); gr.setColor(Color.WHITE); gr.drawString(String.valueOf(ch), x, baseY); x += (int) (ih * 0.6); continue; }
+          int dw = (int) Math.round(d.getWidth() * (double) ih / d.getHeight());
+          gr.drawImage(d, x, top, dw, ih, null); x += dw;
+        }
+      }
     }
     /** The Inspired Action token of the 2.2.0 module: its disc (the image also carries the piece's + and - buttons). */
     BufferedImage tokenImage() {
@@ -965,8 +1051,8 @@ public final class GamePanel extends JPanel {
           Card cd = cards.get(i);
           if (!faceUp(handSide(), cd)) { Magnifier.hide(); return; }
           BufferedImage im = CardFaces.image(cd); if (im == null) return;
-          Rectangle r = rects.get(i); Point p = new Point(r.x, r.y); SwingUtilities.convertPointToScreen(p, HandBar.this);
-          Magnifier.show(HandBar.this, "hand" + i + cd, Magnifier.card(im, 280), new Point(p.x + W, Math.max(0, p.y - 120)));
+          Rectangle r = rects.get(i); Point p = new Point((int) (r.x * k + off), (int) (r.y * k)); SwingUtilities.convertPointToScreen(p, HandBar.this);
+          Magnifier.show(HandBar.this, "hand" + i + cd, Magnifier.card(im, 280), new Point(p.x + (int) (W * k), Math.max(0, p.y - 120)));
         }
         @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; Magnifier.hide(); }
       };
@@ -974,6 +1060,10 @@ public final class GamePanel extends JPanel {
       addMouseListener(new MouseAdapter() {
         @Override public void mousePressed(MouseEvent e) {
           Magnifier.hide();
+          if (SwingUtilities.isRightMouseButton(e) || e.isPopupTrigger()) {   // the hand in its own window, or back
+            JPopupMenu pm = new JPopupMenu(); JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach"));
+            hw.addActionListener(ev -> toggleHandWindow()); pm.add(hw); pm.show(HandBar.this, e.getX(), e.getY()); return;
+          }
           Game g = c.game(); if (g == null) return; Decision d = g.decision();
           int i = hit(e.getPoint()); if (i < 0) return;
           if (d == null || !c.canAct(d.side)) return;
@@ -989,7 +1079,9 @@ public final class GamePanel extends JPanel {
         }
       });
     }
-    int hit(Point pt) { for (int i = rects.size() - 1; i >= 0; i--) if (rects.get(i).contains(pt)) return i; return -1; }
+    /** The scale the hand is drawn at: 1 in its column; in its own window, as large as the window's width allows. */
+    double k = 1, off = 0;
+    int hit(Point pt) { Point q = new Point((int) ((pt.x - off) / k), (int) (pt.y / k)); for (int i = rects.size() - 1; i >= 0; i--) if (rects.get(i).contains(q)) return i; return -1; }
     /** The hand shown: an army clicked this turn, else the side deciding now (if it plays here), else the player's own side, else the side to play. */
     Side handSide() {
       Game g = c.game(); if (g == null) return Side.BOTTOM;
@@ -1015,7 +1107,10 @@ public final class GamePanel extends JPanel {
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
       boolean fromBottom = s == (board.flipped ? Side.TOP : Side.BOTTOM);
-      int H = getHeight(), x = (W - CW) / 2, y = 6;
+      k = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0)) : 1;
+      off = k > 1 ? (getWidth() - W * k) / 2 : 0;
+      if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
+      int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
       int headY = fromBottom ? H - 6 - 34 : y;
       gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
       gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
