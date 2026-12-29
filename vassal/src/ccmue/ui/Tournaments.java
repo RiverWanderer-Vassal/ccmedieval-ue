@@ -57,22 +57,109 @@ public final class Tournaments {
   /** Today's date (ISO), for sign-ups; replaced by tests. */
   public static java.util.function.Supplier<String> today = () -> java.time.LocalDate.now().toString();
 
-  /** Where this player stands in a tournament. */
-  public enum Who { SIGN_IN, NEED_CCNET, NOT_LISTED, PLAYER }
+  /** A secret of the player's Discord sign-in for a purpose (core Identity.secret), or null when not signed in. */
+  public static java.util.function.Function<String, byte[]> secret = p -> null;
+  /** Reads a web page as text, or null if it can't; replaced by tests. */
+  public static java.util.function.Function<String, String> fetch = Tournaments::get;
+  /** Berthier's public list of the names registered for a tournament on Discord (the tournament's id follows). */
+  public static String registry = "https://discord-relay.commandsandcolors.workers.dev/tournaments/";
+
+  /**
+   * Where this player stands in a tournament: not signed in; no commandsandcolors.net name yet; not in the players;
+   * in the players but their sign-up post isn't shown to be theirs yet (C&amp;C.net tournaments); not registered yet
+   * (tournaments run on Discord); playing.
+   */
+  public enum Who { SIGN_IN, NEED_CCNET, NOT_LISTED, NEED_PROOF, REGISTER, PLAYER }
   public static Who who(Schedule s) {
     String[] a = account.get();
     if (a == null || a[0] == null) return Who.SIGN_IN;
-    if (Schedule.CCNET.equals(s.idKind) && ccnetName() == null) return Who.NEED_CCNET;
-    return me(s) == null ? Who.NOT_LISTED : Who.PLAYER;
+    if (Schedule.CCNET.equals(s.idKind)) {
+      if (ccnetName() == null) return Who.NEED_CCNET;
+      if (s.playerById(ccnetName()) == null) return Who.NOT_LISTED;
+      return proven(s) ? Who.PLAYER : Who.NEED_PROOF;
+    }
+    if (me(s) != null) return Who.PLAYER;
+    return registration(s) == null && registry != null ? Who.REGISTER : Who.NOT_LISTED;
   }
-  /** The player's own id for this tournament: their commandsandcolors.net name, or their Discord name; null if none. */
+  /** The player's own id for this tournament: their commandsandcolors.net name, or the name they registered (else their Discord name); null if none. */
   public static String myId(Schedule s) {
     String[] a = account.get();
     if (a == null || a[0] == null) return null;
-    return Schedule.DISCORD.equals(s.idKind) ? a[1] : ccnetName();
+    if (Schedule.CCNET.equals(s.idKind)) return ccnetName();
+    SignupProof.Registration r = registration(s);
+    return r != null ? r.name : a[1];
   }
-  /** The listed player this person is (their own id matches), or null: no one else's games are offered. */
-  public static String me(Schedule s) { Schedule.Player p = s.playerById(myId(s)); return p == null ? null : p.name; }
+  /**
+   * The listed player this person is, or null: no one else's games are offered. On commandsandcolors.net only once
+   * their sign-up post is shown to be theirs (their code in a post by that name, or a Tournament Director's
+   * confirmation on Discord). On Discord: the player the schedule lists by their Discord name, or the name they
+   * registered with their code (playable before a director confirms it: {@link #unconfirmed}).
+   */
+  public static String me(Schedule s) {
+    String[] a = account.get();
+    if (a == null || a[0] == null) return null;
+    if (Schedule.CCNET.equals(s.idKind)) { Schedule.Player p = s.playerById(ccnetName()); return p != null && proven(s) ? p.name : null; }
+    Schedule.Player p = s.playerById(a[1]);
+    if (p != null) return p.name;
+    SignupProof.Registration r = registration(s);
+    if (r != null) for (Schedule.Player x : s.players) if (SignupProof.key(x.name).equals(SignupProof.key(r.name))) return x.name;
+    return null;
+  }
+  /** Playing under a name registered on Discord that no Tournament Director has confirmed yet. */
+  public static boolean unconfirmed(Schedule s) {
+    if (Schedule.CCNET.equals(s.idKind)) return false;
+    String[] a = account.get();
+    if (a == null || a[0] == null || s.playerById(a[1]) != null) return false;
+    SignupProof.Registration r = registration(s);
+    return r != null && !r.confirmed;
+  }
+  /** This player's code for the tournament ("UE-7KQ2MD"): the same on every computer they sign in on; null when not signed in. */
+  public static String code(Schedule s) { byte[] k = secret.apply(SignupProof.PURPOSE + s.id); return k == null ? null : SignupProof.codeOf(k); }
+  /** The name registered on Discord with this player's code, or null (none, or the list hasn't been read). */
+  public static SignupProof.Registration registration(Schedule s) {
+    String c = code(s);
+    return c == null ? null : SignupProof.byCode(regs.get(s.id), c);
+  }
+  /** The commandsandcolors.net name is shown to be this player's: their code in a post by it, or a director's confirmation. */
+  public static boolean proven(Schedule s) {
+    String n = ccnetName(), c = code(s); String[] a = account.get();
+    if (n == null || c == null) return false;
+    if ((SignupProof.key(n) + "|" + c).equals(props().getProperty("proof." + a[0] + "." + s.id))) return true;
+    SignupProof.Registration r = registration(s);
+    return r != null && r.confirmed && SignupProof.key(r.name).equals(SignupProof.key(n));
+  }
+  static final Map<String, List<SignupProof.Registration>> regs = new java.util.concurrent.ConcurrentHashMap<>();
+  static final Set<String> checked = java.util.concurrent.ConcurrentHashMap.newKeySet();
+  /** Looked already since the module started (a tournament is looked at when opened, never on a timer). */
+  public static boolean checked(Schedule s) { return checked.contains(s.id); }
+  /**
+   * Looks again, off the event thread: the names registered on Discord, and for a commandsandcolors.net tournament
+   * the forum thread for a post by the player's name holding their code (remembered once found).
+   */
+  public static void check(Schedule s) {
+    checked.add(s.id);
+    String code = code(s); String[] a = account.get();
+    if (code == null || a == null || a[0] == null) return;
+    if (registry != null) { String j = fetch.apply(registry + s.id); if (j != null) regs.put(s.id, SignupProof.registrations(j)); }
+    String name = ccnetName(), url = s.links.get("forum");
+    if (!Schedule.CCNET.equals(s.idKind) || name == null || url == null || proven(s)) return;
+    String html = fetch.apply(url);
+    boolean ok = SignupProof.postedBy(html, name, code);
+    for (String u : SignupProof.otherPages(html, url, 20)) { if (ok) break; ok = SignupProof.postedBy(fetch.apply(u), name, code); }
+    if (ok) { Properties p = props(); p.setProperty("proof." + a[0] + "." + s.id, SignupProof.key(name) + "|" + code); save(p); }
+  }
+  static String get(String url) {
+    try {
+      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+      c.setConnectTimeout(8000); c.setReadTimeout(12000); c.setRequestProperty("User-Agent", "CCMedievalUltimate");
+      if (c.getResponseCode() != 200) return null;
+      try (java.io.InputStream in = c.getInputStream()) {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
+        while ((n = in.read(b)) > 0 && o.size() < 4_000_000) o.write(b, 0, n);
+        return new String(o.toByteArray(), StandardCharsets.UTF_8);
+      }
+    } catch (Exception e) { return null; }
+  }
   /** The commandsandcolors.net name entered with the current Discord sign-in, or null. */
   public static String ccnetName() {
     String[] a = account.get(); if (a == null || a[0] == null) return null;

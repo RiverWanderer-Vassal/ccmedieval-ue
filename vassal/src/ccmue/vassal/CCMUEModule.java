@@ -277,6 +277,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? new String[] { ai.rosterId(), ai.name() } : new String[2]; }
         catch (RuntimeException e) { return new String[2]; }
       };
+      // the player's tournament code comes from a secret of the same Discord sign-in (ccmue.ui.SignupProof)
+      ccmue.ui.Tournaments.secret = purpose -> {
+        try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? ai.account().secret(purpose) : null; }
+        catch (RuntimeException e) { return null; }
+      };
       ccmue.ui.Tournaments.signIn = done -> ccue.vassal.FairPlaySignIn.window(holder, I18n::t, done);
     }
     computerSeatSetUp(gm);   // VarRobot, the computer opponent (core computer seat; not in a Guest build)
