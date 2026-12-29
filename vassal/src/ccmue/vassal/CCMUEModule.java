@@ -238,6 +238,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void addTo(Buildable parent) {
     instance = this;
     Fair.SERVICE_MODULE = "CCMue";   // this module's label on the Fair Play dice service (core docs/fair-play.md)
+    ccue.vassal.HangWatch.start("CCM UE " + VERSION, AutoLog::base);   // a stuck event thread: every thread's stack written to the logs folder (core HangWatch)
+    ccue.ui.WindowRules.install();   // no window of the module above another program's (core WindowRules)
     BugReports.install(); BugReports.installFeedback();   // errors in this module's code come to its own issue form first (VASSAL 3.8 bug handlers)
     GameModule gm = GameModule.getGameModule();
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
@@ -287,6 +289,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     computerSeatSetUp(gm);   // VarRobot, the computer opponent (core computer seat; not in a Guest build)
     StartScreen.installPrefs(gm, PREFS_TAB);
+    if (updatesPublished()) {   // a check for a new version at start-up (core ModuleUpdate; on by default)
+      updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccmue.UPDATE_CHECK", StartScreen.st("update.checkPref"), Boolean.TRUE);
+      gm.getPrefs().addOption(PREFS_TAB, updateCheckPref);
+    }
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
     newInstall = gm.getPrefs().getValue("ccmue.QUICK_SETUP") == null;
     quickSetup = ccue.vassal.QuickSetupLink.install("ccmue", PREFS_TAB, I18n::t);
@@ -479,6 +485,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice (v0.11.0; summary first, v0.115.0)
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
+    }));
+    // Help › Update this module… (core ModuleUpdate), in the released builds only (the Guest; versions in vassal-module-issues)
+    if (updatesPublished()) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(StartScreen.st("update.menu")) {
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) { showUpdate(); }
     }));
     ccmue.ui.GamePanel.copyDebug = BugReports::copyDebug;
     ccmue.ui.GamePanel.reportIssue = BugReports::reportManually;
@@ -809,6 +819,25 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   ScenarioBrowser browser;
   static { ScenarioBrowser.hiddenHandsOffered = HiddenPlay.OFFERED; }   // hidden hands: built in, offered once switched on
+  /** A newer released version, once the start-up check has found one (core ModuleUpdate). */
+  ccue.vassal.ModuleUpdate.Release newerRelease;
+  boolean updateChecked;
+  VASSAL.configure.BooleanConfigurer updateCheckPref;
+  static String updateBuild() { return Edition.GUEST ? "guest" : "full"; }
+  /** Whether this build is released to the public, so Update this module and the start-up check are offered: the Guest only,
+   *  as CCN (the full build goes to testers by hand). */
+  static boolean updatesPublished() { return Edition.GUEST; }
+  /** The start-up check for a newer version (on by default, in the module's settings), once a session. */
+  void checkForUpdate() {
+    if (updateChecked || java.awt.GraphicsEnvironment.isHeadless() || !updatesPublished()) return;
+    updateChecked = true;
+    if (updateCheckPref != null && !Boolean.TRUE.equals(updateCheckPref.getValue())) return;
+    ccue.vassal.ModuleUpdate.checkAtStart("ccm", updateBuild(), VERSION, r -> { newerRelease = r; if (StartScreen.showing()) StartScreen.show(this); });
+  }
+  /** Help › Update this module… (core ModuleUpdate). */
+  void showUpdate() {
+    ccue.vassal.ModuleUpdate.showDialog(GameModule.getGameModule().getPlayerWindow(), "ccm", updateBuild(), VERSION, newerRelease, (k, x) -> StartScreen.st(k, x));
+  }
   void showStart() {
     if (Edition.GUEST) { StartScreen.show(this); return; }   // the Guest sets up nothing: its Start Screen (Join, Open)
     if (startCard != null) holder.remove(startCard);

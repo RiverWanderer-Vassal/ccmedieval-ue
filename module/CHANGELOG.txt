@@ -1,5 +1,14 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.66 (29 Dec 2026) - Smaller standards from the other UE modules
+- Tour highlights on the battlefield are the medium blue used in every UE module.
+- Card faces, pieces and dice faces in close-ups and roll previews are drawn sharp on high-resolution screens.
+- Clicks on the scenario map's zoom buttons are never lost when the pointer moves slightly.
+- If the module stops responding, a record of what it was doing is written to the logs folder for the issue report.
+- The module's windows no longer float above other programs.
+- Help › Update this module… and the start-up check are ready for the module's public release (they show only in
+  released builds).
+
 0.0.65 (29 Dec 2026) - Cards played land on the battlefield
 - A Command card played flies in from its player's edge and lands over the section it orders (the middle for cards
   ordering several sections or none), as in the other UE modules. Click it, or drag it to the In Play area, to put it

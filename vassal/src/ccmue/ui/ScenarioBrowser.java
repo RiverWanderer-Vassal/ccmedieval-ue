@@ -66,13 +66,13 @@ public final class ScenarioBrowser extends JPanel {
           cx -= (e.getX() - drag.x) / (s * im.getWidth()); cy -= (e.getY() - drag.y) / (s * im.getHeight());
           drag = e.getPoint(); clamp(); repaint();
         }
-        @Override public void mouseClicked(java.awt.event.MouseEvent e) {
-          if (fitButton().contains(e.getPoint()) || e.getClickCount() == 2) { fit(); return; }
-          if (zoomButton(true).contains(e.getPoint())) step(1.4);
-          else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
-        }
       };
       addMouseListener(ma); addMouseMotionListener(ma);
+      ccue.ui.Clicks.on(this, e -> {   // a click is never lost, though the pointer moves a pixel (core Clicks)
+        if (fitButton().contains(e.getPoint()) || e.getClickCount() == 2) { fit(); return; }
+        if (zoomButton(true).contains(e.getPoint())) step(1.4);
+        else if (zoomButton(false).contains(e.getPoint())) step(1 / 1.4);
+      });
     }
     void setImage(BufferedImage i) { im = i; fit(); }
     void fit() { zoom = 1; cx = 0.5; cy = 0.5; repaint(); }
