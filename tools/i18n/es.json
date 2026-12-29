@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Efectos de sonido",
  "ui.opt.STRENGTH": "Número de bloques en las unidades",
  "ui.opt.TEST_REPORTS": "Prueba alfa: ofrecer un informe de prueba (registros y comentarios, al gestor de incidencias) al cerrar una partida o si falla",
+ "ui.opt.TILT": "Campo de batalla 3D inclinado (visto desde tu silla en la mesa; los bloques se ponen de pie). Alt/Opción + rueda gira la cámara",
  "ui.opt.TOOLTIPS": "Al pasar el ratón: pieza ampliada y detalles",
  "ui.opt.WHEEL_ZOOM": "Zoom con la rueda del ratón en el campo de batalla (arrastrar con el botón central o Alt+arrastrar para desplazar; doble clic central para ajustar)",
  "ui.panel.adjustBanners": "Ajustar estandartes de victoria",

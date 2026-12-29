@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Lydeffekter",
  "ui.opt.STRENGTH": "Antal klodser på enheder",
  "ui.opt.TEST_REPORTS": "Alfatest: tilbyd en testrapport (logge og kommentarer, til fejllisten), når et spil lukkes eller går ned",
+ "ui.opt.TILT": "Vippet 3D-slagmark (set fra din stol ved bordet; brikkerne står op). Alt/Option + rul drejer kameraet",
  "ui.opt.TOOLTIPS": "Hold musen over: forstørret brik og detaljer",
  "ui.opt.WHEEL_ZOOM": "Zoom med musehjulet på slagmarken (træk med midterknappen eller Alt+træk for at panorere, dobbeltklik med midterknappen for at tilpasse)",
  "ui.panel.adjustBanners": "Justér sejrsbannere",

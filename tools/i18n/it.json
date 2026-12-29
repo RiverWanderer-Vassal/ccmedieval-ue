@@ -1234,6 +1234,7 @@
  "ui.opt.SOUND": "Effetti sonori",
  "ui.opt.STRENGTH": "Numero di blocchi sulle unità",
  "ui.opt.TEST_REPORTS": "Test alpha: offri un rapporto di test (registri e commenti, al registro dei problemi) quando una partita viene chiusa o si blocca",
+ "ui.opt.TILT": "Campo di battaglia 3D inclinato (visto dal tuo posto al tavolo; i blocchi stanno in piedi). Alt/Opzione + rotella ruota la telecamera",
  "ui.opt.TOOLTIPS": "Passaggio del mouse: pezzo ingrandito e dettagli",
  "ui.opt.WHEEL_ZOOM": "Zoom con la rotellina sul campo di battaglia (trascinamento con il tasto centrale o Alt+trascinamento per spostare, doppio clic centrale per adattare)",
  "ui.panel.adjustBanners": "Correggi gli Stendardi della Vittoria",
