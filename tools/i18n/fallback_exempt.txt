@@ -1,0 +1,2 @@
+# Keys that look like { "key", "English" } pairs in the game Java but are not player text (one per line; * = prefix).
+ccmue.vmod   # a system property name in GameReport
