@@ -87,6 +87,7 @@ final class Moves {
         default: break;
       }
     }
+    if (p.hex == null && p.reserve != null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).free) a += 1;   // JB06: placed on the baseline, then a full move
     if (!p.isLeader() && p.kind.wagon()) a = m == Mode.LINE ? 1 : m == Mode.CHARGE ? 3 : 2;   // 2C05: a baggage wagon moves 2 (Line Command 1, Mounted Charge 3)
     if (!p.isLeader() && p.kind == Kind.ART && m != Mode.REDEPLOY) a = fleet(g, p) ? 2 : Math.min(a, 1);   // artillery: one hex, whatever the card (London's fleet: 2 along the river)
     Terrain here = p.hex == null ? Terrain.CLEAR : g.board.terrain(p.hex);
@@ -204,7 +205,7 @@ final class Moves {
     if (max <= 0) return out;
     if (p.hex == null) {   // a reserve entering on the hexes its scenario rule lists: that is its whole move
       Scenario.Reserve r = p.reserve == null ? null : g.scenario.reserve(p.reserve);
-      if (r != null && !r.enter.isEmpty()) { for (Hex e : entryHexes(g, p)) out.put(e, 1); return out; }
+      if (r != null && !r.enter.isEmpty() && !r.free) { for (Hex e : entryHexes(g, p)) out.put(e, 1); return out; }
     }
     bfs(g, p, p.hex, 0, max, out, false);
     // Cavalry Interpenetrate (Expansion #1): an ordered cavalry unit may, on its first hex, move through one adjacent friendly foot unit
@@ -359,6 +360,7 @@ final class Moves {
     if (rv != null && !rv.enter.isEmpty()) {
       for (Hex h : rv.enter) {
         if (!enterable(g, p, h)) continue;
+        if (rv.sectioned && g.effective != null && g.effective.section() && !g.effective.anySection()) { boolean in = false; for (Flank f : g.board.flanks(h, p.side)) if (g.effective.orders(f) != 0) in = true; if (!in) continue; }   // JB06: the card's sections
         Piece u = g.unitAt(h), ld = g.leaderAt(h);
         if (p.isLeader() ? (ld != null || (u != null && u.side != p.side)) : (u != null || (ld != null && ld.side != p.side))) continue;
         l.add(h);
@@ -411,6 +413,8 @@ final class Moves {
     if (!second) p.firstMove = n;
     if (led != null) { led.hex = to; led.moveDone = true; led.detached = false; g.noteWay(led, way); }
     if (from == null) g.log("log.enters", Msg.p(p), to); else g.log("log.moves", Msg.p(p), from, to);
+    if (from == null) for (Piece q : g.pieces) if (!q.gone && q.hex == null && q.boxWith == p.id) { q.hex = to; q.reserve = null; q.boxWith = 0; q.moveDone = true; g.log("log.leaderAttaches", Msg.p(q), Msg.p(p)); }   // JB06: his leader comes back with him
+    if (from == null && p.reserve != null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).free) { n = Math.max(0, n - 1); p.moved = Math.max(0, p.moved - 1); }   // JB06: the placing is free
     { Piece fam = g.leaderAt(to); if (fam != null && fam.family && fam.side != p.side) { g.log("log.familyCaptured", Msg.p(p), Msg.p(fam)); g.eliminate(fam, null); if (g.phase == Phase.OVER) return; } }   // VIK11
     g.takeBannerMarker(p, to);   // VIK14
     if (g.phase == Phase.OVER) return;

@@ -436,6 +436,7 @@ final class Orders {
         g.need(p.side == g.active && !p.gone && !p.royal, "err.notYours");
         if (p.hex == null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).single) {   // one order per piece entering
           g.need(canAddReserve(g, p), "err.cannotOrder", Msg.p(p), g.effective);
+          if (g.scenario.reserve(p.reserve).token && !g.boxTokenPaid) { g.spend(g.active, Msg.k("bfa.REENTER")); g.boxTokenPaid = true; }   // JB06
           p.ordered = true;
           if (p.isLeader() && g.effective.group == Card.Group.LEADERSHIP) g.leadershipLeader = p.id;
           g.log("log.orderedToEnter", Msg.p(p));
@@ -583,6 +584,8 @@ final class Orders {
   static boolean reserveCallable(Game g, Piece p) {
     if (p.reserve == null || p.hex != null || g.oneUnitChoice) return false;
     Scenario.Reserve r = g.scenario.reserve(p.reserve);
+    if (p.boxWith != 0) return false;   // JB06: comes back with his unit
+    if (r != null && r.token && !g.boxTokenPaid && !g.canSpend(p.side)) return false;   // JB06: the box costs a token
     return r != null && !r.discard && r.atBanners == 0 && r.side == p.side && r.cards.contains(g.effective) && g.sideTurns(p.side) >= r.afterTurns && !Moves.entryHexes(g, p).isEmpty();
   }
 
