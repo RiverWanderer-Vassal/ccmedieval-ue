@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Hold over mål: hvad hvert er værd, og hvem der holder det",
  "ui.opt.HOVER_SUMMARY": "Kun resumé: hær, enhedstype og styrke",
  "ui.opt.LEADER_BLOCKS": "Førere på blokke i fuld størrelse",
+ "ui.opt.LEADER_STANDARD": "Førere som standart (vimpel)",
  "ui.opt.LEADER_NAMES": "Ledernavne",
  "ui.opt.LOG_POINTERS": "Vis den anden spillers pegefinger-blink, når en log afspilles",
  "ui.opt.MOVE_ANIM": "Animér bevægelser felt for felt",

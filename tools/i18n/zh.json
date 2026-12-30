@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "悬停目标：显示价值与占领者",
  "ui.opt.HOVER_SUMMARY": "仅摘要：军队、单位类型与兵力",
  "ui.opt.LEADER_BLOCKS": "将领使用全尺寸木块",
+ "ui.opt.LEADER_STANDARD": "将领以军旗（三角旗）显示",
  "ui.opt.LEADER_NAMES": "将领姓名",
  "ui.opt.LOG_POINTERS": "逐步查看日志时显示对方指针的闪烁",
  "ui.opt.MOVE_ANIM": "逐格显示移动动画",

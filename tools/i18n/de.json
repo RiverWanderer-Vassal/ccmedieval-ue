@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Hover über Zielen: was jedes wert ist und wer es hält",
  "ui.opt.HOVER_SUMMARY": "Nur Zusammenfassung: Armee, Einheitentyp und Stärke",
  "ui.opt.LEADER_BLOCKS": "Anführer auf Blöcken in voller Größe",
+ "ui.opt.LEADER_STANDARD": "Anführer als Standarte (Wimpel)",
  "ui.opt.LEADER_NAMES": "Namen der Anführer",
  "ui.opt.LOG_POINTERS": "Beim Durchgehen eines Protokolls die Zeiger-Blitze des anderen Spielers zeigen",
  "ui.opt.MOVE_ANIM": "Bewegungen Feld für Feld animieren",

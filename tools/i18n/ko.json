@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "목표 위에 마우스: 가치와 보유자 표시",
  "ui.opt.HOVER_SUMMARY": "요약만: 군대, 유닛 종류, 전력",
  "ui.opt.LEADER_BLOCKS": "지휘관을 원래 크기 블록으로",
+ "ui.opt.LEADER_STANDARD": "지휘관을 군기(페넌트)로 표시",
  "ui.opt.LEADER_NAMES": "지휘관 이름",
  "ui.opt.LOG_POINTERS": "로그를 넘겨 볼 때 상대의 포인터 깜박임 보이기",
  "ui.opt.MOVE_ANIM": "이동을 헥스 단위로 애니메이션 표시",

@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Survol des objectifs : ce que chacun vaut et qui le tient",
  "ui.opt.HOVER_SUMMARY": "Résumé seulement : armée, type d'unité et force",
  "ui.opt.LEADER_BLOCKS": "Chefs sur des blocs de taille normale",
+ "ui.opt.LEADER_STANDARD": "Chefs en étendard (fanion)",
  "ui.opt.LEADER_NAMES": "Noms des chefs",
  "ui.opt.LOG_POINTERS": "Montrer les éclairs du pointeur de l'autre joueur en parcourant un journal",
  "ui.opt.MOVE_ANIM": "Animer les mouvements hex par hex",

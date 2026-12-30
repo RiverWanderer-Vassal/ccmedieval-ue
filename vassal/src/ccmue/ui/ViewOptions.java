@@ -45,7 +45,12 @@ public final class ViewOptions {
     /** Pass and play (core HandOver; standards "Pass and play", as CCA): two people, both sides, one computer. Off: solo as before. */
     PASS_AND_PLAY(false),
     SOLO_RANDOM_FIRST_STRIKE(false),
-    LEADER_NAMES(true),
+    /** Leader names on a cream plate above his piece (core LeaderName, v0.199.0), off by default (Mark, 30 Dec 2026,
+     *  19:24); kept under a new preference name since it was on by default before ({@link #pref}). */
+    LEADER_NAMES(false),
+    /** Leaders shown as a standard (a pennant with his head) in every view, in place of his block (Mark, 30 Dec 2026,
+     *  19:39: "The pennants are an optional leader display method through out"). */
+    LEADER_STANDARD(false),
     /** Leaders on full-size blocks, the size of a unit's block (Mark, 29 Dec 2026: "leaders on full blocks is more
      *  immersive too", as CCN); off: the 2.2 module's smaller Leader blocks. */
     LEADER_BLOCKS(true),
@@ -68,6 +73,8 @@ public final class ViewOptions {
     ACCESSIBLE_TEXT(HighContrast.on());
     public final boolean def;
     Opt(boolean d) { def = d; }
+    /** The preference's name: a new one where the default changed. */
+    public String pref() { return this == LEADER_NAMES ? "LEADER_NAME_PLATE" : name(); }
     /** The label in the UI language. */
     public String text() { return I18n.t("ui.opt." + name()); }
   }
