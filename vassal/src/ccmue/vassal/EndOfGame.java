@@ -86,6 +86,24 @@ final class EndOfGame implements GameOver.Host {
     for (int i = ms.size() - 1; i >= 0; i--) if (ccmue.results.BattleReport.END.contains(ms.get(i).key)) return I18n.r(g, ms.get(i)).replaceAll("<[^>]+>", "");
     return null;
   }
+  /** How the last banner came (core GameOver.finish, v0.199.8; as Napoleonics' GameFlow.finish): three or more banners in
+   *  the winner's last round, or an enemy Leader taken; otherwise the log's closing line. */
+  @Override public GameOver.Finish finish() {
+    Game g = m.game; if (g == null || g.winner() == null) return null;
+    Side w = g.winner(); List<Msg> bl = g.bannerLog(w); List<Integer> bt = g.bannerTurns(w);
+    if (bl.isEmpty() || bt.size() != bl.size()) return null;
+    int lastT = bt.get(bt.size() - 1), inTurn = 0;
+    for (int i = bt.size() - 1; i >= 0 && bt.get(i) == lastT; i--) if (!"banner.start".equals(bl.get(i).key)) inTurn++;
+    if (inTurn >= 3) { GameOver.Finish f = new GameOver.Finish(GameOver.Finish.Kind.STORM); f.banners = inTurn; return f; }
+    Msg last = bl.get(bl.size() - 1);
+    if ("banner.piece".equals(last.key) && last.args.length > 0 && last.args[0] instanceof Msg.P) {
+      try {
+        ccmue.engine.Piece lost = g.piece(((Msg.P) last.args[0]).id);
+        if (lost.isLeader()) { GameOver.Finish f = new GameOver.Finish(GameOver.Finish.Kind.LEADER); f.unit = I18n.piece(g, lost); return f; }
+      } catch (IllegalArgumentException e) { return null; }
+    }
+    return null;
+  }
   @Override public int turns() { return m.game == null ? 0 : m.game.turn(); }
   @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
   @Override public MatchScore.Figures figures() { return GameFigures.of(m.game); }
