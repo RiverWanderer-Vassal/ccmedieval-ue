@@ -980,6 +980,13 @@ public final class BoardCanvas extends JComponent {
     Game gm = g(); Scenario sc = gm.scenario;
     if (pennants) for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) {   // VIK14: a banner marker, a pennant in its owner's colour worth 1
       Point2D p = centre(e.getKey());
+      if (shared()) {   // Labels and One block: a flat 13 mm marker at the upper left, clear of the unit and its Leader (core PieceSizes, v0.195.0)
+        Piece u = gm.unitAt(e.getKey());
+        Point2D o = u == null && gm.leaderAt(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
+        double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm * UPM, mh = mw * 96 / 88;
+        ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh));
+        continue;
+      }
       double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
       ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
     }
@@ -1263,7 +1270,7 @@ public final class BoardCanvas extends JComponent {
   boolean leaderBehind(Piece l, Piece u) { return multi() && u != null && (u.kind == null || u.kind.foot) && standard(l, u); }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
-    if (shared() && !standingNow) { Point2D o = ccue.ui.PieceSizes.leaderAt(sizeKind(u).wMm, !labels(), UPM); return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }   // in front, upper left
+    if (shared() && !standingNow) { Point2D o = places(u).leader(UPM); return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }   // behind his unit, upper right (core v0.195.0)
     if (standards() && art(u) != null && multi() && (u.kind == null || u.kind.foot)) {   // behind the back row, the medal above it
       BufferedImage im = art(u); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
       double minX = 1e9, minY = 1e9;
@@ -1276,6 +1283,15 @@ public final class BoardCanvas extends JComponent {
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
   static final double LEADER_ATTACHED = 0.85, LEADER_ALONE = 1.05;
+  /** Labels and One block: the point is on the part of the Leader's tall block that shows behind his unit. */
+  boolean leaderShows(Piece u, Point2D hex, Point2D b) {
+    ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER, uk = sizeKind(u);
+    Point2D lc = leaderSpot(hex, u), uc = sharedUnitAt(u, hex);
+    double lw = lk.wMm * UPM / 2, lh = lk.hMm * UPM / 2, uw = uk.wMm * UPM / 2;
+    boolean onL = Math.abs(b.getX() - lc.getX()) <= lw && Math.abs(b.getY() - lc.getY()) <= lh;
+    boolean onU = Math.abs(b.getX() - uc.getX()) <= uw && Math.abs(b.getY() - uc.getY()) <= uw;
+    return onL && !onU;
+  }
   /** The hex of an attached leader whose block is under the point, or null. */
   Hex leaderHexAt(Point pt) {
     for (Piece l : g().pieces()) {
@@ -1284,6 +1300,7 @@ public final class BoardCanvas extends JComponent {
       Point2D c0 = leaderSpot(centre(l.hex), u);
       Point2D b0 = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = b0.getX(), y = b0.getY();
       BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2;
+      if (shared() && !tilting()) { if (leaderShows(u, centre(l.hex), b0)) return l.hex; continue; }
       if (standard(l, u)) { if (b0.distance(c0) < half * 1.25) return l.hex; continue; }   // figures: the whole standard shows
       if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1) return l.hex;   // the leader's visible top only: the rest is the unit
     }
@@ -1297,6 +1314,7 @@ public final class BoardCanvas extends JComponent {
     Point2D c0 = leaderSpot(centre(h), u);
     BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2 + 3;
     Point2D b0 = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = b0.getX(), y = b0.getY();
+    if (shared() && !tilting()) return leaderShows(u, centre(h), b0);
     if (standard(l, u)) return b0.distance(c0) < half * 1.25;   // figures: the whole standard shows
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
   }
@@ -1354,7 +1372,7 @@ public final class BoardCanvas extends JComponent {
       if (king != null && king != withUnit) {   // Wars of the Roses: King Henry, with whichever unit stands in his hex, or alone
         Point2D kp = centre(h);
         if (u != null) kp = leaderSpot(kp, u);
-        if (u != null && l != null) kp = new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
+        if (u != null && l != null) kp = shared() && !standingNow ? new Point2D.Double(centre(h).getX() + places(u).marker(UPM).getX(), centre(h).getY() + places(u).marker(UPM).getY()) : new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
         paintLeader(g, king, kp, u != null, null);
       }
       if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
@@ -1366,13 +1384,13 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (!stand && u != null && l != null && !shared() && (!standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (!stand && u != null && l != null && (shared() || !standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         standLeader = withUnit;
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
-        if (!stand && l != null && (shared() || standard(l, u) && !leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
+        if (!stand && l != null && !shared() && standard(l, u) && !leaderBehind(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
       }
@@ -1455,8 +1473,8 @@ public final class BoardCanvas extends JComponent {
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
     } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && !multi()) {   // the block count: the 2.2.0 module's strength number, where it puts it
       // Medieval's numeral, drawn by core at the face's lower right (core PieceSizes.numeral, v0.192.0)
-      double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE;
-      ccue.ui.PieceSizes.numeral(g, n, frontX - iw / 2 + faceW / 2, frontY + ih / 2 - faceH / 2, faceW, faceH);
+      double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH, fr = shared() ? frameMm(u.side) * UPM : 0;
+      ccue.ui.PieceSizes.numeralOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, faceH, true);   // from the picture's corner (core v0.195.0)
     }
   }
   // ---------------------------------------------------------------- blocks standing on the tilted ground (core StandingBlocks)
@@ -1577,16 +1595,38 @@ public final class BoardCanvas extends JComponent {
   static ccue.ui.PieceSizes.Kind sizeKind(Piece u) {
     return u.isLeader() ? ccue.ui.PieceSizes.Kind.LEADER : u.kind == null || u.kind.foot ? ccue.ui.PieceSizes.Kind.FOOT : ccue.ui.PieceSizes.Kind.MOUNTED;
   }
-  /** Where a unit stands in its hex in the shared-size views: to the right and low when its Leader is with it. */
+  /** The places of a unit, its Leader and a marker in the unit's hex (core PieceSizes.places, v0.195.0). */
+  ccue.ui.PieceSizes.Places places(Piece u) { return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, !labels()); }
+  /** Something else in the unit's hex: its Leader, King Henry or a banner marker (VIK14). */
+  boolean crowded(Piece u) {
+    Game gm = g(); if (u.hex == null || gm == null) return false;
+    return gm.leaderAt(u.hex) != null || gm.royalAt(u.hex) != null || gm.bannerMarkers().containsKey(u.hex);
+  }
+  /** Where a unit stands in its hex in the shared-size views: in front of its Leader, low and left; alone, the middle
+   *  (Mark, 30 Dec 2026: "put the leader behind the unit. and scale to match GMT relative dimensions"). */
   Point2D sharedUnitAt(Piece u, Point2D p) {
-    boolean crowded = u.hex != null && g().leaderAt(u.hex) != null;
-    Point2D o = ccue.ui.PieceSizes.unitAt(sizeKind(u).wMm, crowded, !labels(), UPM);
+    if (!crowded(u)) return p;
+    Point2D o = places(u).unit(UPM);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
+  }
+  /** A sticker's face: the classic art's lower-left 88% (its top and right side are the block's). */
+  static BufferedImage face(BufferedImage im) {
+    return im == null || im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88));
+  }
+  /** The frame width (mm) of this side's unit stickers, so a Leader's frame matches (core PieceSizes.frameMm). */
+  private final Map<Side, Double> frameMms = new EnumMap<>(Side.class);
+  double frameMm(Side s) {
+    Double v = frameMms.get(s); if (v != null) return v;
+    Game gm = g(); double mm = 0.8;
+    if (gm != null) for (Piece p : gm.pieces()) if (p.side == s && !p.isLeader() && art(p) != null && art(p).getWidth() >= 40) { mm = ccue.ui.PieceSizes.frameMm(face(art(p)), sizeKind(p)); break; }
+    if (mm <= 0) mm = 0.8;
+    frameMms.put(s, mm); return mm;
   }
   /** A Leader's portrait filling his tall block (core PieceSizes.tallFace), made once per picture. */
   private final Map<BufferedImage, BufferedImage> tallFaces = new IdentityHashMap<>();
-  BufferedImage tallFace(BufferedImage sticker) {
-    return tallFaces.computeIfAbsent(sticker, im -> ccue.ui.PieceSizes.tallFace(im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88)), ccue.ui.PieceSizes.Kind.LEADER, true, null));
+  BufferedImage tallFace(BufferedImage sticker, Side s) {
+    double fm = frameMm(s);
+    return tallFaces.computeIfAbsent(sticker, im -> ccue.ui.PieceSizes.tallFace(face(im), ccue.ui.PieceSizes.Kind.LEADER, true, null, fm));
   }
   /** Figures view: where each block's figure stands (board units from the hex centre), back first: a back row and a
    *  front row inside the hex, staggered when they hold as many (CCA UE's layout; Mark, 29 Dec 2026: "the figures could
@@ -1662,7 +1702,7 @@ public final class BoardCanvas extends JComponent {
     p = sharedUnitAt(u, p);   // the shared label size and place (core PieceSizes)
     double w = sizeKind(u).wMm * UPM, h = w, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + h * 0.5), w * 1.25, R * 0.4, d);
-    BufferedImage face = im == null || im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88));
+    BufferedImage face = face(im);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     ccue.ui.PieceLook.labelCounter(g, face, sideColor(u.side), x, y, w, h, side, band, null);
@@ -1674,7 +1714,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
     }
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeral(g, u.blocks, x + w / 2, y + h / 2, w, h);   // Medieval's numeral (core)
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, h, false);   // from the picture's corner (core v0.195.0)
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
@@ -1699,7 +1739,7 @@ public final class BoardCanvas extends JComponent {
         Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
         g.setColor(sc); g.fill(top); g.setColor(sd); g.fill(side);
       }
-      AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
+      AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im, l.side); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
       Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
       g.drawImage(f, at, null);
       if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
