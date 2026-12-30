@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.129: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.130: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.195.0 (6345b11)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.196.0 (ec06179)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.129; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.195.0 (6345b11))
+- **Version:** 0.0.130; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.196.0 (ec06179))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,19 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.129
+### What is new in 0.0.130
 
 ```
-0.0.129 (30 Dec 2026) - Labels and one block at GMT's block sizes, the Leader behind his unit (core v0.195.0)
-- In the Labels and One block views every piece has GMT's own block size: foot 16 mm, mounted 21 mm, a Leader on a tall 21 x 26 mm block (core v0.195.0). The Leader now stands behind his unit at its upper right, with most of him showing; the unit is in front, lower and to the left. A unit alone stands in the middle of its hex.
-- A Leader's tall block has a frame as wide as his army's unit frames, and his name is above the pieces.
-- A banner marker (Norse Invasions) is a flat 13 mm marker at the upper left of its hex, clear of the unit and its Leader. With both a Leader and King Henry in a hex, the King takes that place.
-- The strength numeral sits the same distance from the picture's lower right corner as in the other games.
-- Clicking the part of the Leader that shows behind his unit picks the Leader.
-- A Match has one set of tie-breaks for both players: those ticked by whoever starts it. They are fixed when it begins, and the Match window shows the same ones to both.
-- If they differ from the standard tie-break (blocks lost only), both players are told before the start: the starter above the Match button, the opponent in the question they agree to, or in a window when they open a turn-based Match.
-- A Match already under way is decided as it was going to be.
-- Varrobot looks harder before a card that could end the game: when one of its trial play-outs wins or loses the battle, it plays its two best choices out 24 more times each before picking (51.5% against the bot without it over 2,936 test games).
+0.0.130 (30 Dec 2026) - The strength is the small black disc in every view (core v0.196.0)
+- A unit's strength is the small black disc with a white number, as Napoleonics, the same in every game: in Labels and One block inside the picture's lower right corner, in the blocks views at the front block's corner, in Figures at the front figure's corner (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). Medieval's old black numeral with a white edge is gone.
+- The units on the edge banners and the Banner track show the same disc.
 ```
 
 ### Materials in the module
