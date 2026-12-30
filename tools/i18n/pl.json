@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "Zasada specjalna {0}: {1}",
  "ui.tour.side": "{0}: {1|one:# jednostka|few:# jednostki|many:# jednostek|other:# jednostki} i {2|one:# dowódca|few:# dowódców|many:# dowódców|other:# dowódcy}; {3|one:# karta rozkazu|few:# karty rozkazu|many:# kart rozkazu|other:# karty rozkazu} na ręce.",
  "ui.tourn.bye": "{0} nie ma gry w tej rundzie.",
- "ui.tourn.ccnetAsk": "Twoja nazwa użytkownika na commandsandcolors.net, taka jak przy Twoich postach na forum. Jest zapisywana razem z logowaniem przez Discord, więc działa na każdym komputerze, na którym się zalogujesz.",
+ "ui.tourn.ccnetAsk": "Twoja nazwa użytkownika na commandsandcolors.net, taka jak przy Twoich postach na forum. Na innym komputerze moduł sam znajdzie ją ponownie w Twoim poście zgłoszeniowym, bo zawiera on Twój kod.",
  "ui.tourn.ccnetTitle": "Twoja nazwa na commandsandcolors.net",
  "ui.tourn.changeCcnet": "Zmień…",
  "ui.tourn.checkAgain": "Sprawdź ponownie",

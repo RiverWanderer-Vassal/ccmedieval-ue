@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "Special rule {0}: {1}",
  "ui.tour.side": "{0}: {1|one:# unit|other:# units} and {2|one:# leader|other:# leaders}; {3|one:# Command card|other:# Command cards} in hand.",
  "ui.tourn.bye": "{0} has no game in this round.",
- "ui.tourn.ccnetAsk": "Your user name on commandsandcolors.net, as it shows on your forum posts. It is kept with your Discord sign-in, so it comes with you to any computer you sign in on.",
+ "ui.tourn.ccnetAsk": "Your user name on commandsandcolors.net, as it shows on your forum posts. On another computer the module finds it again by itself from your sign-up post, since that holds your code.",
  "ui.tourn.ccnetTitle": "Your commandsandcolors.net name",
  "ui.tourn.changeCcnet": "Change…",
  "ui.tourn.checkAgain": "Check again",

@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "Speciale regel {0}: {1}",
  "ui.tour.side": "{0}: {1|one:# eenheid|other:# eenheden} en {2|one:# aanvoerder|other:# aanvoerders}; {3|one:# bevelkaart|other:# bevelkaarten} in de hand.",
  "ui.tourn.bye": "{0} heeft deze ronde geen spel.",
- "ui.tourn.ccnetAsk": "Je gebruikersnaam op commandsandcolors.net, zoals die bij je forumberichten staat. Hij wordt bewaard bij je Discord-login, zodat hij meegaat naar elke computer waarop je inlogt.",
+ "ui.tourn.ccnetAsk": "Je gebruikersnaam op commandsandcolors.net, zoals die bij je forumberichten staat. Op een andere computer vindt de module hem vanzelf terug via je aanmeldbericht, want daar staat je code in.",
  "ui.tourn.ccnetTitle": "Je naam op commandsandcolors.net",
  "ui.tourn.changeCcnet": "Wijzigen…",
  "ui.tourn.checkAgain": "Opnieuw controleren",

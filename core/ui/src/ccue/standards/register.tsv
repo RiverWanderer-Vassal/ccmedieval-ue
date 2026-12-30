@@ -44,3 +44,4 @@ quickSetup.questions	Quick setup questions	screen	Quick setup asks core's questi
 startScreen.verbs	Start Screen verbs	screen	Start Screen: Browse scenarios or New game (awaiting Mark's ruling), Learn	v0.162.0
 wrap.never	Wrap, never truncate	screen	no button or label cut short with "…" (Ancients' tool strip "R…")	v0.162.0
 where.noOnline	Same words: Where never says "Online" or "By email"	screen	browser Where row: Here / Real-time / Turn-based only	v0.162.0
+menus.core	Help menu / Module utilities in Tools: built by core ModuleMenus	code	ModuleMenus\.(Help|Tools)	v0.164.0
