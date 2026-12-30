@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.125: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.126: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
-- **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.125; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
+- **Version:** 0.0.126; **library description:** Ultimate Edition - taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.186.0 (f3e8f28))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,13 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.125
+### What is new in 0.0.126
 
 ```
-0.0.125 (30 Dec 2026) - Scenario browser's middle column laid out as Napoleonics (core v0.186.0)
-- The scenario browser's middle column is laid out by the same core code as Napoleonics: the map takes all the height left, the tour buttons and Battle notes sit in a row at its foot (wrapping onto a second line in a narrow window) with the scenario's page at the row's right end, and no empty band is left under them.
-- During a tour of the battle, its step with Back, Next and Cancel sits in a row above the buttons, and the tour buttons step aside until it ends.
-- Greyed prompt buttons are easier to read: a stone face with a dark label (core v0.185.0).
+0.0.126 (30 Dec 2026) - The module's name: "Commands & Colors: Medieval - Ultimate Edition for Vassal"
+- The module is now called "Commands & Colors: Medieval - Ultimate Edition for Vassal", the same form as every UE module. Your settings carry over on the first start under the new name.
 ```
 
 ### Materials in the module
@@ -82,7 +80,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 <details><summary>CREDITS.txt</summary>
 
 ```
-Commands & Colors: Medieval Ultimate Edition (CCM UE) - credits (licence terms: LICENSE.txt)
+Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE) - credits (licence terms: LICENSE.txt)
 
 - Commands & Colors: Medieval and Expansion #1 The Crusades are designed by Richard Borg and published by GMT Games
   (c) GMT Games. GMT's material is used under GMT's own terms for electronic versions of its games (see LICENSE.txt).
