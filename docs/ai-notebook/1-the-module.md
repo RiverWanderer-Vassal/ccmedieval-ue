@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.121: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.122: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.168.0 (15a07ef)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.173.0 (23abf3f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.121; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.168.0 (15a07ef))
+- **Version:** 0.0.122; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.173.0 (23abf3f))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,23 +18,15 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.121
+### What is new in 0.0.122
 
 ```
-0.0.121 (30 Dec 2026) - every core standard met: Statistics tab, figures walk, version record, window fits the page
-- The window opens fitted to the Start Screen or the browser, no larger than the screen and centred on it, instead of maximised; it never shrinks a window the player made bigger. The battlefield still opens maximised once.
-- Display › Hand layout: Above the battlefield or In its own window, ticked, the same words as every UE module.
-- Privacy: the notice says tournament schedules are downloaded once a day (core v0.168.0; 11 languages).
-- Finish movement and Finish combat say how many units can still act ("Finish combat (2 can still battle)"), red with the stop sign until none can.
-- About › Credits rolls up on the About page's colours, with the Community scenarios' designers.
-- The hand is sorted as in every UE module: cards for one section (left, centre, right, fewest orders first), then cards for several sections, then the tactic cards, each by name. Power of Three keeps its own order.
-- Saves, logs and online games record the module that made the game and the oldest that can play it; an older module opening one says plainly that a newer module is needed instead of failing part-way.
-- In Figures, the figures walk and the horses gallop as they move and retreat (core Stride).
-- Units' state outlines in every UE module's colours: ordered mid-blue, moved light blue, done grey (was gold).
-- Player Aids › Statistics: the game so far side by side, live: Victory Banners, dice luck, each face thrown against expected, losses.
-- Display › Ring the dice that take effect (off by default, as every UE module): a hit ringed red, a flag yellow, only the dice that counted (no hit beyond the last block, no flags on a unit eliminated, none once ignored).
-- Core v0.168.0.
-- Every core standard met: none still to catch up.
+0.0.122 (30 Dec 2026) - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
+- Buttons in the prompt strip keep their places from one press to the next: a tour's Back, Next and Start game / End tour, and the answers to a run of the game's questions, sit at the strip's end, the way on nearest it; a button that does not apply at a step stays greyed in its place, never hidden. On a tour's last page Next stays greyed, so pressing Next twice never starts the game or ends the tour (the scenario browser's tours too).
+- The prompt strip runs across the top of the window, above the army bars (with the battlefield in its own window, at the top of that window).
+- Settings in four tabs, the same in every UE module: Game Display, Game Manual, Game Setup and Game System (11 languages).
+- Tools › Make a Game Report… and the Start Screen's Browse scenarios, the same words as every UE module.
+- Messages in the chat start "CCMue:".
 ```
 
 ### Materials in the module
@@ -85,7 +77,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2523, de 2523, en 2522, es 2523, fr 2523, it 2523, ja 2523, ko 2523, nl 2523, pl 2523, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2523
+**Translations (keys per language):** da 2528, de 2528, en 2527, es 2528, fr 2528, it 2528, ja 2528, ko 2528, nl 2528, pl 2528, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2528
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 

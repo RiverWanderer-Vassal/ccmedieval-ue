@@ -1024,6 +1024,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Back to the Start Screen: browse, join or open a game, report a game [start.backTip]
 - Back to the game [start.backToGame]
 - Close the Start Screen and carry on with the game [start.backToGameTip]
+- Browse scenarios [start.browse]
+- Read about the battles, and start one: choose your side and where to play (here, real-time or turn-based) [start.browseTip]
 - Report a game [start.report]
 - A report of a finished game, from the open game, one file, several logs of one game joined in play order, or a match [start.reportTip]
 - Start at the scenario browser next time [start.startAtBrowser]
@@ -1131,6 +1133,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Marsh [terrain.MARSH]
 - River [terrain.RIVER]
 - Water [terrain.WATER]
+
+## tools
+
+- Make a Game Report… [tools.gameReport]
+- A report of the open game, one file, several logs of one game joined in play order, or a match [tools.gameReportTip]
 
 ## treachery
 
@@ -1983,8 +1990,6 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Join [ui.front.join]
 - Play online: the Vassal server's rooms and players, beside the game. [ui.front.joinTip]
-- New game [ui.front.newGame]
-- The scenario chooser: solo, hot-seat, against Varrobot, online or by email. [ui.front.newGameTip]
 - Open [ui.front.open]
 - A saved game or a log. [ui.front.openTip]
 - Quit [ui.front.quit]
@@ -2175,7 +2180,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.module
 
-- CCM UE: an action arrived before the game was set up [ui.module.actionBeforeSetup]
+- CCMue: an action arrived before the game was set up [ui.module.actionBeforeSetup]
 - {0} asks to apply an umpire override: {1} Do you agree? [ui.module.askOverride]
 - This game is being logged automatically to {0} [ui.module.autoLog]
 - Automatic log could not be started: {0} [ui.module.autoLogFailed]
@@ -2184,7 +2189,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Competitive game: the dice can't be rolled on one player's computer alone. Try again when your opponent is connected or the online dice can be reached. [ui.module.competitiveSecureOnly]
 - Your opponent declined. [ui.module.declined]
 - Dice service address (leave as it is) [ui.module.diceUrl]
-- CCM UE: {0} [ui.module.flash]
+- CCMue: {0} [ui.module.flash]
 - Battle notes of this game [ui.module.menuBattleNotes]
 - Community [ui.module.menuCommunity]
 - Credits [ui.module.menuCredits]
@@ -2198,17 +2203,17 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - It is not your decision [ui.module.notYourDecision]
 - You are connected to the Vassal server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
 - Connecting to the Vassal server — the server panel is open on the right.To play:1. Agree a room name with your opponent. One of you types it in New Room and clicks Create;&nbsp;&nbsp;&nbsp;the other double-clicks that room in Active Game Rooms to join.2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.3. Each player takes a side when asked (or Change side…). Everything you do is sent to your opponent.To leave: the disconnect icon at the top left of the server panel (next to connect). [ui.module.onlineSteps]
-- CCM UE: out of step with the other player ({0}). Use Resync. [ui.module.outOfStep]
+- CCMue: out of step with the other player ({0}). Use Resync. [ui.module.outOfStep]
 - {0} Reason: {1} [ui.module.overrideDetail]
 - Override proposed — waiting for your opponent to agree. [ui.module.overrideProposed]
 - Play as: [ui.module.playAs]
-- CCM UE: card play cancelled; the card is back in the hand. [ui.module.playCancelled]
+- CCMue: card play cancelled; the card is back in the hand. [ui.module.playCancelled]
 - Play online… [ui.module.playOnline]
 - The battle notes, Inspired Action sheets, CCM reference sheets, Terrain Charts and Crusades unit reference [ui.module.playerAidsTip]
-- CCM UE: could not rebuild the game: {0} [ui.module.rebuildFailed]
-- CCM UE: step redone. [ui.module.redone]
+- CCMue: could not rebuild the game: {0} [ui.module.rebuildFailed]
+- CCMue: step redone. [ui.module.redone]
 - CCM Ultimate Edition — request [ui.module.requestTitle]
-- CCM UE: full game state sent to all players. [ui.module.resyncSent]
+- CCMue: full game state sent to all players. [ui.module.resyncSent]
 - ⚠ The roll from your opponent's module did not check out. The roll stands, but please check with your opponent. [ui.module.secureFailed]
 - Your opponent's module did not answer for this roll. Roll here instead? The roll will be marked ⚠ in the log. (No: keep waiting.) [ui.module.secureNoAnswer]
 - Online dice [ui.module.secureTitle]
@@ -2219,8 +2224,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Touch move: nothing can be taken back in this game. [ui.module.touchMove]
 - You can only undo your own last step. [ui.module.undoOwnOnly]
 - Cannot undo: that step rolled dice or drew cards. [ui.module.undoRevealed]
-- CCM UE: last step undone. [ui.module.undone]
-- CCM UE: unknown scenario {0} [ui.module.unknownScenario]
+- CCMue: last step undone. [ui.module.undone]
+- CCMue: unknown scenario {0} [ui.module.unknownScenario]
 
 ## ui.names
 
@@ -2535,7 +2540,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Normal [ui.prefs.aiPace.normal]
 - Slow [ui.prefs.aiPace.slow]
 - Varrobot: say why it made each choice (in the chat) [ui.prefs.aiWhy]
-- CCM Ultimate Edition [ui.prefs.tab]
+- Game Setup [ui.prefs.tabGame]
+- Game Manual [ui.prefs.tabManual]
+- Game System [ui.prefs.tabSystem]
+- Game Display [ui.prefs.tabUi]
 
 ## ui.privacy
 
@@ -2827,7 +2835,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Test report sent: it joins the game's issue on the tracker. [ui.testPrompt.joined]
 - Vassal closed during your last game ({0}), before it ended. [ui.testPrompt.lastRun]
 - Not now [ui.testPrompt.notNow]
-- You can turn test reports off in Preferences › CCM Ultimate Edition. [ui.testPrompt.off]
+- You can turn test reports off in Preferences › Game Setup. [ui.testPrompt.off]
 - You are closing a game that is over. [ui.testPrompt.over]
 - No connection to the report service just now ({0}): your test report is kept on this computer and goes by itself the next time the module is online. [ui.testPrompt.queued]
 - Send [ui.testPrompt.send]
