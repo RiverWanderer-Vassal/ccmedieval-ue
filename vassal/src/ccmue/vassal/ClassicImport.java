@@ -84,7 +84,7 @@ public final class ClassicImport {
     long when = played > 0 ? played : System.currentTimeMillis();
     if (moduledata == null) moduledata = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<data version=\"1\">\n  <version>" + CCMUEModule.VERSION
         + "</version>\n  <extra1/>\n  <extra2/>\n  <VassalVersion>3.8.0</VassalVersion>\n  <dateSaved>" + when
-        + "</dateSaved>\n  <description>Ultimate Edition</description>\n  <name>Commands &amp; Colors: Medieval Ultimate Edition</name>\n</data>\n";
+        + "</dateSaved>\n  <description>Ultimate Edition</description>\n  <name>Commands &amp; Colors: Medieval - Ultimate Edition for Vassal</name>\n</data>\n";
     else moduledata = moduledata.replaceFirst("<dateSaved>\\d+</dateSaved>", "<dateSaved>" + when + "</dateSaved>");
     SavedGame.write(out, game, moduledata, "3.8.0");
   }

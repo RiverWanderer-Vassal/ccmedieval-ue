@@ -129,7 +129,7 @@ final class StartScreen {
     if (ccue.ui.OneWindow.front("ccm.about")) return;
     ccue.ui.FrontDoor.AboutSpec a = new ccue.ui.FrontDoor.AboutSpec();
     a.t = I18n::t;
-    a.title = Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE");
+    a.title = Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval - Ultimate Edition for Vassal");
     a.name = NAME; a.picture = picture();
     a.versionLine = Edition.GUEST ? I18n.t("ui.guest.title", CCMUEModule.VERSION) : I18n.t("ui.browser.version", CCMUEModule.VERSION).replaceAll("<[^>]+>", "");
     // what the module is, then GMT's notice, once each, all readable under the picture (Mark, 12 Dec 2026)

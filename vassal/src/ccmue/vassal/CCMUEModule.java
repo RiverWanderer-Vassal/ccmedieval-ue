@@ -26,7 +26,7 @@ import VASSAL.command.CommandEncoder;
 import VASSAL.command.NullCommand;
 
 /**
- * Commands & Colors: Medieval Ultimate Edition — the rules-enforced game, hosted in VASSAL.
+ * Commands & Colors: Medieval - Ultimate Edition for Vassal — the rules-enforced game, hosted in VASSAL.
  *
  * VASSAL provides the window, chat, server play, PBEM logs and save files; the rules engine (ccmue.engine) holds the
  * game. Every player input is one engine Action, carried in an {@link ActionCmd} with the dice and draws its
@@ -57,7 +57,42 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   static final String P_TIMES = "CCMUEI\t";
   public static final String VERSION = "0.0.62";
   /** The module's full name, as the version messages give it. */
-  static final String MODULE_NAME = "Commands & Colors: Medieval UE";
+  static final String MODULE_NAME = "Commands & Colors: Medieval - Ultimate Edition for Vassal";
+  /** Names the module had before (Vassal keeps each module's preferences in a file named after it), newest first. */
+  static final String[] OLD_NAMES = { "Commands & Colors: Medieval UE", "Commands & Colors: Medieval - UE" };
+  /**
+   * The module was renamed "Commands & Colors: Medieval - Ultimate Edition for Vassal" (Mark, 30 Dec 2026: "preserve
+   * settings please"): on the first start under the new name, the preferences saved under the old one (player name and
+   * password, Quick setup answers, display settings) are carried over, so nothing has to be set again. The old file is
+   * left as it is, so an older build still finds its settings. As CCA UE's and CCN UE's migratePrefs.
+   */
+  static void migratePrefs(GameModule gm) {
+    try {
+      VASSAL.preferences.Prefs prefs = gm.getPrefs();
+      File now = prefs.getFile();
+      if (now == null) return;
+      Properties mine = new Properties();   // what is saved under the module's name now
+      if (now.exists()) try (FileInputStream in = new FileInputStream(now)) { mine.load(in); }
+      for (String k : mine.stringPropertyNames()) if (k.startsWith("ccmue.")) return;   // already has this module's settings
+      for (String old : OLD_NAMES) {
+        File f = new File(now.getParentFile(), VASSAL.preferences.Prefs.sanitize(old));
+        if (!f.exists() || f.equals(now)) continue;
+        Properties p = new Properties();
+        try (FileInputStream in = new FileInputStream(f)) { p.load(in); }
+        // written to the new file at once: Vassal's Prefs.save() reads the file again and keeps only what is in it or
+        // registered by then, so values held only in memory would be lost; anything already saved under the new name wins
+        Properties merged = new Properties(); merged.putAll(p); merged.putAll(mine);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(now)) { merged.store(out, null); }
+        Properties stored = ccue.vassal.VassalHooks.storedPrefs(prefs);
+        for (String k : p.stringPropertyNames()) {
+          if (mine.containsKey(k)) continue;
+          VASSAL.configure.Configurer c = prefs.getOption(k);
+          if (c != null) c.setValue(p.getProperty(k)); else if (stored != null) stored.setProperty(k, p.getProperty(k));
+        }
+        return;   // the old file is left as it was, so an older build still finds its settings
+      }
+    } catch (Exception | LinkageError e) { /* the settings start afresh */ }
+  }
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
    *  29 Dec 2026: "the same level of integration as 12 days"). */
   final ServerPlay server = new ServerPlay(this);
@@ -260,6 +295,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ccmue.ui.BoardCanvas.stepsWaiting = this::stepsWaiting;   // the board is busy while received steps wait their turn
     BugReports.install(); BugReports.installFeedback();   // errors in this module's code come to its own issue form first (VASSAL 3.8 bug handlers)
     GameModule gm = GameModule.getGameModule();
+    ccue.vassal.VassalHooks.guard("old settings", () -> migratePrefs(gm));   // settings saved under the module's old name carried over, before any is read (Mark, 30 Dec 2026)
     // text bundles and scenarios live in the module archive (VASSAL's class loader does not serve them as resources)
     Text.setResourceLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
     Scenarios.setLoader(name -> { try { return gm.getDataArchive().getInputStream(name); } catch (IOException e) { return null; } });
@@ -497,7 +533,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // Help built by core (ModuleMenus, v0.164.0; standards "Help menu"): what Medieval has for each place, in core's order,
     // then About where the system puts it (core ModuleAbout: the macOS application menu's; elsewhere Help's last item)
     ccue.vassal.ModuleMenus.Help help = new ccue.vassal.ModuleMenus.Help();
-    help.about(Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval UE"), () -> StartScreen.showAbout(this));
+    help.about(Edition.GUEST ? I18n.t("ui.guest.aboutTitle") : I18n.t("ui.about.menu", "Commands & Colors: Medieval - Ultimate Edition for Vassal"), () -> StartScreen.showAbout(this));
     // the module's own Dock icon (core DockIcon, standards "The module's own Dock icon"; Mark, 8 Dec 2026): images/ue_tile.png
     ccue.vassal.VassalHooks.guard("Dock icon", ccue.vassal.DockIcon::install);
     SwingUtilities.invokeLater(() -> ccue.vassal.VassalHooks.guard("Tools menu", this::addToolsMenu));   // Tools, once Vassal has built its menus

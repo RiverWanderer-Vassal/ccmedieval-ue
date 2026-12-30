@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Commands & Colors: Medieval UE answers for the core results summariser (cc-ue-core docs/results-hooks.md).
+ * Commands & Colors: Medieval - Ultimate Edition for Vassal answers for the core results summariser (cc-ue-core docs/results-hooks.md).
  * Game file: every rules answer comes from the engine's own records (the faces each roll could score with, the end
  * reason), never from rules re-implemented here. Built against cc-ue-core's ccue.results (not part of the module).
  */
