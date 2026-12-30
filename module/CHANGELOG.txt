@@ -1,5 +1,10 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.131 (30 Dec 2026) - Medieval's numeral back in Labels and One block, the disc in the blocks views (core v0.197.1)
+- Labels and One block show the strength in Medieval's bold numeral again; the small black disc stays in the multi-block views (flat and tilted) and Figures (Mark, 30 Dec 2026: "that's fine for the multi block format. keep to the other labelling for single label and block displays").
+- The edge banners and the Banner track show the strength the same way as the board's view.
+- A banner marker stands the same 2.5 mm from the unit and from its Leader, higher and further left (core v0.197.0).
+
 0.0.130 (30 Dec 2026) - The strength is the small black disc in every view (core v0.196.0)
 - A unit's strength is the small black disc with a white number, as Napoleonics, the same in every game: in Labels and One block inside the picture's lower right corner, in the blocks views at the front block's corner, in Figures at the front figure's corner (Mark, 30 Dec 2026: "let's make the existing small number icon standard"). Medieval's old black numeral with a white edge is gone.
 - The units on the edge banners and the Banner track show the same disc.

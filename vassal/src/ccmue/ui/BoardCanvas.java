@@ -893,7 +893,7 @@ public final class BoardCanvas extends JComponent {
         if (s.hourglass || s.corner) ccue.ui.EdgeBanners.objective(gi, s.art, vb, r, s.hourglass);
         else if (s.art != null) {   // a unit or leader won: its block, sitting on the cell's foot
           ccue.ui.BannerTrack.drawFit(gi, s.art, ccue.ui.BannerTrack.shrink(cell, 0.96));
-          if (s.badge != null && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) ccue.ui.BannerTrack.badge(gi, s.badge, cell, bf);
+          if (s.badge != null && ViewOptions.on(Opt.EDGE_BANNER_STRENGTH)) ccue.ui.BannerTrack.badge(gi, s.badge, cell, bf, shared());   // as the board shows it (core v0.197.0)
         } else if (vb != null) ccue.ui.BannerTrack.drawFit(gi, vb, ccue.ui.BannerTrack.shrink(cell, 0.62));
         gi.dispose();
         edgeRects.add(r); edgeSide.add(sd);
@@ -1473,7 +1473,7 @@ public final class BoardCanvas extends JComponent {
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
     } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the small black disc, every view (core v0.196.0; Mark, 30 Dec 2026: "let's make the existing small number icon standard")
       double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH;
-      if (shared()) { double fr = frameMm(u.side) * UPM; ccue.ui.PieceSizes.strengthOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, UPM); }
+      if (shared()) { double fr = frameMm(u.side) * UPM; ccue.ui.PieceSizes.numeralOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, faceH, true); }   // One block: Medieval's numeral (Mark 17:38)
       else ccue.ui.PieceSizes.strengthBadge(g, n, fx + faceW, fy + faceH, UPM);   // at the front block's corner, as Napoleonics' Blocks view
     }
   }
@@ -1712,7 +1712,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
     }
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.strengthOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // the small black disc (core v0.196.0)
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, h, false);   // Medieval's numeral (core v0.197.0; Mark 17:38: "keep to the other labelling for single label and block displays")
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
