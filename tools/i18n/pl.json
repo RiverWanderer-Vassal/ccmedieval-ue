@@ -1311,6 +1311,7 @@
  "ui.chat.title": "Czat",
  "ui.chat.titleNew": "Czat (nowe: {0})",
  "ui.chat.unfoldTip": "Pokaż czat",
+ "ui.chat.minimiseTip": "Zminimalizuj czat. Okno › Czat lub F4 przywraca go.",
  "ui.classic.close": "Zamknij",
  "ui.classic.done": "{0}: zaimportowano tur: {1}; {2} rozegrano zgodnie z zasadami jak w logu, a {3} z {4} korektami tam, gdzie dawna gra ich nie przestrzegała.\nZapisano jako {5} obok logu: można ją otworzyć, odtworzyć i grać dalej tutaj.",
  "ui.classic.failed": "Nie udało się zaimportować logu: {0}",

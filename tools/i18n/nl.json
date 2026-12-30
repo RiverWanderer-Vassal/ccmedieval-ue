@@ -1311,6 +1311,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} nieuw)",
  "ui.chat.unfoldTip": "Toon de chat",
+ "ui.chat.minimiseTip": "De chat minimaliseren. Venster › Chat, of F4, brengt hem terug.",
  "ui.classic.close": "Sluiten",
  "ui.classic.done": "{0}: {1} beurten geïmporteerd, {2} volgens de regels gespeeld zoals in het log en {3} met {4} correcties waar het oude spel dat niet was.\nOpgeslagen als {5}, naast het log: het opent, speelt opnieuw af en kan hier verder gespeeld worden.",
  "ui.classic.failed": "Het log kon niet worden geïmporteerd: {0}",

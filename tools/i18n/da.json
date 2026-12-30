@@ -1311,6 +1311,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} nye)",
  "ui.chat.unfoldTip": "Vis chatten",
+ "ui.chat.minimiseTip": "Minimer chatten. Vindue › Chat, eller F4, henter den tilbage.",
  "ui.classic.close": "Luk",
  "ui.classic.done": "{0}: {1} ture importeret, {2} spillet efter reglerne som i loggen og {3} med {4} rettelser, hvor det gamle spil ikke var.\nGemt som {5} ved siden af loggen: det kan åbnes, afspilles og spilles videre her.",
  "ui.classic.failed": "Loggen kunne ikke importeres: {0}",

@@ -1311,6 +1311,7 @@
  "ui.chat.title": "聊天",
  "ui.chat.titleNew": "聊天（{0} 条新消息）",
  "ui.chat.unfoldTip": "显示聊天",
+ "ui.chat.minimiseTip": "最小化聊天。通过“窗口”›“聊天”或 F4 恢复。",
  "ui.classic.close": "关闭",
  "ui.classic.done": "{0}：已导入{1}个回合，其中{2}个按记录依规则重现，{3}个在旧对局未依规则之处做了{4}处修正。\n已另存为{5}，位于记录旁：可在此打开、重放并继续游玩。",
  "ui.classic.failed": "无法导入该记录：{0}",

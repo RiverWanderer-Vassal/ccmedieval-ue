@@ -1311,6 +1311,7 @@
  "ui.chat.title": "Discussion",
  "ui.chat.titleNew": "Discussion ({0} nouveaux)",
  "ui.chat.unfoldTip": "Afficher la discussion",
+ "ui.chat.minimiseTip": "Réduire le chat. Fenêtre › Discussion, ou F4, le fait revenir.",
  "ui.classic.close": "Fermer",
  "ui.classic.done": "{0} : {1} tours importés, {2} joués selon les règles comme dans le journal et {3} avec {4} corrections là où l’ancienne partie ne l’était pas.\nEnregistrée sous {5}, à côté du journal : elle s’ouvre, se rejoue et peut se poursuivre ici.",
  "ui.classic.failed": "Le journal n’a pas pu être importé : {0}",

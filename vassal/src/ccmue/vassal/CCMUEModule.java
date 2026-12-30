@@ -1064,7 +1064,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   // ---------------------------------------------------------------- UI
 
-  void show(String card) { ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat off the battlefield: Window › Chat greyed, F4 idle (core v0.158.0)
+  void show(String card) {
     if (PreGameBar.toolbar == null) PreGameBar.toolbar = GameModule.getGameModule().getToolBar();
     PreGameBar.card(card);   // no toolbar, no Vassal buttons and no chat off the battlefield (core standards, "Pre-game bar")
     SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint();

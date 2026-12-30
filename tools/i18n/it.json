@@ -1311,6 +1311,7 @@
  "ui.chat.title": "Chat",
  "ui.chat.titleNew": "Chat ({0} nuovi)",
  "ui.chat.unfoldTip": "Mostra la chat",
+ "ui.chat.minimiseTip": "Riduci la chat. Finestra › Chat, o F4, la riporta.",
  "ui.classic.close": "Chiudi",
  "ui.classic.done": "{0}: {1} turni importati, {2} giocati secondo le regole come nel registro e {3} con {4} correzioni dove la vecchia partita non lo era.\nSalvata come {5}, accanto al registro: si apre, si rivede e si può continuare qui.",
  "ui.classic.failed": "Non è stato possibile importare il registro: {0}",
