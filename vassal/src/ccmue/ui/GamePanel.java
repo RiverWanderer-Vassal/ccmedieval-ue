@@ -347,7 +347,11 @@ public final class GamePanel extends JPanel {
         it.addActionListener(ev -> { ViewOptions.setPieces(pv, true); board.repaint(); }); pg.add(it); pcs.add(it);
       }
       m.add(pcs);
-      { JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach")); hw.addActionListener(ev -> toggleHandWindow()); m.add(hw); }
+      { JMenu hl = new JMenu(I18n.t("ui.handLayout")); ButtonGroup hg = new ButtonGroup();   // core standards "Same words: the hand layout choice"; one choice, ticked
+        boolean det = handDetached();
+        JRadioButtonMenuItem band = new JRadioButtonMenuItem(I18n.t("ui.handLayout.BAND"), !det), own = new JRadioButtonMenuItem(I18n.t("ui.handLayout.WINDOW"), det);
+        band.addActionListener(ev -> { if (handDetached()) toggleHandWindow(); }); own.addActionListener(ev -> { if (!handDetached()) toggleHandWindow(); });
+        hg.add(band); hg.add(own); hl.add(band); hl.add(own); m.add(hl); }
       { Game hg = c.game(); JMenuItem hc = new JMenuItem(I18n.t("ui.correct.menu")); hc.setToolTipText(I18n.t("ui.correct.tip"));
         hc.setEnabled(hg != null && hg.historySize() > 0 && hg.phase() != Game.Phase.OVER && !hg.hiddenHands() && hg.solo == null && !c.isObserver() && !c.replayingLog());
         hc.addActionListener(ev -> handCorrection()); m.add(hc); }

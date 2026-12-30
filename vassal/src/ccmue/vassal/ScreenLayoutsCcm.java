@@ -27,6 +27,7 @@ final class ScreenLayoutsCcm {
       t.stop();
       ScreenLayouts.start("ccmue");
       started = true;
+      if (CCMUEModule.instance != null && CCMUEModule.instance.shownCard != null) CCMUEModule.instance.fitWindow(CCMUEModule.instance.shownCard);   // the launch size: the page shown, within the screen
     });
     t.start();
   }
