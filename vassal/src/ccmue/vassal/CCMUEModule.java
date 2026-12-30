@@ -286,17 +286,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (!Edition.GUEST) {   // tournament schedules (core ccue.tournament): the approved ones fetched at most once a day, off the event thread
       ccmue.ui.Tournaments.init(VERSION, new File(VASSAL.Info.getConfDir(), "ccmue/tournaments").toPath());
       Thread tf = new Thread(ccmue.ui.Tournaments::refresh, "CCM tournaments"); tf.setDaemon(true); tf.start();
-      // who the player is in a tournament: their Discord sign-in, and the commandsandcolors.net name kept with it (Mark, 29 Dec 2026)
-      ccmue.ui.Tournaments.account = () -> {
-        try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? new String[] { ai.rosterId(), ai.name() } : new String[2]; }
-        catch (RuntimeException e) { return new String[2]; }
-      };
-      // the player's tournament code comes from a secret of the same Discord sign-in (ccmue.ui.SignupProof)
-      ccmue.ui.Tournaments.secret = purpose -> {
-        try { ccue.vassal.AccountIdentity ai = ccue.vassal.AccountIdentity.get(); return ai.signedIn() ? ai.account().secret(purpose) : null; }
-        catch (RuntimeException e) { return null; }
-      };
-      ccmue.ui.Tournaments.signIn = done -> ccue.vassal.FairPlaySignIn.window(holder, I18n::t, done);
+      // who the player is in a tournament: their Discord sign-in, the commandsandcolors.net name kept with it (Mark, 29 Dec
+      // 2026) and the secret their tournament codes come from (core TournamentSignIn)
+      ccue.vassal.TournamentSignIn.wire(ccmue.ui.Tournaments.P, holder, I18n::t);
     }
     computerSeatSetUp(gm);   // Varrobot, the computer opponent (core computer seat; not in a Guest build)
     StartScreen.installPrefs(gm, PREFS_TAB);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-package ccmue.ui;
+package ccue.tournament;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -7,8 +7,8 @@ import java.util.regex.*;
 
 /**
  * Proof that a tournament player is who they say they are (Mark, 29 Dec 2026: "propose a cc .net validation ...
- * asking them to update it with a code"; "A with C"). No game rules and no Vassal here: a candidate for core
- * (cc-ue-core docs/seeding.md), built in this game first.
+ * asking them to update it with a code"; "A with C"). No game rules and no Vassal here (built in
+ * Medieval first, in core from 30 Dec 2026).
  * <ul>
  * <li>{@link #codeOf}: the player's code for one tournament ("UE-7KQ2MD"), made from a secret of their Discord
  * sign-in, so it is the same on every computer and nobody else can make it.</li>
