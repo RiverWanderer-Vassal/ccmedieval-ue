@@ -13,6 +13,7 @@ VER=${1:-0.0.1}; GUEST=""; [ "$2" = "--guest" ] && GUEST=1
 OUT=CCMedievalUltimate.vmod; [ -n "$GUEST" ] && OUT=CCMedievalUltimate-Guest.vmod
 GUEST_GONE='^ccmue/scenarios/|^ccmue/vassal/(Setup|ComputerPlayers)[.$]|^ccmue/ui/Standalone[.$]|^ccmue/engine/(HeuristicBot|RandomPlayer|AiRules)[.$]|^ccue/ai/(Lookahead|Fit|Features|Match|Cases|Record|Candidate|Guard|Search|TrainingData|AiReply|RulesSoak)[.$]'
 (cd "$ROOT" && python3 tools/standards_check.py) || exit 1   # core register of checkable standards (core v0.163.0)
+(cd "$ROOT" && python3 tools/i18n/dangling.py) || exit 1   # no text cut off with a trailing space
 bash "$ROOT/tools/core-drift-check.sh"   # core/ exactly as its release tag, or no build (cc-ue-core docs/repo-standard.md, Mark 29 Dec 2026)
 [ -d "$ROOT/art" ] || { echo "art/ missing: run python3 -I tools/build_art.py <v4 module dir> art"; exit 1; }
 sed -i "s/public static final String VERSION = \"[^\"]*\"/public static final String VERSION = \"$VER\"/" $ROOT/vassal/src/ccmue/vassal/CCMUEModule.java

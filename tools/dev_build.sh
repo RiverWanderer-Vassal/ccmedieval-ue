@@ -4,6 +4,7 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd); V=${VASSAL_LIB:-$("$(dirname "$0")/vassal-lib.sh")}
 (cd "$ROOT" && python3 tools/standards_check.py) || exit 1   # core register of checkable standards (core v0.163.0)
+(cd "$ROOT" && python3 tools/i18n/dangling.py) || exit 1   # no text cut off with a trailing space
 rm -rf $ROOT/build/mod && mkdir -p $ROOT/build/mod
 javac -Xlint:-options --release 11 -cp "$V/*" -d $ROOT/build/mod $(find $ROOT/engine/src $ROOT/core $ROOT/vassal/src -name '*.java') 2>&1 | grep -v "Picked up\|^Note" || true
 compgen -G "$ROOT/engine/src/ccmue/scenarios/*.txt" >/dev/null || bash $ROOT/tools/get-scenarios.sh

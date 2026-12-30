@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 """Shared helpers for the translation tools: read .properties files, collect core's English fallbacks, build en.json."""
-import glob, json, os, re
+import glob, json, os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(D, '..', '..'))
 PKG = 'ccmue'
@@ -36,6 +36,25 @@ def props(path):
 
 PAIR = re.compile(r'\{\s*"([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+)"\s*,\s*"((?:\\.|[^"\\])*)"')
 
+# Code that core joins into an English text, and the word the game's English uses for it
+# (Text.settings turns "Preferences" into "Settings" on macOS 13 and later).
+JOINED = {'Settings.name()': 'Preferences'}
+
+def joined(src, i):
+    """The whole English of a core text starting at the quote at src[i]: literals joined by +, with the
+    known joined-in calls (JOINED) replaced by their word. None when some other code is joined in."""
+    parts = []
+    while True:
+        m = re.match(r'"((?:\\.|[^"\\])*)"', src[i:])
+        if m: parts.append(json.loads('"' + m.group(1) + '"', strict=False)); i += m.end()
+        else:
+            for code, word in JOINED.items():
+                if src.startswith(code, i): parts.append(word); i += len(code); break
+            else: return None
+        p = re.match(r'\s*\+\s*', src[i:])
+        if not p: return ''.join(parts)
+        i += p.end()
+
 def core_fallbacks(top='core'):
     """Every { "key", "English" } pair in the Java under top/ (core asks the game's text first, then uses this English)."""
     out = {}
@@ -43,9 +62,10 @@ def core_fallbacks(top='core'):
         if os.sep + 'test' + os.sep in f or any(s in f for s in CORE_SKIP): continue
         src = open(f, encoding='utf-8').read()
         for m in PAIR.finditer(src):
-            rest = src[m.start(2) - 1:]
-            mm = re.match(r'"((?:\\.|[^"\\])*)"(\s*\+\s*"((?:\\.|[^"\\])*)")*', rest)
-            v = json.loads('"' + ''.join(re.findall(r'"((?:\\.|[^"\\])*)"', mm.group(0))) + '"', strict=False)
+            v = joined(src, m.start(2) - 1)
+            if v is None:
+                print('core text %s joins in code other than Settings.name(): left out (give it in ccmue_en.properties)' % m.group(1), file=sys.stderr)
+                continue
             out.setdefault(m.group(1), v)
     return out
 

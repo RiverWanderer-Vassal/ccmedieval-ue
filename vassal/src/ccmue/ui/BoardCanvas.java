@@ -566,6 +566,8 @@ public final class BoardCanvas extends JComponent {
       paintLabels(pg);
     } finally { pg.dispose(); }
     paintPieces(g);
+    ccue.ui.ProjectingGraphics rg = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.PLANE);
+    try { paintRoyalMarkers(rg); } finally { rg.dispose(); }
     ccue.ui.ProjectingGraphics ug = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.UPRIGHT);
     try {
       if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(ug);
@@ -791,6 +793,7 @@ public final class BoardCanvas extends JComponent {
     paintHoldObjectives(g, true);   // the pennants over the highlights (standard "Markers stand off highlights")
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
     paintPieces(g);
+    paintRoyalMarkers(g);
     if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     paintLosses(g);
     if (film) paintFilmArrows(g);
@@ -1233,6 +1236,39 @@ public final class BoardCanvas extends JComponent {
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
   }
 
+  /** Wars of the Roses: the Royalty marker (King Henry VI, Queen Margaret) laid flat on the board in the lower left of
+   *  his hex, wholly inside it, about the size of a Napoleonics square marker (Mark, 30 Dec 2026: "too big (x2 ?) and should
+   *  be entirely within the hex ... sized and displayed much like a square marker in CCN"). Like the square marker it is
+   *  drawn over the blocks' edge so it always shows; tilted it lies in the board's perspective. */
+  static final double ROYAL_SZ = 40, ROYAL_DX = -0.36, ROYAL_DY = 0.30;
+  void paintRoyalMarkers(Graphics2D g) {
+    Game gm = g(); BufferedImage im = Art.get("King.png");
+    if (gm == null || im == null) return;
+    for (Piece k : gm.pieces()) {
+      if (k.gone || k.hex == null || !(k.royal || k.queen)) continue;
+      Point2D c = movingAt(k.id); if (c == null) c = centre(k.hex);
+      double w = ROYAL_SZ, h = ROYAL_SZ * im.getHeight() / Math.max(1, im.getWidth());
+      if (h > ROYAL_SZ) { w = ROYAL_SZ * ROYAL_SZ / h; h = ROYAL_SZ; }
+      double x = c.getX() + R * ROYAL_DX - w / 2, y = c.getY() + R * ROYAL_DY - h / 2;
+      Graphics2D gg = (Graphics2D) g.create();
+      gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+      gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+      gg.drawImage(shadowOf(im), (int) Math.round(x + 2.5), (int) Math.round(y + 2.5), (int) Math.round(w), (int) Math.round(h), null);
+      gg.setComposite(AlphaComposite.SrcOver);
+      gg.drawImage(im, (int) Math.round(x), (int) Math.round(y), (int) Math.round(w), (int) Math.round(h), null);
+      gg.dispose();
+    }
+  }
+  /** A black copy of an image's shape, for its shadow (cached). */
+  static final Map<BufferedImage, BufferedImage> SHADOWS = Collections.synchronizedMap(new WeakHashMap<>());
+  static BufferedImage shadowOf(BufferedImage k) {
+    return SHADOWS.computeIfAbsent(k, i -> {
+      BufferedImage b = new BufferedImage(i.getWidth(), i.getHeight(), BufferedImage.TYPE_INT_ARGB);
+      for (int yy = 0; yy < i.getHeight(); yy++) for (int xx = 0; xx < i.getWidth(); xx++) b.setRGB(xx, yy, ((i.getRGB(xx, yy) >>> 24) & 0xff) << 24);
+      return b;
+    });
+  }
+
   void paintPieces(Graphics2D g0) {
     Game gm = g(); Decision d = gm.decision();
     List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
@@ -1409,11 +1445,6 @@ public final class BoardCanvas extends JComponent {
       boolean beside = STANDING.leaderBeside(ground, nb, w);
       dia = ccue.ui.LeaderMark.medal(w * STANDING.spec.unitsPerMm * s / sc0, true);
       medal = ccue.ui.LeaderMark.stand(fx, fy, dia, beside ? Double.NaN : top);
-      if (ld.royal || ld.queen) {
-        double cx = fx, cy = fy;
-        if (!beside) { double[] gr = STANDING.standOn(tilt, uprightAt, p, new double[] { 0, 18 }, im, sc0); cx = gr[0]; cy = gr[1] + im.getHeight() * gr[2] / 2; }   // open ground in front, in view
-        ccue.ui.LeaderMark.crownOnGround(g, Art.get("King.png"), cx, cy, dia * 1.2, Math.sin(Math.toRadians(tilt.elevation())));
-      }
       if (ldArt != null) paintLeaderBadge(g, ld, ldArt, new Point2D.Double(medal[0], medal[1]), dia, medal[2]);
     }
     Composite old = g.getComposite();
@@ -1560,8 +1591,6 @@ public final class BoardCanvas extends JComponent {
     if (standards() && im != null) {   // a standard with his head, not a block (CCA UE; core LeaderMark)
       double s0 = standardDia(im, attached) / (attached ? 1.22 : 1.35), dia = s0 * (attached ? 1.22 : 1.35);
       double my = attached ? p.getY() : p.getY() - s0 * 0.7, footY = my + dia / 2 + dia * ccue.ui.LeaderMark.STAFF;
-      if (l.royal || l.queen)   // the Royalty marker laid on the ground at the staff's foot (Mark, 30 Dec 2026)
-        ccue.ui.LeaderMark.crownOnGround(g, Art.get("King.png"), p.getX(), footY, dia * 1.2, tilting() ? Math.sin(Math.toRadians(tilt.elevation())) : 1);
       paintLeaderBadge(g, l, im, new Point2D.Double(p.getX(), my), dia);
       if (ViewOptions.on(Opt.LEADER_NAMES) && l.name != null && !l.name.isEmpty())
         ccue.ui.LeaderMark.name(g, I18n.piece(g(), l), new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15), new Color(0x2a1d0a), p.getX(), my, dia);   // to the side of the medal

@@ -84,10 +84,25 @@ public final class Scenarios {
   }
   /** The year of a date such as "406 BC" or "AD 9" (BC years negative), or 0. */
   public static int year(Scenario s) {
-    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4})").matcher(s.date);
-    if (!m.find()) return 0;
-    int y = Integer.parseInt(m.group(1));
-    return s.date.toUpperCase(Locale.ROOT).contains("BC") ? -y : y;
+    int y = year(s.date);
+    if (y != 0 || s.name == null) return y;
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!\\d)(\\d{3,4})(?!\\d)\\s*(AD|BC)?").matcher(s.name);   // undated: "Badon Hill (c500AD)"
+    return m.find() ? year(m.group(0)) : 0;
+  }
+  /** The battle's year from its date as written: "22 May 1455" 1455 (not the day), "12-15 May 1471" 1471, "1 March 625 AD"
+   *  625, "AD 9" 9, "c. 500" 500, "1097-1098" 1097 (a range of years: its first), "216 BC" -216; 0 with none. */
+  public static int year(String date) {
+    if (date == null) return 0;
+    String d = date.trim();
+    java.util.regex.Matcher r = java.util.regex.Pattern.compile("(\\d{3,4})\\s*[-\u2013/]\\s*\\d{1,4}(?!\\s*[A-Za-z]{3,}\\s*\\d)").matcher(d);
+    int y = -1;
+    if (r.find() && !d.substring(r.end()).trim().matches("(?i)[a-z]{3,}.*\\d.*")) y = Integer.parseInt(r.group(1));   // years "1097-1098", not days "12-15 May"
+    if (y < 0) {   // else the last number: a day comes before its month and year
+      java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,4})").matcher(d);
+      while (m.find()) y = Integer.parseInt(m.group(1));
+    }
+    if (y < 0) return 0;
+    return d.toUpperCase(Locale.ROOT).matches(".*\\bB\\.?C\\.?(E\\.?)?\\b.*") ? -y : y;
   }
   /** "406 BC" / "AD 9" for a year. */
   public static String yearText(int y) { return y < 0 ? (-y) + " BC" : "AD " + y; }
