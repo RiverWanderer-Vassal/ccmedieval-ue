@@ -2,6 +2,14 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.117 (30 Dec 2026) - Varrobot thinks three turns ahead; standards behind the blocks
+- Varrobot now chooses its card and the style of its turn (steady, assault, or advancing together) by playing each choice out for its own turn, your reply and its next turn, several times with fresh dice and with your hand dealt again from the cards it has not seen (it never looks at your hand). Against the old Varrobot it won 298 of 460 games over all 115 ready battles, attacked a little more often and rolled a little more dice; it takes about a tenth of a second per card.
+- Quicker battles: line of sight is worked out about 40 times faster, and copies of the game are made directly instead of replaying it, so checks that look ahead answer sooner.
+- Tilted battlefield: a Leader's standard stands beside his unit's blocks when there is room, otherwise behind them with his head fully above their tops; his name is to the side of the medal.
+- Wars of the Roses: King Henry VI's Royalty marker (and Queen Margaret's) now lies flat on the board below the standard, in the board's perspective when tilted.
+- Objective hexes no longer carry a flag of their own: the dashed outline in the holder's colour, the army bar's objective icons and the hover already show them.
+- Help: "Scenario Page" (this battle's page on commandsandcolors.net) sits below Rules, as in Napoleonics. New Community menu (commandsandcolors.net, Rules FAQ, BoardGameGeek, the Vassal module support forum) and Submit menu (a scenario, a variation, a feature request). Find a copy and Privacy are on the About window. Copy debug details stays on More….
+
 0.0.116 (30 Dec 2026) - Shorter online dice wording
 - Settings: Quick setup's sharing page no longer ends with a note.
 - Online dice: the choice's hover text now says only what it does ("Each roll is made online, so neither player can change it."). What is kept, and for how long, is in the privacy notice alone, in clearer words.
