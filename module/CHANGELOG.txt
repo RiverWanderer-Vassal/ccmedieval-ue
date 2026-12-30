@@ -1,10 +1,12 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build
+0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
 - Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),
   that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information
   Commissioner's Office. In all 11 languages (Mark, 30 Dec 2026).
 - Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
+- The game-over window has a Log result… button that opens the battle's page on commandsandcolors.net, greyed when the game is already logged there, the battle has no page or the site can't be reached. The sides are tagged Top Army and Bottom Army as the site names them, with a "Luck better than this share of games" row and a "Bonus combat dice used" row (Battle Bonus and Shower Shooting), and a line under the heading on how the battle went (core v0.177.0).
+- Answers keep their places through a whole run of questions even when their counts change ("Ignore 2 flags" becoming "Ignore 1 flag"), and in the bubble beside the unit too (core v0.174.0 and v0.176.0).
 
 0.0.122 (30 Dec 2026) - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
 - Buttons in the prompt strip keep their places from one press to the next: a tour's Back, Next and Start game / End tour, and the answers to a run of the game's questions, sit at the strip's end, the way on nearest it; a button that does not apply at a step stays greyed in its place, never hidden. On a tour's last page Next stays greyed, so pressing Next twice never starts the game or ends the tour (the scenario browser's tours too).

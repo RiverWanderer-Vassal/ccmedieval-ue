@@ -301,6 +301,9 @@ public class CCMHarness {
     log.println("HISTORY NOW " + (m.game() == null ? 0 : m.game().historySize()));
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
+    { List<String> dr = ccue.ui.FixedButtons.drift();   // no button moved between presses in any run of questions (core v0.174.0)
+      log.println("FIXEDDRIFT " + (dr.isEmpty() ? "OK" : "FAIL " + dr.size() + " " + dr.subList(0, Math.min(5, dr.size()))));
+      if (!dr.isEmpty()) handBad = true; }
     log.println(same && logSame && !diceBad && !handBad && timesOk ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);

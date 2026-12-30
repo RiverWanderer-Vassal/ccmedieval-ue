@@ -85,9 +85,50 @@ final class EndOfGame implements GameOver.Host {
   @Override public List<ccue.ui.EndDialog.Row> extraRows() {
     Game g = m.game; if (g == null) return Collections.emptyList();
     int[][] ou = g.ordersSoFar();
-    return Collections.singletonList(new ccue.ui.EndDialog.Row(I18n.t("ui.flow.row.ordersUsed"), I18n.t("ui.flow.row.ordersUsedVal", ou[0][0], ou[0][1]),
+    int[] bonus = bonusDice(g);
+    return Arrays.asList(new ccue.ui.EndDialog.Row(flow("ui.flow.row.bonus"), String.valueOf(bonus[0]), String.valueOf(bonus[1])), new ccue.ui.EndDialog.Row(I18n.t("ui.flow.row.ordersUsed"), I18n.t("ui.flow.row.ordersUsedVal", ou[0][0], ou[0][1]),
         I18n.t("ui.flow.row.ordersUsedVal", ou[1][0], ou[1][1]), null, false, I18n.t("ui.flow.row.ordersUsedTip")));
   }
+  /** Core's English for a ui.flow key the module has no words for yet (core v0.177.0; translated once for all games). */
+  String flow(String key, Object... args) { String s = text(key, args); return s != null ? s : java.text.MessageFormat.format(GameOver.EN.getOrDefault(key, key), args); }
+  /** Bonus combat dice each side added: Battle Bonus (its army sheet's dice) and Shower Shooting (2), from the tokens spent. */
+  static int[] bonusDice(Game g) {
+    int[] n = new int[2];
+    for (Msg x : g.logMsgs()) {
+      if (!"log.spendsToken".equals(x.key) || x.args.length < 2 || !(x.args[0] instanceof Side) || !(x.args[1] instanceof Msg.K)) continue;
+      Side s = (Side) x.args[0]; String what = ((Msg.K) x.args[1]).key;
+      int d = "bfa.BATTLE_BONUS".equals(what) ? g.sheet(s).battleBonus : "bfa.SHOWER_SHOOTING".equals(what) ? 2 : 0;
+      n[s == Side.TOP ? 0 : 1] += d;
+    }
+    return n;
+  }
+
+  // ---- commandsandcolors.net: Log result (core v0.177.0; Mark, 30 Dec 2026, "go with this")
+  @Override public boolean sitePages() { return true; }
+  @Override public String scenarioPage() { return m.game == null ? null : ccmue.ui.BattleNotes.scenarioUrl(m.game.scenario); }
+  @Override public java.time.LocalDate endDate() { return ccue.results.GameEnd.live(0).date(); }
+  @Override public String botName() { return m.game != null && ccue.seat.SeatPlayers.choice(m.game.options()) != null ? "Varrobot" : null; }
+  /** Each die a side threw for hits, as its chance (the faces that would have scored over the die's six), Leader checks
+   *  and other rolls not for hits left out. */
+  @Override public double[] dieChances(int side) {
+    Game g = m.game; if (g == null) return null;
+    List<Double> l = new ArrayList<>();
+    for (Game.Roll r : g.rolls) if (r.side == side(side) && r.hitFaces != null) for (int i = 0; i < r.faces.size(); i++) l.add(r.hitFaces.size() / 6.0);
+    double[] out = new double[l.size()]; for (int i = 0; i < out.length; i++) out[i] = l.get(i);
+    return out;
+  }
+  /** The site's figures as the module carries them (scenarios/cnet.tsv): games logged, Top Army wins, Bottom Army wins. */
+  @Override public int[] siteFigures() {
+    if (m.game == null) return null;
+    String[] c = ccmue.ui.Scenarios.cnet(m.game.scenario.code);
+    if (c == null) return null;
+    try {
+      int games = Integer.parseInt(c[3].trim());
+      double top = c[5].trim().isEmpty() ? 0 : Double.parseDouble(c[5].trim()), bottom = c[7].trim().isEmpty() ? 0 : Double.parseDouble(c[7].trim());
+      return new int[] { games, (int) Math.round(games * top / 100), (int) Math.round(games * bottom / 100) };
+    } catch (RuntimeException e) { return null; }
+  }
+  @Override public String gameKey() { String k = m.game == null ? null : key(m.game); return k == null ? "" : k; }
   @Override public int bannersNeeded() { return m.game == null ? 0 : m.game.scenario.banners; }
   @Override public Collection<String> options() { return m.game == null ? Collections.emptySet() : m.game.options(); }
   @Override public boolean canStart() { return !Edition.GUEST; }
