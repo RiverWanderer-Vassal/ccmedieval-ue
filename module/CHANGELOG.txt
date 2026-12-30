@@ -1,6 +1,6 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
+0.0.122 (30 Dec 2026) - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
 - Buttons in the prompt strip keep their places from one press to the next: a tour's Back, Next and Start game / End tour, and the answers to a run of the game's questions, sit at the strip's end, the way on nearest it; a button that does not apply at a step stays greyed in its place, never hidden. On a tour's last page Next stays greyed, so pressing Next twice never starts the game or ends the tour (the scenario browser's tours too).
 - The prompt strip runs across the top of the window, above the army bars (with the battlefield in its own window, at the top of that window).
 - Settings in four tabs, the same in every UE module: Game Display, Game Manual, Game Setup and Game System (11 languages).
