@@ -132,11 +132,10 @@ public final class TournamentCheck {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
       JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
       Object first0 = ((javax.swing.tree.DefaultMutableTreeNode) b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)).getUserObject();
-      // under Game box, one line for the player's tournament, which opens it under Group by › Tournament at their round
-      boolean boxHasNone = first0 instanceof ccue.ui.TournamentBar.Link && first0.toString().contains("MT08") && b.tree.getModel().getChildCount(b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)) == 0;
-      b.showTournament(((ccue.ui.TournamentBar.Link) first0).schedule);
-      boxHasNone &= b.groupBy.getSelectedIndex() == ccue.ui.ScenarioGroups.BY_TOURNAMENT && b.tourItem != null && "R1".equals(b.tourItem.r.id);
+      // tournaments are never mixed into the other groupings (Mark 30 Dec 2026); the Group by choice carries the cup
+      boolean boxHasNone = !first0.toString().contains("MT08") && String.valueOf(b.groupBy.getItemAt(ccue.ui.ScenarioGroups.BY_TOURNAMENT)).startsWith(ccue.ui.TournamentBar.CUP);
       b.groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
+      boxHasNone &= b.tourItem != null && "R1".equals(b.tourItem.r.id);   // opens at the player's current round
       javax.swing.tree.TreeModel m = b.tree.getModel();
       Object root = m.getRoot(), tn = m.getChild(root, 0);
       lock[0] = boxHasNone && tn.toString().contains("MT08") && tn.toString().contains(I18n.t("ui.tourn.signupTag")) && m.getChildCount(root) == 1;
@@ -162,7 +161,7 @@ public final class TournamentCheck {
       lock[3] &= b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.lockNote.isVisible() && !b.chosenOptions().toString().contains("TOURNAMENT") && !b.tourBar.isVisible();
       f.dispose();
     });
-    check("By tournament: MT08 its own heading, marked sign-ups open; under Game box only a line that opens it at the player's round", lock[0]);
+    check("By tournament: MT08 its own heading, marked sign-ups open; not under Game box; the cup in Group by; opens at the player's round", lock[0]);
     check("round 1: side locked to Yorkist, Solo off", lock[1]);
     check("round 1: dice preset and locked, touch move left free, padlock note, You play as gonzo, Tournament page, no Sign up", lock[2]);
     check("This round names the opponent; another scenario frees the settings", lock[3]);

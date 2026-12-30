@@ -45,7 +45,6 @@ public final class TournamentBar extends JPanel {
       { "ui.tourn.enterCcnet", "Enter your commandsandcolors.net name…" },
       { "ui.tourn.game", "Game:" },
       { "ui.tourn.gameN", "Game {0}" },
-      { "ui.tourn.goto", "{0}: show its rounds" },
       { "ui.tourn.lineCopied", "Line copied ✓ paste it on Discord" },
       { "ui.tourn.locked", "{0} {1}: tournament settings" },
       { "ui.tourn.lockedAll", "{0} {1}: all settings set by the tournament" },
@@ -156,22 +155,11 @@ public final class TournamentBar extends JPanel {
   /** The tournament's heading in the list: its name and state ("(sign-ups open)", "(placeholder)", "(tournament)"). */
   public String heading(Schedule s) { return s.name + "  " + t("ui.tourn." + s.tag(players.today.get()) + "Tag"); }
 
-  /**
-   * A line at the top of the list under the other groupings, for each tournament the player is in or can sign up
-   * for ({@link Players#mine}): choosing it opens the tournament under By tournament, so it is never more than a click
-   * away. Put one in a tree node of its own; {@code toString} is its words.
-   */
-  public final class Link {
-    public final Schedule schedule;
-    Link(Schedule s) { schedule = s; }
-    @Override public String toString() { return "\uD83C\uDFC6 " + t("ui.tourn.goto", schedule.name); }
-  }
-  /** The lines for the top of the list (empty when the player has no tournament to come back to). */
-  public List<Link> links() {
-    List<Link> l = new ArrayList<>();
-    for (Schedule s : players.schedules()) if (players.mine(s)) l.add(new Link(s));
-    return l;
-  }
+  /** The cup that marks tournaments: beside Tournament in the browser's Group by choice (Mark, 30 Dec 2026). */
+  public static final String CUP = "\uD83C\uDFC6";
+  /** The Group by choice's words with the cup in front ("🏆 Tournament"). Tournaments are listed only under that
+   *  grouping, never mixed into the others (Mark, 30 Dec 2026: "not to mix the categories"). */
+  public static String groupChoice(String words) { return CUP + " " + words; }
   /** The round to open a tournament at: the player's first round with a game not yet reported, else null (the first round then). */
   public Schedule.Round currentRound(Schedule s) {
     String me = players.me(s);

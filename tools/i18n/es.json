@@ -2394,7 +2394,6 @@
  "ui.tourn.enterCcnet": "Escribe tu nombre en commandsandcolors.net…",
  "ui.tourn.game": "Partida:",
  "ui.tourn.gameN": "Partida {0}",
- "ui.tourn.goto": "{0}: ver sus rondas",
  "ui.tourn.lineCopied": "Línea copiada ✓ pégala en Discord",
  "ui.tourn.locked": "{0} {1}: ajustes del torneo",
  "ui.tourn.lockedAll": "{0} {1}: todos los ajustes fijados por el torneo",
