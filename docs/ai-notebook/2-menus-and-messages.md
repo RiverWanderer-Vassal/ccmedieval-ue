@@ -1141,6 +1141,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.about
 
 - Close [ui.about.close]
+- Community scenarios [ui.about.creditsCommunity]
 - About {0} [ui.about.menu]
 
 ## ui.ai
@@ -1247,7 +1248,24 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The player aid pages are not in this module. [ui.aids.missing]
 - Page {0} [ui.aids.page]
 - Reference sheet [ui.aids.reference]
+- Dice [ui.aids.stats.dice]
+- Battle dice per enemy block taken [ui.aids.stats.dicePerBlock]
+- {0}: thrown / expected [ui.aids.stats.face]
+- The statistics could not be worked out for this game. [ui.aids.stats.failed]
+- Statistics: {0} [ui.aids.stats.heading]
+- Rolls for hits · battle dice [ui.aids.stats.hitRolls]
+- Leaders lost [ui.aids.stats.leaders]
+- Live, as the game goes on: turn {0}, {1} actions. [ui.aids.stats.live]
+- Losses [ui.aids.stats.losses]
+- The statistics are shown once a game has started. [ui.aids.stats.noGame]
+- Luck is hits rolled against the hits expected from each die's faces, as the game-over window and the Match tie-break count it. Only what both players have seen is counted: no hand is shown. [ui.aids.stats.note]
+- The game is over: {0} turns, {1} actions. [ui.aids.stats.over]
+- The result so far [ui.aids.stats.result]
+- Side turns played [ui.aids.stats.sideTurns]
+- Dice thrown (every roll) [ui.aids.stats.thrown]
+- Units lost [ui.aids.stats.units]
 - Player aids [ui.aids.tab]
+- Statistics [ui.aids.tabStats]
 - Terrain chart [ui.aids.terrain]
 - Player Aids — Commands & Colors: Medieval [ui.aids.title]
 
@@ -1267,6 +1285,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Double-click a piece: end this phase and act with it in the next. [ui.dblclickTip]
 - {0|one:# die|other:# dice} [ui.dice]
 - Dice animation [ui.diceAnim]
+- Hand layout [ui.handLayout]
 - Pieces [ui.pieces]
 - Leader [ui.reinforceLeader]
 
@@ -2016,6 +2035,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hand back in the game's window [ui.hand.dock]
 - Hand [ui.hand.window]
 
+## ui.handLayout
+
+- Above the battlefield [ui.handLayout.BAND]
+- In its own window [ui.handLayout.WINDOW]
+
 ## ui.handOver
 
 - Cards hidden until the {0} player takes the computer. [ui.handOver.hidden]
@@ -2169,6 +2193,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Report an issue… [ui.module.menuReportIssue]
 - Scenario Page [ui.module.menuScenarioPage]
 - This game needs {0} {1} or later; you have {2}.Update the module to open it. [ui.module.needsNewer]
+- CCMue: this game needs version {0} or later; you have {1}. [ui.module.needsNewerShort]
+- A newer module is needed [ui.module.needsNewerTitle]
 - It is not your decision [ui.module.notYourDecision]
 - You are connected to the Vassal server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
 - Connecting to the Vassal server — the server panel is open on the right.To play:1. Agree a room name with your opponent. One of you types it in New Room and clicks Create;&nbsp;&nbsp;&nbsp;the other double-clicks that room in Active Game Rooms to join.2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.3. Each player takes a side when asked (or Change side…). Everything you do is sent to your opponent.To leave: the disconnect icon at the top left of the server panel (next to connect). [ui.module.onlineSteps]
@@ -2300,6 +2326,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Pass and play: hide the cards of each side until its player takes the computer (two people, both sides, one computer) [ui.opt.PASS_AND_PLAY]
 - Place names [ui.opt.PLACE_LABELS]
 - Start a new game when the module opens (straight to the scenario chooser, no welcome wizard) [ui.opt.QUICK_START]
+- Ring the dice that take effect [ui.opt.RING_DICE]
 - Solo: the side not on turn plays First Strike at random [ui.opt.SOLO_RANDOM_FIRST_STRIKE]
 - Solo: show both hands face up [ui.opt.SOLO_SHOW_HANDS]
 - Sound effects [ui.opt.SOUND]
@@ -2365,6 +2392,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Fall back [ui.panel.fallBack]
 - One sword hit becomes a flag: the unit retreats instead of losing that block. [ui.panel.fallBackTip]
 - Finish combat [ui.panel.finishCombat]
+- {0} ({1} can still battle) [ui.panel.finishLeftCombat]
+- {0} ({1} can still move) [ui.panel.finishLeftMove]
 - Finish movement [ui.panel.finishMovement]
 - Or double-click a unit that is to battle [ui.panel.finishMovementTip]
 - Turn the battlefield [ui.panel.flip]
@@ -2538,10 +2567,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Game files sent for support may also teach the computer opponent how people play: only the moves are used, as counts with no names. [ui.privacy.sum.learn]
 - Reports and feedback go on a public issue. An email you give stays private. [ui.privacy.sum.report]
 - Nothing about you is ever sold. What the modules keep is used only to run their features and to improve them. [ui.privacy.sum.sold]
+- Tournaments: once a day the module downloads the tournament schedules from GitHub. Nothing about you is sent with it. [ui.privacy.sum.tourn]
 - Privacy in short [ui.privacy.sumHead]
 - The module can send a game's files privately for support: a test report when you choose to send one (the game's logs and your comments), and a game's files when you agree to send them to help with a problem. They are used only to find and fix faults in the modules. Any issue opened is public, but these files (which hold the players' Vassal names and chat) are kept privately and seen only by those fixing the modules. You can turn test reports off in Preferences. [ui.privacy.test]
 - Game files sent for support (test reports and help) [ui.privacy.testHead]
 - Privacy [ui.privacy.title]
+- Tournament schedules [ui.privacy.tournHead]
 - Last updated: 13 December 2026. [ui.privacy.updated]
 - Nothing is ever sold. What the modules send or keep is used only to run the features on this page, to improve the modules and to help you. What we learn may be shared with players, with no names. [ui.privacy.use]
 - How it is used [ui.privacy.useHead]

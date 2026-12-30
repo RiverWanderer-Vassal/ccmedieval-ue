@@ -2,6 +2,21 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.121 (30 Dec 2026) - every core standard met: Statistics tab, figures walk, version record, window fits the page
+- The window opens fitted to the Start Screen or the browser, no larger than the screen and centred on it, instead of maximised; it never shrinks a window the player made bigger. The battlefield still opens maximised once.
+- Display › Hand layout: Above the battlefield or In its own window, ticked, the same words as every UE module.
+- Privacy: the notice says tournament schedules are downloaded once a day (core v0.168.0; 11 languages).
+- Finish movement and Finish combat say how many units can still act ("Finish combat (2 can still battle)"), red with the stop sign until none can.
+- About › Credits rolls up on the About page's colours, with the Community scenarios' designers.
+- The hand is sorted as in every UE module: cards for one section (left, centre, right, fewest orders first), then cards for several sections, then the tactic cards, each by name. Power of Three keeps its own order.
+- Saves, logs and online games record the module that made the game and the oldest that can play it; an older module opening one says plainly that a newer module is needed instead of failing part-way.
+- In Figures, the figures walk and the horses gallop as they move and retreat (core Stride).
+- Units' state outlines in every UE module's colours: ordered mid-blue, moved light blue, done grey (was gold).
+- Player Aids › Statistics: the game so far side by side, live: Victory Banners, dice luck, each face thrown against expected, losses.
+- Display › Ring the dice that take effect (off by default, as every UE module): a hit ringed red, a flag yellow, only the dice that counted (no hit beyond the last block, no flags on a unit eliminated, none once ignored).
+- Core v0.168.0.
+- Every core standard met: none still to catch up.
+
 0.0.120 (30 Dec 2026) - Battle Bonus only when it applies; one window at a time at first launch; core Help and Tools
 - Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.
 - First launch opens one window at a time (core FirstRun): Quick setup, then Start here once it is closed. Start here ends in the battle: picking a starter starts it at once, a side at random against Varrobot. Starters follow core's rule (playable against the computer, never a tournament round, boxes you own; the most even first). Quick setup no longer speaks of lessons Medieval does not have. Core v0.167.0.
