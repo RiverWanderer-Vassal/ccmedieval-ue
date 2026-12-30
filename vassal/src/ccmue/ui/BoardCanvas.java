@@ -1453,12 +1453,21 @@ public final class BoardCanvas extends JComponent {
     boolean foot = u.kind == null || u.kind.foot;
     double w = faceMm(u);   // true size: foot 16 mm, mounted 21 mm
     Piece ld = standLeader; BufferedImage ldArt = ld == null ? null : art(ld);
-    double[][] ground = STANDING.ground(n, foot && n > 1, w, ld != null, foot ? 0 : 2, foot ? 1 : 4);
+    // a mounted file at the core spacing; beside it his standard takes no place on the ground, tucked in just in front of
+    // the second block (core v0.181.0 StandingBlocks.mountedFile/standardAt; Mark, 30 Dec 2026: "the spacing of the
+    // blocks should be core"; "tuck the pennant in closer to the unit blocks it can overlap the second block a little")
+    boolean tuck = ld != null && !foot && n > 1;
+    double[][] ground = !foot && n > 1 ? STANDING.mountedFile(n, w, ld != null && !tuck) : STANDING.ground(n, foot && n > 1, w, ld != null, 0, 1);
     double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm * w / BLOCK_FACE_MM;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 1.5, R * 0.5, d);
-    int nb = ld != null ? ground.length - 1 : ground.length;
-    double[] medal = null; double dia = 0;
-    if (ld != null) {   // his standard: beside the blocks if his place is clear, else behind them with the medal whole above
+    int nb = ld != null && !tuck ? ground.length - 1 : ground.length;
+    double[] medal = null; double dia = 0; double tuckY = Double.NaN; Runnable standard = null;
+    if (tuck) {   // drawn among the blocks, just before the first one in front of its foot
+      double[] sa = STANDING.standardAt(tilt, uprightAt, p, ground, nb, w, im, sc0);
+      dia = sa[2]; medal = ccue.ui.LeaderMark.stand(sa[0], sa[1], dia, sa[3]); tuckY = sa[4];
+      final double[] m = medal; final double dd = dia;
+      if (ldArt != null) standard = () -> paintLeaderBadge(g, ld, ldArt, new Point2D.Double(m[0], m[1]), dd, m[2]);
+    } else if (ld != null) {   // his standard: beside the blocks if his place is clear, else behind them with the medal whole above
       // their tops, drawn before the blocks (Mark, 30 Dec 2026: "in the background poking up above blocks ... icon fully
       // above, name to the side"); a Royalty marker laid on the ground below it ("on the board, laid down below the standard")
       double top = Double.NaN;
@@ -1475,12 +1484,14 @@ public final class BoardCanvas extends JComponent {
     double frontX = Double.NaN, frontY = 0, frontW = 0, frontH = 0;
     for (int gi = 0; gi < nb; gi++) {
       double[] f = ground[gi];
+      if (standard != null && f[1] > tuckY) { standard.run(); standard = null; }
       double[] st = STANDING.standOn(tilt, uprightAt, p, f, im, sc0);
       double s = st[2], iw = im.getWidth() * s, ih = im.getHeight() * s, x = st[0] - iw / 2, y = st[1] - ih / 2;
       STANDING.shadow(g, im, x, y, s);
       ccue.ui.StandingBlocks.drawArt(g, im, x, y, iw, ih);
       if (Double.isNaN(frontX) || st[1] > frontY + 1 || (Math.abs(st[1] - frontY) <= 1 && st[0] > frontX)) { frontX = st[0]; frontY = st[1]; frontW = iw; frontH = ih; }
     }
+    if (standard != null) standard.run();
     g.setComposite(old);
     if (ld != null && medal != null && ViewOptions.on(Opt.LEADER_NAMES) && ld.name != null && !ld.name.isEmpty())
       ccue.ui.LeaderMark.name(g, I18n.piece(g(), ld), new Font("Serif", Font.BOLD | Font.ITALIC, 13), new Color(0x2a1d0a), medal[0], medal[1], dia);
