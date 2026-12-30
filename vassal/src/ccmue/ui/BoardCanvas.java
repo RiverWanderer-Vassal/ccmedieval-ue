@@ -1471,10 +1471,10 @@ public final class BoardCanvas extends JComponent {
       // front face is its left 88% and lower 88%, its right side face the rest
       double faceW = iw * 0.88, faceH = ih * 0.88, dep = iw * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
-    } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && !multi()) {   // the block count: the 2.2.0 module's strength number, where it puts it
-      // Medieval's numeral, drawn by core at the face's lower right (core PieceSizes.numeral, v0.192.0)
-      double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH, fr = shared() ? frameMm(u.side) * UPM : 0;
-      ccue.ui.PieceSizes.numeralOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, faceH, true);   // from the picture's corner (core v0.195.0)
+    } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the small black disc, every view (core v0.196.0; Mark, 30 Dec 2026: "let's make the existing small number icon standard")
+      double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH;
+      if (shared()) { double fr = frameMm(u.side) * UPM; ccue.ui.PieceSizes.strengthOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, UPM); }
+      else ccue.ui.PieceSizes.strengthBadge(g, n, fx + faceW, fy + faceH, UPM);   // at the front block's corner, as Napoleonics' Blocks view
     }
   }
   // ---------------------------------------------------------------- blocks standing on the tilted ground (core StandingBlocks)
@@ -1571,9 +1571,9 @@ public final class BoardCanvas extends JComponent {
     if (ViewOptions.on(Opt.STRENGTH) && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
       double faceW = frontW * 0.88, faceH = frontH * 0.88, dep = frontW * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, u.blocks, frontX - frontW / 2 + faceW, frontY - frontH / 2 + frontH * 0.12, faceH, faceH, dep);
-    } else if (ViewOptions.on(Opt.STRENGTH) && !multi()) {
-      double faceW = frontW * FACE_SHARE, faceH = frontH * FACE_SHARE;   // Medieval's numeral (core PieceSizes.numeral)
-      ccue.ui.PieceSizes.numeral(g, u.blocks, frontX - frontW / 2 + faceW / 2, frontY + frontH / 2 - faceH / 2, faceW, faceH);
+    } else if (ViewOptions.on(Opt.STRENGTH)) {   // the small black disc at the front block's corner (core v0.196.0)
+      double faceW = frontW * FACE_SHARE, faceH = frontH * FACE_SHARE;
+      ccue.ui.PieceSizes.strengthBadge(g, u.blocks, frontX - frontW / 2 + faceW, frontY + frontH / 2, faceW / BLOCK_FACE_MM);
     }
   }
 
@@ -1689,10 +1689,8 @@ public final class BoardCanvas extends JComponent {
     if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
     for (BufferedImage m : marks) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count at the front figure's bottom right (CCA UE)
-      double px = frontX + fw / 2 - 8, py = frontY + fh / 2 - 8;
-      g.setFont(new Font("SansSerif", Font.BOLD, 12));
-      g.setColor(new Color(0, 0, 0, 175)); g.fill(new Ellipse2D.Double(px - 9, py - 9, 18, 18));
-      g.setColor(Color.WHITE); drawCentred(g, String.valueOf(u.blocks), px, py + 4, 0);
+      double dd = ccue.ui.PieceSizes.STRENGTH_MM * UPM, px = frontX + fw / 2 - dd / 2, py = frontY + fh / 2 - dd / 2;
+      ccue.ui.PieceSizes.strengthDisc(g, String.valueOf(u.blocks), px, py, dd);   // the small black disc (core v0.196.0)
     }
   }
   /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its
@@ -1714,7 +1712,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
     }
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, h, false);   // from the picture's corner (core v0.195.0)
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.strengthOn(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // the small black disc (core v0.196.0)
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
