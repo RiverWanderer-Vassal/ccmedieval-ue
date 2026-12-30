@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.120: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.121: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.167.0 (e04fe06)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.168.0 (15a07ef)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.120; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.167.0 (e04fe06))
+- **Version:** 0.0.121; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.168.0 (15a07ef))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,19 +18,23 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.120
+### What is new in 0.0.121
 
 ```
-0.0.120 (30 Dec 2026) - Battle Bonus only when it applies; one window at a time at first launch; core Help and Tools
-- Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.
-- First launch opens one window at a time (core FirstRun): Quick setup, then Start here once it is closed. Start here ends in the battle: picking a starter starts it at once, a side at random against Varrobot. Starters follow core's rule (playable against the computer, never a tournament round, boxes you own; the most even first). Quick setup no longer speaks of lessons Medieval does not have. Core v0.167.0.
-- Help no longer lists commandsandcolors.net and BoardGameGeek twice: both are under Help › Community.
-- Dice animation is now a choice, as in every UE module: To the table or To the dice tray (Settings and the Display options), under Show the dice.
-- Each tour card has a tick, Don't show these in future games; the scenario tour setting gains "Never". Tours stay on for everyone until then.
-- Hover text stays up while the mouse is on the control.
-- Player Aids: the reference card's tab reads "(Community)".
-- Standards still to catch up: 10 (standards-owed.txt).
-- Help and Tools are now built by core, the same in every UE module: Help in the standard order (Rules, Scenario Page, Ask AI, Player Aids, Battle notes, Community, Submit, Report an issue, Privacy), About where the system puts it; Tools after Vassal's own entries, with the ones the module does not use hidden. Nothing is added or taken away.
+0.0.121 (30 Dec 2026) - every core standard met: Statistics tab, figures walk, version record, window fits the page
+- The window opens fitted to the Start Screen or the browser, no larger than the screen and centred on it, instead of maximised; it never shrinks a window the player made bigger. The battlefield still opens maximised once.
+- Display › Hand layout: Above the battlefield or In its own window, ticked, the same words as every UE module.
+- Privacy: the notice says tournament schedules are downloaded once a day (core v0.168.0; 11 languages).
+- Finish movement and Finish combat say how many units can still act ("Finish combat (2 can still battle)"), red with the stop sign until none can.
+- About › Credits rolls up on the About page's colours, with the Community scenarios' designers.
+- The hand is sorted as in every UE module: cards for one section (left, centre, right, fewest orders first), then cards for several sections, then the tactic cards, each by name. Power of Three keeps its own order.
+- Saves, logs and online games record the module that made the game and the oldest that can play it; an older module opening one says plainly that a newer module is needed instead of failing part-way.
+- In Figures, the figures walk and the horses gallop as they move and retreat (core Stride).
+- Units' state outlines in every UE module's colours: ordered mid-blue, moved light blue, done grey (was gold).
+- Player Aids › Statistics: the game so far side by side, live: Victory Banners, dice luck, each face thrown against expected, losses.
+- Display › Ring the dice that take effect (off by default, as every UE module): a hit ringed red, a flag yellow, only the dice that counted (no hit beyond the last block, no flags on a unit eliminated, none once ignored).
+- Core v0.168.0.
+- Every core standard met: none still to catch up.
 ```
 
 ### Materials in the module
@@ -81,7 +85,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2495, de 2495, en 2493, es 2495, fr 2495, it 2495, ja 2495, ko 2495, nl 2495, pl 2495, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2495
+**Translations (keys per language):** da 2523, de 2523, en 2522, es 2523, fr 2523, it 2523, ja 2523, ko 2523, nl 2523, pl 2523, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2523
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
