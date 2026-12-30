@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.134: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.135: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.1 (d7f499f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.3 (f760121)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.134; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.1 (d7f499f))
+- **Version:** 0.0.135; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.3 (f760121))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,14 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.134
+### What is new in 0.0.135
 
 ```
-0.0.134 (30 Dec 2026) - Leaders on blocks in the blocks view, one numeral size, Leader names on a plate (core v0.199.1)
-- In the multi-block view a Leader stands on his own 21 x 26 mm block, his portrait 1 mm inside it, at the upper left behind his unit, as Napoleonics; the unit's blocks move down and right as far as the hex allows to show him (Mark, 30 Dec 2026: "leaders with blocks approved").
-- The standard (the pennant with his head) is now a choice in every view: Settings, "Leaders as a standard (pennant)", off by default. The Figures view keeps the standard, as the art has no Leader figures.
-- The strength is Medieval's numeral at one size, 6.3 mm, in Labels, One block and the blocks view (on the front block, the front-right one when two files stand side by side); the edge banners and the Banner track show it too. Figures keep the small black disc.
-- Leader names are off by default during a game; with them on, each name is on a cream plate above his piece.
+0.0.135 (30 Dec 2026) - Leader blocks in the tilted view too, a mounted file's Leader showing, smaller name plates (core v0.199.3)
+- The tilted blocks view shows each Leader on his own block, standing with his unit (behind the two files of foot, at the back of a mounted file), unless the standard is chosen in Settings (Mark, 30 Dec 2026, 19:39).
+- A mounted file of two to four with its Leader stands in Napoleonics' echelon, flat and tilted: the Leader a row back at the left, the front blocks passing across his lower half, so his head and upper body always show.
+- Leader name plates stay at their real size and inside the Leader's own hex, smaller where they must be, so they never reach another hex's pieces (Mark, 30 Dec 2026, 19:56: "those leader label are too big").
 ```
 
 ### Materials in the module
