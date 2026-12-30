@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "特別ルール{0}：{1}",
  "ui.tour.side": "{0}：ユニット{1|other:#個}、指揮官{2|other:#人}。手札の命令カード{3|other:#枚}。",
  "ui.tourn.bye": "{0}はこのラウンドに対局がありません。",
- "ui.tourn.ccnetAsk": "commandsandcolors.net でのユーザー名（フォーラムの投稿に表示される名前）です。Discord のサインインと一緒に保存されるので、サインインしたどのコンピューターでも使えます。",
+ "ui.tourn.ccnetAsk": "commandsandcolors.net のユーザー名（フォーラムの投稿に表示される名前）。別のコンピューターでは、あなたのコードが入った参加登録の投稿から、モジュールが自動でもう一度見つけます。",
  "ui.tourn.ccnetTitle": "commandsandcolors.net での名前",
  "ui.tourn.changeCcnet": "変更…",
  "ui.tourn.checkAgain": "もう一度確認",

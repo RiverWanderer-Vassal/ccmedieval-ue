@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "Regla especial {0}: {1}",
  "ui.tour.side": "{0}: {1|one:# unidad|other:# unidades} y {2|one:# Líder|other:# Líderes}; {3|one:# carta de mando|other:# cartas de mando} en la mano.",
  "ui.tourn.bye": "{0} no tiene partida en esta ronda.",
- "ui.tourn.ccnetAsk": "Tu nombre de usuario en commandsandcolors.net, tal como aparece en tus mensajes del foro. Se guarda con tu inicio de sesión de Discord, así que te acompaña en cualquier ordenador donde inicies sesión.",
+ "ui.tourn.ccnetAsk": "Tu nombre de usuario en commandsandcolors.net, tal como aparece en tus mensajes del foro. En otro ordenador el módulo lo vuelve a encontrar por sí solo a partir de tu mensaje de inscripción, que contiene tu código.",
  "ui.tourn.ccnetTitle": "Tu nombre en commandsandcolors.net",
  "ui.tourn.changeCcnet": "Cambiar…",
  "ui.tourn.checkAgain": "Comprobar de nuevo",

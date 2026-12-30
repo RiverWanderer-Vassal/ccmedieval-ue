@@ -2377,7 +2377,7 @@
  "ui.tour.rule": "특별 규칙 {0}: {1}",
  "ui.tour.side": "{0}: 부대 {1|other:#개}, 지휘관 {2|other:#명}. 손에 명령 카드 {3|other:#장}.",
  "ui.tourn.bye": "{0}은(는) 이번 라운드에 게임이 없습니다.",
- "ui.tourn.ccnetAsk": "commandsandcolors.net의 사용자 이름(포럼 게시물에 표시되는 이름)입니다. Discord 로그인과 함께 저장되므로 로그인한 어느 컴퓨터에서나 사용됩니다.",
+ "ui.tourn.ccnetAsk": "commandsandcolors.net 사용자 이름(포럼 게시글에 표시되는 이름). 다른 컴퓨터에서는 코드가 들어 있는 참가 신청 게시글에서 모듈이 자동으로 다시 찾아냅니다.",
  "ui.tourn.ccnetTitle": "commandsandcolors.net 이름",
  "ui.tourn.changeCcnet": "변경…",
  "ui.tourn.checkAgain": "다시 확인",
