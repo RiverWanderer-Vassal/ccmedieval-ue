@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Passaggio sugli obiettivi: quanto vale ciascuno e chi lo tiene",
  "ui.opt.HOVER_SUMMARY": "Solo riepilogo: esercito, tipo di unità e forza",
  "ui.opt.LEADER_BLOCKS": "Comandanti su blocchi a grandezza piena",
+ "ui.opt.LEADER_STANDARD": "Comandanti come stendardo (pennone)",
  "ui.opt.LEADER_NAMES": "Nomi dei Generali",
  "ui.opt.LOG_POINTERS": "Mostrare i lampeggi del puntatore dell'altro giocatore scorrendo un log",
  "ui.opt.MOVE_ANIM": "Anima i movimenti esagono per esagono",

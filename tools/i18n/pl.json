@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Podpowiedź nad celami: ile każdy jest wart i kto go trzyma",
  "ui.opt.HOVER_SUMMARY": "Tylko podsumowanie: armia, typ jednostki i siła",
  "ui.opt.LEADER_BLOCKS": "Dowódcy na pełnowymiarowych blokach",
+ "ui.opt.LEADER_STANDARD": "Dowódcy jako sztandar (proporzec)",
  "ui.opt.LEADER_NAMES": "Nazwiska dowódców",
  "ui.opt.LOG_POINTERS": "Pokazuj błyski wskaźnika drugiego gracza podczas przeglądania logu",
  "ui.opt.MOVE_ANIM": "Animuj ruch heks po heksie",

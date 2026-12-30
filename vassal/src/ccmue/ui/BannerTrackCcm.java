@@ -32,7 +32,7 @@ final class BannerTrackCcm {
 
   static ccue.ui.BannerTrack.Host host(GamePanel panel, Side s) {
     return new ccue.ui.BannerTrack.Host() {
-      @Override public boolean numeral() { return BoardCanvas.shared(); }   // Labels and One block: Medieval's numeral (core v0.197.1)
+      @Override public boolean numeral() { return !BoardCanvas.figures(); }   // the numeral wherever the board shows it (core v0.199.0)   // Labels and One block: Medieval's numeral (core v0.197.1)
       Game g() { return panel.c.game(); }
       @Override public String title() { Game g = g(); return I18n.t("ui.track.title", g == null ? "" : I18n.side(g, s)); }
       @Override public Color sideColor() { return panel.board.sideColor(s); }

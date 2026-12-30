@@ -369,7 +369,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         continue;
       }
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
-      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
+      VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.pref(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
       gm.getPrefs().addOption(UI_TAB, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
@@ -406,7 +406,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     measureGraphics();   // light graphics on a slow computer: a battlefield-like drawing timed a few seconds after opening
     ViewOptions.setSaver((o, v) -> {
       if (o == ViewOptions.Opt.DICE_ON_BOARD) gm.getPrefs().setValue("ccmue.DICE_ANIMATION", diceNames[v ? 0 : 1]);
-      else gm.getPrefs().setValue("ccmue." + o.name(), v);
+      else gm.getPrefs().setValue("ccmue." + o.pref(), v);
       try { gm.getPrefs().save(); } catch (IOException ignored) { }
     });
     ccue.vassal.VassalHooks.guard("tours", () -> Tours.register(gm));

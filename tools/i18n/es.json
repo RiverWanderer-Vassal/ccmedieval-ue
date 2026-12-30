@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Pasar sobre los objetivos: cuánto vale cada uno y quién lo tiene",
  "ui.opt.HOVER_SUMMARY": "Solo resumen: ejército, tipo de unidad y fuerza",
  "ui.opt.LEADER_BLOCKS": "Líderes en bloques de tamaño completo",
+ "ui.opt.LEADER_STANDARD": "Líderes como estandarte (banderín)",
  "ui.opt.LEADER_NAMES": "Nombres de los Líderes",
  "ui.opt.LOG_POINTERS": "Mostrar los destellos del puntero del otro jugador al recorrer un registro",
  "ui.opt.MOVE_ANIM": "Animar los movimientos hexágono a hexágono",

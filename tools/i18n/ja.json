@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "目標にカーソル：価値と保持者を表示",
  "ui.opt.HOVER_SUMMARY": "概要のみ：軍、ユニット種別、戦力",
  "ui.opt.LEADER_BLOCKS": "指揮官を通常サイズのブロックで表示",
+ "ui.opt.LEADER_STANDARD": "指揮官を軍旗（ペナント）で表示",
  "ui.opt.LEADER_NAMES": "指揮官名",
  "ui.opt.LOG_POINTERS": "ログを進めるとき、相手のポインターの点滅を表示する",
  "ui.opt.MOVE_ANIM": "移動を1ヘクスずつアニメーション表示",

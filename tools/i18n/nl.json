@@ -2020,6 +2020,7 @@
  "ui.opt.HOVER_OBJECTIVES": "Zweven boven doelen: wat elk waard is en wie het houdt",
  "ui.opt.HOVER_SUMMARY": "Alleen samenvatting: leger, eenheidstype en sterkte",
  "ui.opt.LEADER_BLOCKS": "Leiders op blokken van volle grootte",
+ "ui.opt.LEADER_STANDARD": "Leiders als standaard (wimpel)",
  "ui.opt.LEADER_NAMES": "Namen van aanvoerders",
  "ui.opt.LOG_POINTERS": "De aanwijzer-flitsen van de andere speler tonen bij het doorlopen van een log",
  "ui.opt.MOVE_ANIM": "Bewegingen hex voor hex animeren",
