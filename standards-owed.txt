@@ -6,10 +6,6 @@ diceEffect.core
 handOrder.core
 endTurnCue.core
 credits.core
-tours.dontShow
 stride.core
-community.label
 launch.fit
-tooltip.stays
-diceAnim.words
 handLayout.words
