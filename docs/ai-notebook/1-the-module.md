@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.122: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.123: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.173.0 (23abf3f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.177.2 (2f808e2)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.122; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.173.0 (23abf3f))
+- **Version:** 0.0.123; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.177.2 (2f808e2))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,15 +18,16 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.122
+### What is new in 0.0.123
 
 ```
-0.0.122 (30 Dec 2026) - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
-- Buttons in the prompt strip keep their places from one press to the next: a tour's Back, Next and Start game / End tour, and the answers to a run of the game's questions, sit at the strip's end, the way on nearest it; a button that does not apply at a step stays greyed in its place, never hidden. On a tour's last page Next stays greyed, so pressing Next twice never starts the game or ends the tour (the scenario browser's tours too).
-- The prompt strip runs across the top of the window, above the army bars (with the battlefield in its own window, at the top of that window).
-- Settings in four tabs, the same in every UE module: Game Display, Game Manual, Game Setup and Game System (11 languages).
-- Tools › Make a Game Report… and the Start Screen's Browse scenarios, the same words as every UE module.
-- Messages in the chat start "CCMue:".
+0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
+- Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),
+  that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information
+  Commissioner's Office. In all 11 languages (Mark, 30 Dec 2026).
+- Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
+- The game-over window has a Log result… button that opens the battle's page on commandsandcolors.net, greyed when the game is already logged there, the battle has no page or the site can't be reached. The sides are tagged Top Army and Bottom Army as the site names them, with a "Luck better than this share of games" row and a "Bonus combat dice used" row (Battle Bonus and Shower Shooting), and a line under the heading on how the battle went (core v0.177.0).
+- Answers keep their places through a whole run of questions even when their counts change ("Ignore 2 flags" becoming "Ignore 1 flag"), and in the bubble beside the unit too (core v0.174.0 and v0.176.0).
 ```
 
 ### Materials in the module
@@ -77,7 +78,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2528, de 2528, en 2527, es 2528, fr 2528, it 2528, ja 2528, ko 2528, nl 2528, pl 2528, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2528
+**Translations (keys per language):** da 2593, de 2593, en 2527, es 2593, fr 2593, it 2593, ja 2593, ko 2593, nl 2593, pl 2593, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2593
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
