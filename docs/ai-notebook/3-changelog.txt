@@ -2,6 +2,9 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.133 (30 Dec 2026) - Blocks view: every label 1 mm inside its block, as Napoleonics (core v0.198.1)
+- In the multi-block view, flat and tilted, each block's label fills its face less 1 mm of the block's colour on every side, with no outline, as Napoleonics (Mark, 30 Dec 2026: "do check the other games' multi block formats for consistency with CCN"). The classic art's frames ran from 0.8 to 1.2 mm, and some Crusader stickers sat off centre; all are now even.
+
 0.0.132 (30 Dec 2026) - One block: the label fills the block less 1 mm (core v0.198.0)
 - In the One block view each block is drawn in its army's colour, and its label fills the face with a 1 mm margin all round, at real scale, and no outline: the block's colour is the margin (Mark, 30 Dec 2026: "labels should fill the block with a standard margin - there is no required for the label outline in this case, the margin should be real-scale 1mm around"). The same for a Leader's tall block: his portrait fills it, trimmed evenly at the sides.
 - The Labels view is unchanged.
