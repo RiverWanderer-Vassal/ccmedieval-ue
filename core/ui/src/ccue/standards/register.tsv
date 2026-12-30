@@ -66,3 +66,7 @@ logResult.luck	Log the result on commandsandcolors.net: each side's dice for "Lu
 browser.mapFit	Scenario browser: the map as large as it can be (core BrowserMapFit divides the middle column)	code	BrowserMapFit\b	v0.178.0
 cards.sizes	Cards at Napoleonics' sizes: the hand column and the In Play card sized by core CardSizes	code	CardSizes\.	v0.179.0
 pieces.trueSize	Pieces at true size: board units a millimetre from the printed hex (core TrueSize)	code	TrueSize\.	v0.179.0
+handWindow.core	The hand window names whose hand it is (core HandWindow: "<army> hand" title, army-colour band, no panel)	code	HandWindow\.	v0.180.0
+backReset.core	Back and Reset in the prompt strip (core BackReset; no Un-order buttons)	code	BackReset\.add\(	v0.180.0
+backReset.noUnorder	Back and Reset in the prompt strip: no "Un-order <unit>" buttons	no-text	(?m)^Un-order \{0\}$	v0.180.0
+doubleClick.core	Clicks: a double-click ends the phase (core DoubleClick)	code	DoubleClick\.judge\(	v0.180.0

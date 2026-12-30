@@ -1062,7 +1062,7 @@ public final class GamePanel extends JPanel {
           if (sc.scoutAlternative()) button(I18n.t("ui.panel.asScout"), () -> { selectedCard = null; act(new Action(Action.Type.PLAY_CARD, sc.name(), "SCOUT")); }, g.scoutOnly(sc) ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL);
           button(I18n.t("ui.panel.cancel"), () -> { selectedCard = null; refresh(); }, ccue.ui.PromptKit.Role.DECLINE);
         }
-        else if (flashText == null && g.solo == null) promptText.setText(I18n.t("ui.panel.playCardHint"));   // (solo: the Fate Die's own words stay) said once (Mark, 29 Dec 2026)
+        else { if (flashText == null && g.solo == null) promptText.setText(I18n.t("ui.panel.playCardHint")); backReset(); }   // (solo: the Fate Die's own words stay) said once (Mark, 29 Dec 2026); a card waiting for its choice has Cancel only
         break;
       case SOLO_FLIP:   // CDG Solo System: the slots with a face-down card (a click on the card does the same)
         for (String sl : d.options) button(I18n.t("ui.panel.soloFlipSlot", sl), () -> act(new Action(Action.Type.CHOOSE_CARD, sl)), ccue.ui.PromptKit.Role.GO);
@@ -1119,6 +1119,7 @@ public final class GamePanel extends JPanel {
         cardAhead(g, d);
         int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
         button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), ccue.ui.PromptKit.Role.GO).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
+        backReset();
         if (d.options.contains("ORDER_LEADER")) tile("ORDER_LEADER", 0, null).addActionListener(e -> orderLeader());   // BYZ04
         if (d.options.contains("RALLY_ON_LEADER")) tile("RALLY_ON_LEADER", 0, null).addActionListener(e -> rallyOnLeader());
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
@@ -1136,7 +1137,7 @@ public final class GamePanel extends JPanel {
         cardAhead(g, d);
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
         endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftMove", d.pieces.size()).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
-        if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
+        backReset();
         if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
         if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, ccue.ui.PromptKit.Role.OPTIONAL); }
@@ -1149,7 +1150,7 @@ public final class GamePanel extends JPanel {
           if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
         if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
         if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
-        if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
+        backReset();
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));
           if (board.selected != null && board.selected != id) continue;
@@ -1291,6 +1292,20 @@ public final class GamePanel extends JPanel {
   }
   /** A prompt button with its role (core PromptKit: Go, Optional, Decline, Costly) and an optional picture. */
   JButton button(String s, Runnable r, ccue.ui.PromptKit.Role role) { return button(s, r, role, null); }
+  /** Reset then ◀ Back in the strip while ordering, moving, battling or choosing a card (core BackReset, standards "Back
+   *  and Reset"; Mark, 30 Dec 2026: "the unorder buttons are not helpful. Look for the Back / Reset button approach used
+   *  by CCN. Make it core", then "back-reset. approved."). The Un-order buttons are gone: a second click on an ordered
+   *  unit still takes its order back. */
+  void backReset() { ccue.ui.BackReset.add(backHost, I18n::t, (s, r) -> button(s, r, ccue.ui.PromptKit.Role.DECLINE), this::refresh); }
+  final ccue.ui.BackReset.Host backHost = new ccue.ui.BackReset.Host() {
+    public int size() { Game g = c.game(); return g == null ? 0 : g.historySize(); }
+    public Object stepKey(int i) { return GamePanel.stepKey(c.game(), i); }
+    public Object nowKey() { Game g = c.game(); return g.turn() + ":" + g.phase(); }
+    public boolean revealed(int i) { return c.game().stepRevealed(i); }
+    public boolean canUndo() { Game g = c.game(); return g != null && g.historySize() > 1 && !g.lastStepRevealed() && !g.touchMove() && !c.replayingLog() && !c.isObserver(); }
+    public void undo() { c.requestUndo(); }
+    public String undoWhyNot() { Game g = c.game(); return g != null && g.touchMove() ? I18n.t("ui.panel.noUndoTouch") : null; }
+  };
   JButton button(String s, Runnable r, ccue.ui.PromptKit.Role role, Icon icon) {
     JButton b = ccue.ui.PromptKit.button(s, role, icon, r);
     promptButtons.add(b);
@@ -1670,6 +1685,10 @@ public final class GamePanel extends JPanel {
       rects.clear(); cards.clear(); howRects.clear(); slotOf.clear(); upOf.clear();
       Game g = c.game(); if (g == null) { gr.dispose(); return; }
       Side s = handSide();
+      boolean inWin = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin;
+      // its own window: the title names whose hand it is and a band of that army's colour runs inside the edge, no
+      // heading box beside the cards (core HandWindow; Mark, 30 Dec 2026: "French hand (not French: cards). ok.")
+      if (inWin) ccue.ui.HandWindow.show(handWin, (JComponent) handWin.getContentPane(), I18n::t, I18n.side(g, s), board.sideColor(s));
       if (g.solo != null && g.solo.mode == Solo.Mode.CDG && g.solo.display.get(s) != null) { k = 1; off = 0; paintDisplay(gr, g, s); gr.dispose(); return; }
       List<Card> h = g.hand(s);
       if (g.solo == null || g.solo.mode != Solo.Mode.PO3) h = ccue.engine.HandOrder.sort(h, GamePanel::handOrderCard);   // one order for every hand (core HandOrder); Power of Three keeps its own (cards by place)
@@ -1678,19 +1697,22 @@ public final class GamePanel extends JPanel {
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
       boolean fromBottom = s == (board.flipped ? Side.TOP : Side.BOTTOM);
-      k = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0))
+      k = inWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0))
           : ccue.ui.CardSizes.columnCardW(getWidth(), getHeight(), CW, CH, 2.3, 96) / (double) CW;   // docked: cards fill the column's width (core CardSizes, as CCN)
       off = k > 1 ? (getWidth() - W * k) / 2 : 0;
       if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
       int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
-      int headY = fromBottom ? H - 6 - 34 : y;
-      gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
-      gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
-      drawFit(gr, I18n.side(g, s), headY + 15);
-      gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
-      drawFit(gr, g.solo != null ? I18n.t("ui.panel.po3Command", g.solo.level.get(s)) : I18n.t("ui.panel.handCount", h.size()), headY + 29);
-      y += 42;
-      int avail = H - y - 6 - 42;
+      int hd = inWin ? 0 : 42;   // the heading box: in the column only
+      if (!inWin) {
+        int headY = fromBottom ? H - 6 - 34 : y;
+        gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
+        gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
+        drawFit(gr, I18n.side(g, s), headY + 15);
+        gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        drawFit(gr, g.solo != null ? I18n.t("ui.panel.po3Command", g.solo.level.get(s)) : I18n.t("ui.panel.handCount", h.size()), headY + 29);
+      }
+      y += hd;
+      int avail = H - y - 6 - hd;
       int n = h.size();
       List<Boolean> ups = new ArrayList<>(); for (int j = 0; j < n; j++) ups.add(shown(g, s, h.get(j), j));
       boolean anyUp = ups.contains(Boolean.TRUE);
@@ -1698,7 +1720,7 @@ public final class GamePanel extends JPanel {
       List<Rectangle> pos = new ArrayList<>();
       for (int k = 0; k < n; k++) {
         Card cd = h.get(k);
-        int cy = fromBottom ? H - 42 - CH - k * step : y + k * step;
+        int cy = fromBottom ? H - (inWin ? 6 : 42) - CH - k * step : y + k * step;
         pos.add(new Rectangle(x + (cd == selectedCard ? RAISE : 0), cy, CW, CH));   // raised: out of the hand towards the battlefield
       }
       for (int j = 0; j < n; j++) {
