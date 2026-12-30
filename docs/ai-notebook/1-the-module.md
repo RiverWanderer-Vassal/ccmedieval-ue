@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.118: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.119: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.161.0 (40f84ee)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.166.0 (2ac42e1)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.118; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.161.0 (40f84ee))
+- **Version:** 0.0.119; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.166.0 (2ac42e1))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,17 +18,30 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.118
+### What is new in 0.0.119
 
 ```
-0.0.118 (30 Dec 2026) - GMT view for every battle; tournaments as a grouping
-- Scenario browser, GMT view: every battle is now drawn as GMT's printed setup maps draw one, Wars of the Roses and Community battles included: white hexes on a tan frame, the terrain, each unit's sticker with its type code (MBC, HBC for mounted bows), each Leader's portrait with his name in italic, the place names, the dashed section lines and the armies' ribbons (Mark 30 Dec 2026). The printed maps are no longer carried in the module, so it is about 14 MB smaller.
-- Privacy: the full details now match the summary (rolls kept 12 months, checked from the Dice record, no names shown), and the note under the start button just says "This game uses online dice."
-- Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
-- A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
-- A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
-- Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
-- Core v0.161.0 (setup maps drawn with core SheetMap). Texts in all 11 languages.
+0.0.119 (30 Dec 2026) - A smoother first battle; solo with CDG Solo and Power of Three
+- Start Screen and scenario browser: no toolbar, Vassal buttons or chat until the battle is on the board, as in Napoleonics.
+- Start here: the three starter battles are now Decimum (Phase 2), Decimum (Final Phase) and Melebasa, all close to even on commandsandcolors.net's results. Callinicum (Phase 2) was 85% to 15%.
+- Start here: the hint window sits over the corner of the battle log, not over the cards in play.
+- Quick setup no longer promises a lesson (Medieval has none yet): it says Start here gives the rule book, the Player Aids and a small battle with hints.
+- The title line reads "Ultimate Edition for Vassal · v…".
+- Tools: Play online… and Resync are gone (the browser's Join an open game… and Tools › Find an opponent… cover playing online); Claim the game is greyed, not hidden, when it doesn't apply.
+- Game logs name Varrobot's side "Varrobot", not "Open".
+- Wars of the Roses: King Henry VI's Royalty marker is half the size it was, about a Napoleonics square marker, and lies wholly inside his hex (lower left), in every piece view, flat or tilted, alone or with a unit; Queen Margaret's too (Mark 30 Dec 2026).
+- King Henry's hex: as he counts as a normal leader, no other leader of either side may enter it, alone or with a unit; a unit without a leader may (Mark 30 Dec 2026, "sauce for the goose"). New games only: games already under way and old logs play as before. The battles' rules say so as the module's reading.
+- Scenario browser: the number beside each battle is its year (1455 for "22 May 1455"), not the day of the month; ranges, "c." and BC dates read right, and the six Gothic War battles that had no date now have one. Codes such as WOTR12 show whole.
+- Quick setup: three texts no longer stop at "Change any of it later in": they end "…in Settings, or run this again from the Start Screen." A build check now refuses any text cut off with a trailing space.
+- Core's register of standards is checked at every build: 15 still to catch up, listed in standards-owed.txt (the pre-game bar and the title line now pass).
+- GMT view: a Leader's name finds a clear place before it covers a unit's code, and a name shared by a row of hexes (Exit) is printed once.
+- Tournaments stay under Group by › 🏆 Tournament, never mixed into the other groupings; each is a heading you can open and close, and the grouping opens at your current round.
+- On another computer, your commandsandcolors.net name for a tournament is found again by itself from your sign-up post (it holds your code), and the module checks by itself when you open the tournament, sign in or enter a name: Check again is only for a post made since.
+- Core v0.166.0: the tournament part (who you are, sign-up checks, the bar above the preview) now comes from core, unchanged for players. Texts in all 11 languages.
+- Playing both sides yourself, the scenario chooser now offers three ways to handle the two hands (Solo, against a person): Open hands as before; GMT's CDG Solo System with the Commands & Colors: Medieval playsheet (Pack 2, Ken Kuhn); and Richard Borg's Power of Three.
+- CDG Solo System: each side's cards lie in slots A to E under its army, A and B face up, with second cards in slots by the Command difference. The Fate Die is rolled at the start of every turn and only the cards it allows can be played (the lowest order count where the die says so). A face-down card can be turned up in the slots it names, the played slot is refilled face down, and when all five are face up and none can be played, the top card of the deck is played instead. !! lets the other side use one Inspired Action token that turn; otherwise it uses none in your turns. Ambush and First Strike can be played out of turn only if face up. Losing cards lowers the Max Hand Size. The playsheet's notes for Decimum and Solachon are followed (Solachon's Cards Remaining table included).
+- Power of Three: each side holds three cards it has not seen until its own turn; play one, keep one, the rest are discarded and two are drawn (three after a Scout). There is no published Power of Three for Medieval: this follows the Napoleonics rules and is unofficial.
+- Help › Rules links the CDG Solo System rules, the Pack 2 playsheet and the Power of Three rules on GMT's site.
 ```
 
 ### Materials in the module
@@ -79,7 +92,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2453, de 2453, en 2453, es 2453, fr 2453, it 2453, ja 2453, ko 2453, nl 2453, pl 2453, scen_da 1439, scen_de 1439, scen_es 1439, scen_fr 1439, scen_it 1439, scen_ja 1439, scen_ko 1439, scen_nl 1439, scen_pl 1439, scen_zh 1439, zh 2453
+**Translations (keys per language):** da 2487, de 2487, en 2487, es 2487, fr 2487, it 2487, ja 2487, ko 2487, nl 2487, pl 2487, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2487
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
