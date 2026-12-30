@@ -228,6 +228,17 @@ public final class BoardCanvas extends JComponent {
     return new Point2D.Double(a.getX() + (b.getX() - a.getX()) * f, a.getY() + (b.getY() - a.getY()) * f);
   }
 
+  /** A moving piece's stride (core ccue.ui.Stride, standard "Figures walk"; Mark, 3 Dec 2026): {hexes covered, eased as
+   *  it is drawn; the route's hexes}, or null when it is not moving. */
+  double[] strideAt(int id) {
+    Object[] m = moving.get(id); if (m == null) return null;
+    int hexes = Math.max(1, ((List<?>) m[0]).size() - 1);
+    double t = (ccue.show.Clock.now() - (Long) m[1]) / (double) HEX_MS;
+    if (t <= 0) return null;
+    return new double[] { ccue.ui.Stride.travelled(t, hexes), hexes };
+  }
+  /** How a unit's figures go: foot, or horse (mounted units and Leaders). */
+  static ccue.ui.Stride.Gait gait(Piece u) { return u.isLeader() || u.kind.mounted() ? ccue.ui.Stride.Gait.HORSE : ccue.ui.Stride.Gait.FOOT; }
   /** Delayed combat animations still to start. */
   int pendingAnims;
   /** Something is still being animated (moves, combat volleys, lost blocks): the battlefield must not be turned yet. */
@@ -1340,8 +1351,12 @@ public final class BoardCanvas extends JComponent {
     Arc2D front = new Arc2D.Double(c0.getX() - w / 2, c0.getY() - hgt / 2, w, hgt, 180, 180, Arc2D.OPEN);
     boolean cand = d != null && d.pieces.contains(p.id) && c.canAct(d.side) && ViewOptions.on(Opt.ORDER_HINTS);
     boolean sel = selected != null && selected == p.id;
-    if (p.ordered || p.detached) {   // gold while it has something left to do this turn, grey once done (as CCN; Mark, 29 Dec 2026)
-      g.setColor(spentShown(p) ? new Color(150, 150, 150) : new Color(255, 205, 60)); g.setStroke(new BasicStroke(4.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front);
+    if (p.ordered || p.detached) {   // the unit's state in core UnitStates' colours: ordered mid-blue, moved light blue, done grey (Mark, 29 Dec 2026)
+      ccue.ui.UnitStates.State st = ccue.ui.UnitStates.done(true, spentShown(p), false) ? ccue.ui.UnitStates.State.DONE : p.moved > 0 ? ccue.ui.UnitStates.State.MOVED : ccue.ui.UnitStates.State.ORDERED;
+      float[] dash = ccue.ui.UnitStates.dash(st, false);
+      g.setColor(ccue.ui.UnitStates.colour(st));
+      g.setStroke(dash == null ? new BasicStroke(ccue.ui.UnitStates.width(st, false), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND) : new BasicStroke(ccue.ui.UnitStates.width(st, false), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, dash, 0));
+      g.draw(front);
     }
     if (cand && !p.ordered) { g.setColor(new Color(255, 255, 255, 230)); g.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1, new float[] { 8, 5 }, 0)); g.draw(front); }
     if (sel) { g.setColor(new Color(255, 250, 120)); g.setStroke(new BasicStroke(6.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
@@ -1528,10 +1543,12 @@ public final class BoardCanvas extends JComponent {
     Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
     g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     double frontX = Double.NaN, frontY = 0;
+    double[] st = strideAt(u.id); ccue.ui.Stride.Gait gait = gait(u);
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1], x = bx - fw / 2, y = by - fh / 2;
       edges.before(g, fig, x, y, fw, fh);
-      g.drawImage(fig, (int) Math.round(x), (int) Math.round(y), (int) Math.round(fw), (int) Math.round(fh), null);
+      if (st != null) ccue.ui.Stride.draw(g, fig, x, y, fw, fh, gait, st[0], st[1], gait == ccue.ui.Stride.Gait.HORSE ? (o[0] + o[1]) / (R * 3) : 0);   // striding while it moves (core Stride)
+      else g.drawImage(fig, (int) Math.round(x), (int) Math.round(y), (int) Math.round(fw), (int) Math.round(fh), null);
       edges.after(fig, x, y, fw, fh);
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
