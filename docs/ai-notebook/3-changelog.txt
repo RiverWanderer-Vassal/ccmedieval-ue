@@ -2,6 +2,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.137 (30 Dec 2026) - No shadows under blocks in the flat views, a narrower game-over window (core v0.199.7)
+- The flat block views draw no shadow under a block, as Napoleonics; the tilted view keeps each block's own shadow (Mark, 30 Dec 2026: "the shadow under the blocks is being cast both forward (in front of the base of the blocks) and behind").
+- The game-over window opens about 770 pixels wide: the lines under its heading wrap (Mark: "how on earth did we end up with such a wide (default??) window").
+- Mac build tools from core (no javac stub hang; vassal-lib.sh runs in the Mac's bash).
+
 0.0.136 (30 Dec 2026) - Plain blocks in the flat blocks view, Leader portraits filling their block (core v0.199.3)
 - The flat blocks view draws each block plain in its colour with its label 1 mm inside the face, like the Leader's block and the One block view, instead of the classic art's block with its own frame (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look").
 - A Leader's portrait fills his block less 1 mm, without the classic art's top band (Mark: "label should be scaled to block and with no outline border of its own"), in every block view.
