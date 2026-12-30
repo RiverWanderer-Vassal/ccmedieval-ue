@@ -149,6 +149,7 @@ final class Moves {
   }
   static boolean enterable(Game g, Piece p, Hex h) {
     if (!g.board.onBoard(h)) return false;
+    if (g.royalBars(p, h)) return false;   // King Henry VI's hex: no other leader, of either side
     if (fleet(g, p)) return g.board.terrain(h) == Terrain.RIVER;   // the fleet keeps to the river
     if (wall(g, h)) {   // scalable walls: never cavalry or siege engines; gates do not stop foot climbing the walls
       if (!p.isLeader() && (p.kind.mounted() || p.kind == Kind.ART)) return false;

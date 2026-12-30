@@ -8,6 +8,10 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - The title line reads "Ultimate Edition for Vassal · v…".
 - Tools: Play online… and Resync are gone (the browser's Join an open game… and Tools › Find an opponent… cover playing online); Claim the game is greyed, not hidden, when it doesn't apply.
 - Game logs name Varrobot's side "Varrobot", not "Open".
+- Wars of the Roses: King Henry VI's Royalty marker is half the size it was, about a Napoleonics square marker, and lies wholly inside his hex (lower left), in every piece view, flat or tilted, alone or with a unit; Queen Margaret's too (Mark 30 Dec 2026).
+- King Henry's hex: as he counts as a normal leader, no other leader of either side may enter it, alone or with a unit; a unit without a leader may (Mark 30 Dec 2026, "sauce for the goose"). New games only: games already under way and old logs play as before. The battles' rules say so as the module's reading.
+- Scenario browser: the number beside each battle is its year (1455 for "22 May 1455"), not the day of the month; ranges, "c." and BC dates read right, and the six Gothic War battles that had no date now have one. Codes such as WOTR12 show whole.
+- Quick setup: three texts no longer stop at "Change any of it later in": they end "…in Settings, or run this again from the Start Screen." A build check now refuses any text cut off with a trailing space.
 - GMT view: a Leader's name finds a clear place before it covers a unit's code, and a name shared by a row of hexes (Exit) is printed once.
 - Tournaments stay under Group by › 🏆 Tournament, never mixed into the other groupings; each is a heading you can open and close, and the grouping opens at your current round.
 - On another computer, your commandsandcolors.net name for a tournament is found again by itself from your sign-up post (it holds your code), and the module checks by itself when you open the tournament, sign in or enter a name: Check again is only for a post made since.

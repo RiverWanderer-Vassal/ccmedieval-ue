@@ -237,6 +237,7 @@ public final class Game {
     o.add("FS_PAUSE");   // games from 0.0.6: the First Strike pause keeps hands hidden
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.98: the fewest free flags that save blocks (Mark's ruling; was AUTO_IGNORE from 0.0.69)
     o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
+    o.add(ROYAL_ALONE);  // games from 0.0.119: no other leader in King Henry VI's hex (Mark, 30 Dec 2026)
     o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
     return new Action(Action.Type.CONCEDE, a.toArray(new String[0]));
@@ -439,6 +440,15 @@ public final class Game {
   public Piece leaderAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.isLeader() && !p.royal && h.equals(p.hex)) return p; return null; }
   /** Wars of the Roses: the royal (King Henry VI) in this hex, or null. He is never ordered, attacked or removed, and
    *  either side's units may stand in his hex; he blocks sight and bolsters his own side's unit there like a leader. */
+  /** Wars of the Roses, games from 0.0.119: King Henry VI is "otherwise treated as a normal leader", so no other leader
+   *  may share his hex, Lancastrian or Yorkist (Mark, 30 Dec 2026: "sauce for the goose"): not by moving, joining,
+   *  evading, retreating or entering, nor with a unit he is attached to. A unit without a leader may enter. */
+  public static final String ROYAL_ALONE = "ROYAL_ALONE";
+  public boolean royalBars(Piece p, Hex h) {
+    if (h == null || h.equals(p.hex) || !option(ROYAL_ALONE)) return false;
+    Piece k = royalAt(h);
+    return k != null && k != p && (p.isLeader() || attachedLeader(p) != null);
+  }
   public Piece royalAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && p.royal && h.equals(p.hex)) return p; return null; }
   public boolean occupied(Hex h) { return unitAt(h) != null || leaderAt(h) != null; }
   public Piece attachedLeader(Piece unit) { return unit.hex == null || unit.isLeader() ? null : leaderAt(unit.hex); }
