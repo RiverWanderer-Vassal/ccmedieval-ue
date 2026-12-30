@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.128: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.129: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.193.0 (eb62bfb)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.195.0 (6345b11)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.128; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.193.0 (eb62bfb))
+- **Version:** 0.0.129; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.195.0 (6345b11))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,13 +18,19 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.128
+### What is new in 0.0.129
 
 ```
-0.0.128 (30 Dec 2026) - Labels and one block at the sizes shared by every game (core v0.193.0)
-- In the Labels and One block views every piece is drawn at the size shared by all the UE games: foot 21 mm, mounted 24 mm, a Leader on a tall 18 x 22 mm block with his portrait filling it (core v0.192.0). The unit, its Leader and the strength fit in one hex: the Leader stands in front at the upper left, the unit to the right and lower. The multi-block and Figures views keep their true sizes.
-- The strength is Medieval's own numeral, black with a white edge at the lower right, drawn by core in the Labels view too.
-- The chat's own window has the system's minimise button, and the docked chat's button is drawn like it (core v0.193.0).
+0.0.129 (30 Dec 2026) - Labels and one block at GMT's block sizes, the Leader behind his unit (core v0.195.0)
+- In the Labels and One block views every piece has GMT's own block size: foot 16 mm, mounted 21 mm, a Leader on a tall 21 x 26 mm block (core v0.195.0). The Leader now stands behind his unit at its upper right, with most of him showing; the unit is in front, lower and to the left. A unit alone stands in the middle of its hex.
+- A Leader's tall block has a frame as wide as his army's unit frames, and his name is above the pieces.
+- A banner marker (Norse Invasions) is a flat 13 mm marker at the upper left of its hex, clear of the unit and its Leader. With both a Leader and King Henry in a hex, the King takes that place.
+- The strength numeral sits the same distance from the picture's lower right corner as in the other games.
+- Clicking the part of the Leader that shows behind his unit picks the Leader.
+- A Match has one set of tie-breaks for both players: those ticked by whoever starts it. They are fixed when it begins, and the Match window shows the same ones to both.
+- If they differ from the standard tie-break (blocks lost only), both players are told before the start: the starter above the Match button, the opponent in the question they agree to, or in a window when they open a turn-based Match.
+- A Match already under way is decided as it was going to be.
+- Varrobot looks harder before a card that could end the game: when one of its trial play-outs wins or loses the battle, it plays its two best choices out 24 more times each before picking (51.5% against the bot without it over 2,936 test games).
 ```
 
 ### Materials in the module
