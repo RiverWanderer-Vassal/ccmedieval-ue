@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.139: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.140: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.8 (dca13a7)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.139; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.140; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.8 (dca13a7))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,13 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.139
+### What is new in 0.0.140
 
 ```
-0.0.139 (30 Dec 2026) - Flat blocks spaced like the mounted file, no shadow in the flat views, how the game was won
-- In the flat blocks view each row back steps as a mounted file with its Leader does (a third of the block's face to the right, a little more back), so more of the blocks behind shows; foot two up and single files alike (Mark, 30 Dec 2026: "use the cavalry as the model and adjust the foot one accordingly").
-- The flat views cast no shadow under the blocks; the tilted 3D view keeps each block's shadow from its back right corner with the same spacing (Mark: "bottom row shows the spacing and shadow desired for 3d mod").
-- The game-over window's first line says how it was won when the last round brought three or more banners, or an enemy Leader was taken; otherwise the log's closing line.
+0.0.140 (30 Dec 2026) - Each command card follows its own printed wording
+- A card that prints a plain "Or order one unit of your choice" now offers it at any time, with the button "Order 1 unit of your choice": the four Leadership cards (Left, Center, Right and Any Section; the rule book leaves it off Any, the card prints it) and Fire and Close. With a Leadership card it means no Inspired Leadership Action, and the side still gains its token at the end of the turn. Before, they offered it only when the side had no leader in reach or no units with ranged weapons (Mark, 30 Dec 2026: "only if printed on the card as an option and fully compliant with the cards wording").
+- Cards that print "If you do not have any ..., order 1 unit of your choice" (Order Light, Medium and Heavy Troops, Mounted Charge, Double Time, Foot Onslaught, Darken the Sky, Move Fire Move, Leaders) offer it only when the side has none of those units on the whole battlefield, as before. Cards that print no such choice offer none.
+- Varrobot takes the card's own choice when the card's usual orders would do nothing worthwhile. New games only: games begun in earlier versions play on as they were.
 ```
 
 ### Materials in the module
@@ -75,7 +75,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2614, de 2614, en 2535, es 2614, fr 2614, it 2614, ja 2614, ko 2614, nl 2614, pl 2614, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2614
+**Translations (keys per language):** da 2618, de 2618, en 2539, es 2618, fr 2618, it 2618, ja 2618, ko 2618, nl 2618, pl 2618, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2618
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
