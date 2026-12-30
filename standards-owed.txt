@@ -1,1 +1,2 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
+browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"

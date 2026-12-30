@@ -35,7 +35,7 @@ final class EndOfGame implements GameOver.Host {
 
   void prefs(GameModule gm, String tab) {
     for (MatchScore.Tie t : MatchScore.Tie.values()) {
-      VASSAL.configure.BooleanConfigurer b = new VASSAL.configure.BooleanConfigurer("ccmue.MATCH_TIE_" + t.name(), text(t == MatchScore.Tie.LEADERS ? "ui.flow.tie.LEADERS_ONLY" : "ui.flow.tie." + t.name()), Boolean.TRUE);
+      VASSAL.configure.BooleanConfigurer b = new VASSAL.configure.BooleanConfigurer("ccmue.MATCH_BY_" + t.name(), GameOver.tieLabel(I18n::t, t, false), t.standard());   // Mark, 30 Dec 2026: total banners over both games, then blocks lost, are the accepted defaults; the others offered, off, under review. MATCH_BY_ (MATCH_TIE_ before): Vassal saves every setting at its first save, so new defaults need a new name
       gm.getPrefs().addOption(tab, b); ties.put(t, b);
     }
     GameFiles.log = () -> AutoLog.current;
@@ -141,7 +141,7 @@ final class EndOfGame implements GameOver.Host {
   @Override public Collection<String> options() { return m.game == null ? Collections.emptySet() : m.game.options(); }
   @Override public boolean canStart() { return !Edition.GUEST; }
   @Override public boolean busy() { return m.panel != null && m.panel.board().busy(); }
-  @Override public boolean tie(MatchScore.Tie t) { VASSAL.configure.BooleanConfigurer b = ties.get(t); return b == null || Boolean.TRUE.equals(b.booleanValue()); }
+  @Override public boolean tie(MatchScore.Tie t) { VASSAL.configure.BooleanConfigurer b = ties.get(t); return b == null ? t.standard() : Boolean.TRUE.equals(b.booleanValue()); }
   @Override public void setTie(MatchScore.Tie t, boolean on) { VASSAL.configure.BooleanConfigurer b = ties.get(t); if (b != null) b.setValue(on); }
 
   /** Play again, Swap sides, or the next game of a Match: the same battle with the same choices, started at once. */
