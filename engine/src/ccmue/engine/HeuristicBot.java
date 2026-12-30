@@ -357,6 +357,11 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       else v = unitPotential(g, p);
       if (v > bv) { bv = v; best = p; }
     }
+    if (d.options.contains("ONE_UNIT") && (best == null || bv < 0.05)) {   // the card's printed "Or order one unit of your choice"
+      double any = -1e9;
+      for (Piece p : g.units(g.active)) if (p.hex != null && !p.ordered) any = Math.max(any, unitPotential(g, p));
+      if (any >= 0.05) { reason = String.format(Locale.ROOT, "orders 1 unit of its choice instead (potential %.1f)", any); return new Action(Action.Type.SPEND, "ONE_UNIT"); }
+    }
     if (best == null || bv < 0.05) { reason = "orders done"; return new Action(Action.Type.ORDERS_DONE); }
     reason = String.format(Locale.ROOT, "orders %s (potential %.1f)", label(best), bv);
     return new Action(Action.Type.ORDER, String.valueOf(best.id));

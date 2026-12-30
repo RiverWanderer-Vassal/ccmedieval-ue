@@ -1126,6 +1126,9 @@ public final class GamePanel extends JPanel {
         if (d.options.contains("RALLY_ON_LEADER")) tile("RALLY_ON_LEADER", 0, null).addActionListener(e -> rallyOnLeader());
         for (String o : d.spent) if (o.equals("ORDER_LEADER") || o.equals("RALLY_ON_LEADER")) tokenSpent(tile(o, 0, null));
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
+        if (d.options.contains("ONE_UNIT"))   // the card's printed plain "Or order one unit of your choice" (games from 0.0.140)
+          button(I18n.t("ui.panel.oneUnit"), () -> act(new Action(Action.Type.SPEND, "ONE_UNIT")), ccue.ui.PromptKit.Role.OPTIONAL, cardIcon(g.effectiveCard()))
+            .setToolTipText(I18n.t(g.effectiveCard() != null && g.effectiveCard().group == Card.Group.LEADERSHIP ? "ui.panel.oneUnitTipLeadership" : "ui.panel.oneUnitTip"));
         if (d.options.contains("RELEASE")) button(I18n.t("ui.panel.release"), () -> act(new Action(Action.Type.SPEND, "RELEASE")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(2)).setToolTipText(I18n.t("ui.panel.releaseTip"));   // JB01
         for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
           String[] w = o.split(":"); Card dc = Card.valueOf(w[2]);

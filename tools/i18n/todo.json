@@ -1,0 +1,6 @@
+{
+ "log.oneUnitTaken": "{0} uses {1} to order 1 unit of their choice.",
+ "ui.panel.oneUnit": "Order 1 unit of your choice",
+ "ui.panel.oneUnitTip": "The card's own alternative: order any 1 unit instead.",
+ "ui.panel.oneUnitTipLeadership": "The card's own alternative: order any 1 unit instead. No Inspired Leadership Action with it; you still gain a token."
+}

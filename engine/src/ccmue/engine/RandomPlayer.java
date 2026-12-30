@@ -54,6 +54,7 @@ public final class RandomPlayer {
           List<Piece> cs = Orders.campHosts(g);
           return new Action(Action.Type.SPEND, "CAMP", String.valueOf(cs.get(r.nextInt(cs.size())).id));
         }
+        if (d.options.contains("ONE_UNIT") && r.nextInt(4) == 0) return new Action(Action.Type.SPEND, "ONE_UNIT");
         for (String o : d.options) if (o.startsWith("CALL:") && r.nextInt(3) == 0) { String[] w = o.split(":"); return new Action(Action.Type.SPEND, "CALL", w[1], w[2]); }
         if (d.pieces.isEmpty() || r.nextInt(12) == 0) return new Action(Action.Type.ORDERS_DONE);
         return new Action(Action.Type.ORDER, String.valueOf(d.pieces.get(r.nextInt(d.pieces.size()))));

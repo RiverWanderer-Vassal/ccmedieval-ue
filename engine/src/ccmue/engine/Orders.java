@@ -89,6 +89,7 @@ final class Orders {
    */
   static void autoOrder(Game g) {
     if (g.oneUnitChoice || g.effective.group == Card.Group.LEADERSHIP || g.effective == Card.CRY_HAVOC || !campHosts(g).isEmpty()) { orderDecision(g); return; }   // 102: the player may want a camp
+    if (oneUnitOffered(g)) { orderDecision(g); return; }   // CARD_OR: Fire and Close's printed "or order 1 unit" is the player's choice
     List<Piece> units = new ArrayList<>(); boolean attached = false;
     for (Piece p : g.own(g.active)) {
       if (p.ordered || p.detached || !canAdd(g, p)) continue;
@@ -142,6 +143,14 @@ final class Orders {
       default: return false;
     }
   }
+  /** The card's printed plain "Or order one unit of your choice" (games from 0.0.140): the four Leadership cards and Fire and
+   *  Close, before anything is ordered. Leadership: not once an Inspired Leadership Action is taken (rule book: using it means
+   *  no Inspired Leadership Action; the token is still gained at the end of the turn). */
+  static boolean oneUnitOffered(Game g) {
+    if (!g.option(Game.CARD_OR) || g.oneUnitChoice || g.effective == null || orderedCount(g) > 0) return false;
+    if (g.effective == Card.FIRE_AND_CLOSE) return true;
+    return g.effective.group == Card.Group.LEADERSHIP && g.ila == null && g.leadershipLeader <= 0;
+  }
   private static boolean none(Game g, java.util.function.Predicate<Piece> f) { for (Piece u : g.units(g.active)) if (f.test(u)) return false; return true; }
 
   static void rollSymbols(Game g, String title) {
@@ -177,6 +186,7 @@ final class Orders {
     if (!Byzantine.leaderOrders(g).isEmpty()) g.decision.options.add("ORDER_LEADER");   // BYZ04
     else if (g.waived(g.active, () -> !Byzantine.leaderOrders(g).isEmpty())) g.decision.spent.add("ORDER_LEADER");
     for (Scenario.Reserve r : g.scenario.reserves) for (Card c : Wotr.discardsFor(g, r)) g.decision.options.add("CALL:" + r.group + ":" + c.name());
+    if (oneUnitOffered(g)) g.decision.options.add("ONE_UNIT");
     g.decision.max = remaining(g);
   }
   /**
@@ -498,6 +508,7 @@ final class Orders {
         if ("CAMP".equals(a.arg(0))) { placeCamp(g, g.piece(a.intArg(1))); break; }
         if ("RELEASE".equals(a.arg(0))) { Arsuf.release(g); orderDecision(g); break; }   // JB01
         if ("ORDER_LEADER".equals(a.arg(0))) { Byzantine.orderLeader(g, g.piece(a.intArg(1))); orderDecision(g); break; }
+        if ("ONE_UNIT".equals(a.arg(0))) { g.need(oneUnitOffered(g), "err.notLegalNow"); g.oneUnitChoice = true; g.log("log.oneUnitTaken", g.active, g.effective); orderDecision(g); break; }
         if ("CALL".equals(a.arg(0))) { Wotr.callByDiscard(g, a.arg(1), Card.valueOf(a.arg(2))); orderDecision(g); break; }
         g.need("RALLY_ON_LEADER".equals(a.arg(0)) && orderedCount(g) == 0, "err.notLegalNow");
         Battlefield.rallyOnLeader(g, g.piece(a.intArg(1)));
