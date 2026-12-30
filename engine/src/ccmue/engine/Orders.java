@@ -171,9 +171,11 @@ final class Orders {
       if (r.single ? canAddReserve(g, p) : orderedCount(g) == 0 && reserveCallable(g, p)) g.decision.pieces.add(p.id);
     }
     if (orderedCount(g) == 0 && g.canBattlefield(g.active, Inspired.Battlefield.RALLY_ON_LEADER) && !Battlefield.rallyLeaders(g).isEmpty()) g.decision.options.add("RALLY_ON_LEADER");
+    else if (orderedCount(g) == 0 && g.waived(g.active, () -> g.canBattlefield(g.active, Inspired.Battlefield.RALLY_ON_LEADER) && !Battlefield.rallyLeaders(g).isEmpty())) g.decision.spent.add("RALLY_ON_LEADER");
     if (!campHosts(g).isEmpty()) g.decision.options.add("CAMP");
     if (Arsuf.canRelease(g)) g.decision.options.add("RELEASE");   // JB01
     if (!Byzantine.leaderOrders(g).isEmpty()) g.decision.options.add("ORDER_LEADER");   // BYZ04
+    else if (g.waived(g.active, () -> !Byzantine.leaderOrders(g).isEmpty())) g.decision.spent.add("ORDER_LEADER");
     for (Scenario.Reserve r : g.scenario.reserves) for (Card c : Wotr.discardsFor(g, r)) g.decision.options.add("CALL:" + r.group + ":" + c.name());
     g.decision.max = remaining(g);
   }

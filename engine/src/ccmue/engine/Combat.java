@@ -932,6 +932,7 @@ final class Combat {
           boolean gunFire = !close() && a.kind.gunpowder();   // flags from artillery and hand gunner fire may not be ignored
           maxIgnore = berserk || gunFire ? 0 : Math.min(flags, bolster(g, a, d));
           boolean canBrave = !berserk && !gunFire && g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY) && maxIgnore < flags;
+          boolean braveSpent = !canBrave && !berserk && !gunFire && maxIgnore < flags && g.waived(d.side, () -> g.canBattlefield(d.side, Inspired.Battlefield.BRAVERY));
           stage = 2;
           // games from 0.0.69 (AUTO_IGNORE; as CCN, Mark 29 Dec 2026): when the unit may ignore every flag and retreating
           // would cost it a block (its way out is blocked, in part or in full), it ignores them without asking; with no room
@@ -955,7 +956,7 @@ final class Combat {
               minIgnore = auto;
               Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
               dd.max = maxIgnore; dd.min = Math.min(auto, maxIgnore); dd.subject = d.id;
-              if (canBrave) dd.options.add("BRAVERY");
+              if (canBrave) dd.options.add("BRAVERY"); else if (braveSpent) dd.spent.add("BRAVERY");
               return dd;
             }
             if (auto != ccue.engine.FlagIgnore.ASK && auto >= flags) { ignored = flags; stage = 9; g.log("log.autoIgnore", Msg.p(d), flags); return null; }
@@ -969,7 +970,7 @@ final class Combat {
           if (maxIgnore > 0 || canBrave) {
             Decision dd = g.dec(Decision.Kind.IGNORE_FLAGS, d.side, "prompt.ignoreFlags", Msg.p(d), flags, maxIgnore);
             dd.max = maxIgnore; dd.subject = d.id;
-            if (canBrave) dd.options.add("BRAVERY");
+            if (canBrave) dd.options.add("BRAVERY"); else if (braveSpent) dd.spent.add("BRAVERY");
             return dd;
           }
           ignored = 0; stage = 3; return run(g);

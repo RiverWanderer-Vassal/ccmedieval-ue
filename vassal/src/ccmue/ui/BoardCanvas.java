@@ -1164,7 +1164,17 @@ public final class BoardCanvas extends JComponent {
   static boolean multi() { return ViewOptions.pieces() == ViewOptions.Pieces.BLOCKS; }
   static boolean labels() { return ViewOptions.pieces() == ViewOptions.Pieces.LABELS; }
   /** The width (board units) a full-size Leader block is drawn at: a unit's block in the style shown. */
-  static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
+  static double fullBlockW() { return labels() ? R * 1.05 : LEADER_MM * UPM / FACE_SHARE; }
+  /** True size (core TrueSize; Mark, 30 Dec 2026, "Make blocks true size in all four games?": "Yes, all three games"):
+   *  every block at its printed face against the 54 mm GMT hex, the same whatever the unit's size, a bigger unit arranged
+   *  to fit the hex, never shrunk. Medieval's blocks (commandsandcolors.net box contents): foot 16 mm, mounted 21 mm,
+   *  Leader 21 x 26 mm. */
+  static final double FOOT_MM = 16, MOUNTED_MM = 21, LEADER_MM = 21;
+  static final double UPM = ccue.ui.TrueSize.unitsPerMm(R, ccue.ui.TrueSize.GMT_HEX_MM);
+  /** The block's face in its sticker picture: 88 of 100 px, the rest its top and side as the classic art draws them. */
+  static final double FACE_SHARE = 0.88;
+  /** A unit's block face across, mm. */
+  static double faceMm(Piece u) { return u.isLeader() ? LEADER_MM : u.kind == null || u.kind.foot ? FOOT_MM : MOUNTED_MM; }
   /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
   static double leaderScale(BufferedImage im, boolean attached) {
     if (ViewOptions.on(Opt.LEADER_BLOCKS) && labels()) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
@@ -1176,17 +1186,15 @@ public final class BoardCanvas extends JComponent {
   /** The size (board units) a unit's blocks are drawn at: the art's own proportions, smaller if the formation would
    *  not fit the hex. */
   static double blockScale(Piece u, BufferedImage im) {
-    if (multi()) return MULTI_BLOCK / im.getWidth();
-    int n = shownBlocks(u); boolean two = twoUp(u);
-    int deep = two ? (n + 1) / 2 : n;
-    double across = two ? 1 + TWO_UP_GAP : 1;
-    double w = im.getWidth() * (across + (deep - 1) * FILE_DX), max = R * 1.70;
-    return Math.min(1.0, max / w);   // the art at its own size: the board's hexes are the 2.2.0 module's (130 wide)
+    return ccue.ui.TrueSize.scale(faceMm(u), im.getWidth() * FACE_SHARE, UPM, 1.0);   // true size, never shrunk to fit
   }
   /** Block centres (board units, from the hex centre), back block first. */
   static double[][] formation(Piece u, double bw, double bh) {
     int n = shownBlocks(u);
-    if (multi()) { double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R, FORM[n][i][1] * R }; return f; }
+    if (multi()) {   // CCN's formations, opened out for a block larger than the one they were drawn for (mounted)
+      double k = Math.max(1, bw / MULTI_BLOCK);
+      double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R * k, FORM[n][i][1] * R * k }; return f;
+    }
     double dx = bw * FILE_DX, dy = bh * FILE_DY;
     if (twoUp(u)) {
       int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
@@ -1422,7 +1430,7 @@ public final class BoardCanvas extends JComponent {
     ccue.ui.StandingBlocks.Spec s = new ccue.ui.StandingBlocks.Spec();
     s.hexR = R; s.unitsPerMm = 2 * R * Math.cos(Math.PI / 6) / 54;
     s.pxPerMm = (STAND_PX - STAND_PAD) / BLOCK_FACE_MM; s.depthMm = 8; s.depthX = STAND_PAD; s.depthY = STAND_PAD;
-    s.clear = 0; s.padW = STAND_PAD; s.padH = STAND_PAD; s.leaderMm = 22;
+    s.clear = 0; s.padW = STAND_PAD; s.padH = STAND_PAD; s.leaderMm = 21;
     return s;
   }
   private static final Map<BufferedImage, BufferedImage> STAND_ART = Collections.synchronizedMap(new WeakHashMap<>());
@@ -1443,14 +1451,23 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = standArt(im0);
     int n = multi() ? Math.max(1, Math.min(u.blocks, 6)) : 1;
     boolean foot = u.kind == null || u.kind.foot;
-    double w = BLOCK_FACE_MM;
+    double w = faceMm(u);   // true size: foot 16 mm, mounted 21 mm
     Piece ld = standLeader; BufferedImage ldArt = ld == null ? null : art(ld);
-    double[][] ground = STANDING.ground(n, foot && n > 1, w, ld != null, foot ? 0 : 2, foot ? 1 : 4);
-    double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm;
+    // a mounted file at the core spacing; beside it his standard takes no place on the ground, tucked in just in front of
+    // the second block (core v0.181.0 StandingBlocks.mountedFile/standardAt; Mark, 30 Dec 2026: "the spacing of the
+    // blocks should be core"; "tuck the pennant in closer to the unit blocks it can overlap the second block a little")
+    boolean tuck = ld != null && !foot && n > 1;
+    double[][] ground = !foot && n > 1 ? STANDING.mountedFile(n, w, ld != null && !tuck) : STANDING.ground(n, foot && n > 1, w, ld != null, 0, 1);
+    double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm * w / BLOCK_FACE_MM;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 1.5, R * 0.5, d);
-    int nb = ld != null ? ground.length - 1 : ground.length;
-    double[] medal = null; double dia = 0;
-    if (ld != null) {   // his standard: beside the blocks if his place is clear, else behind them with the medal whole above
+    int nb = ld != null && !tuck ? ground.length - 1 : ground.length;
+    double[] medal = null; double dia = 0; double tuckY = Double.NaN; Runnable standard = null;
+    if (tuck) {   // drawn among the blocks, just before the first one in front of its foot
+      double[] sa = STANDING.standardAt(tilt, uprightAt, p, ground, nb, w, im, sc0);
+      dia = sa[2]; medal = ccue.ui.LeaderMark.stand(sa[0], sa[1], dia, sa[3]); tuckY = sa[4];
+      final double[] m = medal; final double dd = dia;
+      if (ldArt != null) standard = () -> paintLeaderBadge(g, ld, ldArt, new Point2D.Double(m[0], m[1]), dd, m[2]);
+    } else if (ld != null) {   // his standard: beside the blocks if his place is clear, else behind them with the medal whole above
       // their tops, drawn before the blocks (Mark, 30 Dec 2026: "in the background poking up above blocks ... icon fully
       // above, name to the side"); a Royalty marker laid on the ground below it ("on the board, laid down below the standard")
       double top = Double.NaN;
@@ -1458,7 +1475,7 @@ public final class BoardCanvas extends JComponent {
       double[] st = STANDING.standOn(tilt, uprightAt, p, ground[ground.length - 1], im, sc0);
       double s = st[2], fx = st[0] - im.getWidth() * s / 2 + (STAND_PX - STAND_PAD) * s / 2, fy = st[1] + im.getHeight() * s / 2;
       boolean beside = STANDING.leaderBeside(ground, nb, w);
-      dia = ccue.ui.LeaderMark.medal(w * STANDING.spec.unitsPerMm * s / sc0, true);
+      dia = ccue.ui.LeaderMark.medal(MOUNTED_MM * STANDING.spec.unitsPerMm * s / sc0, true);   // the standard as in the flat views (standardDia)
       medal = ccue.ui.LeaderMark.stand(fx, fy, dia, beside ? Double.NaN : top);
       if (ldArt != null) paintLeaderBadge(g, ld, ldArt, new Point2D.Double(medal[0], medal[1]), dia, medal[2]);
     }
@@ -1467,12 +1484,14 @@ public final class BoardCanvas extends JComponent {
     double frontX = Double.NaN, frontY = 0, frontW = 0, frontH = 0;
     for (int gi = 0; gi < nb; gi++) {
       double[] f = ground[gi];
+      if (standard != null && f[1] > tuckY) { standard.run(); standard = null; }
       double[] st = STANDING.standOn(tilt, uprightAt, p, f, im, sc0);
       double s = st[2], iw = im.getWidth() * s, ih = im.getHeight() * s, x = st[0] - iw / 2, y = st[1] - ih / 2;
       STANDING.shadow(g, im, x, y, s);
       ccue.ui.StandingBlocks.drawArt(g, im, x, y, iw, ih);
       if (Double.isNaN(frontX) || st[1] > frontY + 1 || (Math.abs(st[1] - frontY) <= 1 && st[0] > frontX)) { frontX = st[0]; frontY = st[1]; frontW = iw; frontH = ih; }
     }
+    if (standard != null) standard.run();
     g.setComposite(old);
     if (ld != null && medal != null && ViewOptions.on(Opt.LEADER_NAMES) && ld.name != null && !ld.name.isEmpty())
       ccue.ui.LeaderMark.name(g, I18n.piece(g(), ld), new Font("Serif", Font.BOLD | Font.ITALIC, 13), new Color(0x2a1d0a), medal[0], medal[1], dia);
@@ -1627,7 +1646,7 @@ public final class BoardCanvas extends JComponent {
    *  CCA's figure size. */
   static double standardDia(BufferedImage im, boolean attached) {
     if (figures()) return im.getWidth() * (attached ? LEADER_ATTACHED * 1.22 : LEADER_ALONE * 1.35);
-    double bw = standingNow ? BLOCK_FACE_MM * STANDING.spec.unitsPerMm : multi() ? MULTI_BLOCK : fullBlockW() * 0.9;   // a unit's front block as drawn (stickers 90 of 100; tilted, the standing block's face)
+    double bw = MOUNTED_MM * UPM;   // a mounted block's face at true size, in every blocks view
     return ccue.ui.LeaderMark.medal(bw, attached);
   }
   /** Whether an attached leader shows as a standard: the figures view, over a unit drawn as figures. */
@@ -2234,20 +2253,20 @@ public final class BoardCanvas extends JComponent {
       case MOVE: skip.add(new Action(Action.Type.MOVES_DONE)); break;
       default: return false;
     }
-    Game copy; boolean reveals = false;
-    try {
-      copy = Game.replay(gm.scenario, gm.encodedHistory());
-      for (Action a : skip) {
-        copy.apply(a);
-        if (copy.lastStepRevealed()) {
-          if ("UNDOABLE".equals(mode)) return true;   // would reveal dice or cards: no action
-          reveals = true;
-        }
-      }
-    } catch (RuntimeException ex) { return false; }
-    Decision nd = copy.decision();
-    if (nd == null || !nd.pieces.contains(p.id) || !(nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT)) return true;   // not eligible: no action
-    if (reveals && javax.swing.JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick"),
+    // core DoubleClick (Mark, 30 Dec 2026: "End movement anyway"): ending the ordering always goes ahead; otherwise the
+    // side must be able to act in the next phase at all, not only the piece clicked
+    final class T implements ccue.ui.DoubleClick.Trial<Action> {
+      final Game copy = Game.replay(gm.scenario, gm.encodedHistory());
+      public void apply(Action a) { copy.apply(a); }
+      public boolean lastRevealed() { return copy.lastStepRevealed(); }
+    }
+    ccue.ui.DoubleClick.Verdict v = ccue.ui.DoubleClick.judge(mode, skip, d.kind == Kind.ORDER, T::new, t -> {
+      Decision nd = t.copy.decision();
+      return nd != null && (nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT) && !nd.pieces.isEmpty();
+    });
+    if (v == ccue.ui.DoubleClick.Verdict.PASS) return false;
+    if (v == ccue.ui.DoubleClick.Verdict.NOTHING) return true;
+    if (v == ccue.ui.DoubleClick.Verdict.ASK && javax.swing.JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick"),
         javax.swing.JOptionPane.YES_NO_OPTION) != javax.swing.JOptionPane.YES_OPTION) return true;   // the player said no: nothing happens
     for (Action a : skip) act(a);
     Decision now = g().decision();
@@ -2472,6 +2491,13 @@ public final class BoardCanvas extends JComponent {
     JPopupMenu m = new JPopupMenu();
     JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
     Piece au = gm.unitAt(h);
+    // a unit's actions in its right-click menu (core UnitMenu; Mark, 30 Dec 2026: "right-click, choose option, release"):
+    // one of the player's own units that can act now is selected, the strip rebuilt, and its unit buttons mirrored here
+    Decision dn = gm.decision();
+    if (panel != null && au != null && dn != null && au.side == dn.side && c.canAct(dn.side) && (dn.kind == Kind.MOVE || dn.kind == Kind.COMBAT) && dn.pieces.contains(au.id)) {
+      if (selected == null || selected != au.id) { selected = au.id; repaint(); panel.refresh(); }
+      ccue.ui.UnitMenu.mirror(m, panel.promptButtons);
+    }
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
     // Manual: this army's pieces are changed at once, each a logged change, no reason asked and no agreement (CCA #32)
     if (panel != null && gm.historySize() > 0) for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {

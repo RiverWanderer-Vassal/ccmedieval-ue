@@ -70,6 +70,14 @@ final class EndOfGame implements GameOver.Host {
   static Side side(int i) { return i == 0 ? Side.TOP : Side.BOTTOM; }
   @Override public String sideName(int s) { return m.game == null ? "" : I18n.side(m.game, side(s)); }
   @Override public String player(int s) { String p = m.playerName(side(s)); return p == null || p.isEmpty() ? null : p; }
+  /** The side as the lead-in's sentences name it (core v0.177.2): Medieval's side names are adjectives ("Byzantine"), so
+   *  English reads "the Byzantine army"; other languages keep the side's name as their sentences are written for it. */
+  @Override public String armyName(int s) {
+    String n = sideName(s), low = n.toLowerCase(Locale.ROOT).trim();
+    boolean en = I18n.language() == null || I18n.language().startsWith("en");
+    // already a plural or an army ("Crusaders", "Mongol Army Vanguard (...)"): as it is; an adjective ("Byzantine"): "Byzantine army"
+    return !en || low.endsWith("s") || low.contains("army") || low.endsWith(")") ? n : n + " army";
+  }
   @Override public String winsLine(int s) { return I18n.t("ui.greport.wins", sideName(s)); }
   @Override public String endLine() {
     Game g = m.game; if (g == null) return null;

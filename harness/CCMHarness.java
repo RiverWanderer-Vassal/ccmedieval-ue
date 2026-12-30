@@ -514,7 +514,7 @@ public class CCMHarness {
       while (true) {
         try {
           Thread.sleep(300);
-          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.hand.window").equals(((JDialog) w).getTitle()) && !ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) w).getTitle())) {
+          for (Window w : Window.getWindows()) if (w instanceof JDialog && w.isVisible() && !"Report an issue".equals(((JDialog) w).getTitle()) && !"Game over".equals(((JDialog) w).getTitle()) && findC(((JDialog) w).getContentPane(), "HandBar") == null && !ccmue.ui.I18n.t("ui.diceTray.title").equals(((JDialog) w).getTitle())) {
             JDialog d = (JDialog) w;
             List<JButton> bs = new ArrayList<>(); buttons(d.getContentPane(), bs);
             StringBuilder sb = new StringBuilder(); for (JButton b : bs) sb.append("[").append(b.getText()).append("] ");
