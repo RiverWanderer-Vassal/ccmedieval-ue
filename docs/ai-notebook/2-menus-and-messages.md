@@ -2122,10 +2122,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Dice service address (leave as it is) [ui.module.diceUrl]
 - CCM UE: {0} [ui.module.flash]
 - Battle notes of this game [ui.module.menuBattleNotes]
+- Community [ui.module.menuCommunity]
 - Credits [ui.module.menuCredits]
 - Licence [ui.module.menuLicence]
 - Player Aids [ui.module.menuPlayerAids]
 - Report an issue… [ui.module.menuReportIssue]
+- Scenario Page [ui.module.menuScenarioPage]
 - This game needs {0} {1} or later; you have {2}.Update the module to open it. [ui.module.needsNewer]
 - It is not your decision [ui.module.notYourDecision]
 - You are connected to the Vassal server. The server panel on the right shows the rooms and players:create a room (New Room › Create) or double-click your opponent's room to join it. [ui.module.onlineAlready]
@@ -2724,6 +2726,13 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Sign in with Discord [ui.signin.title]
 - Unlink [ui.signin.unlink]
 - Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
+
+## ui.submit
+
+- A feature request… [ui.submit.feature]
+- Submit [ui.submit.menu]
+- A scenario… [ui.submit.scenario]
+- A variation (optional rule)… [ui.submit.variation]
 
 ## ui.tag
 
