@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.133: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.134: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.198.1 (d6ef51d)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.1 (d7f499f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.133; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.198.1 (d6ef51d))
+- **Version:** 0.0.134; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.1 (d7f499f))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,14 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.133
+### What is new in 0.0.134
 
 ```
-0.0.133 (30 Dec 2026) - Blocks view: every label 1 mm inside its block, as Napoleonics (core v0.198.1)
-- In the multi-block view, flat and tilted, each block's label fills its face less 1 mm of the block's colour on every side, with no outline, as Napoleonics (Mark, 30 Dec 2026: "do check the other games' multi block formats for consistency with CCN"). The classic art's frames ran from 0.8 to 1.2 mm, and some Crusader stickers sat off centre; all are now even.
+0.0.134 (30 Dec 2026) - Leaders on blocks in the blocks view, one numeral size, Leader names on a plate (core v0.199.1)
+- In the multi-block view a Leader stands on his own 21 x 26 mm block, his portrait 1 mm inside it, at the upper left behind his unit, as Napoleonics; the unit's blocks move down and right as far as the hex allows to show him (Mark, 30 Dec 2026: "leaders with blocks approved").
+- The standard (the pennant with his head) is now a choice in every view: Settings, "Leaders as a standard (pennant)", off by default. The Figures view keeps the standard, as the art has no Leader figures.
+- The strength is Medieval's numeral at one size, 6.3 mm, in Labels, One block and the blocks view (on the front block, the front-right one when two files stand side by side); the edge banners and the Banner track show it too. Figures keep the small black disc.
+- Leader names are off by default during a game; with them on, each name is on a cream plate above his piece.
 ```
 
 ### Materials in the module
@@ -73,7 +76,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2608, de 2608, en 2534, es 2608, fr 2608, it 2608, ja 2608, ko 2608, nl 2608, pl 2608, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2608
+**Translations (keys per language):** da 2614, de 2614, en 2535, es 2614, fr 2614, it 2614, ja 2614, ko 2614, nl 2614, pl 2614, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2614
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
