@@ -27,6 +27,8 @@ final class Moves {
     for (Piece p : g.pieces) if (!p.gone && p.side == g.active && canMove(g, p) && (!destinations(g, p).isEmpty() || canExit(g, p))) g.decision.pieces.add(p.id);
     if (!second && g.canBattlefield(g.active, Inspired.Battlefield.RECALL) || g.recallLeft > 0)
       for (Piece p : g.units(g.active)) if (canRecall(g, p)) { g.decision.options.add("RECALL"); break; }
+    if (!second && !g.decision.options.contains("RECALL") && g.waived(g.active, () -> g.canBattlefield(g.active, Inspired.Battlefield.RECALL)))
+      for (Piece p : g.units(g.active)) if (canRecall(g, p)) { g.decision.spent.add("RECALL"); break; }
     // nothing (more) to move: on at once only if nothing has moved yet; after a move the player ends the phase (Done)
     if (g.decision.pieces.isEmpty() && !anyMoved(g)) done(g);
   }

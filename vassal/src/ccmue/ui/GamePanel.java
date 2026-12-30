@@ -334,7 +334,7 @@ public final class GamePanel extends JPanel {
   }
   /** F12: the phase's finish button (Done ordering, Finish movement, Finish combat, End turn), as if clicked. */
   void finishKey() {
-    String done = I18n.t("ui.panel.doneOrdering", "\u0000"); done = done.substring(0, Math.max(0, done.indexOf('\u0000')));
+    String done = I18n.t("ui.panel.doneOrdering");
     for (Component x : answers()) {
       if (!(x instanceof JButton) || !x.isVisible() || !x.isEnabled()) continue;
       String t = ccue.ui.PromptKit.text((JButton) x);
@@ -1118,10 +1118,13 @@ public final class GamePanel extends JPanel {
       case ORDER: {
         cardAhead(g, d);
         int n = 0; for (Piece p : g.pieces()) if ((p.ordered || p.detached) && p.side == d.side && !p.gone) n++;
-        button(I18n.t("ui.panel.doneOrdering", n), () -> act(new Action(Action.Type.ORDERS_DONE)), ccue.ui.PromptKit.Role.GO).setToolTipText(I18n.t("ui.panel.doneOrderingTip"));
+        // as Finish movement and Finish combat (Mark, 30 Dec 2026: "same for ordering buttons as for movement and combat"):
+        // red with the "!" while units can still be ordered, green when none can; the count in its hover
+        endButton(I18n.t("ui.panel.doneOrdering"), () -> act(new Action(Action.Type.ORDERS_DONE)), !d.pieces.isEmpty(), "ui.panel.finishLeftOrder", n, I18n.t("ui.panel.doneOrderingTip"));
         backReset();
         if (d.options.contains("ORDER_LEADER")) tile("ORDER_LEADER", 0, null).addActionListener(e -> orderLeader());   // BYZ04
         if (d.options.contains("RALLY_ON_LEADER")) tile("RALLY_ON_LEADER", 0, null).addActionListener(e -> rallyOnLeader());
+        for (String o : d.spent) if (o.equals("ORDER_LEADER") || o.equals("RALLY_ON_LEADER")) tokenSpent(tile(o, 0, null));
         if (d.options.contains("CAMP")) button(I18n.t("ui.panel.placeCamp"), () -> placeCamp(), ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.placeCampTip"));
         if (d.options.contains("RELEASE")) button(I18n.t("ui.panel.release"), () -> act(new Action(Action.Type.SPEND, "RELEASE")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(2)).setToolTipText(I18n.t("ui.panel.releaseTip"));   // JB01
         for (String o : d.options) if (o.startsWith("CALL:")) {   // Wars of the Roses (Wakefield): a force called in by a discard
@@ -1139,6 +1142,7 @@ public final class GamePanel extends JPanel {
         endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftMove", d.pieces.size(), I18n.t("ui.panel.finishMovementTip"));
         backReset();
         if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
+        else if (d.spent.contains("RECALL")) tokenSpent(tile("RECALL", 0, null));
         if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         break;
@@ -1150,6 +1154,9 @@ public final class GamePanel extends JPanel {
           if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
         if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
         if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
+        { Integer sel = board.selected;   // the turn's token allowance used: the bonuses that would apply shown greyed
+          if (g.waived(d.side, () -> g.bonusApplies(d.side, "BB", sel))) tokenSpent(tile("BATTLE_BONUS", g.sheet(d.side).battleBonus, null));
+          if (g.waived(d.side, () -> g.bonusApplies(d.side, "SHOWER", sel))) tokenSpent(tile("SHOWER_SHOOTING", 2, null)); }
         backReset();
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));
@@ -1198,7 +1205,11 @@ public final class GamePanel extends JPanel {
         for (int i = d.min; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.min ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL, i == 0 ? null : i == 1 ? ccue.ui.PromptKit.ignoreFlag() : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.ignoreFlag(), i)).putClientProperty(ccue.ui.FixedButtons.ID, "ignore " + n); }
         if (d.options.contains("BRAVERY")) {
           int all = bravelyMax(g, d);
-          button(I18n.t("ui.panel.bravery", all), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(all), "BRAVERY")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1)).putClientProperty(ccue.ui.FixedButtons.ID, "bravery");
+          JButton bb = button(I18n.t("ui.panel.bravery", all), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(all), "BRAVERY")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+          bb.putClientProperty(ccue.ui.FixedButtons.ID, "bravery"); bb.setToolTipText(I18n.t("ui.panel.braveryTip"));
+        } else if (d.spent.contains("BRAVERY")) {   // the turn's token allowance used: shown greyed, the reason in its hover (Mark, 30 Dec 2026)
+          JButton bb = button(I18n.t("ui.panel.bravery", bravelyMax(g, d)), () -> { }, ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+          bb.putClientProperty(ccue.ui.FixedButtons.ID, "bravery"); tokenSpent(bb);
         }
         break;
       case LEADER_RETREAT:
@@ -1267,6 +1278,13 @@ public final class GamePanel extends JPanel {
   }
   /** A Battlefield Action: its name large, the details in the hover (ui.bfa.tip.X, else the prompt), the token; added: the
    *  words shown while it is chosen for the next attack (null: a one-press button). */
+  /** An Inspired action that the turn's token allowance stops: greyed, its hover says why above what it does. */
+  <B extends AbstractButton> B tokenSpent(B b) {
+    String why = I18n.t("ui.panel.tokenSpent"), was = b.getToolTipText();
+    b.setEnabled(false);
+    b.setToolTipText("<html>" + why + (was == null || was.isEmpty() ? "" : "<br>" + was.replaceFirst("(?i)^<html>", "").replaceFirst("(?i)</html>$", "")) + "</html>");
+    return b;
+  }
   ActionTile tile(String action, int n, String added) {
     String name = I18n.has("bfa." + action) ? I18n.t("bfa." + action) : action;
     String tip = I18n.has("ui.bfa.tip." + action) ? I18n.t("ui.bfa.tip." + action, n) : null;

@@ -41,6 +41,9 @@ public final class Decision implements java.io.Serializable {
   public final List<Integer> pieces = new ArrayList<>();
   public final List<Card> cards = new ArrayList<>();
   public final List<String> options = new ArrayList<>();
+  /** Inspired actions that would be offered but for this turn's token allowance being used: shown greyed, never chosen
+   *  (Mark, 30 Dec 2026: "you can display such options greyed out when the token budget(1) is spent to the turn"). */
+  public final List<String> spent = new ArrayList<>();
   public int max;             // IGNORE_FLAGS maximum, or remaining selections
   /** IGNORE_FLAGS: the least the player may choose (the flags ignored by themselves, core FlagIgnore.askForMore), else 0. */
   public int min;
@@ -52,7 +55,7 @@ public final class Decision implements java.io.Serializable {
   /** A copy with these cards instead (hidden hands: this computer's view of its own cards). */
   public Decision copyWithCards(List<Card> cs) {
     Decision d = new Decision(kind, side, msg, prompt);
-    d.hexes.addAll(hexes); d.pieces.addAll(pieces); d.options.addAll(options); d.cards.addAll(cs); d.max = max; d.min = min; d.canDecline = canDecline; d.subject = subject;
+    d.hexes.addAll(hexes); d.pieces.addAll(pieces); d.options.addAll(options); d.spent.addAll(spent); d.cards.addAll(cs); d.max = max; d.min = min; d.canDecline = canDecline; d.subject = subject;
     return d;
   }
   @Override public String toString() {

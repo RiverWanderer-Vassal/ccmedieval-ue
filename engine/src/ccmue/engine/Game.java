@@ -219,7 +219,17 @@ public final class Game {
   public boolean hasRelic(Side s) { for (Piece p : pieces) if (!p.gone && p.relic && p.side == s && p.hex != null) return true; return false; }
   int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
   /** May this side spend an Inspired Action token now? */
-  public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s) && (solo == null || solo.tokenAllowed(this, s)); }   // CDG solo (Medieval): the inactive side only after a !!
+  /** canSpend ignores the turn's allowance while set (waived): what would be offered with a token still to spend. */
+  private boolean waiveBudget;
+  /** The side holds a token it may otherwise spend, but the turn's allowance is used. */
+  public boolean budgetSpent(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) >= tokenBudget(s) && (solo == null || solo.tokenAllowed(this, s)); }
+  /** Would test pass with the turn's allowance not yet used? Only when the allowance is all that stops a spend. */
+  public boolean waived(Side s, java.util.function.BooleanSupplier test) {
+    if (!budgetSpent(s) || waiveBudget) return false;
+    waiveBudget = true;
+    try { return test.getAsBoolean(); } finally { waiveBudget = false; }
+  }
+  public boolean canSpend(Side s) { return tokens.get(s) > 0 && (waiveBudget || spentThisTurn.get(s) < tokenBudget(s)) && (solo == null || solo.tokenAllowed(this, s)); }   // CDG solo (Medieval): the inactive side only after a !!
   /** Battle Bonus ("BB") or Shower Shooting ("SHOWER") can add dice to a battle now (for the unit given, if any): Combat.bonusApplies. */
   public boolean bonusApplies(Side s, String bonus, Integer only) { return Combat.bonusApplies(this, s, bonus, only); }
   public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b) && !(b == Inspired.Battlefield.LIGHT_CAVALRY_SWARM && scenario.option("NO_SWARM", s)); }   // JB06: no swarm
