@@ -1191,10 +1191,7 @@ public final class BoardCanvas extends JComponent {
   /** Block centres (board units, from the hex centre), back block first. */
   static double[][] formation(Piece u, double bw, double bh) {
     int n = shownBlocks(u);
-    if (multi()) {   // CCN's formations, opened out for a block larger than the one they were drawn for (mounted)
-      double k = Math.max(1, bw / MULTI_BLOCK);
-      double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R * k, FORM[n][i][1] * R * k }; return f;
-    }
+    if (multi()) return flatForm(n, u.kind == null || u.kind.foot, bw, bh);   // Napoleonics' flat blocks (Mark, 30 Dec 2026)
     double dx = bw * FILE_DX, dy = bh * FILE_DY;
     if (twoUp(u)) {
       int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
@@ -1206,6 +1203,42 @@ public final class BoardCanvas extends JComponent {
     double[][] f = new double[n][];
     for (int i = 0; i < n; i++) { int j = n - 1 - i; f[i] = new double[] { (j - (n - 1) / 2.0) * dx, -(j - (n - 1) / 2.0) * dy }; }
     return f;
+  }
+  /**
+   * The flat blocks view laid out as Napoleonics (Mark, 30 Dec 2026, on Medieval's four-block foot: "doesn't look very
+   * much like the CCN layout"; block spacing is core, the same as Napoleonics, his 11:51 ruling): foot two up, two files
+   * side by side with the left block's side face and 2.5 mm of open ground between them; mounted in one file; each block
+   * stands its thickness and 2 mm behind the one in front, up and to the right in the art's 30 degree projection, up to
+   * 2.2 times that while every block stays 1 mm inside the hex, never closer and never shrunk (CCN's twoUpForm,
+   * fileForm and stagger). Centres in board units from the hex centre, back block first.
+   */
+  static double[][] flatForm(int n, boolean twoUp, double bw, double bh) {
+    n = Math.max(1, Math.min(n, 6));
+    if (n == 1) return new double[][] { { 0, 0 } };
+    double face = bw * FACE_SHARE, side = bw - face;   // the sticker: face, then the side face to its right (and the top above)
+    double depth = side / (0.5 * Math.cos(Math.PI / 6));   // the block's thickness the side face shows at 30 degrees
+    double step = (depth + 2 * UPM) / 2, sx = step * Math.cos(Math.PI / 6), sy = step * Math.sin(Math.PI / 6);
+    double gap = bw + 2.5 * UPM;   // centre to centre: face, side face, 2.5 mm
+    double rr = R - 1 * UPM / Math.cos(Math.PI / 6), half = rr * Math.cos(Math.PI / 6);
+    double[][] best = flatForm(n, twoUp, sx, sy, gap);
+    for (double k = 2.2; k > 1; k -= 0.05) {
+      double[][] f = flatForm(n, twoUp, sx * k, sy * k, gap);
+      boolean in = true;
+      for (double[] o : f) for (int cx = 0; cx < 2 && in; cx++) for (int cy = 0; cy < 2 && in; cy++) {
+        double x = o[0] + (cx == 0 ? -bw / 2 : bw / 2), y = o[1] + (cy == 0 ? -bh / 2 : bh / 2);
+        in = Math.abs(x) <= half && Math.abs(x) / Math.sqrt(3) + Math.abs(y) <= rr;
+      }
+      if (in) { best = f; break; }
+    }
+    return best;
+  }
+  static double[][] flatForm(int n, boolean twoUp, double dx, double dy, double gap) {
+    List<double[]> l = new ArrayList<>();
+    if (twoUp) {
+      int deep = (n + 1) / 2; double cx = (gap + (deep - 1) * dx) / 2, cy = -(deep - 1) * dy / 2;
+      for (int r = deep - 1; r >= 0; r--) for (int c = 0; c < 2; c++) { int idx = r * 2 + c; if (idx < n) l.add(new double[] { c * gap + r * dx - cx, -r * dy - cy }); }
+    } else for (int i = 0; i < n; i++) { int j = n - 1 - i; l.add(new double[] { (j - (n - 1) / 2.0) * dx, -(j - (n - 1) / 2.0) * dy }); }
+    return l.toArray(new double[0][]);
   }
   /** Where an attached leader stands (offset from the hex centre): tucked in behind the unit, its top showing. */
   Point2D leaderOffset(Piece u) {
@@ -1223,8 +1256,26 @@ public final class BoardCanvas extends JComponent {
     }
     return new Point2D.Double(-(n - 1) / 2.0 * dx - iw * 0.30, -(n - 1) / 2.0 * dy - ih * 0.46);
   }
+  /** PROTOTYPE B: the unit's blocks moved right to make room for its Leader's standard beside them, inside the hex. */
+  double penShift(Piece u, double[][] f, double bw) {
+    if (PEN != 'B' || !multi() || !standards() || u.hex == null || g().leaderAt(u.hex) == null || art(g().leaderAt(u.hex)) == null) return 0;
+    double half = R * Math.cos(Math.PI / 6) - 1 * UPM, minX = 1e9, maxX = -1e9;
+    for (double[] o : f) { minX = Math.min(minX, o[0] - bw / 2); maxX = Math.max(maxX, o[0] + bw / 2); }
+    double dia = standardDia(art(g().leaderAt(u.hex)), true), want = -half + dia * 0.92;
+    return Math.max(0, Math.min(want - minX, half - maxX));
+  }
+  static final char PEN = System.getProperty("ccm.pen", "A").charAt(0);
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
+    if (standards() && art(u) != null && multi() && PEN != 'A') {   // PROTOTYPE (pictures for Mark): B beside, C behind
+      BufferedImage im = art(u); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
+      double[][] f = formation(u, bw, bh); double minX = 1e9, minY = 1e9, maxY = -1e9, backX = 0;
+      for (double[] o : f) { minX = Math.min(minX, o[0] - bw / 2); maxY = Math.max(maxY, o[1] + bh / 2); if (o[1] - bh / 2 < minY) { minY = o[1] - bh / 2; backX = o[0]; } }
+      double dia = standardDia(art(g().leaderAt(u.hex)), true);
+      minX += penShift(u, f, bw);
+      if (PEN == 'B') return new Point2D.Double(p.getX() + Math.max(minX - dia * 0.42, -R * Math.cos(Math.PI / 6) + dia * 0.55), p.getY() + maxY - dia / 2 - dia * ccue.ui.LeaderMark.STAFF);
+      return new Point2D.Double(p.getX() + minX + bw * 0.45, p.getY() + minY - dia / 2 - 2);   // C: behind the back row, the medal above it
+    }
     if (standards() && art(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // his standard above the unit, to the left (CCA UE)
     Point2D o = leaderOffset(u);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
@@ -1320,13 +1371,13 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (!stand && u != null && l != null && !standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (!stand && u != null && l != null && (!standard(l, u) || PEN == 'C' && multi())) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         standLeader = withUnit;
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
-        if (!stand && l != null && standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
+        if (!stand && l != null && standard(l, u) && !(PEN == 'C' && multi())) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
       }
@@ -1379,6 +1430,7 @@ public final class BoardCanvas extends JComponent {
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
+    { double sh = penShift(u, f, iw); for (double[] o : f) o[0] += sh; }
     double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
     base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
     Composite old = g.getComposite();
