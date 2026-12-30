@@ -1,6 +1,6 @@
 # Commands & Colors: Medieval - Ultimate Edition for Vassal
 
-"Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
+"Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
 CCA UE, whose early history it keeps).
 
