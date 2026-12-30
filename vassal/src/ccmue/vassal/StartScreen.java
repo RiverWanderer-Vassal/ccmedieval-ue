@@ -71,7 +71,7 @@ final class StartScreen {
     if (m.newerRelease != null) { s.updateText = st("start.updateLine", m.newerRelease.version); s.updateLink = st("start.updateLink"); s.onUpdate = m::showUpdate; }
     s.busy = busy; s.busyTip = I18n.t("ui.front.startBusy");
     if (busy) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.backToGame"), st("start.backToGameTip"), () -> m.show("game")).always());
-    if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.newGame"), I18n.t("ui.front.newGameTip"), m::newGame));   // the Guest joins and opens games, never sets one up
+    if (!Edition.GUEST) s.verbs.add(ccue.ui.FrontDoor.Action.staying(st("start.browse"), st("start.browseTip"), m::newGame));   // the Guest joins and opens games, never sets one up
     if (!Edition.GUEST && !busy && FirstBattle.offered()) s.verbs.add(ccue.ui.FrontDoor.Action.staying(FirstBattle.label(), I18n.t("ui.first.buttonTip"), () -> FirstBattle.show(m)));   // Start here (core StartHere)
     s.verbs.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.front.join"), I18n.t("ui.front.joinTip"), m::playOnline));
     {   // Turn-based games (as CCN UE): "Your move: N turn-based games" while any wait for this player
