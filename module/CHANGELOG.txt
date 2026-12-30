@@ -1,5 +1,9 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.116 (30 Dec 2026) - Shorter online dice wording
+- Settings: Quick setup's sharing page no longer ends with a note.
+- Online dice: the choice's hover text now says only what it does ("Each roll is made online, so neither player can change it."). What is kept, and for how long, is in the privacy notice alone, in clearer words.
+
 0.0.115 (30 Dec 2026) - Blocks standing on the tilted battlefield
 - Tilted battlefield: in the block views every block now stands on the ground of its own hex, smaller further back, with a crisp shadow, as in Napoleonics. Foot stand in two files, mounted in one file spread in echelon.
 - Leaders' standards and the Royalty marker are drawn by the shared core, and size themselves from the standing blocks when tilted.
