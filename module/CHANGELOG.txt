@@ -1,6 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-0.0.118 (30 Dec 2026) - Solo play: CDG Solo System and Power of Three
+Next build - Tournaments as a grouping of their own; solo play with the CDG Solo System and Power of Three
+- Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
+- A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
+- A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
+- Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
+- Core v0.161.0. Texts in all 11 languages.
 - Playing both sides yourself, the scenario chooser now offers three ways to handle the two hands (Solo, against a person): Open hands as before; GMT's CDG Solo System with the Commands & Colors: Medieval playsheet (Pack 2, Ken Kuhn); and Richard Borg's Power of Three.
 - CDG Solo System: each side's cards lie in slots A to E under its army, A and B face up, with second cards in slots by the Command difference. The Fate Die is rolled at the start of every turn and only the cards it allows can be played (the lowest order count where the die says so). A face-down card can be turned up in the slots it names, the played slot is refilled face down, and when all five are face up and none can be played, the top card of the deck is played instead. !! lets the other side use one Inspired Action token that turn; otherwise it uses none in your turns. Ambush and First Strike can be played out of turn only if face up. Losing cards lowers the Max Hand Size. The playsheet's notes for Decimum and Solachon are followed (Solachon's Cards Remaining table included).
 - Power of Three: each side holds three cards it has not seen until its own turn; play one, keep one, the rest are discarded and two are drawn (three after a Scout). There is no published Power of Three for Medieval: this follows the Napoleonics rules and is unofficial.

@@ -131,29 +131,40 @@ public final class TournamentCheck {
     SwingUtilities.invokeAndWait(() -> {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
       JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
+      Object first0 = ((javax.swing.tree.DefaultMutableTreeNode) b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)).getUserObject();
+      // under Game box, one line for the player's tournament, which opens it under Group by › Tournament at their round
+      boolean boxHasNone = first0 instanceof ScenarioBrowser.TourLink && first0.toString().contains("MT08") && b.tree.getModel().getChildCount(b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)) == 0;
+      b.showTournament(((ScenarioBrowser.TourLink) first0).t);
+      boxHasNone &= b.groupBy.getSelectedIndex() == ccue.ui.ScenarioGroups.BY_TOURNAMENT && b.tourItem != null && "R1".equals(b.tourItem.r.id);
+      b.groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
       javax.swing.tree.TreeModel m = b.tree.getModel();
       Object root = m.getRoot(), tn = m.getChild(root, 0);
-      lock[0] = tn.toString().contains("MT08") && tn.toString().contains(I18n.t("ui.tourn.signupTag"));
+      lock[0] = boxHasNone && tn.toString().contains("MT08") && tn.toString().contains(I18n.t("ui.tourn.signupTag")) && m.getChildCount(root) == 1;
       for (int i = 0; i < m.getChildCount(tn); i++) {
         javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, i);
         if (n.getUserObject() instanceof ScenarioBrowser.Item && ((ScenarioBrowser.Item) n.getUserObject()).r.id.equals("R1")) b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
       }
       lock[1] = b.sideButtons.get(ScenarioBrowser.BOTTOM).isSelected() && !b.sideButtons.get(ScenarioBrowser.TOP).isEnabled() && !b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled();
-      lock[2] = !b.secureDice.isEnabled() && b.lockNote.isVisible() && b.tourBar.isVisible() && !b.signupButton.isVisible() && b.tourWho.getText().contains("gonzo");
+      lock[2] = !b.secureDice.isEnabled() && b.secureDice.isSelected() && b.lockNote.isVisible() && b.tourBar.isVisible() && !b.signupButton.isVisible() && b.tourWho.getText().contains("gonzo")
+        && b.touchMove.isEnabled() && b.tourPage.isVisible();   // MT08 presets the dice only: touch move stays the player's
+      b.touchMove.setSelected(true);
+      lock[2] &= b.chosenOptions().contains("TOUCH_MOVE");
+      b.touchMove.setSelected(false);
       lock[3] = b.details.getText().contains("gileforn") || b.details.getText().contains("Gileforn");
       opts[0] = String.join(",", b.chosenOptions());
       f.validate();
       shot[0] = new BufferedImage(f.getContentPane().getWidth(), f.getContentPane().getHeight(), BufferedImage.TYPE_INT_RGB);
       f.getContentPane().paint(shot[0].getGraphics());
       // a scenario outside the tournament frees the settings again
-      javax.swing.tree.DefaultMutableTreeNode other = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(root, 1);
+      b.groupBy.setSelectedIndex(0); m = b.tree.getModel(); root = m.getRoot();
+      javax.swing.tree.DefaultMutableTreeNode other = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(root, 0);
       b.tree.setSelectionPath(new javax.swing.tree.TreePath(((javax.swing.tree.DefaultMutableTreeNode) other.getFirstLeaf()).getPath()));
-      lock[3] &= b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.lockNote.isVisible() && !b.chosenOptions().toString().contains("TOURNAMENT");
+      lock[3] &= b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.lockNote.isVisible() && !b.chosenOptions().toString().contains("TOURNAMENT") && !b.tourBar.isVisible();
       f.dispose();
     });
-    check("tree: Tournament heading first, marked sign-ups open", lock[0]);
+    check("By tournament: MT08 its own heading, marked sign-ups open; under Game box only a line that opens it at the player's round", lock[0]);
     check("round 1: side locked to Yorkist, Solo off", lock[1]);
-    check("round 1: dice setting locked, padlock note, You play as gonzo, no Sign up", lock[2]);
+    check("round 1: dice preset and locked, touch move left free, padlock note, You play as gonzo, Tournament page, no Sign up", lock[2]);
     check("This round names the opponent; another scenario frees the settings", lock[3]);
     check("Start carries the tournament option", opts[0].contains("TOURNAMENT:MT08:R1:G1:P0:TOP") && opts[0].contains("SECURE_DICE"));
     if (a.length > 0) javax.imageio.ImageIO.write(shot[0], "png", new java.io.File(a[0]));
@@ -162,6 +173,7 @@ public final class TournamentCheck {
     SwingUtilities.invokeAndWait(() -> {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
       JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
+      b.groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
       javax.swing.tree.TreeModel m = b.tree.getModel(); Object tn = m.getChild(m.getRoot(), 0);
       javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, 1);
       b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
@@ -172,6 +184,39 @@ public final class TournamentCheck {
     check("someone not listed: Sign up shown, nothing locked, no tournament option", nl[0]);
     if (a.length > 1) javax.imageio.ImageIO.write(shot2[0], "png", new java.io.File(a[1]));
     Tournaments.setCcnetName("gonzo");
+
+    // a schedule that presets everything, with a page for round 1 (Mark 30 Dec 2026: "partially or entirely preset";
+    // "from rounds (scenarios) to a round/scenario page")
+    ccue.tournament.Feed keepFeed = Tournaments.feed;
+    Tournaments.feed = new ccue.tournament.Feed("CCM", null, new String[] { "MT08.tournament.json" },
+      n -> Scenarios.read("ccmue/scenarios/" + n).replace("\"placeholder\": true", "\"placeholder\": false")
+        .replace("\"standard\": { \"options\": [], \"secureDice\": true }", "\"standard\": { \"options\": [\"CONFIRM_ROLLS\"], \"secureDice\": true, \"lockAll\": true }")
+        .replace("{ \"round\": \"R1\",", "{ \"round\": \"R1\", \"page\": \"https://example.org/mt08-r1\","));
+    check("all-preset copy has no problems", Tournaments.byId("MT08").problems(Tournaments.RULES).isEmpty() && Tournaments.byId("MT08").standard.lockAll);
+    boolean[] la = new boolean[1];
+    SwingUtilities.invokeAndWait(() -> {
+      ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, sc) -> { });
+      JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
+      b.groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
+      javax.swing.tree.TreeModel m = b.tree.getModel(); Object tn = m.getChild(m.getRoot(), 0);
+      for (int i = 0; i < m.getChildCount(tn); i++) {
+        javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, i);
+        if (n.getUserObject() instanceof ScenarioBrowser.Item && ((ScenarioBrowser.Item) n.getUserObject()).r.id.equals("R1")) b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
+      }
+      Set<String> o = b.chosenOptions();
+      la[0] = !b.touchMove.isEnabled() && !b.touchMove.isSelected() && !b.confirmRolls.isEnabled() && b.confirmRolls.isSelected() && !b.competitive.isEnabled()
+        && b.lockNote.getText().contains(I18n.t("ui.tourn.lockedAll", "MT08", Tournaments.roundLabel("R1")).replace("\uD83D\uDD12 ", ""))
+        && "https://example.org/mt08-r1".equals(b.pageUrl()) && o.contains(Game.CONFIRM_ROLLS) && o.contains("SECURE_DICE") && !o.contains("TOUCH_MOVE");
+      // round 2 has no page of its own: the battle's page
+      for (int i = 0; i < m.getChildCount(tn); i++) {
+        javax.swing.tree.DefaultMutableTreeNode n = (javax.swing.tree.DefaultMutableTreeNode) m.getChild(tn, i);
+        if (n.getUserObject() instanceof ScenarioBrowser.Item && ((ScenarioBrowser.Item) n.getUserObject()).r.id.equals("R2")) b.tree.setSelectionPath(new javax.swing.tree.TreePath(n.getPath()));
+      }
+      la[0] &= !"https://example.org/mt08-r1".equals(b.pageUrl());
+      f.dispose();
+    });
+    check("all preset: touch move locked off, confirmed rolls locked on, 'all settings' note, round 1's own page", la[0]);
+    Tournaments.feed = keepFeed;
 
     // a tournament game played out
     Set<String> o = new TreeSet<>(Arrays.asList(opts[0].split(","))); o.remove("SECURE_DICE");

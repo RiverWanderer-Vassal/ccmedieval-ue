@@ -40,7 +40,7 @@ public final class ScenarioBrowser extends JPanel {
   final List<Scenario> all = new ArrayList<>();
   final JTree tree = new JTree();
   final JTextField search = new JTextField();
-  final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year") });
+  final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year"), I18n.t("ui.browser.by.tournament") });
   /** Length (as CCA UE): bands by the banners needed to win. */
   final JComboBox<String> lengthFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.len.all"), I18n.t("ui.browser.len.45"), I18n.t("ui.browser.len.90"), I18n.t("ui.browser.len.120"), I18n.t("ui.browser.len.180") });
   /** Length band: 1 under 6 banners (about 45 min), 2 six to eight (90), 3 nine to twelve (2 hours), 4 thirteen or more (3 hours). */
@@ -243,13 +243,13 @@ public final class ScenarioBrowser extends JPanel {
   /** Options ticked when Start was pressed. */
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
-    if (secureDice.isSelected() && (secureDice.isEnabled() || locked() || competitive.isSelected()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
+    if (secureDice.isSelected() && (secureDice.isEnabled() || tourLocked.contains(secureDice) || competitive.isSelected()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
     if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
     if (soloSystem.isEnabled() && soloSystem.getSelectedIndex() > 0 && slot() == null) o.add("SOLO:" + SOLO_SYSTEMS[soloSystem.getSelectedIndex()]);
-    if (competitive.isSelected() && competitive.isEnabled() && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
-    if (playManual.isSelected() && playManual.isEnabled() && !o.contains("SECURE_DICE")) o.add(PLAY_MANUAL);
-    if (confirmRolls.isSelected() && confirmRolls.isEnabled()) o.add(Game.CONFIRM_ROLLS);
+    if (competitive.isSelected() && (competitive.isEnabled() || tourLocked.contains(competitive)) && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
+    if (playManual.isSelected() && (playManual.isEnabled() || tourLocked.contains(playManual)) && !o.contains("SECURE_DICE")) o.add(PLAY_MANUAL);
+    if (confirmRolls.isSelected() && (confirmRolls.isEnabled() || tourLocked.contains(confirmRolls))) o.add(Game.CONFIRM_ROLLS);
     Schedule.Slot sl = slot();
     if (sl != null) {   // a tournament game: which tournament, round, game and players (core ccue.tournament)
       JRadioButton top = sideButtons.get(TOP);
@@ -283,6 +283,8 @@ public final class ScenarioBrowser extends JPanel {
   /** Copies the player's code (C&C.net) or their register line (Discord); looks again for their post or registration. */
   final JButton tourCopy = new ccue.ui.ReadableButton(" ");
   final JButton tourCheck = new ccue.ui.ReadableButton(I18n.t("ui.tourn.checkAgain"));
+  /** The tournament's main page (core Schedule.mainPage; Mark 30 Dec 2026: link the heading to the tourney main page). */
+  final JButton tourPage = new ccue.ui.ReadableButton(I18n.t("ui.tourn.mainPage"));
   Runnable tourCopyRun;
   volatile boolean tourChecking;
   final JComboBox<String> tourGame = new JComboBox<>();
@@ -406,6 +408,7 @@ public final class ScenarioBrowser extends JPanel {
       Object o = e.getPath().getLastPathComponent();
       Object u = o instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) o).getUserObject() : null;
       if (u instanceof Item) select((Item) u);
+      else if (u instanceof TourLink) SwingUtilities.invokeLater(() -> showTournament(((TourLink) u).t));
     });
     tree.addMouseListener(new java.awt.event.MouseAdapter() {
       @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && selected != null && start.isEnabled()) start.doClick(); }
@@ -431,7 +434,9 @@ public final class ScenarioBrowser extends JPanel {
     tourBar.setOpaque(false); tourBar.setVisible(false);
     tourBar.add(tourWho); tourBar.add(tourAct); tourBar.add(signupButton);
     tourBar.add(new JLabel(I18n.t("ui.tourn.game"))); tourBar.add(tourGame);
-    tourBar.add(tourCopy); tourBar.add(tourCheck);
+    tourBar.add(tourCopy); tourBar.add(tourCheck); tourBar.add(tourPage);
+    tourPage.setToolTipText(I18n.t("ui.tourn.mainPageTip"));
+    tourPage.addActionListener(e -> { String u = tourItem == null ? null : tourItem.t.mainPage(); if (u != null) Tournaments.browse.accept(u); });
     tourAct.addActionListener(e -> { if (tourActRun != null) tourActRun.run(); });
     tourCopy.addActionListener(e -> { if (tourCopyRun != null) tourCopyRun.run(); });
     tourCheck.setToolTipText(I18n.t("ui.tourn.checkTip"));
@@ -440,7 +445,7 @@ public final class ScenarioBrowser extends JPanel {
     signupButton.addActionListener(e -> { if (tourItem != null && tourItem.t.signup != null) Tournaments.browse.accept(tourItem.t.signup); });
     tourGame.addActionListener(e -> { if (!tourFilling && tourItem != null) select(tourItem); });
     right.add(tourBar, BorderLayout.NORTH);
-    online.addActionListener(e -> { String u = selected == null ? null : BattleNotes.scenarioUrl(selected); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
+    online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
     JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
@@ -720,7 +725,9 @@ public final class ScenarioBrowser extends JPanel {
     sorted.sort(Comparator.comparing((Scenario s) -> groupKey(s, by)).thenComparing(s -> by == 2 ? String.format("%06d", Scenarios.year(s) + 10000) : s.code));
     int shown = 0, ready = 0;
     for (Scenario s : all) if (s.ready()) ready++;
-    if (by == 0) for (Schedule t : Tournaments.schedules()) {   // tournaments first, their rounds in order (the scenarios stay in their collection too)
+    // By tournament (core standard, Mark 30 Dec 2026): each tournament a heading, its rounds' battles in round order;
+    // a battle may come up in several tournaments and rounds, and keeps its own place under the other groupings
+    if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) for (Schedule t : Tournaments.schedules()) {
       DefaultMutableTreeNode tn = null;
       for (Schedule.Round r : t.rounds) {
         Scenario s = null; for (Scenario x : all) if (x.code.equals(r.scenario)) s = x;
@@ -728,7 +735,7 @@ public final class ScenarioBrowser extends JPanel {
         String round = Tournaments.roundLabel(r.id);
         String hay = (round + " " + s.code + " " + s.name + " " + name(s) + " " + t.name + " " + t.id + " " + s.collection).toLowerCase(Locale.ROOT);
         if (!q.isEmpty() && !hay.contains(q)) continue;
-        if (tn == null) { tn = new DefaultMutableTreeNode(t.name + "  " + I18n.t(Tournaments.signupOpen(t) ? "ui.tourn.signupTag" : t.placeholder ? "ui.tourn.placeholderTag" : "ui.tourn.tag")); root.add(tn); }
+        if (tn == null) { tn = new DefaultMutableTreeNode(t.name + "  " + I18n.t("ui.tourn." + t.tag(Tournaments.today.get()) + "Tag")); root.add(tn); }
         Item it = new Item(s, round, t, r);
         DefaultMutableTreeNode leaf = new DefaultMutableTreeNode(it);
         tn.add(leaf);
@@ -736,7 +743,14 @@ public final class ScenarioBrowser extends JPanel {
         if (tourItem != null && keep == null && tourItem.t.id.equals(t.id) && tourItem.r.id.equals(r.id)) keep = leaf;
       }
     }
+    // under the other groupings, a line for each tournament the player is in or can sign up for, which opens it under
+    // Group by › Tournament (the tournaments no longer head the Game box list)
+    if (by != ccue.ui.ScenarioGroups.BY_TOURNAMENT && q.isEmpty()) for (Schedule t : Tournaments.schedules()) {
+      Tournaments.Who w = Tournaments.who(t);
+      if (w == Tournaments.Who.PLAYER || w == Tournaments.Who.PENDING || w == Tournaments.Who.NEED_PROOF || Tournaments.signupOpen(t)) root.add(new DefaultMutableTreeNode(new TourLink(t), false));
+    }
     for (Scenario s : sorted) {
+      if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) break;
       if (!s.ready() && !notReadyToo.isSelected()) continue;
       if (balanceFilter.getSelectedIndex() > 0 && Scenarios.balance(s).ordinal() + 1 != balanceFilter.getSelectedIndex()) continue;
       if (lengthFilter.getSelectedIndex() > 0 && length(s) != lengthFilter.getSelectedIndex()) continue;
@@ -750,12 +764,38 @@ public final class ScenarioBrowser extends JPanel {
     }
     count.setText(I18n.t("ui.browser.count", shown, ready, all.size()));
     tree.setModel(new DefaultTreeModel(root));
-    for (int i = 0; i < tree.getRowCount(); i++) if (by == 0 || i < 400) tree.expandRow(i);
+    if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) count.setText(I18n.t("ui.browser.count", tourCount(root), ready, all.size()));
+    for (int i = 0; i < tree.getRowCount(); i++) if (by == 0 || by == ccue.ui.ScenarioGroups.BY_TOURNAMENT || i < 400) tree.expandRow(i);
     DefaultMutableTreeNode pick = keep != null ? keep : first;
     if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); if (pick == first) tree.scrollRowToVisible(0); else tree.scrollPathToVisible(new TreePath(pick.getPath())); }
     else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); ccue.ui.FrontDoor.available(start, false, I18n.t("ui.browser.noMatch")); }
   }
 
+  /** A line under the other groupings that opens a tournament under Group by › Tournament. */
+  static final class TourLink {
+    final Schedule t; TourLink(Schedule t) { this.t = t; }
+    @Override public String toString() { return "\uD83C\uDFC6 " + I18n.t("ui.tourn.goto", t.name); }
+  }
+  /** Switches to Group by › Tournament and selects the player's round there (else the tournament's first round). */
+  void showTournament(Schedule t) {
+    groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
+    javax.swing.tree.TreeModel m = tree.getModel(); Object root = m.getRoot();
+    DefaultMutableTreeNode pick = null;
+    for (int i = 0; i < m.getChildCount(root); i++) {
+      DefaultMutableTreeNode tn = (DefaultMutableTreeNode) m.getChild(root, i);
+      for (int j = 0; j < tn.getChildCount(); j++) {
+        Object u = ((DefaultMutableTreeNode) tn.getChildAt(j)).getUserObject();
+        if (!(u instanceof Item) || ((Item) u).t != null && !((Item) u).t.id.equals(t.id)) break;
+        Item it = (Item) u;
+        if (pick == null) pick = (DefaultMutableTreeNode) tn.getChildAt(j);
+        String me = Tournaments.me(t);
+        if (me != null && !it.r.training && !t.slots(it.r, me).isEmpty() && t.result(t.slots(it.r, me).get(0)) == null) { pick = (DefaultMutableTreeNode) tn.getChildAt(j); break; }
+      }
+      if (pick != null) break;
+    }
+    if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); tree.scrollPathToVisible(new TreePath(pick.getPath())); }
+  }
+  static int tourCount(DefaultMutableTreeNode root) { int n = 0; for (int i = 0; i < root.getChildCount(); i++) n += root.getChildAt(i).getChildCount(); return n; }
   /** The groups in every UE module's order (core ScenarioGroups): Base Game, then the expansions in box order, then the
    *  community collections under their names (✎). */
   static final ccue.ui.ScenarioGroups GROUPS = new ccue.ui.ScenarioGroups("Base Game", "Expansion #1");
@@ -786,6 +826,11 @@ public final class ScenarioBrowser extends JPanel {
     select(it.s);
   }
   boolean locked() { return slot() != null; }
+  /** The scenario page button's address: a tournament round's own page, else the battle's page (core Round.page). */
+  String pageUrl() {
+    if (tourItem != null && tourItem.r.page != null) return tourItem.r.page;
+    return selected == null ? null : BattleNotes.scenarioUrl(selected);
+  }
   /** The game this player plays in the selected tournament round, or null (not a tournament round, not playing, no pairing). */
   Schedule.Slot slot() {
     if (tourItem == null || tourItem.r.training) return null;
@@ -797,8 +842,25 @@ public final class ScenarioBrowser extends JPanel {
     return sl.get(g);
   }
   /** The tournament's settings on the bottom row, locked (padlock note); or the free choice again. */
+  /** What the selected round presets for this player's game (core Schedule.locks), or null outside a tournament game. */
+  Schedule.Locks locks() { Schedule.Slot sl = slot(); return sl == null ? null : tourItem.t.locks(tourItem.r, sl); }
+  /** TRUE / FALSE when the tournament presets this setting for the player's game, null when it is theirs to choose. */
+  Boolean preset(String key) { Schedule.Locks l = locks(); return l == null ? null : l.value(key); }
+  /** The settings a schedule may preset (core Schedule.Locks keys), as this browser's tick boxes. */
+  Map<String, JCheckBox> presettable() {
+    Map<String, JCheckBox> m = new LinkedHashMap<>();
+    m.put(Schedule.SECURE_DICE, secureDice); m.put(Game.TOUCH_MOVE, touchMove); m.put(Game.COMPETITIVE, competitive);
+    m.put(Game.CONFIRM_ROLLS, confirmRolls); m.put(PLAY_MANUAL, playManual); if (hiddenHandsOffered) m.put(HIDDEN_HANDS, hiddenHands);
+    return m;
+  }
+  /** Schedule key for hidden hands (the game option is NO_HIDDEN_HANDS when they are off). */
+  public static final String HIDDEN_HANDS = "HIDDEN_HANDS";
+  final Set<JCheckBox> tourLocked = new HashSet<>();
+  /** The tournament's settings on the bottom row: exactly what the round presets is locked (padlock note), the rest stays the player's. */
   void applyLock(Scenario s) {
     Schedule.Slot sl = slot();
+    for (JCheckBox b : tourLocked) { b.setEnabled(true); b.setToolTipText(null); }
+    tourLocked.clear();
     for (Map.Entry<String, JRadioButton> e : sideButtons.entrySet()) {
       String k = e.getKey(); JRadioButton rb = e.getValue();
       boolean ok;
@@ -815,18 +877,26 @@ public final class ScenarioBrowser extends JPanel {
       if (w != null) w.setSelected(true);
       else if (!sideButtons.get(TOP).isSelected() && !sideButtons.get(BOTTOM).isSelected()) sideButtons.get(sideButtons.get(TOP).isEnabled() ? TOP : BOTTOM).setSelected(true);
       if (opponent.getItemCount() > 0) { opponent.setSelectedIndex(0); opponent.setEnabled(false); }
-      boolean sd = sl.round.standard.secureDice;
-      secureDice.setSelected(sd); secureDice.setEnabled(false);
-      lockNote.setText("\uD83D\uDD12 " + I18n.t("ui.tourn.locked", tourItem.t.id, tourItem.round));
+      lockNote.setText("\uD83D\uDD12 " + I18n.t(locks().all() ? "ui.tourn.lockedAll" : "ui.tourn.locked", tourItem.t.id, tourItem.round));
       lockNote.setVisible(true);
-      if (sd && !Fair.serviceAvailable()) ccue.ui.FrontDoor.available(start, false, I18n.t("ui.tourn.needsDice"));
+      if (Boolean.TRUE.equals(preset(Schedule.SECURE_DICE)) && !Fair.serviceAvailable()) ccue.ui.FrontDoor.available(start, false, I18n.t("ui.tourn.needsDice"));
     } else {
-      secureDice.setEnabled(Fair.serviceAvailable());
       lockNote.setVisible(false);
       if (!opponentLevels.isEmpty()) opponentEnable();
     }
+    if (Boolean.TRUE.equals(preset(Game.COMPETITIVE))) competitive.setSelected(true);
+    if (Boolean.TRUE.equals(preset(Schedule.SECURE_DICE))) secureDice.setSelected(true);
+    else if (Boolean.FALSE.equals(preset(Schedule.SECURE_DICE))) secureDice.setSelected(false);
     competitiveView();
     turnBasedEnable();
+    // exactly what the round presets (core Schedule.Locks, Mark 30 Dec 2026: "partially or entirely preset")
+    for (Map.Entry<String, JCheckBox> e : presettable().entrySet()) {
+      Boolean v = preset(e.getKey());
+      if (v == null) continue;
+      JCheckBox b = e.getValue();
+      b.setSelected(v); b.setEnabled(false); b.setToolTipText(I18n.t("ui.tourn.lockedSetting")); tourLocked.add(b);
+    }
+    if (sl == null && !Fair.serviceAvailable()) secureDice.setEnabled(false);
   }
   /** Asks for the player's commandsandcolors.net name, kept with their Discord sign-in. */
   void askCcnet() {
@@ -910,6 +980,7 @@ public final class ScenarioBrowser extends JPanel {
           tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null;
       }
       tourWho.setText("<html><body style='width:360px'>" + text + "</body></html>");
+      tourPage.setVisible(t.mainPage() != null);
       tourAct.setVisible(tourActRun != null);
       if (tourCopyRun != null && !tourCopy.getText().equals(I18n.t("ui.tourn.codeCopied"))) tourCopy.setText(I18n.t("ui.tourn.copyCode"));
       if (w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED && !ccnet) { tourCopy.setVisible(tourCopy.getText().equals(I18n.t("ui.tourn.lineCopied"))); tourCopyRun = null; }
@@ -972,7 +1043,7 @@ public final class ScenarioBrowser extends JPanel {
     selected = s;   // greyed buttons stay readable (core FrontDoor.available, standard "Unavailable buttons readable")
     ccue.ui.FrontDoor.available(start, s.ready(), I18n.t("ui.browser.notReadyStart"));
     if (s.ready()) start.setToolTipText(null);
-    ccue.ui.FrontDoor.available(online, BattleNotes.scenarioUrl(s) != null, I18n.t("ui.browser.noOnline"));
+    ccue.ui.FrontDoor.available(online, pageUrl() != null, I18n.t("ui.browser.noOnline"));
     for (Map.Entry<String, JRadioButton> e : sideButtons.entrySet()) e.getValue().setText(sideText(e.getKey(), s));
     fillTourBar();
     applyLock(s);

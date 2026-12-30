@@ -26,9 +26,10 @@ public final class Tournaments {
     public boolean hasScenario(String code) { return Scenarios.text(code) != null; }
     public String scenarioName(String code) { Scenario s = scenario(code); return s == null ? code : ScenarioBrowser.name(s); }
     public String sideName(String code, String side) { Scenario s = scenario(code); return s == null ? side : ScenarioBrowser.army(s, Side.valueOf(side)); }
-    /** Game-wide options a schedule may switch on (none yet: Medieval's battle rules come with each scenario). */
-    public boolean knowsOption(String key) { return false; }
+    /** The settings a schedule may preset (the browser's tick boxes; Medieval's battle rules come with each scenario). */
+    public boolean knowsOption(String key) { return KEYS.contains(key); }
   };
+  static final Set<String> KEYS = new HashSet<>(Arrays.asList(Schedule.SECURE_DICE, Game.TOUCH_MOVE, Game.COMPETITIVE, Game.CONFIRM_ROLLS, ScenarioBrowser.PLAY_MANUAL, ScenarioBrowser.HIDDEN_HANDS));
   static Scenario scenario(String code) { String t = Scenarios.text(code); try { return t == null ? null : Scenario.parse(t); } catch (RuntimeException e) { return null; } }
 
   /** Called once at start with the module's version and a folder of its own for fetched schedules. */
