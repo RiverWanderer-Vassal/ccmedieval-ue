@@ -603,7 +603,8 @@ final class Combat {
           if (o.equals("EVADE")) { evaded = true; g.log("log.evades", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.EVADE); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
           if (o.equals("FEIGN")) { feigned = true; g.log("log.feigns", Msg.p(d)); strike = new Strike(seq, at, d, Strike.Type.FEIGN); strike.extra = attBonus; stage = 3; g.push(strike); return true; }
           if (o.startsWith("FIRST_STRIKE")) {
-            g.need(g.hands.get(d.side).contains(Card.FIRST_STRIKE), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); g.firstStrikeDraws.add(d.side);
+            if (g.solo != null) { g.need(g.solo.mayPlayOutOfTurn(g, d.side, Card.FIRST_STRIKE), "err.cardNotInHand"); g.solo.playOutOfTurn(g, d.side, Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); }   // solo: off the display / out of the hand
+            else { g.need(g.hands.get(d.side).contains(Card.FIRST_STRIKE), "err.cardNotInHand"); g.hands.get(d.side).remove(Card.FIRST_STRIKE); g.discard.add(Card.FIRST_STRIKE); g.firstStrikeDraws.add(d.side); }
             g.log("log.firstStrike", d.side, Msg.p(d));
             firstStrike = new Strike(seq, d, at, Strike.Type.FIRST_STRIKE);
             if (o.equals("FIRST_STRIKE_BB")) { g.spend(d.side, Msg.k("bfa.BATTLE_BONUS")); firstStrike.extra = g.sheet(d.side).battleBonus; }
@@ -661,7 +662,8 @@ final class Combat {
           Piece amb = g.piece(a.intArg(0));
           if (!ambushers(g, at).contains(amb.id)) return false;
           Side s = amb.side;
-          g.need(g.hands.get(s).contains(Card.AMBUSH), "err.cardNotInHand"); g.hands.get(s).remove(Card.AMBUSH); g.discard.add(Card.AMBUSH); g.firstStrikeDraws.add(s);
+          if (g.solo != null) { g.need(g.solo.mayPlayOutOfTurn(g, s, Card.AMBUSH), "err.cardNotInHand"); g.solo.playOutOfTurn(g, s, Card.AMBUSH); g.discard.add(Card.AMBUSH); }   // solo: off the display / out of the hand
+          else { g.need(g.hands.get(s).contains(Card.AMBUSH), "err.cardNotInHand"); g.hands.get(s).remove(Card.AMBUSH); g.discard.add(Card.AMBUSH); g.firstStrikeDraws.add(s); }
           g.log("log.ambush", s, Msg.p(amb), Msg.p(at));
           ambusherId = amb.id; lastHex = at.hex;
           ambush = new Strike(seq, amb, at, Strike.Type.AMBUSH);
