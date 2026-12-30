@@ -125,6 +125,15 @@ public final class SetupSheet {
         lb.spots.add(new Point2D.Double(at.getX() + nw, at.getY() + half * 0.55));
         lb.spots.add(new Point2D.Double(at.getX(), at.getY() - half - cap * 0.75));
         lb.spots.add(new Point2D.Double(at.getX(), ny + cap * 1.1));
+        // still covered (a crowded hex row: 010's John over a code): slid sideways under or over the sticker, then beside
+        // its top or foot, so a name covers a sticker's edge before it covers a code or another name
+        for (double dx : new double[] { -0.5, 0.5, -0.9, 0.9 }) {
+          lb.spots.add(new Point2D.Double(nx + dx * R, ny));
+          lb.spots.add(new Point2D.Double(at.getX() + dx * R, at.getY() - half - cap * 0.75));
+          lb.spots.add(new Point2D.Double(nx + dx * R, ny + cap * 1.1));
+        }
+        lb.spots.add(new Point2D.Double(at.getX() - nw, at.getY() - half * 0.55));
+        lb.spots.add(new Point2D.Double(at.getX() + nw, at.getY() - half * 0.55));
         lb.home = c;
         s.labels.add(lb);
         continue;
@@ -147,19 +156,30 @@ public final class SetupSheet {
     return s;
   }
 
-  /** The place names in black, beside their hex where clear of the pieces (above, then below, then to either side). */
+  /** The place names in black, beside their hex where clear of the pieces (above, then below, then to either side). A
+   *  name on a run of neighbouring hexes (a row of Exit hexes, a large hill labelled on each hex) is set once, at the
+   *  run's middle hex, the others being its other places. */
   static void labels(BoardCanvas bc, SheetMap.Sheet s) {
     Game gm = bc.g(); Board b = gm.board; double size = SheetMap.PLACE_CAP * R;
+    Set<Hex> done = new HashSet<>();
     for (Hex h : b.allHexes()) {
-      String l = b.label(h); if (l == null || l.isEmpty()) continue;
-      String shown = I18n.text().scenarioText(gm, "label." + h, l);
-      Point2D p = bc.centre(h);
-      SheetMap.Label lb = new SheetMap.Label(shown, p.getX(), p.getY() + R * 0.62, 0, size, 0, SheetMap.INK, false, true);
-      lb.spots.add(new Point2D.Double(p.getX(), p.getY() - R * 0.62));
-      lb.spots.add(new Point2D.Double(p.getX(), p.getY()));
-      lb.spots.add(new Point2D.Double(p.getX() + R * 1.1, p.getY()));
-      lb.spots.add(new Point2D.Double(p.getX() - R * 1.1, p.getY()));
-      lb.home = p; lb.preferWhite = true;
+      String l = b.label(h); if (l == null || l.isEmpty() || done.contains(h)) continue;
+      List<Hex> run = new ArrayList<>(); Deque<Hex> todo = new ArrayDeque<>(); todo.add(h); done.add(h);
+      while (!todo.isEmpty()) { Hex x = todo.poll(); run.add(x); for (Hex n : b.neighbours(x)) if (!done.contains(n) && l.equals(b.label(n))) { done.add(n); todo.add(n); } }
+      double sx = 0; for (Hex x : run) sx += bc.centre(x).getX();
+      final double mx = sx / run.size();
+      run.sort(Comparator.comparingDouble(x -> Math.abs(bc.centre(x).getX() - mx)));   // the middle hex first
+      String shown = I18n.text().scenarioText(gm, "label." + run.get(0), l);
+      SheetMap.Label lb = null;
+      for (Hex x : run) {
+        Point2D p = bc.centre(x);
+        Point2D[] at = { new Point2D.Double(p.getX(), p.getY() + R * 0.62), new Point2D.Double(p.getX(), p.getY() - R * 0.62), new Point2D.Double(p.getX(), p.getY()),
+            new Point2D.Double(p.getX() + R * 1.1, p.getY()), new Point2D.Double(p.getX() - R * 1.1, p.getY()) };
+        for (Point2D q : at) {
+          if (lb == null) { lb = new SheetMap.Label(shown, q.getX(), q.getY(), 0, size, 0, SheetMap.INK, false, true); lb.home = p; lb.preferWhite = true; }
+          else lb.spots.add(q);
+        }
+      }
       s.labels.add(lb);
     }
   }
