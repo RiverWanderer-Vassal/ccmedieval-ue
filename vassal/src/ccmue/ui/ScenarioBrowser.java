@@ -134,10 +134,13 @@ public final class ScenarioBrowser extends JPanel {
   }
 
   // ------------------------------------------------------------------ tours of the battle before it is played (as CCN UE)
-  final JPanel guidePick = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)), guideRun = new JPanel(new BorderLayout(8, 0));
+  final JPanel guidePick = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4)), guideRun = new JPanel(new BorderLayout(8, 0));
   final JLabel guideText = new JLabel();
   final JButton guideBack = new ccue.ui.ReadableButton(I18n.t("ui.panel.tourBack")), guideNext = new ccue.ui.ReadableButton(I18n.t("ui.panel.tourNext")), guideClose = new ccue.ui.ReadableButton(I18n.t("ui.browser.tours.cancel"));
   final Map<BrowserTours.Kind, JButton> guideButtons = new EnumMap<>(BrowserTours.Kind.class);
+  final JLabel guideLabel = new JLabel(I18n.t("ui.browser.toursLabel"));
+  /** The tours' label and buttons (hidden while a tour runs: its Back, Next and End are in the card above, as CCN). */
+  void showTourStarts(boolean on) { guideLabel.setVisible(on); for (JButton b : guideButtons.values()) b.setVisible(on); }
   String detailsBeforeTour;
   BrowserTours.Kind guideKind; int guideStep = -1; List<BrowserTours.Step> guideSteps = Collections.emptyList(); Game guideGame;
   /** Back, Next and End tour in fixed places (core FixedButtons, standard "Fixed buttons"; Mark, 30 Dec 2026, the objectives
@@ -149,10 +152,11 @@ public final class ScenarioBrowser extends JPanel {
     guideFixed.put("back", guideBack).put("next", guideNext).put("end", guideClose);
     guideFixed.done();
   }
-  JPanel guideBar() {
-    JPanel bar = new JPanel(new BorderLayout()); bar.setOpaque(false);
+  /** The tour buttons' row (core BrowserColumn TOURS: the battle notes and other buttons follow them) and, shown only
+   *  while a tour runs, its card (BrowserColumn BAR: the step and its Back, Next and End). */
+  void guideBar() {
     guidePick.setOpaque(false); guideRun.setOpaque(false);
-    guidePick.add(new JLabel(I18n.t("ui.browser.toursLabel")));
+    guidePick.add(guideLabel);
     for (BrowserTours.Kind k : BrowserTours.Kind.values()) {
       JButton b = new ccue.ui.ReadableButton(BrowserTours.name(k));
       b.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.tours." + k.name().toLowerCase(Locale.ROOT) + "Tip")));
@@ -164,10 +168,6 @@ public final class ScenarioBrowser extends JPanel {
     guideBack.addActionListener(e -> guide(guideKind, guideStep - 1));
     guideNext.addActionListener(e -> guide(guideKind, guideStep + 1));
     guideClose.addActionListener(e -> guide(null, 0));
-    JPanel both = new JPanel(); both.setOpaque(false); both.setLayout(new OverlayLayout(both));
-    guidePick.setAlignmentX(0); guideRun.setAlignmentX(0); both.add(guideRun); both.add(guidePick);
-    bar.add(both);
-    return bar;
   }
   /** Show step i of a tour of the selected battle, or end the tour (kind null, or past its last step). */
   void guide(BrowserTours.Kind k, int i) {
@@ -177,7 +177,7 @@ public final class ScenarioBrowser extends JPanel {
     if (k == null || selected == null || i < 0 || i >= guideSteps.size()) {
       guideKind = null; guideStep = -1; guideGame = null; guideSteps = Collections.emptyList();
       boolean was = guideRun.isVisible();
-      guideRun.setVisible(false); guidePick.setVisible(true); litHexes = Collections.emptyList(); relight(); revalidate();
+      guideRun.setVisible(false); showTourStarts(true); litHexes = Collections.emptyList(); relight(); revalidate();
       if (was && detailsBeforeTour != null) { details.setText(detailsBeforeTour); detailsBeforeTour = null; }
       if (selected != null) {
         Game g0 = null; try { g0 = new Game(Scenario.parse(selected.source)); } catch (RuntimeException ignored) { }
@@ -193,7 +193,7 @@ public final class ScenarioBrowser extends JPanel {
     details.setText("<html><div style='width:430px'>" + I18n.t("ui.browser.tours.step", BrowserTours.name(k), i + 1, guideSteps.size(), st.text) + "</div></html>");
     guidePlaces(i, guideSteps.size());
     litHexes = st.hexes; relight();
-    guidePick.setVisible(false); guideRun.setVisible(true);
+    showTourStarts(false); guideRun.setVisible(true);
     preview.repaint(); revalidate();
     SwingUtilities.invokeLater(() -> (i < guideSteps.size() - 1 ? guideNext : guideClose).requestFocusInWindow());
   }
@@ -422,28 +422,31 @@ public final class ScenarioBrowser extends JPanel {
     count.setFont(count.getFont().deriveFont(11f)); left.add(count, BorderLayout.SOUTH);
     add(left, BorderLayout.WEST);
 
-    JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
+    // the middle column laid out by core BrowserColumn, as Napoleonics (core v0.186.0; Mark, 30 Dec 2026: "I mean CCN does
+    // this, can't you make that core and use the same ?"): tournament bar, map and details, tour card, tour buttons, page
+    JPanel right = new JPanel(new ccue.ui.BrowserColumn()); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(mapArea()); guideBarRef = guideBar(); top.add(guideBarRef, BorderLayout.SOUTH);
+    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(mapArea()); guideBar();
     split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top, ds);
     // the map as large as it can be, the details keeping three lines at least (core BrowserMapFit; Mark, 30 Dec 2026: "CCN
     // bang on ... Make CCN's approach core"). The army notes are in the details, so there are no cards under the map.
     ccue.ui.BrowserMapFit.install(split, top, () -> preview.im, () -> 0,
         () -> details.getFontMetrics(details.getFont()).getHeight(), () -> 6);
-    right.add(split, BorderLayout.CENTER);
-    right.add(tourBar, BorderLayout.NORTH);
+    right.add(split, ccue.ui.BrowserColumn.SPLIT);
+    right.add(tourBar, ccue.ui.BrowserColumn.HEAD);
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
     JButton notes = new ccue.ui.ReadableButton(I18n.t("ui.panel.battleNotes"));
     notes.addActionListener(e -> { if (selected == null) return; JEditorPane ep = BattleNotes.pane(selected, null); JScrollPane s = new JScrollPane(ep); s.setPreferredSize(new Dimension(620, 640)); JOptionPane.showMessageDialog(this, s, I18n.t("ui.panel.battleNotes"), JOptionPane.PLAIN_MESSAGE); });
-    JPanel ob = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); ob.setOpaque(false); ob.add(notes); ob.add(online);
+    JPanel ob = guidePick; ob.add(notes);
     if (openFile != null) { JButton of = new ccue.ui.ReadableButton(I18n.t("ui.browser.openFile")); of.addActionListener(e -> openFile.run()); ob.add(of); }   // as CCN UE
     if (joinGame != null) { JButton jg = new ccue.ui.ReadableButton(I18n.t("ui.browser.joinGame")); jg.addActionListener(e -> joinGame.run()); ob.add(jg); }
     if (onNewScenario != null) {   // New scenario… (Full module only; core standards, as CCN and CCA UE): an empty battlefield or a copy of the one chosen
       JButton ns = new ccue.ui.ReadableButton(I18n.t("ui.browser.newScenario")); ns.setToolTipText(I18n.t("ui.browser.newScenarioTip"));
       ns.addActionListener(e -> newScenario()); ob.add(ns);
     }
-    right.add(ob, BorderLayout.SOUTH);
+    JPanel onlineAt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4)); onlineAt.setOpaque(false); onlineAt.add(online);
+    right.add(guideRun, ccue.ui.BrowserColumn.BAR); right.add(ob, ccue.ui.BrowserColumn.TOURS); right.add(onlineAt, ccue.ui.BrowserColumn.ENDS);
     add(right, BorderLayout.CENTER);
 
     JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
@@ -636,7 +639,7 @@ public final class ScenarioBrowser extends JPanel {
   }
   /** The map drawn again for the switches (both the chooser's and the battlefield window's), the tour's hexes kept lit. */
   /** The middle column's split (map above, details below), fitted by core BrowserMapFit; the bar under the map. */
-  JSplitPane split; JPanel guideBarRef;
+  JSplitPane split;
   void refreshMap() {
     if (selected == null) return;
     BufferedImage im = previewImage(selected);
