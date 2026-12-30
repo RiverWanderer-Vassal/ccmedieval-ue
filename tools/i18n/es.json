@@ -2038,7 +2038,7 @@
  "ui.panel.playCardHint": "Haz clic en una carta de mando de tu mano para jugarla.",
  "ui.panel.playOrders": "Jugar",
  "ui.panel.playerAids": "Ayudas de juego",
- "ui.panel.po3Command": "Power of Three · Mando {0}",
+ "ui.panel.po3Command": "Mando {0}",
  "ui.panel.rallyOnLeader": "Reagrupar junto al Líder (1 ficha)",
  "ui.panel.rallyOnLeaderWho": "¿Qué Líder reagrupa sus unidades?",
  "ui.panel.ready": "{0}. Listo para empezar: {1}",

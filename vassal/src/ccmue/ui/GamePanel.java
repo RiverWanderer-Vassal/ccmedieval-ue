@@ -963,7 +963,7 @@ public final class GamePanel extends JPanel {
           if (sc.scoutAlternative()) button(I18n.t("ui.panel.asScout"), () -> { selectedCard = null; act(new Action(Action.Type.PLAY_CARD, sc.name(), "SCOUT")); }, g.scoutOnly(sc) ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL);
           button(I18n.t("ui.panel.cancel"), () -> { selectedCard = null; refresh(); }, ccue.ui.PromptKit.Role.DECLINE);
         }
-        else if (flashText == null) promptText.setText(I18n.t("ui.panel.playCardHint"));   // said once (Mark, 29 Dec 2026)
+        else if (flashText == null && g.solo == null) promptText.setText(I18n.t("ui.panel.playCardHint"));   // (solo: the Fate Die's own words stay) said once (Mark, 29 Dec 2026)
         break;
       case SOLO_FLIP:   // CDG Solo System: the slots with a face-down card (a click on the card does the same)
         for (String sl : d.options) button(I18n.t("ui.panel.soloFlipSlot", sl), () -> act(new Action(Action.Type.CHOOSE_CARD, sl)), ccue.ui.PromptKit.Role.GO);

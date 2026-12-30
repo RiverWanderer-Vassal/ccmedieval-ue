@@ -2038,7 +2038,7 @@
  "ui.panel.playCardHint": "Click a Command card in your hand to play it.",
  "ui.panel.playOrders": "Play",
  "ui.panel.playerAids": "Player Aids",
- "ui.panel.po3Command": "Power of Three · Command {0}",
+ "ui.panel.po3Command": "Command {0}",
  "ui.panel.rallyOnLeader": "Rally on Leader (1 token)",
  "ui.panel.rallyOnLeaderWho": "Which leader rallies his units?",
  "ui.panel.ready": "{0}. Ready to start: {1}",
