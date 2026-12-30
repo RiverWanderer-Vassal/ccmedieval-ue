@@ -44,7 +44,7 @@ mv $ROOT/build/vmod/art/ue_tile.png $ROOT/build/vmod/images/
 find $ROOT/build/vmod -iname '*.pdf' -print -delete | sed 's|^|left out: |'
 sed "s/@VERSION@/$VER/" $ROOT/module/buildFile.xml > $ROOT/build/vmod/buildFile.xml
 sed "s/@VERSION@/$VER/; s/@DATE@/$(date +%s)000/" $ROOT/module/moduledata > $ROOT/build/vmod/moduledata
-[ -n "$GUEST" ] && sed -i 's|<description>[^<]*</description>|<description>Ultimate Edition - Guest</description>|' $ROOT/build/vmod/moduledata
+[ -n "$GUEST" ] && sed -i 's|<description>[^<]*</description>|<description>Taking Medieval fun to another level! (Guest)</description>|' $ROOT/build/vmod/moduledata
 rm -f $ROOT/build/$OUT
 # the full licence texts travel with every copy of the module (LICENSE-FAN-MODULE.md, section 1.4; Mark, 12 Dec 2026)
 (cd $ROOT/build/vmod && cp $ROOT/module/CHANGELOG.txt $ROOT/module/CREDITS.txt $ROOT/module/LICENSE.txt $ROOT/LICENSE-FAN-MODULE.md $ROOT/LICENSE-LGPL-2.1.txt . && zip -qr -X ../$OUT buildFile.xml moduledata images art sounds ccmue ccue CHANGELOG.txt CREDITS.txt LICENSE.txt LICENSE-FAN-MODULE.md LICENSE-LGPL-2.1.txt)
