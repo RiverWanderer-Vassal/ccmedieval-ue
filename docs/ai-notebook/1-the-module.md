@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.127: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.128: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.192.1 (06c125a)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.193.0 (eb62bfb)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.127; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.192.1 (06c125a))
+- **Version:** 0.0.128; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.193.0 (eb62bfb))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,22 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.127
+### What is new in 0.0.128
 
 ```
-0.0.127 (30 Dec 2026) - Blocks laid out as Napoleonics, the chat only during a game, Match tie-breaks named (core v0.192.1)
-- The blocks view stands a unit's blocks as Napoleonics does: foot in two files with a little open ground between them, mounted in one file, each block behind and to the right of the one in front so part of it shows, inside the hex and never shrunk. Before, a four-block foot unit's blocks touched and its back row was mostly hidden.
-- In the blocks view a foot unit's Leader stands behind it: the pennant's staff is hidden by the back row, his head shows fully above it and his name is beside the head.
-- The chat shows only during a game, never on the Start Screen or in the scenario browser. Its – button puts it away, and Window › Chat brings it back (core v0.191.0).
-- The module's description no longer says "Ultimate Edition": "Taking Medieval fun to another level!", as Napoleonics.
-- Settings carried over from the old name: an empty setting under the new name no longer hides the old one (a password, for example).
-- The card chooser fits the screen (core v0.190.0), and Quick setup no longer promises lessons (core v0.192.1).
-- Match tie-breaks: every option now says that it is one ("Match tie-break 1. Blocks lost: fewer wins"), in the module's
-  settings and in the Match window, in all 11 languages.
-- A Match (two games, changing sides) is won on total Victory Banners over both games; if level, by fewer blocks lost.
-  These two are the accepted way and the default. Dice luck, objective banners and Leaders lost are still offered, but start
-  unticked while they are under review (Mark, 30 Dec 2026). Your earlier ticks are not carried over: tick them again if
-  you both want them.
+0.0.128 (30 Dec 2026) - Labels and one block at the sizes shared by every game (core v0.193.0)
+- In the Labels and One block views every piece is drawn at the size shared by all the UE games: foot 21 mm, mounted 24 mm, a Leader on a tall 18 x 22 mm block with his portrait filling it (core v0.192.0). The unit, its Leader and the strength fit in one hex: the Leader stands in front at the upper left, the unit to the right and lower. The multi-block and Figures views keep their true sizes.
+- The strength is Medieval's own numeral, black with a white edge at the lower right, drawn by core in the Labels view too.
+- The chat's own window has the system's minimise button, and the docked chat's button is drawn like it (core v0.193.0).
 ```
 
 ### Materials in the module

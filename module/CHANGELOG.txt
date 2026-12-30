@@ -3,6 +3,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 Next build
 - Varrobot looks harder before a card that could end the game: when one of its trial play-outs wins or loses the battle, it plays its two best choices out 24 more times each before picking (51.5% against the bot without it over 2,936 test games).
 
+0.0.128 (30 Dec 2026) - Labels and one block at the sizes shared by every game (core v0.193.0)
+- In the Labels and One block views every piece is drawn at the size shared by all the UE games: foot 21 mm, mounted 24 mm, a Leader on a tall 18 x 22 mm block with his portrait filling it (core v0.192.0). The unit, its Leader and the strength fit in one hex: the Leader stands in front at the upper left, the unit to the right and lower. The multi-block and Figures views keep their true sizes.
+- The strength is Medieval's own numeral, black with a white edge at the lower right, drawn by core in the Labels view too.
+- The chat's own window has the system's minimise button, and the docked chat's button is drawn like it (core v0.193.0).
+
 0.0.127 (30 Dec 2026) - Blocks laid out as Napoleonics, the chat only during a game, Match tie-breaks named (core v0.192.1)
 - The blocks view stands a unit's blocks as Napoleonics does: foot in two files with a little open ground between them, mounted in one file, each block behind and to the right of the one in front so part of it shows, inside the hex and never shrunk. Before, a four-block foot unit's blocks touched and its back row was mostly hidden.
 - In the blocks view a foot unit's Leader stands behind it: the pennant's staff is hidden by the back row, his head shows fully above it and his name is beside the head.
