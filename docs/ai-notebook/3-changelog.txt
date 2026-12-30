@@ -2,6 +2,10 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.132 (30 Dec 2026) - One block: the label fills the block less 1 mm (core v0.198.0)
+- In the One block view each block is drawn in its army's colour, and its label fills the face with a 1 mm margin all round, at real scale, and no outline: the block's colour is the margin (Mark, 30 Dec 2026: "labels should fill the block with a standard margin - there is no required for the label outline in this case, the margin should be real-scale 1mm around"). The same for a Leader's tall block: his portrait fills it, trimmed evenly at the sides.
+- The Labels view is unchanged.
+
 0.0.131 (30 Dec 2026) - Medieval's numeral back in Labels and One block, the disc in the blocks views (core v0.197.1)
 - Labels and One block show the strength in Medieval's bold numeral again; the small black disc stays in the multi-block views (flat and tilted) and Figures (Mark, 30 Dec 2026: "that's fine for the multi block format. keep to the other labelling for single label and block displays").
 - The edge banners and the Banner track show the strength the same way as the board's view.
