@@ -868,6 +868,9 @@ public final class ScenarioBrowser extends JPanel {
           text = I18n.t("ui.tourn.whoNeedProof", BattleNotes.esc(Tournaments.myId(t)), "<b>" + code + "</b>");
           tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = this::askCcnet;
           tourCopyRun = () -> { copy(code); tourCopy.setText(I18n.t("ui.tourn.codeCopied")); }; break;
+        case PENDING:   // signed up (code in their post, or registered on Discord); the organiser hasn't published the players yet
+          text = I18n.t(ccnet ? "ui.tourn.whoPending" : "ui.tourn.whoPendingDiscord", BattleNotes.esc(Tournaments.myId(t)));
+          tourAct.setText(I18n.t("ui.tourn.changeCcnet")); tourActRun = ccnet ? this::askCcnet : null; break;
         case REGISTER:
           text = I18n.t("ui.tourn.whoRegister");
           tourAct.setText(I18n.t("ui.tourn.register")); tourActRun = this::register; break;
@@ -894,10 +897,11 @@ public final class ScenarioBrowser extends JPanel {
       if (w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED && !ccnet) { tourCopy.setVisible(tourCopy.getText().equals(I18n.t("ui.tourn.lineCopied"))); tourCopyRun = null; }
       else tourCopy.setVisible(tourCopyRun != null);
       tourCopy.setToolTipText(I18n.t("ui.tourn.codeTip"));
-      boolean looks = w == Tournaments.Who.NEED_PROOF || w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED || Tournaments.unconfirmed(t);
+      boolean pending = w == Tournaments.Who.PENDING;
+      boolean looks = !pending && (w == Tournaments.Who.NEED_PROOF || w == Tournaments.Who.REGISTER || w == Tournaments.Who.NOT_LISTED || Tournaments.unconfirmed(t));
       tourCheck.setVisible(looks && code != null);
       if (looks && code != null && !Tournaments.checked(t)) checkTournament(t);   // once when the tournament is opened, never on a timer
-      signupButton.setVisible(w != Tournaments.Who.PLAYER && w != Tournaments.Who.REGISTER && Tournaments.signupOpen(t));
+      signupButton.setVisible(!pending && w != Tournaments.Who.PLAYER && w != Tournaments.Who.REGISTER && Tournaments.signupOpen(t));
       int keepGame = Math.max(0, tourGame.getSelectedIndex());
       List<Schedule.Slot> sl = me == null ? Collections.emptyList() : t.slots(tourItem.r, me);
       tourGame.removeAllItems();
@@ -919,7 +923,8 @@ public final class ScenarioBrowser extends JPanel {
     else {
       String me = Tournaments.me(t);
       Schedule.Slot sl = slot();
-      if (me == null) b.append(I18n.t(Tournaments.signupOpen(t) ? "ui.tourn.notInSignup" : "ui.tourn.notIn")).append("<br>");
+      if (me == null && Tournaments.who(t) == Tournaments.Who.PENDING) b.append(I18n.t("ui.tourn.pendingPanel")).append("<br>");
+      else if (me == null) b.append(I18n.t(Tournaments.signupOpen(t) ? "ui.tourn.notInSignup" : "ui.tourn.notIn")).append("<br>");
       else if (sl == null) b.append(I18n.t(t.pairs(r).isEmpty() ? "ui.tourn.notPaired" : "ui.tourn.bye", BattleNotes.esc(me))).append("<br>");
       else {
         String side = sl.side == null ? I18n.t("ui.tourn.sideDrawn") : "<b>" + BattleNotes.esc(army(s, Side.valueOf(sl.side))) + "</b>";

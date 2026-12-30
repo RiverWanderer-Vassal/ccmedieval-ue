@@ -28,6 +28,12 @@ public final class TournamentCheck {
     check("MT08 carried and usable", mt != null && ts.size() >= 1);
     check("MT08 has no problems", mt != null && mt.problems(Tournaments.RULES).isEmpty());
     check("MT08 marked placeholder", mt.placeholder);
+    Schedule real = mt;
+    // the checks below play MT08 as if the organiser had published it (a placeholder's pairings are no one's real games)
+    Tournaments.feed = new ccue.tournament.Feed("CCM", null, new String[] { "MT08.tournament.json" },
+      n -> Scenarios.read("ccmue/scenarios/" + n).replace("\"placeholder\": true", "\"placeholder\": false"));
+    mt = Tournaments.byId("MT08");
+    check("published copy for the checks", mt != null && !mt.placeholder);
     Schedule.Round r1 = mt.round("R1");
     List<Schedule.Slot> sl = mt.slots(r1, "gonzo");
     check("gonzo plays one game in round 1, as Yorkist (BOTTOM)", sl.size() == 1 && "BOTTOM".equals(sl.get(0).side));
@@ -69,6 +75,15 @@ public final class TournamentCheck {
     check("the code in gonzo's own post (on page 2): plays as gonzo", Tournaments.who(mt) == Tournaments.Who.PLAYER && "gonzo".equals(Tournaments.me(mt)));
     web.clear(); Tournaments.regs.clear();
     check("remembered without looking again", Tournaments.who(mt) == Tournaments.Who.PLAYER);
+    check("the placeholder MT08: signed up, pending, no games offered", Tournaments.who(real) == Tournaments.Who.PENDING && Tournaments.me(real) == null);
+    // signed up on the forum, not yet in the schedule's players: pending (Mark 29 Dec 2026), white text in the post is still words
+    acct[0] = new String[] { "ue1:late", "Late" };
+    Tournaments.setCcnetName("LateComer");
+    web.put(forum, "<a href=\"#1340\">#1340</a> by <a href=\"" + u + "690-latecomer.html\">LateComer</a><div>Me too please GMT<br><span style=\"color: #ffffff;\">" + Tournaments.code(mt) + " (module experiment - please ignore)</span></div>");
+    Tournaments.check(mt);
+    check("code found in a post by a player not in the list yet: pending, not playing", Tournaments.who(mt) == Tournaments.Who.PENDING && Tournaments.proven(mt) && Tournaments.me(mt) == null);
+    web.clear();
+    acct[0] = new String[] { "ue1:abc", "Gonzo D" };
     // a Tournament Director's confirmation on Discord counts too (Berthier's list)
     acct[0] = new String[] { "ue1:tog", "Tog" };
     Tournaments.setCcnetName("toganalper");
@@ -83,7 +98,7 @@ public final class TournamentCheck {
     acct[0] = new String[] { "ue1:abc", "Gonzo D" };
 
     // a tournament run on Discord: players register a name, play at once, a director confirms later
-    String dj = Scenarios.read("ccmue/scenarios/MT08.tournament.json").replace("\"MT08\"", "\"DT01\"").replaceFirst("\"host\"\\s*:\\s*\\{[^}]*\\}", "\"host\": { \"site\": \"discord\", \"signup\": \"https://discord.com/channels/1/2\" }");
+    String dj = Scenarios.read("ccmue/scenarios/MT08.tournament.json").replace("\"MT08\"", "\"DT01\"").replace("\"placeholder\": true", "\"placeholder\": false").replaceFirst("\"host\"\\s*:\\s*\\{[^}]*\\}", "\"host\": { \"site\": \"discord\", \"signup\": \"https://discord.com/channels/1/2\" }");
     Schedule dt = Schedule.parse(dj);
     check("Discord tournament reads", dt != null && Schedule.DISCORD.equals(dt.idKind) && "DT01".equals(dt.id));
     check("not registered: asked to register", Tournaments.who(dt) == Tournaments.Who.REGISTER && Tournaments.me(dt) == null);
