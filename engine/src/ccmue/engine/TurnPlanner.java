@@ -24,7 +24,8 @@ import java.util.concurrent.*;
  * <li>A card choice with options, or a game the copier cannot copy, is the first-level bot's as before.</li>
  * </ul>
  * Settings (system properties, for tests): {@code ai.plan.samples} (6), {@code ai.plan.plies} (3), {@code ai.plan.threads}
- * (cores - 1, at most 4), {@code ai.plan.off} (true: the plain bot).
+ * (cores - 1, at most 4), {@code ai.plan.extra} (24: more play-outs for the top two lines when one ends the game),
+ * {@code ai.plan.off} (true: the plain bot).
  */
 public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
   static int prop(String k, int d) { String v = System.getProperty("ai.plan." + k); return v == null ? d : Integer.parseInt(v); }
@@ -47,6 +48,11 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
   private String reason = "";
   /** For tests: card choices searched, rollouts played, time spent. */
   public long searched, rollouts, nanos;
+  /** When any play-out ends the game, the two best lines each get this many more play-outs and the better of the two by
+   *  all its play-outs is chosen ({@code ai.plan.extra}, 0 off; 24 passed the strength bar, 30 Dec 2026). */
+  int extra = prop("extra", 24);
+  /** For tests: card choices that took the extra play-outs. */
+  public long extraUsed;
 
   public String reason() { return reason; }
 
@@ -93,6 +99,16 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
       if (m == 0) continue;
       if (t / m > bv) { bv = t / m; best = i; }
     }
+    if (best >= 0 && extra > 0) {   // a game-ending play-out makes the means noisy: look harder at the top two
+      boolean ends = false; for (double[] row : v) for (double x : row) if (Math.abs(x) >= 500) ends = true;
+      int sec = -1; double sv = -1e18;
+      for (int i = 0; i < n; i++) if (i != best) { double t = 0; int m = 0; for (double x : v[i]) if (!Double.isNaN(x)) { t += x; m++; } if (m > 0 && t / m > sv) { sv = t / m; sec = i; } }
+      if (ends && sec >= 0) {
+        extraUsed++; rollouts += 2L * extra;
+        double ba = more(g, me, cards, ns, best, base, v[best]), sa = more(g, me, cards, ns, sec, base, v[sec]);
+        if (sa > ba) { best = sec; bv = sa; } else bv = ba;
+      }
+    }
     searched++; rollouts += (long) n * samples; nanos += System.nanoTime() - t0;
     if (best < 0) return null;
     lastChoice = best;
@@ -103,6 +119,24 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
   }
 
   /** One rollout: the card, then each side's bot to the horizon; NaN if the engine refused the card. */
+  /** The mean over the line's first play-outs and {@code extra} more (samples on from the first, with the seeds they would have had). */
+  private double more(Game g, Side me, List<Card> cards, int ns, int i, long base, double[] first) {
+    double[] w = new double[extra];
+    List<Future<?>> fs = new ArrayList<>();
+    for (int j = 0; j < extra; j++) {
+      final int k = samples + j, jj = j;
+      Game c = GameCopy.of(g, new Random(base + 7919L * k)); if (c == null) { w[j] = Double.NaN; continue; }
+      redeal(c, me, new Random(base * 31 + k));
+      Runnable job = () -> { w[jj] = rollout(c, me, cards.get(i / ns), i % ns, new Random(base + 13L * k)); };
+      if (THREADS > 1) fs.add(pool().submit(job)); else job.run();
+    }
+    for (Future<?> f : fs) try { f.get(); } catch (Exception e) { throw new RuntimeException(e); }
+    double t = 0; int m = 0;
+    for (double x : first) if (!Double.isNaN(x)) { t += x; m++; }
+    for (double x : w) if (!Double.isNaN(x)) { t += x; m++; }
+    return m == 0 ? -1e18 : t / m;
+  }
+
   static double rollout(Game c, Side me, Card card, int st, Random r) {
     try { c.apply(new Action(Action.Type.PLAY_CARD, card.name())); } catch (RuntimeException e) { return Double.NaN; }
     HeuristicBot mine = HeuristicBot.stance(st), opp = HeuristicBot.stance(OPP);
