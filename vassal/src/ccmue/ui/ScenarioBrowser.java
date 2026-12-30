@@ -397,6 +397,7 @@ public final class ScenarioBrowser extends JPanel {
       Object o = e.getPath().getLastPathComponent();
       Object u = o instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) o).getUserObject() : null;
       if (u instanceof Item) select((Item) u);
+      else if (u instanceof TourLink) SwingUtilities.invokeLater(() -> showTournament(((TourLink) u).t));
     });
     tree.addMouseListener(new java.awt.event.MouseAdapter() {
       @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && selected != null && start.isEnabled()) start.doClick(); }
@@ -724,6 +725,12 @@ public final class ScenarioBrowser extends JPanel {
         if (tourItem != null && keep == null && tourItem.t.id.equals(t.id) && tourItem.r.id.equals(r.id)) keep = leaf;
       }
     }
+    // under the other groupings, a line for each tournament the player is in or can sign up for, which opens it under
+    // Group by › Tournament (the tournaments no longer head the Game box list)
+    if (by != ccue.ui.ScenarioGroups.BY_TOURNAMENT && q.isEmpty()) for (Schedule t : Tournaments.schedules()) {
+      Tournaments.Who w = Tournaments.who(t);
+      if (w == Tournaments.Who.PLAYER || w == Tournaments.Who.PENDING || w == Tournaments.Who.NEED_PROOF || Tournaments.signupOpen(t)) root.add(new DefaultMutableTreeNode(new TourLink(t), false));
+    }
     for (Scenario s : sorted) {
       if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) break;
       if (!s.ready() && !notReadyToo.isSelected()) continue;
@@ -746,6 +753,30 @@ public final class ScenarioBrowser extends JPanel {
     else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); ccue.ui.FrontDoor.available(start, false, I18n.t("ui.browser.noMatch")); }
   }
 
+  /** A line under the other groupings that opens a tournament under Group by › Tournament. */
+  static final class TourLink {
+    final Schedule t; TourLink(Schedule t) { this.t = t; }
+    @Override public String toString() { return "\uD83C\uDFC6 " + I18n.t("ui.tourn.goto", t.name); }
+  }
+  /** Switches to Group by › Tournament and selects the player's round there (else the tournament's first round). */
+  void showTournament(Schedule t) {
+    groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
+    javax.swing.tree.TreeModel m = tree.getModel(); Object root = m.getRoot();
+    DefaultMutableTreeNode pick = null;
+    for (int i = 0; i < m.getChildCount(root); i++) {
+      DefaultMutableTreeNode tn = (DefaultMutableTreeNode) m.getChild(root, i);
+      for (int j = 0; j < tn.getChildCount(); j++) {
+        Object u = ((DefaultMutableTreeNode) tn.getChildAt(j)).getUserObject();
+        if (!(u instanceof Item) || ((Item) u).t != null && !((Item) u).t.id.equals(t.id)) break;
+        Item it = (Item) u;
+        if (pick == null) pick = (DefaultMutableTreeNode) tn.getChildAt(j);
+        String me = Tournaments.me(t);
+        if (me != null && !it.r.training && !t.slots(it.r, me).isEmpty() && t.result(t.slots(it.r, me).get(0)) == null) { pick = (DefaultMutableTreeNode) tn.getChildAt(j); break; }
+      }
+      if (pick != null) break;
+    }
+    if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); tree.scrollPathToVisible(new TreePath(pick.getPath())); }
+  }
   static int tourCount(DefaultMutableTreeNode root) { int n = 0; for (int i = 0; i < root.getChildCount(); i++) n += root.getChildAt(i).getChildCount(); return n; }
   /** The groups in every UE module's order (core ScenarioGroups): Base Game, then the expansions in box order, then the
    *  community collections under their names (✎). */
