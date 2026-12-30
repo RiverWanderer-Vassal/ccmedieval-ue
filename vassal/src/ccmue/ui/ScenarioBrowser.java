@@ -230,12 +230,23 @@ public final class ScenarioBrowser extends JPanel {
    *  untick for a casual game. Offered once the module can use it (the host sets this: HiddenPlay.OFFERED). */
   public static boolean hiddenHandsOffered;
   final JCheckBox hiddenHands = new JCheckBox(I18n.t("ui.browser.hiddenHands"), true);
+  /** Solo card system (as CCA UE): open hands, the CDG Solo System (GMT, the Medieval playsheet), or Power of Three;
+   *  for Both sides only, never against the computer. */
+  final JComboBox<String> soloSystem = new JComboBox<>(new String[] { I18n.t("ui.browser.solo.open"), I18n.t("ui.browser.solo.cdg"), I18n.t("ui.browser.solo.po3") });
+  final JLabel soloLabel = new JLabel(I18n.t("ui.browser.solo.label"));
+  static final String[] SOLO_SYSTEMS = { "OPEN", "CDG", "PO3" };
+  void soloEnable() {
+    JRadioButton s = sideButtons.get(SOLO);
+    boolean on = s != null && s.isSelected() && (opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0) && slot() == null;
+    soloSystem.setEnabled(on); soloLabel.setEnabled(on);
+  }
   /** Options ticked when Start was pressed. */
   public Set<String> chosenOptions() {
     Set<String> o = new TreeSet<>();
     if (secureDice.isSelected() && (secureDice.isEnabled() || tourLocked.contains(secureDice) || competitive.isSelected()) || turnBased() && !locked()) o.add("SECURE_DICE");   // turn-based games roll on the server, unless a tournament round sets the dice
     if (hiddenHandsOffered && !hiddenHands.isSelected()) o.add("NO_HIDDEN_HANDS");
     if (touchMove.isSelected()) o.add(Game.TOUCH_MOVE);
+    if (soloSystem.isEnabled() && soloSystem.getSelectedIndex() > 0 && slot() == null) o.add("SOLO:" + SOLO_SYSTEMS[soloSystem.getSelectedIndex()]);
     if (competitive.isSelected() && (competitive.isEnabled() || tourLocked.contains(competitive)) && o.contains("SECURE_DICE")) o.add(Game.COMPETITIVE);
     if (playManual.isSelected() && (playManual.isEnabled() || tourLocked.contains(playManual)) && !o.contains("SECURE_DICE")) o.add(PLAY_MANUAL);
     if (confirmRolls.isSelected() && (confirmRolls.isEnabled() || tourLocked.contains(confirmRolls))) o.add(Game.CONFIRM_ROLLS);
@@ -446,6 +457,13 @@ public final class ScenarioBrowser extends JPanel {
       for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> opponentEnable());
       opponentEnable();
     }
+    soloSystem.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.browser.solo.tip"))); soloLabel.setToolTipText(soloSystem.getToolTipText());
+    soloSystem.setSelectedIndex(Math.max(0, Arrays.asList(SOLO_SYSTEMS).indexOf(ViewOptions.soloSystem())));
+    soloSystem.addActionListener(e -> ViewOptions.setSoloSystem(SOLO_SYSTEMS[Math.max(0, soloSystem.getSelectedIndex())], true));
+    sides.add(soloLabel); sides.add(soloSystem);
+    for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> soloEnable());
+    opponent.addActionListener(e -> soloEnable());
+    soloEnable();
     JPanel opts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); opts.setOpaque(false);
     opts.add(new JLabel(I18n.t("ui.browser.options")));
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());

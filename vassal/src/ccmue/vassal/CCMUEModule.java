@@ -110,6 +110,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   /** GMT's published rule books (gmtgames.com, Commands & Colors: Medieval 2nd printing and Expansion 1 pages, read
    *  12 Dec 2026). */
+  /** The solo systems' rules (GMT's own copies): CDG Solo System Pack 2 rules and playsheets (C&C Medieval's), Power of Three (published for C&C Napoleonics). */
+  static final String CDG_RULES_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CDG_Solo_Pack2/CDG_Solo_Pack2_Final_Rules.pdf",
+      CDG_SHEET_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CDG_Solo_Pack2/CDG_Solo_System_Pack2_Playsheets.pdf",
+      PO3_URL = "https://gmtwebsiteassets.s3-us-west-2.amazonaws.com/ccn/2-1-21UpdatedSoloNapoleonicsupdate.pdf";
   static final String RULES_BASE_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval/CCMedieval_RULES-2023+web.pdf",
       RULES_CRUSADES_URL = "https://gmtwebsiteassets.s3.us-west-2.amazonaws.com/CCMedieval_Crusades1/CC_CRUSADER_RULES-2024-Final.pdf";
   /** GMT Games' Fan Creation Policy notice (Mark, 12 Dec 2026): these three lines, in Help › About (wrapped, never cut
@@ -389,6 +393,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
       ViewOptions.setDoubleClickSaver(m -> { for (int i = 0; i < modes.length; i++) if (modes[i].equals(m)) { dc.setValue(labels[i]); try { gm.getPrefs().save(); } catch (IOException ignored) { } } });
     }
+    { // the solo card system last chosen (scenario chooser, Quick setup): kept, not shown among the preferences
+      VASSAL.configure.StringConfigurer sc = new VASSAL.configure.StringConfigurer("ccmue.SOLO_SYSTEM", "", "OPEN");
+      gm.getPrefs().addOption(null, sc);
+      ViewOptions.setSoloSystem(sc.getValueString(), false);
+      ViewOptions.setSoloSaver(m -> { sc.setValue(m); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+    }
     // ---- The game's question is hard to miss (core v0.112.0 PromptAttention; Mark, 22 Dec 2026): the prompt strip's gold
     // edge while the game waits for this screen's answer, strongly in the first games / always / never
     { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
@@ -478,6 +488,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // with attribution, not "lengthy passages from our rules, charts or playbooks" (Mark, 12 Dec 2026)
     VASSAL.tools.menu.MenuProxy rules = new ccue.vassal.RuleBooks("ccmue", k -> I18n.t(k))
         .add("ui.rules.base", "-", RULES_BASE_URL).add("ui.rules.crusades", "-", RULES_CRUSADES_URL)
+        .add("ui.rules.cdgSolo", "-", CDG_RULES_URL).add("ui.rules.cdgSheet", "-", CDG_SHEET_URL).add("ui.rules.po3", "-", PO3_URL)   // the solo systems (GMT's own copies)
         .menu("ui.rules.menu", GameModule.getGameModule().getPlayerWindow());
     if (rules != null) mm.addToSection("Documentation.Module", rules);
     // this scenario's page on commandsandcolors.net, its own entry below Rules (core standards "Help menu", as CCN; Mark,

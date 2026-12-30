@@ -43,6 +43,8 @@ public final class Game {
   final List<Side> firstStrikeDraws = new ArrayList<>();
   /** Wars of the Roses (Wakefield): an extra card drawn at the end of the turn a reserve was called by a discard. */
   final List<Side> extraDraws = new ArrayList<>();
+  /** Solo card systems (SOLO:CDG, SOLO:PO3), or null. */
+  public Solo solo;
   final Deque<Proc> procs = new ArrayDeque<>();
   final List<Action> history = new ArrayList<>();
   final List<String> log = new ArrayList<>();       // English (tests, logs on disk)
@@ -142,7 +144,7 @@ public final class Game {
     }
     for (Map.Entry<Hex, Integer> e : units.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackUnits", e.getKey()));
     for (Map.Entry<Hex, Integer> e : leaders.entrySet()) if (e.getValue() > 1) l.add(Msg.of("check.stackLeaders", e.getKey()));
-    if (hh == null) {   // hidden hands: the service holds the cards, the count is its own
+    if (hh == null && solo == null) {   // hidden hands: the service holds the cards, the count is its own (solo: the system's own hands)
       int n = hands.get(s).size(), want = scenario.cards.get(s) - (s == active && played != null && !hands.get(s).contains(played) ? 1 : 0);
       if (n != want) l.add(Msg.of("check.cardsCommand", s, n, want));
     }
@@ -217,12 +219,13 @@ public final class Game {
   public boolean hasRelic(Side s) { for (Piece p : pieces) if (!p.gone && p.relic && p.side == s && p.hex != null) return true; return false; }
   int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
   /** May this side spend an Inspired Action token now? */
-  public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s); }
+  public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s) && (solo == null || solo.tokenAllowed(this, s)); }   // CDG solo (Medieval): the inactive side only after a !!
   public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b) && !(b == Inspired.Battlefield.LIGHT_CAVALRY_SWARM && scenario.option("NO_SWARM", s)); }   // JB06: no swarm
   void spend(Side s, Object what) {
     need(canSpend(s), "err.noToken");
     tokens.put(s, tokens.get(s) - 1); spentThisTurn.merge(s, 1, Integer::sum);
     log("log.spendsToken", s, what, tokens.get(s));
+    if (solo != null) solo.tokenSpent(this, s);
   }
   void gainToken(Side s, String why) { tokens.merge(s, 1, Integer::sum); log("log.gainsToken", s, Msg.k(why), tokens.get(s)); }
 
@@ -300,6 +303,7 @@ public final class Game {
   /** Whether side s may hold card c as every computer sees it: in hand, or (hidden hands) among its hidden cards while
    *  not every copy has been seen. The rules ask on this, never on a hidden card itself. */
   boolean mayHold(Side s, Card c) {
+    if (solo != null) return solo.mayPlayOutOfTurn(this, s, c);   // CDG: face up on the display only
     List<Card> h = hands.get(s);
     if (h.contains(c)) return true;
     if (hh == null) return false;
@@ -375,7 +379,7 @@ public final class Game {
   public boolean isDraw() { return draw; }
   public Card played() { return played; }
   public Card effectiveCard() { return effective; }
-  public int command(Side s) { return hands.get(s).size(); }
+  public int command(Side s) { return solo != null ? solo.level.get(s) : hands.get(s).size(); }
   public List<Card> hand(Side s) { return Collections.unmodifiableList(hh == null ? hands.get(s) : hh.seen(hands.get(s))); }   // (hidden hands: this computer's own cards as they are)
   public int deckSize() { return deck.size(); }
   public int discardSize() { return discard.size(); }
@@ -655,6 +659,7 @@ public final class Game {
     if (!procs.isEmpty()) { need(procs.peek().accept(this, a), "err.notLegalNow"); return; }
     switch (decision.kind) {
       case PLAY_CARD: need(a.type == Action.Type.PLAY_CARD, "err.playCard"); playCard(Card.valueOf(a.arg(0)), "SCOUT".equals(a.arg(1))); break;
+      case SOLO_FLIP: solo.acceptFlip(this, a); break;
       case ORDER: Orders.accept(this, a); break;
       case MOVE:
         if (a.type == Action.Type.MOVES_DONE) { Moves.done(this); break; }
@@ -701,11 +706,13 @@ public final class Game {
   private void doStart() {
     need(turn == 0, "err.alreadyStarted");
     heldFromSetUp.addAll(heldView().keySet());
-    if (options.contains(HiddenHands.OPTION) && hh == null) {   // hidden hands: the service deals from here on
+    solo = Solo.of(this);
+    if (options.contains(HiddenHands.OPTION) && hh == null && solo == null) {   // hidden hands: the service deals from here on
       need(diceGame() != null && HiddenHands.supported(this), "err.notLegalNow");
       hh = new HiddenHands(Fair.SERVICE_MODULE, diceGame(), true); hh.keep(hhBefore); hh.begin(this, current);
     }
-    for (Side s : Side.values()) {   // startcard: those cards first (MK02: the Franks begin with Line Command), the rest drawn
+    if (solo != null) solo.deal(this);
+    else for (Side s : Side.values()) {   // startcard: those cards first (MK02: the Franks begin with Line Command), the rest drawn
       List<Card> first = scenario.startCards.getOrDefault(s, Collections.emptyList());
       for (Card c : first) if (deck.remove(c)) hands.get(s).add(c);
       int n = scenario.cards.get(s) - hands.get(s).size(); for (int i = 0; i < n; i++) hands.get(s).add(drawCard(s, n - i));
@@ -720,7 +727,7 @@ public final class Game {
       for (int round = 0; round < 50; round++) {
         int[] n = new int[2];
         for (Side s : Side.values()) {
-          List<Face> f = rollDice(hands.get(s).size());
+          List<Face> f = rollDice(command(s));
           for (Face x : f) if (x == Face.LEADER) n[s.ordinal()]++;
           Roll fr = showRoll(s, Msg.of("roll.first", s), f, -1); fr.result = Msg.of("result.helmets", n[s.ordinal()]);
           log("log.rollFirst", s, Msg.dice(f));
@@ -752,7 +759,8 @@ public final class Game {
   }
   Card drawCard(Side s) { return drawCard(s, 1); }
   /** The discards go back into the Command deck (hidden hands: back to the service's deck first). */
-  void reshuffleDiscards(String logKey) { if (hh != null) hh.reshuffle(this); deck.addAll(discard); discard.clear(); if (logKey != null) log(logKey); }
+  void reshuffleDiscards(String logKey) { if (hh != null) hh.reshuffle(this); deck.addAll(discard); discard.clear(); if (logKey != null) log(logKey); if (solo != null && !reshuffling) { reshuffling = true; try { solo.reshuffle(this); } finally { reshuffling = false; } } }
+  private transient boolean reshuffling;
 
   /** Results recording (as CCA UE, "Orders used"): units ordered in the turns finished, and those of them that then
    *  moved or battled, by side (TOP 0, BOTTOM 1). A recording only: replays are unchanged. */
@@ -784,6 +792,7 @@ public final class Game {
     if (Byzantine.woodsAmbush(this)) push(new Byzantine.WoodsAmbush());   // BYZ04: the hidden horsemen may come out of the woods   // BYZ06: the Sassanid die before the card
   }
   void cardDecision() {
+    if (solo != null) { solo.cardDecision(this); return; }
     decision = dec(Kind.PLAY_CARD, active, "prompt.playCard", active);
     for (Card c : hands.get(active)) if (playable(c)) decision.cards.add(c);
   }
@@ -803,8 +812,9 @@ public final class Game {
     need(playable(c), "err.firstStrikeOnlyDefending");
     if (scoutOnly(c)) scout = true;
     need(!scout || c.scoutAlternative(), "err.notScout");
-    command = hand.size();
-    hand.remove(c); played = c; effective = scout ? Card.SCOUT : c; asScout = scout; phase = Phase.ORDER;
+    if (solo != null) { need(decision.cards.contains(c), "err.soloNotAllowed"); command = solo.level.get(active); solo.played(this, c); }
+    else { command = hand.size(); hand.remove(c); }
+    played = c; effective = scout ? Card.SCOUT : c; asScout = scout; phase = Phase.ORDER;
     log(scout ? "log.playsAsScout" : "log.plays", active, c);
     if (c == Card.FIRST_STRIKE) { log("log.firstStrikeNoOrders", active); endTurn(); return; }
     if (c == Card.COUNTER_ATTACK) {
@@ -864,7 +874,7 @@ public final class Game {
     push(new EndTurn());
   }
   final class EndTurn implements Proc {
-    int stage; Card a, b; boolean askOnly, endWorkDone;
+    int stage; Card a, b; boolean askOnly, endWorkDone, scoutDrawn;
     @Override public Decision run(Game g) {
       if (stage == 0) {
         stage = 1;
@@ -896,8 +906,22 @@ public final class Game {
         }
         for (Side s : new ArrayList<>(firstStrikeDraws)) { hands.get(s).add(drawCard(s)); log("log.firstStrikeDraw", s); }
         firstStrikeDraws.clear();
-        for (Side s : new ArrayList<>(extraDraws)) { hands.get(s).add(drawCard(s)); log("log.extraDraw", s); }
+        for (Side s : new ArrayList<>(extraDraws)) { if (solo != null) solo.levelChanged(g, s, solo.level.get(s) + 1); else hands.get(s).add(drawCard(s)); log("log.extraDraw", s); }
         extraDraws.clear();
+        if (solo != null && solo.needsKeep(g)) { stage = 3; return solo.askKeep(g); }   // Power of Three: keep one card
+        return draws(g);
+      }
+      if (stage == 4) return draws(g);
+      return null;
+    }
+    /** The end-of-turn draw: Scout (two drawn, one kept), the scenario's no-draw rule, else one card (solo: the system's draw). */
+    private Decision draws(Game g) {
+      stage = 2;
+      {
+        if (solo != null && solo.mode == Solo.Mode.PO3 && effective == Card.SCOUT && played != null && !scoutBanner()) {   // Power of Three: three drawn, four to choose from next turn
+          solo.po3Draw(g, active, true); log("log.po3ScoutDraw", active);
+          finish(); return null;
+        }
         if (effective == Card.SCOUT && played != null) {   // draw two, keep one, discard the other
           a = drawCard(active, 2); b = drawCard(active, 1);
           Decision d = dec(Kind.SCOUT_PICK, active, "prompt.scoutPick", active);
@@ -905,15 +929,35 @@ public final class Game {
           if ((scenario.option("SCOUT_BANNER", active) || scenario.option("SCOUT_BANNER_TOKEN", active)) && banners.get(active) + 1 < scenario.banners) d.options.add("BANNER");
           return d;
         }
+        if (solo != null) { soloDraw(g, null); return null; }
         if (scenario.option("NO_DRAW", active)) {   // 019: no new card at the end of the turn (except by a Scout)
           log("log.noDraw", active);
           if (hands.get(active).isEmpty()) { winner = active.other(); phase = Phase.OVER; endReason = "surrender"; log("log.outOfCards", active, winner); return null; }
         } else hands.get(active).add(drawCard(active));
         finish(); return null;
       }
-      return null;
+    }
+    private boolean scoutBanner() { return (scenario.option("SCOUT_BANNER", active) || scenario.option("SCOUT_BANNER_TOKEN", active)) && banners.get(active) + 1 < scenario.banners; }
+    /** Solo: the end-of-turn draw (CDG: the played slot refilled, with the Scout card kept; PO3: back up to three). */
+    private void soloDraw(Game g, Card scoutKept) {
+      if (solo.mode == Solo.Mode.CDG) {
+        if (!solo.refill(g, scoutKept)) { winner = active.other(); phase = Phase.OVER; endReason = "surrender"; log("log.outOfCards", active, winner); return; }
+      } else {
+        if (scoutKept != null) hands.get(active).add(scoutKept);
+        if (scenario.option("NO_DRAW", active) && scoutKept == null) {
+          log("log.noDraw", active);
+          if (hands.get(active).isEmpty()) { winner = active.other(); phase = Phase.OVER; endReason = "surrender"; log("log.outOfCards", active, winner); return; }
+        } else solo.po3Draw(g, active, false);
+      }
+      finish();
     }
     @Override public boolean accept(Game g, Action x) {
+      if (stage == 3 && x.type == Action.Type.CHOOSE_CARD && decision.kind == Kind.SOLO_KEEP) {   // Power of Three: the card kept
+        Card k = Card.valueOf(x.arg(0));
+        if (!decision.cards.contains(k)) return false;
+        solo.acceptKeep(g, k); stage = 4;
+        return true;
+      }
       if (stage == 1 && (x.type == Action.Type.DECLINE || x.type == Action.Type.SELECT_PIECE || x.type == Action.Type.MOVE)) {
         if (x.type == Action.Type.DECLINE) return true;
         if (askOnly) return false;   // End turn before the draw: only End turn
@@ -922,20 +966,23 @@ public final class Game {
       if (stage == 2 && hh != null && decision.kind == Kind.SCOUT_PICK) { a = decision.cards.get(0); b = decision.cards.size() > 1 ? decision.cards.get(1) : a; }   // hidden hands: as revealed by this action
       if (stage == 2 && x.type == Action.Type.SPEND && "BANNER".equals(x.arg(0)) && g.decision.options.contains("BANNER")) {
         // 005, 019: instead of keeping one of two cards, draw one and take a Victory Banner (and a token in 005)
-        hands.get(active).add(a); deck.add(b);
+        deck.add(b);
+        if (solo == null) hands.get(active).add(a); else deck.add(a);   // solo: the one card is the system's own refill (CDG: face down)
         log("log.scoutBanner", active);
         if (scenario.option("SCOUT_BANNER_TOKEN", active)) gainToken(active, "why.scout");
         gainBanner(active, Msg.of("banner.scout"));
-        procs.pop(); if (phase != Phase.OVER) finish();
+        procs.pop();
+        if (phase != Phase.OVER) { if (solo != null) soloDraw(g, null); else finish(); }
         return true;
       }
       if (stage == 2 && x.type == Action.Type.PLAY_CARD) {
         Card c = Card.valueOf(x.arg(0));
         if (c != a && c != b) return false;
         Card other = c == a ? b : a;
-        hands.get(active).add(c); discard.add(other);
+        discard.add(other);
         log("log.scoutKeeps", active);
-        procs.pop(); finish();
+        procs.pop();
+        if (solo != null) soloDraw(g, c); else { hands.get(active).add(c); finish(); }
         return true;
       }
       return false;
@@ -952,11 +999,18 @@ public final class Game {
       for (Side s : Side.values()) {
         int n = cardsToLose.getOrDefault(s, 0); cardsToLose.remove(s);
         int min = scenario.handMin.getOrDefault(s, 0);
+        if (solo != null) { for (int i = 0; i < n && solo.level.get(s) > Math.max(1, min); i++) { solo.levelChanged(Game.this, s, solo.level.get(s) - 1); log("log.cardFewer", s, solo.level.get(s)); } continue; }   // solo: the Max Hand Size marker
         for (int i = 0; i < n && hands.get(s).size() > min; i++) { Card c = hands.get(s).remove(rand(hands.get(s).size())); discard.add(c); log("log.cardLost", s); }
       }
       Integer grow = scenario.handGrow.get(active);
       Integer after = scenario.handGrowAfter.get(active);
-      if (after != null) {   // VIK07: from the end of the side's Nth turn, the hand is drawn up to the number at once
+      if (solo != null) {   // solo: the Command grows (Decimum's Vandals: only the Command, the displays as set up)
+        boolean now = grow != null && (after == null || sideTurns.getOrDefault(active, 0) + 1 >= after);
+        if (now && solo.level.get(active) < grow) {
+          if (after != null) solo.levelChanged(Game.this, active, grow); else solo.levelChanged(Game.this, active, solo.level.get(active) + 1);
+          log("log.handGrows", active, solo.level.get(active));
+        }
+      } else if (after != null) {   // VIK07: from the end of the side's Nth turn, the hand is drawn up to the number at once
         if (grow != null && sideTurns.getOrDefault(active, 0) + 1 >= after && hands.get(active).size() < grow) { while (hands.get(active).size() < grow && !deck.isEmpty()) hands.get(active).add(drawCard(active, grow - hands.get(active).size())); log("log.handGrows", active, hands.get(active).size()); }
       } else if (grow != null && hands.get(active).size() < grow) { hands.get(active).add(drawCard(active)); log("log.handGrows", active, hands.get(active).size()); }
       log("log.draws", active);
@@ -1175,7 +1229,7 @@ public final class Game {
   /** Scenario rule: at a number of banners a side draws extra Command cards (its Command grows). */
   void bannerCards(Side s) {
     int[] bc = scenario.bannerCards.get(s);
-    if (bc != null && banners.get(s) >= bc[0] && scored.add("cards:" + s)) { for (int i = 0; i < bc[1]; i++) hands.get(s).add(drawCard(s, bc[1] - i)); log("log.bannerCards", s, bc[1]); }
+    if (bc != null && banners.get(s) >= bc[0] && scored.add("cards:" + s)) { if (solo != null) solo.levelChanged(this, s, solo.level.get(s) + bc[1]); else for (int i = 0; i < bc[1]; i++) hands.get(s).add(drawCard(s, bc[1] - i)); log("log.bannerCards", s, bc[1]); }
   }
   /** Scenario rule: losing this leader loses the battle at once. */
   void leaderLost(Piece p) {

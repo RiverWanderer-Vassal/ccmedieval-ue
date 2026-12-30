@@ -27,6 +27,8 @@ public final class Decision implements java.io.Serializable {
     END_ACTIONS,      // end of turn: Move a Leader (pieces = leaders; MOVE leader hex), or DECLINE
     BONUS_DIE,        // before a roll: spend a token for Battle Bonus / Shower Shooting (SPEND), or DECLINE
     AMBUSH,           // the opponent may play Ambush: pieces = units that may ambush (SELECT_PIECE), or DECLINE
+    SOLO_FLIP,        // CDG Solo System: turn a face-down card (options = slot letters), CHOOSE_CARD|slot
+    SOLO_KEEP,        // Power of Three, end of turn: the card to keep (cards), CHOOSE_CARD|card
     GAME_OVER
   }
 

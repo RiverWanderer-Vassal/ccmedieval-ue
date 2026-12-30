@@ -62,8 +62,8 @@ final class Overrides {
       case "REMOVE": { Piece p = g.piece(Integer.parseInt(a.arg(1))); g.removeNoBanner(p, "log.overrideRemove"); break; }
       // hand corrections (core PlayFlow.correction, v0.143.0; standard "Hand corrections", as CCN #167): a card drawn into a
       // hand, or one discarded from it at random, logged (never with hidden hands: the service holds the deck)
-      case "DRAW": { Side s = Side.valueOf(a.arg(1)); g.need(!g.hiddenHands(), "err.override"); g.hands.get(s).add(g.drawCard(s)); g.log("log.correctDraw", s); break; }
-      case "DISCARD": { Side s = Side.valueOf(a.arg(1)); g.need(!g.hiddenHands() && !g.hands.get(s).isEmpty(), "err.override"); Card c = g.hands.get(s).remove(g.rand(g.hands.get(s).size())); g.discard.add(c); g.log("log.correctDiscard", s); break; }
+      case "DRAW": { Side s = Side.valueOf(a.arg(1)); g.need(g.solo == null && !g.hiddenHands(), "err.override"); g.hands.get(s).add(g.drawCard(s)); g.log("log.correctDraw", s); break; }
+      case "DISCARD": { Side s = Side.valueOf(a.arg(1)); g.need(g.solo == null && !g.hiddenHands() && !g.hands.get(s).isEmpty(), "err.override"); Card c = g.hands.get(s).remove(g.rand(g.hands.get(s).size())); g.discard.add(c); g.log("log.correctDiscard", s); break; }
       case "BANNERS": { Side s = Side.valueOf(a.arg(1)); int n = Integer.parseInt(a.arg(2)); g.banners.put(s, n); g.log("log.overrideBanners", s, n); g.checkVictory(); break; }
       // a classic module's imported log (ccmue.legacy.ClassicReplay, from CCA's V4Replay): what its players did that the
       // rules did not give, put right so the battlefield is the log's
@@ -74,7 +74,7 @@ final class Overrides {
       }
       case "SWAPC": {   // a card the log played that the hand does not hold: a hand card goes back to the deck for it
         Side s = Side.valueOf(a.arg(1)); Card give = Card.valueOf(a.arg(2)), take = Card.valueOf(a.arg(3));
-        g.need(!g.hiddenHands(), "err.override");
+        g.need(g.solo == null && !g.hiddenHands(), "err.override");
         g.need(g.hands.get(s).contains(give) && (g.deck.contains(take) || g.discard.contains(take)), "err.override");
         g.hands.get(s).remove(give); if (!g.deck.remove(take)) g.discard.remove(take);
         g.deck.add(give); g.hands.get(s).add(take); g.log("log.manualSwap", s, give, take); break;
@@ -105,9 +105,9 @@ final class Overrides {
         } else g.log("log.manualRoll", n, Msg.dice(faces));
         break;
       }
-      case "DRAWC": { Side s = Side.valueOf(a.arg(1)); g.need(!g.hiddenHands(), "err.override"); g.hands.get(s).add(g.drawCard(s)); g.log("log.manualDraw", s); break; }
-      case "TAKEDISC": { Side s = Side.valueOf(a.arg(1)); Card c = Card.valueOf(a.arg(2)); g.need(!g.hiddenHands() && g.discard.remove(c), "err.override"); g.hands.get(s).add(c); g.log("log.manualTake", s, c); break; }
-      case "DISCARDR": { Side s = Side.valueOf(a.arg(1)); java.util.List<Card> h = g.hands.get(s); g.need(!h.isEmpty() && !g.hiddenHands(), "err.override"); Card c = h.remove(g.rand(h.size())); g.discard.add(c); g.log("log.manualDiscardRandom", s, c); break; }
+      case "DRAWC": { Side s = Side.valueOf(a.arg(1)); g.need(g.solo == null && !g.hiddenHands(), "err.override"); g.hands.get(s).add(g.drawCard(s)); g.log("log.manualDraw", s); break; }
+      case "TAKEDISC": { Side s = Side.valueOf(a.arg(1)); Card c = Card.valueOf(a.arg(2)); g.need(g.solo == null && !g.hiddenHands() && g.discard.remove(c), "err.override"); g.hands.get(s).add(c); g.log("log.manualTake", s, c); break; }
+      case "DISCARDR": { Side s = Side.valueOf(a.arg(1)); java.util.List<Card> h = g.hands.get(s); g.need(g.solo == null && !h.isEmpty() && !g.hiddenHands(), "err.override"); Card c = h.remove(g.rand(h.size())); g.discard.add(c); g.log("log.manualDiscardRandom", s, c); break; }
       default: throw g.err("err.override");
     }
   }

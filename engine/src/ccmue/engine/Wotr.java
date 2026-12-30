@@ -240,17 +240,18 @@ final class Wotr {
     boolean any = false;
     for (Piece p : g.reserves(r.side)) if (r.group.equals(p.reserve) && !Moves.entryHexes(g, p).isEmpty()) any = true;
     if (!any) return l;
-    for (Card c : g.hands.get(r.side)) if (r.cards.contains(c) && !l.contains(c)) l.add(c);
+    for (Card c : g.hands.get(r.side)) if (r.cards.contains(c) && !l.contains(c) && (g.solo == null || g.solo.mayDiscard(r.side, c))) l.add(c);
     return l;
   }
   /** Discard the card, order the whole force to enter (outside the card played), and draw an extra card at the end of the turn. */
   static void callByDiscard(Game g, String group, Card c) {
     Scenario.Reserve r = g.scenario.reserve(group);
     g.need(r != null && discardsFor(g, r).contains(c), "err.notLegalNow");
-    g.hands.get(r.side).remove(c); g.discard.add(c);
+    if (g.solo != null) g.solo.discardFromHand(g, r.side, c); else g.hands.get(r.side).remove(c);
+    g.discard.add(c);
     g.scored.add("call:" + group);
     for (Piece p : g.reserves(r.side)) if (group.equals(p.reserve)) { p.ordered = true; p.freeOrder = true; }
-    g.extraDraws.add(r.side);
+    if (g.solo == null) g.extraDraws.add(r.side);   // solo: the emptied slot is refilled (CDG) or the hand drawn back up (Power of Three)
     g.log("log.reserveByDiscard", r.side, Msg.k("reserve." + group), c);
   }
 }

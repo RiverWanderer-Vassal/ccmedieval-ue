@@ -23,6 +23,8 @@ public final class RandomPlayer {
         if (c.scoutAlternative() && r.nextInt(3) == 0) return new Action(Action.Type.PLAY_CARD, c.name(), "SCOUT");
         return new Action(Action.Type.PLAY_CARD, c.name());
       }
+      case SOLO_FLIP: return new Action(Action.Type.CHOOSE_CARD, d.options.get(r.nextInt(d.options.size())));
+      case SOLO_KEEP: return new Action(Action.Type.CHOOSE_CARD, d.cards.get(r.nextInt(d.cards.size())).name());
       case SCOUT_PICK:
         if (d.options.contains("BANNER") && r.nextInt(3) == 0) return new Action(Action.Type.SPEND, "BANNER");
         return new Action(Action.Type.PLAY_CARD, d.cards.get(r.nextInt(d.cards.size())).name());

@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * CCM's answers to core's Quick setup (core QuickSetupGame, docs/quick-setup.md; core standards "Play levels are core"),
  * after CCSB's CcsbQuickSetup and CCA's CcaQuickSetup: each level turned into this module's own preferences, and its
  * preferences read back into levels. Module preferences only: never Vassal's global settings or the log pointer flashes.
- * Not in CCM yet (left out of the questions or mapped to the nearest): figures and labels (blocks only), Key moments
+ * Not in CCM yet (left out of the questions or mapped to the nearest): Key moments
  * sound, the battle close-up (Cinematic plays as Standard), a phase that ends by itself (Full auto is double-click
  * always, which asks before a step that can't be undone; core v0.101.0), the usual opponent (the scenario chooser keeps no opening choice yet).
  */
@@ -35,7 +35,8 @@ final class CcmQuickSetup implements QuickSetupGame {
     p.sound = on(Opt.SOUND) ? Profile.Sound.ON : Profile.Sound.OFF;
     ViewOptions.Pieces pc = ViewOptions.pieces();
     p.units = pc == ViewOptions.Pieces.FIGURES ? Profile.Units.FIGURES : pc == ViewOptions.Pieces.LABELS ? Profile.Units.LABELS : Profile.Units.BLOCKS;
-    p.soloMode = Profile.SoloMode.NORMAL;
+    String solo = ViewOptions.soloSystem();   // the scenario chooser's Solo cards
+    p.soloMode = "CDG".equals(solo) ? Profile.SoloMode.CDG : "PO3".equals(solo) ? Profile.SoloMode.POWER_OF_THREE : Profile.SoloMode.NORMAL;
     if (p.style == Profile.Style.TABLE && (p.automation != Profile.Automation.HANDS_ON || on(Opt.DICE_PREVIEW))) p.style = Profile.Style.ADMIN;
     return p;
   }
@@ -61,6 +62,7 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.ANIMATION, shown);
     set(Opt.COMBAT_WINDOW, true);
     set(Opt.SOUND, p.sound != Profile.Sound.OFF);
+    ViewOptions.setSoloSystem(p.soloMode == Profile.SoloMode.CDG ? "CDG" : p.soloMode == Profile.SoloMode.POWER_OF_THREE ? "PO3" : "OPEN", true);
     // units: the classic module's labels, figures, or blocks (a block look already chosen is kept)
     if (p.units == Profile.Units.LABELS) ViewOptions.setPieces(ViewOptions.Pieces.LABELS, true);
     else if (p.units == Profile.Units.FIGURES && offers(Profile.Units.FIGURES)) ViewOptions.setPieces(ViewOptions.Pieces.FIGURES, true);
@@ -72,6 +74,8 @@ final class CcmQuickSetup implements QuickSetupGame {
   /** "Like the classic Vassal module" on How would you like to play? (as Ancients' "Like the v4 module"): the board game's
    *  pace, a clean board, dice in the tray, the classic labels. */
   @Override public String earlierModule(Profile.Earlier e) { return e == Profile.Earlier.RULES_FREE ? ccmue.ui.I18n.t("setup.look.classicModule") : null; }
+  /** The solo card systems (CDG Solo System, Power of Three) as well as open hands. */
+  @Override public boolean offers(Profile.SoloMode m) { return true; }
   @Override public boolean offersOpponent() { return false; }
   @Override public boolean offersComputer() { return computer; }
   /** GMT's boxes (as CCN UE): the Base Game and Expansion #1, asked in the Quick setup; the Guest asks nothing. */
