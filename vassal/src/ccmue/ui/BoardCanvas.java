@@ -964,6 +964,7 @@ public final class BoardCanvas extends JComponent {
       double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
       ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
     }
+    if (pennants) paintRoyalMarkers(g);
     if (sc.holds.isEmpty()) return;
     Map<Integer, Side> held = gm.heldView();
     for (int i = 0; i < sc.holds.size(); i++) {
@@ -975,10 +976,20 @@ public final class BoardCanvas extends JComponent {
         for (Hex h : hd.hexes) { g.setColor(new Color(0, 0, 0, 120)); g.draw(hexPath(centre(h), R - 5)); g.setColor(col); g.draw(hexPath(centre(h), R - 7)); }
         continue;
       }
-      BufferedImage pen = pennant(col, by == null, hd.banners);
-      Point2D p = centre(pennantHex(hd));
-      double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
-      ccue.ui.MarkerContrast.draw(g, pen, new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
+      // no pennant on the objective's hex: the dashed outline in the holder's colour, the army bar's objective icons
+      // and the hex's hover already say it (Mark, 30 Dec 2026: "this flag icon is redunant")
+    }
+  }
+  /** The Royalty marker (Wars of the Roses: King Henry VI, Queen Margaret at Tewkesbury) lying on the board below the
+   *  royal's standard, large, in the board's perspective when tilted (Mark, 30 Dec 2026: "on the board, laid down below
+   *  the standard"; 29 Dec: "needs to be bigger"). g lies on the board (the tilted view's PLANE graphics). */
+  void paintRoyalMarkers(Graphics2D g) {
+    BufferedImage crown = Art.get("King.png"); if (crown == null) return;
+    for (Piece l : g().pieces()) {
+      if (l.gone || l.hex == null || !(l.royal || l.queen)) continue;
+      Point2D p = centre(l.hex);
+      double w = R * 0.8, h = w * crown.getHeight() / Math.max(1, crown.getWidth());
+      ccue.ui.StandingBlocks.drawArt(g, crown, p.getX() - w / 2, p.getY() + R * 0.10, w, h);
     }
   }
   final Map<String, BufferedImage> pennants = new HashMap<>();
@@ -1250,7 +1261,6 @@ public final class BoardCanvas extends JComponent {
         if (u != null) kp = leaderSpot(kp, u);
         if (u != null && l != null) kp = new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
         paintLeader(g, king, kp, u != null, null);
-        crown(g, king, kp, u != null);
       }
       if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
         Point2D wp = movingAt(wg.id); if (wp == null) wp = centre(h);
@@ -1269,7 +1279,6 @@ public final class BoardCanvas extends JComponent {
         if (l != null && standard(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // figures: his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
-        if (l.queen) crown(g, l, p, false);   // Tewkesbury: Queen Margaret
       }
     }
     // the battle markers of the 2.2.0 module (Attacker, Target, Evade, Retreat) on the hexes of the battle under way
