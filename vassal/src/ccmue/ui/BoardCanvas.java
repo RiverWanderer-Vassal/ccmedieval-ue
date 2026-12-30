@@ -1186,6 +1186,7 @@ public final class BoardCanvas extends JComponent {
   /** The size (board units) a unit's blocks are drawn at: the art's own proportions, smaller if the formation would
    *  not fit the hex. */
   static double blockScale(Piece u, BufferedImage im) {
+    if (shared() && !labels()) return ccue.ui.PieceSizes.scale(sizeKind(u), true, im.getWidth() * FACE_SHARE, UPM, 1.0);   // One block: shared size
     return ccue.ui.TrueSize.scale(faceMm(u), im.getWidth() * FACE_SHARE, UPM, 1.0);   // true size, never shrunk to fit
   }
   /** Block centres (board units, from the hex centre), back block first. */
@@ -1262,6 +1263,7 @@ public final class BoardCanvas extends JComponent {
   boolean leaderBehind(Piece l, Piece u) { return multi() && u != null && (u.kind == null || u.kind.foot) && standard(l, u); }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
+    if (shared() && !standingNow) { Point2D o = ccue.ui.PieceSizes.leaderAt(sizeKind(u).wMm, !labels(), UPM); return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }   // in front, upper left
     if (standards() && art(u) != null && multi() && (u.kind == null || u.kind.foot)) {   // behind the back row, the medal above it
       BufferedImage im = art(u); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
       double minX = 1e9, minY = 1e9;
@@ -1364,13 +1366,13 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (!stand && u != null && l != null && (!standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (!stand && u != null && l != null && !shared() && (!standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         standLeader = withUnit;
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
-        if (!stand && l != null && standard(l, u) && !leaderBehind(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
+        if (!stand && l != null && (shared() || standard(l, u) && !leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
       }
@@ -1420,6 +1422,7 @@ public final class BoardCanvas extends JComponent {
     if (labels()) { paintLabel(g, u, p, d, im); return; }
     if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
     if (im != null && tilting() && uprightAt != null) { paintStanding(g, u, p, d, im); return; }
+    if (shared()) p = sharedUnitAt(u, p);   // One block: to the right and low beside its Leader (core PieceSizes)
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
@@ -1451,9 +1454,9 @@ public final class BoardCanvas extends JComponent {
       double faceW = iw * 0.88, faceH = ih * 0.88, dep = iw * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
     } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && !multi()) {   // the block count: the 2.2.0 module's strength number, where it puts it
-      BufferedImage num = n >= 0 && n <= 5 ? Art.get("hits-" + n + ".png") : null;   // core PieceLook.faceNumber (v0.137.0)
-      double sc2 = iw / (im == null ? 100 : im.getWidth());
-      ccue.ui.PieceLook.faceNumber(g, num, n, frontX + 22 * sc2, frontY + 32 * sc2, sc2, frontX + iw / 2 - 8, frontY + ih / 2 - 8);
+      // Medieval's numeral, drawn by core at the face's lower right (core PieceSizes.numeral, v0.192.0)
+      double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE;
+      ccue.ui.PieceSizes.numeral(g, n, frontX - iw / 2 + faceW / 2, frontY + ih / 2 - faceH / 2, faceW, faceH);
     }
   }
   // ---------------------------------------------------------------- blocks standing on the tilted ground (core StandingBlocks)
@@ -1551,9 +1554,8 @@ public final class BoardCanvas extends JComponent {
       double faceW = frontW * 0.88, faceH = frontH * 0.88, dep = frontW * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, u.blocks, frontX - frontW / 2 + faceW, frontY - frontH / 2 + frontH * 0.12, faceH, faceH, dep);
     } else if (ViewOptions.on(Opt.STRENGTH) && !multi()) {
-      BufferedImage num = u.blocks >= 0 && u.blocks <= 5 ? Art.get("hits-" + u.blocks + ".png") : null;
-      double sc2 = frontW / 100.0;
-      ccue.ui.PieceLook.faceNumber(g, num, u.blocks, frontX + 22 * sc2, frontY + 32 * sc2, sc2, frontX + frontW / 2 - 8 * sc2, frontY + frontH / 2 - 8 * sc2);
+      double faceW = frontW * FACE_SHARE, faceH = frontH * FACE_SHARE;   // Medieval's numeral (core PieceSizes.numeral)
+      ccue.ui.PieceSizes.numeral(g, u.blocks, frontX - frontW / 2 + faceW / 2, frontY + frontH / 2 - faceH / 2, faceW, faceH);
     }
   }
 
@@ -1567,6 +1569,25 @@ public final class BoardCanvas extends JComponent {
   /** Leaders as a standard with his head, in every view (CCA UE; Mark, 29 Dec 2026: "scaling for leaders is too big. Use the
    *  standard + icon (head) approach from CCAue"; "a standard with the head icon, sized as in Ancients", relative to the block). */
   static boolean standards() { return true; }
+  /** The Labels and One block views: every piece at core's shared size for its type, a Leader on a tall block in front of
+   *  his unit at its upper left, never a pennant (core PieceSizes, v0.192.0; Mark, 30 Dec 2026: "we will apply the same
+   *  label and single block scales across all games - per piece type"; "go with medium"). Multi-block and Figures keep
+   *  true size. */
+  static boolean shared() { return !multi() && !figures(); }
+  static ccue.ui.PieceSizes.Kind sizeKind(Piece u) {
+    return u.isLeader() ? ccue.ui.PieceSizes.Kind.LEADER : u.kind == null || u.kind.foot ? ccue.ui.PieceSizes.Kind.FOOT : ccue.ui.PieceSizes.Kind.MOUNTED;
+  }
+  /** Where a unit stands in its hex in the shared-size views: to the right and low when its Leader is with it. */
+  Point2D sharedUnitAt(Piece u, Point2D p) {
+    boolean crowded = u.hex != null && g().leaderAt(u.hex) != null;
+    Point2D o = ccue.ui.PieceSizes.unitAt(sizeKind(u).wMm, crowded, !labels(), UPM);
+    return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
+  }
+  /** A Leader's portrait filling his tall block (core PieceSizes.tallFace), made once per picture. */
+  private final Map<BufferedImage, BufferedImage> tallFaces = new IdentityHashMap<>();
+  BufferedImage tallFace(BufferedImage sticker) {
+    return tallFaces.computeIfAbsent(sticker, im -> ccue.ui.PieceSizes.tallFace(im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88)), ccue.ui.PieceSizes.Kind.LEADER, true, null));
+  }
   /** Figures view: where each block's figure stands (board units from the hex centre), back first: a back row and a
    *  front row inside the hex, staggered when they hold as many (CCA UE's layout; Mark, 29 Dec 2026: "the figures could
    *  be larger & more spaced out in the hexes ... Use a similar approach as used for CCA"). */
@@ -1638,7 +1659,8 @@ public final class BoardCanvas extends JComponent {
    *  mnemonic in the top band and its strength on a white disc (Mark, 29 Dec 2026: "I would like the label ... options
    *  too"). */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im) {
-    double w = R * 1.05, h = w, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;
+    p = sharedUnitAt(u, p);   // the shared label size and place (core PieceSizes)
+    double w = sizeKind(u).wMm * UPM, h = w, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + h * 0.5), w * 1.25, R * 0.4, d);
     BufferedImage face = im == null || im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88));
     Composite old = g.getComposite();
@@ -1652,7 +1674,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
     }
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceLook.labelStrength(g, u.blocks, x + w - h * 0.17, y + h - h * 0.17, h * 0.14);
+    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeral(g, u.blocks, x + w / 2, y + h / 2, w, h);   // Medieval's numeral (core)
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
@@ -1663,6 +1685,30 @@ public final class BoardCanvas extends JComponent {
 
   void paintLeader(Graphics2D g, Piece l, Point2D p, boolean attached, Decision d) {
     BufferedImage im = art(l);
+    if (shared() && !standingNow && im != null) {   // a tall Leader block at the shared size (core PieceSizes)
+      ccue.ui.PieceSizes.Kind k = ccue.ui.PieceSizes.Kind.LEADER;
+      double w = (labels() ? k.wMm : k.blockMm()) * UPM, h = w * k.hMm / k.wMm;
+      if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.6, R * 0.4, d);
+      else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
+        base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
+      double x = p.getX() - w / 2, y = p.getY() - h / 2;
+      g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h));
+      if (!labels()) {   // the block's top and side, as the stickers draw them
+        double dep = w * 0.12; Color sc = new Color(0xf2f2ee), sd = new Color(0xd8d8d2);
+        Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dep, y - dep); top.lineTo(x + w + dep, y - dep); top.lineTo(x + w, y); top.closePath();
+        Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
+        g.setColor(sc); g.fill(top); g.setColor(sd); g.fill(side);
+      }
+      AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
+      Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+      g.drawImage(f, at, null);
+      if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+      if (ViewOptions.on(Opt.LEADER_NAMES) && l.name != null && !l.name.isEmpty()) {
+        g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
+        drawCentred(g, I18n.piece(g(), l), p.getX(), y - (labels() ? 3 : w * 0.12 + 3), 3);
+      }
+      return;
+    }
     double sc = leaderScale(im, attached);
     double iw = (im == null ? 57 : im.getWidth()) * sc, ih = (im == null ? 57 : im.getHeight()) * sc;
     if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + ih * 0.42), iw * 1.6, R * 0.4, d);

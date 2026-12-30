@@ -1,3 +1,2 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
 browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"
-pieces.sharedSizes  # core PieceSizes (v0.192.0): Labels and one block at shared sizes, next build
