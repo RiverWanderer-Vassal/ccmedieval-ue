@@ -1,16 +1,16 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.126: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.127: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.192.1 (06c125a)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.126; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.186.0 (f3e8f28))
+- **Version:** 0.0.127; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.192.1 (06c125a))
 
-"Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
+"Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
 CCA UE, whose early history it keeps).
 
@@ -18,11 +18,22 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.126
+### What is new in 0.0.127
 
 ```
-0.0.126 (30 Dec 2026) - The module's name: "Commands & Colors: Medieval - Ultimate Edition for Vassal"
-- The module is now called "Commands & Colors: Medieval - Ultimate Edition for Vassal", the same form as every UE module. Your settings carry over on the first start under the new name.
+0.0.127 (30 Dec 2026) - Blocks laid out as Napoleonics, the chat only during a game, Match tie-breaks named (core v0.192.1)
+- The blocks view stands a unit's blocks as Napoleonics does: foot in two files with a little open ground between them, mounted in one file, each block behind and to the right of the one in front so part of it shows, inside the hex and never shrunk. Before, a four-block foot unit's blocks touched and its back row was mostly hidden.
+- In the blocks view a foot unit's Leader stands behind it: the pennant's staff is hidden by the back row, his head shows fully above it and his name is beside the head.
+- The chat shows only during a game, never on the Start Screen or in the scenario browser. Its – button puts it away, and Window › Chat brings it back (core v0.191.0).
+- The module's description no longer says "Ultimate Edition": "Taking Medieval fun to another level!", as Napoleonics.
+- Settings carried over from the old name: an empty setting under the new name no longer hides the old one (a password, for example).
+- The card chooser fits the screen (core v0.190.0), and Quick setup no longer promises lessons (core v0.192.1).
+- Match tie-breaks: every option now says that it is one ("Match tie-break 1. Blocks lost: fewer wins"), in the module's
+  settings and in the Match window, in all 11 languages.
+- A Match (two games, changing sides) is won on total Victory Banners over both games; if level, by fewer blocks lost.
+  These two are the accepted way and the default. Dice luck, objective banners and Leaders lost are still offered, but start
+  unticked while they are under review (Mark, 30 Dec 2026). Your earlier ticks are not carried over: tick them again if
+  you both want them.
 ```
 
 ### Materials in the module
@@ -73,7 +84,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2606, de 2606, en 2532, es 2606, fr 2606, it 2606, ja 2606, ko 2606, nl 2606, pl 2606, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2606
+**Translations (keys per language):** da 2608, de 2608, en 2534, es 2608, fr 2608, it 2608, ja 2608, ko 2608, nl 2608, pl 2608, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2608
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
