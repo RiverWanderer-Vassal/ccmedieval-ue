@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.123: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.124: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.177.2 (2f808e2)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.184.0 (980100d)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.123; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.177.2 (2f808e2))
+- **Version:** 0.0.124; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.184.0 (980100d))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,16 +18,22 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.123
+### What is new in 0.0.124
 
 ```
-0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
-- Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),
-  that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information
-  Commissioner's Office. In all 11 languages (Mark, 30 Dec 2026).
-- Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
-- The game-over window has a Log result… button that opens the battle's page on commandsandcolors.net, greyed when the game is already logged there, the battle has no page or the site can't be reached. The sides are tagged Top Army and Bottom Army as the site names them, with a "Luck better than this share of games" row and a "Bonus combat dice used" row (Battle Bonus and Shower Shooting), and a line under the heading on how the battle went (core v0.177.0).
-- Answers keep their places through a whole run of questions even when their counts change ("Ignore 2 flags" becoming "Ignore 1 flag"), and in the bubble beside the unit too (core v0.174.0 and v0.176.0).
+0.0.124 (30 Dec 2026) - Fixed buttons kept, true-size blocks, card sizes, Reset and Back, short Finish labels, unit right-click menu (core v0.184.0)
+- The scenario browser's map is as large as the column allows, the details keeping at least three lines below it (core v0.178.0, as Napoleonics).
+- The game-over window's line under the heading names armies as a sentence needs: "the Byzantine army", "the Crusaders".
+- Prompt buttons are measured in every look they can take (green with a tick, red with the stop sign), so none grows during a run (core v0.178.1).
+- Cards at Napoleonics' sizes (core v0.179.0): the hand column starts at a share of the window's height and its cards fill its width; a width you drag it to is kept on this computer. The In Play card was already Napoleonics' size.
+- Reset and ◀ Back sit in the prompt strip while you order, move, battle or choose a card, as in Napoleonics; they go grey after dice, a card draw or the other side's answer. The "Un-order" buttons are gone; while ordering, clicking an ordered unit again still takes its order back.
+- The hand in its own window is titled with whose hand it is ("Byzantine hand") and has a border in that army's colour; the name box beside the cards has gone from that window.
+- Blocks at true size against the 54 mm hex (core TrueSize; Mark, 30 Dec 2026): foot 16 mm, mounted 21 mm, in every blocks view, flat and tilted. A bigger unit is arranged to fit its hex, never shrunk. Standards are sized from a mounted block.
+- Finish movement and Finish combat keep a plain label: red with the "!" while units can still act, green with the tick when none can; how many can still move or battle is in the button's hover (Mark, 30 Dec 2026). The prompts name the button you see ("then Finish movement"), never "Done".
+- Done ordering works as the Finish buttons: plain label, red with the "!" while units can still be ordered. Inspired action buttons drop "(1 token)" (every one costs a token); once the turn's token is spent they stay in place greyed, the hover saying why (Mark, 30 Dec 2026).
+- Tilted battlefield: an attached leader's standard beside a mounted unit (knights, cavalry) no longer takes a block's place on the ground: it is tucked in just in front of the unit's second block, a little of its medal over it, lower in the hex (Mark, 30 Dec 2026: "tuck the pennant in closer to the unit blocks it can overlap the second block a little"). Mounted blocks keep Napoleonics' cavalry spacing, now from core (core v0.181.0).
+- Double-click a unit to end ordering or movement: movement now ends whenever your side can still act, not only when that unit can; right-click one of your units for its actions (Exit, Mount, Dismount, Battle Bonus, Shower Shooting) as a menu (core v0.183.0).
+- Varrobot brings units onto the battlefield when it orders them from off it: reserves and the Jaffa scenarios' off-map box (006, JB04, JB05). Before, an ordered unit off the battlefield never came on, and a Jaffa game could stall with the Ayyubid army waiting in its box.
 ```
 
 ### Materials in the module
@@ -78,7 +84,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2593, de 2593, en 2527, es 2593, fr 2593, it 2593, ja 2593, ko 2593, nl 2593, pl 2593, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2593
+**Translations (keys per language):** da 2606, de 2606, en 2532, es 2606, fr 2606, it 2606, ja 2606, ko 2606, nl 2606, pl 2606, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2606
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
