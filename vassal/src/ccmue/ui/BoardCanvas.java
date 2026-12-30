@@ -1256,25 +1256,18 @@ public final class BoardCanvas extends JComponent {
     }
     return new Point2D.Double(-(n - 1) / 2.0 * dx - iw * 0.30, -(n - 1) / 2.0 * dy - ih * 0.46);
   }
-  /** PROTOTYPE B: the unit's blocks moved right to make room for its Leader's standard beside them, inside the hex. */
-  double penShift(Piece u, double[][] f, double bw) {
-    if (PEN != 'B' || !multi() || !standards() || u.hex == null || g().leaderAt(u.hex) == null || art(g().leaderAt(u.hex)) == null) return 0;
-    double half = R * Math.cos(Math.PI / 6) - 1 * UPM, minX = 1e9, maxX = -1e9;
-    for (double[] o : f) { minX = Math.min(minX, o[0] - bw / 2); maxX = Math.max(maxX, o[0] + bw / 2); }
-    double dia = standardDia(art(g().leaderAt(u.hex)), true), want = -half + dia * 0.92;
-    return Math.max(0, Math.min(want - minX, half - maxX));
-  }
-  static final char PEN = System.getProperty("ccm.pen", "A").charAt(0);
+  /** A foot unit's Leader in the flat blocks view stands behind its two files: his staff hidden by the back row, his head
+   *  fully above it and his name to the side (Mark, 30 Dec 2026, picking "Behind, head above": "go proposed"; no room
+   *  beside two files inside the hex). */
+  boolean leaderBehind(Piece l, Piece u) { return multi() && u != null && (u.kind == null || u.kind.foot) && standard(l, u); }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) return p;
-    if (standards() && art(u) != null && multi() && PEN != 'A') {   // PROTOTYPE (pictures for Mark): B beside, C behind
+    if (standards() && art(u) != null && multi() && (u.kind == null || u.kind.foot)) {   // behind the back row, the medal above it
       BufferedImage im = art(u); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
-      double[][] f = formation(u, bw, bh); double minX = 1e9, minY = 1e9, maxY = -1e9, backX = 0;
-      for (double[] o : f) { minX = Math.min(minX, o[0] - bw / 2); maxY = Math.max(maxY, o[1] + bh / 2); if (o[1] - bh / 2 < minY) { minY = o[1] - bh / 2; backX = o[0]; } }
-      double dia = standardDia(art(g().leaderAt(u.hex)), true);
-      minX += penShift(u, f, bw);
-      if (PEN == 'B') return new Point2D.Double(p.getX() + Math.max(minX - dia * 0.42, -R * Math.cos(Math.PI / 6) + dia * 0.55), p.getY() + maxY - dia / 2 - dia * ccue.ui.LeaderMark.STAFF);
-      return new Point2D.Double(p.getX() + minX + bw * 0.45, p.getY() + minY - dia / 2 - 2);   // C: behind the back row, the medal above it
+      double minX = 1e9, minY = 1e9;
+      for (double[] o : formation(u, bw, bh)) { minX = Math.min(minX, o[0] - bw / 2); minY = Math.min(minY, o[1] - bh / 2); }
+      Piece l = g().leaderAt(u.hex); double dia = standardDia(l != null && art(l) != null ? art(l) : im, true);
+      return new Point2D.Double(p.getX() + minX + bw * 0.45, p.getY() + minY - dia / 2 - 2);
     }
     if (standards() && art(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // his standard above the unit, to the left (CCA UE)
     Point2D o = leaderOffset(u);
@@ -1371,13 +1364,13 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (!stand && u != null && l != null && (!standard(l, u) || PEN == 'C' && multi())) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (!stand && u != null && l != null && (!standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         standLeader = withUnit;
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
-        if (!stand && l != null && standard(l, u) && !(PEN == 'C' && multi())) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
+        if (!stand && l != null && standard(l, u) && !leaderBehind(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
         paintLeader(g, l, p, false, d);
       }
@@ -1430,7 +1423,6 @@ public final class BoardCanvas extends JComponent {
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
     double[][] f = formation(u, iw, ih);
-    { double sh = penShift(u, f, iw); for (double[] o : f) o[0] += sh; }
     double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
     base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
     Composite old = g.getComposite();

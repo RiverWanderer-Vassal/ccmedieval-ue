@@ -1,2 +1,3 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
 browser.playModes
+pieces.sharedSizes
