@@ -1235,6 +1235,7 @@ public final class BoardCanvas extends JComponent {
     List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
     hexes.sort(Comparator.comparingDouble(h -> centre(h).getY()));
     boolean tilted = tilting();
+    standingNow = tilted && !labels() && !figures();
     Graphics2D g = g0;
     try {
     for (Hex h : hexes) {
@@ -1279,7 +1280,7 @@ public final class BoardCanvas extends JComponent {
       if (tilted) { if (g != g0) g.dispose(); g = (Graphics2D) g0.create(); g.transform(tilt.upright(p)); }
       g.drawImage(m, (int) (p.getX() + R * 0.40), (int) (p.getY() - R * 0.75), m.getWidth(), m.getHeight(), null);
     }
-    } finally { if (g != g0) g.dispose(); uprightAt = null; }
+    } finally { if (g != g0) g.dispose(); uprightAt = null; standingNow = false; }
   }
 
   /** The pieces shown done for the turn (Game.isSpent), taken only while the board is not showing a step: a unit's ring
@@ -1352,6 +1353,8 @@ public final class BoardCanvas extends JComponent {
 
   /** While paintPieces draws a hex tilted: the board point its upright graphics stands at; else null. */
   Point2D uprightAt;
+  /** Blocks are standing on the tilted ground now (paintPieces, tilted, a blocks view): standards size from them. */
+  static volatile boolean standingNow;
   /** A Medieval block face (mm across): the GMT blocks on a 54 mm hex. */
   static final double BLOCK_FACE_MM = 22;
   /** The stickers redrawn to one 100 px picture (they come 88 to 101 px): face 88 px from the left and bottom, the
@@ -1545,7 +1548,7 @@ public final class BoardCanvas extends JComponent {
    *  CCA's figure size. */
   static double standardDia(BufferedImage im, boolean attached) {
     if (figures()) return im.getWidth() * (attached ? LEADER_ATTACHED * 1.22 : LEADER_ALONE * 1.35);
-    double bw = multi() ? MULTI_BLOCK : fullBlockW() * 0.9;   // a unit's front block as drawn (stickers 90 of 100)
+    double bw = standingNow ? BLOCK_FACE_MM * STANDING.spec.unitsPerMm : multi() ? MULTI_BLOCK : fullBlockW() * 0.9;   // a unit's front block as drawn (stickers 90 of 100; tilted, the standing block's face)
     return ccue.ui.LeaderMark.medal(bw, attached);
   }
   /** The Royalty marker (Wars of the Roses: King Henry VI, Queen Margaret) on top of the royal's standard or block, big

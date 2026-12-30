@@ -763,7 +763,7 @@
  "setup.screen.head": "Gdzie zwykle grasz?",
  "setup.screen.note": "Moduł zapamiętuje układ dla każdego zestawu ekranów i przełącza go po podłączeniu lub odłączeniu monitora: ułóż wszystko raz na każdym, a wróci w tej postaci.",
  "setup.share.head": "Co moduł może wysyłać?",
- "setup.share.note": "Przy kościach online każdy rzut jest wykonywany online i zapisywany z partią. W każdej partii testowej pytamy o nagranie głosowe do opinii.",
+ "setup.share.note": "Przy kościach online każdy rzut jest wykonywany online i zapisywany z partią.",
  "setup.share.results": "Wyniki gier",
  "setup.share.results.text": "Scenariusz, strony i wynik każdej ukończonej gry, do rankingu i statystyk.",
  "setup.share.resultsName": "Umieść moją nazwę z commandsandcolors.net w moich wynikach",

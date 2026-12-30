@@ -763,7 +763,7 @@
  "setup.screen.head": "Où jouez-vous d'habitude ?",
  "setup.screen.note": "Le module garde une disposition pour chaque ensemble d'écrans qu'il voit et change quand vous branchez ou débranchez un moniteur : arrangez les choses une fois sur chacun et elles reviendront ainsi.",
  "setup.share.head": "Que peut envoyer le module ?",
- "setup.share.note": "Avec les dés en ligne, chaque jet est fait en ligne et enregistré avec la partie. Un enregistrement vocal pour les retours est proposé dans chaque partie de test.",
+ "setup.share.note": "Avec les dés en ligne, chaque jet est fait en ligne et enregistré avec la partie.",
  "setup.share.results": "Résultats des parties",
  "setup.share.results.text": "Le scénario, les camps et le score de chaque partie terminée, pour le classement et les statistiques.",
  "setup.share.resultsName": "Mettre mon nom commandsandcolors.net sur mes résultats",
