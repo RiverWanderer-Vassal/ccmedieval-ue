@@ -6,7 +6,7 @@ import ccmue.engine.Board.Hex;
 import ccmue.engine.Types.*;
 
 /** A unit (group of blocks) or a leader block. */
-public final class Piece implements ccue.engine.Msg.Ref {
+public final class Piece implements ccue.engine.Msg.Ref, java.io.Serializable {
   @Override public int id() { return id; }
   public final int id;
   public Side side;             // a Wars of the Roses turncoat changes sides
