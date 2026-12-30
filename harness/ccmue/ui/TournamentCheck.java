@@ -131,7 +131,11 @@ public final class TournamentCheck {
     SwingUtilities.invokeAndWait(() -> {
       ScenarioBrowser b = new ScenarioBrowser(Scenarios.all().values(), ScenarioBrowser.SOLO, Collections.emptySet(), "0.0.41", (c, s) -> { });
       JFrame f = new JFrame(); f.add(b); f.setSize(1440, 875); f.setVisible(true);
-      boolean boxHasNone = !b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0).toString().contains("MT08");
+      Object first0 = ((javax.swing.tree.DefaultMutableTreeNode) b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)).getUserObject();
+      // under Game box, one line for the player's tournament, which opens it under Group by › Tournament at their round
+      boolean boxHasNone = first0 instanceof ScenarioBrowser.TourLink && first0.toString().contains("MT08") && b.tree.getModel().getChildCount(b.tree.getModel().getChild(b.tree.getModel().getRoot(), 0)) == 0;
+      b.showTournament(((ScenarioBrowser.TourLink) first0).t);
+      boxHasNone &= b.groupBy.getSelectedIndex() == ccue.ui.ScenarioGroups.BY_TOURNAMENT && b.tourItem != null && "R1".equals(b.tourItem.r.id);
       b.groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
       javax.swing.tree.TreeModel m = b.tree.getModel();
       Object root = m.getRoot(), tn = m.getChild(root, 0);
@@ -158,7 +162,7 @@ public final class TournamentCheck {
       lock[3] &= b.sideButtons.get(ScenarioBrowser.SOLO).isEnabled() && !b.lockNote.isVisible() && !b.chosenOptions().toString().contains("TOURNAMENT") && !b.tourBar.isVisible();
       f.dispose();
     });
-    check("By tournament: MT08 its own heading, marked sign-ups open; not under By box", lock[0]);
+    check("By tournament: MT08 its own heading, marked sign-ups open; under Game box only a line that opens it at the player's round", lock[0]);
     check("round 1: side locked to Yorkist, Solo off", lock[1]);
     check("round 1: dice preset and locked, touch move left free, padlock note, You play as gonzo, Tournament page, no Sign up", lock[2]);
     check("This round names the opponent; another scenario frees the settings", lock[3]);
