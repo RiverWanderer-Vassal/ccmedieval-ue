@@ -825,7 +825,7 @@ public final class GamePanel extends JPanel {
     List<JButton> right = new ArrayList<>(bs); Collections.reverse(right);   // the way on last, nearest the strip's end
     if (!run.equals(fixed.dialogue())) {   // a new run: places that a count can widen get their room now, so nothing moves later
       fixed.begin(run, answersLeft);
-      for (JButton b : right) { Object r = b.getClientProperty(RESERVE); if (r != null) fixed.reserve(ccue.ui.FixedButtons.countless(b), r.toString()); }
+      for (JButton b : right) { Object r = b.getClientProperty(RESERVE); if (r instanceof String[]) fixed.reserve(ccue.ui.FixedButtons.countless(b), (String[]) r); }
     }
     fixed.answers(run, answersLeft, right);
     fixed.done();
@@ -1303,7 +1303,7 @@ public final class GamePanel extends JPanel {
     JButton b = button(s, r, unitsLeft ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO);
     if (!unitsLeft) ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
     else if (leftKey != null && left > 0) ccue.ui.PromptKit.setText(b, I18n.t(leftKey, s, left));
-    if (leftKey != null) b.putClientProperty(RESERVE, I18n.t(leftKey, s, 88));   // its place has room for the count from the run's start
+    if (leftKey != null) b.putClientProperty(RESERVE, new String[] { I18n.t(leftKey, s, 88), s });   // its place has room for the count from the run's start
     return b;
   }
   void act(Action a) {
