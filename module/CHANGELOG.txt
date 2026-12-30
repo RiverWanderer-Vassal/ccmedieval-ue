@@ -1,5 +1,11 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.115 (30 Dec 2026) - Blocks standing on the tilted battlefield
+- Tilted battlefield: in the block views every block now stands on the ground of its own hex, smaller further back, with a crisp shadow, as in Napoleonics. Foot stand in two files, mounted in one file spread in echelon.
+- Leaders' standards and the Royalty marker are drawn by the shared core, and size themselves from the standing blocks when tilted.
+- Tournaments: once your code is found in your sign-up post, your sign-up shows as pending until the organiser publishes the players and pairings. Placeholder pairings are no longer offered as games. The Medieval tournament's player list now holds the six forum sign-ups.
+- Settings: the sharing page no longer mentions voice recording, which no module does.
+
 0.0.114 (29 Dec 2026) - Leaders as standards, Varrobot by name
 - Leaders: in every view a Leader is a standard carrying his head, sized against the unit's block as in Ancients, so leaders no longer crowd the hex. They stand up in the tilted battlefield like the blocks.
 - Wars of the Roses: King Henry VI's Royalty marker (and Queen Margaret's at Tewkesbury) is much bigger, about the size of the standard.
