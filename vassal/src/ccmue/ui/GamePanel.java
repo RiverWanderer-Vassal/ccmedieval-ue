@@ -1219,6 +1219,22 @@ public final class GamePanel extends JPanel {
   Icon cardIcon(Card cd) { BufferedImage im = CardFaces.image(cd); return im == null ? null : ccue.ui.PromptKit.picture(im); }
   Icon tokenIcon(int n) { BufferedImage t = leftBar.tokenImage(); return t == null ? null : n <= 1 ? ccue.ui.PromptKit.picture(t) : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.picture(t), n); }
   /** The end of a phase: Costly while units can still act (their chance is given up), Go with a tick when none can. */
+  /** A card as core HandOrder sorts it: a card for one section (by its orders; "equal to Command" after the counted
+   *  ones), then cards for more than one section or none named (Scout, Troop, Leadership Any Section), then the tactics. */
+  static ccue.engine.HandOrder.Card handOrderCard(Card cd) {
+    String name = I18n.has("card." + cd.name()) ? I18n.t("card." + cd.name()) : cd.title;
+    if (cd.group == Card.Group.TACTIC || cd.isHidden()) return ccue.engine.HandOrder.Card.tactic(name);
+    if (cd.group == Card.Group.LEADERSHIP && cd != Card.LEADERSHIP_ANY) {
+      ccue.engine.HandOrder.Section sec = cd == Card.LEADERSHIP_LEFT ? ccue.engine.HandOrder.Section.LEFT : cd == Card.LEADERSHIP_CENTER ? ccue.engine.HandOrder.Section.CENTER : ccue.engine.HandOrder.Section.RIGHT;
+      return ccue.engine.HandOrder.Card.section(sec, 90, name);
+    }
+    if (cd.group == Card.Group.SECTION && !cd.anySection()) {
+      ccue.engine.HandOrder.Section one = null; int orders = 0, named = 0;
+      for (Board.Flank f : Board.Flank.values()) { int o = cd.orders(f); if (o != 0) { named++; orders = o < 0 ? 50 : o; one = f == Board.Flank.LEFT ? ccue.engine.HandOrder.Section.LEFT : f == Board.Flank.CENTER ? ccue.engine.HandOrder.Section.CENTER : ccue.engine.HandOrder.Section.RIGHT; } }
+      if (named == 1) return ccue.engine.HandOrder.Card.section(one, orders, name);
+    }
+    return ccue.engine.HandOrder.Card.multi(name);
+  }
   JButton endButton(String s, Runnable r, boolean unitsLeft) { return endButton(s, r, unitsLeft, null, 0); }
   /**
    * The phase's finish button says what is left (core standards "End turn says what is left", core EndTurnCue through
@@ -1575,6 +1591,7 @@ public final class GamePanel extends JPanel {
       Side s = handSide();
       if (g.solo != null && g.solo.mode == Solo.Mode.CDG && g.solo.display.get(s) != null) { k = 1; off = 0; paintDisplay(gr, g, s); gr.dispose(); return; }
       List<Card> h = g.hand(s);
+      if (g.solo == null || g.solo.mode != Solo.Mode.PO3) h = ccue.engine.HandOrder.sort(h, GamePanel::handOrderCard);   // one order for every hand (core HandOrder); Power of Three keeps its own (cards by place)
       Decision d = g.decision();
       boolean playable = d != null && d.kind == Kind.PLAY_CARD && d.side == s && c.canAct(s);
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the

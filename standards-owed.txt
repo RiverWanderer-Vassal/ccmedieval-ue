@@ -3,5 +3,4 @@ versions.record
 stats.tab
 unitStates.core
 diceEffect.core
-handOrder.core
 stride.core
