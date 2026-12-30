@@ -908,8 +908,9 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     java.util.List<String> h = g == null ? null : g.encodedHistory();
     return h == null || h.isEmpty() ? "" : ccue.vassal.TestReport.key(g.scenario.code, h.subList(0, 1));
   }
-  /** A side's player for the log name: its roster name, this player in a solo game, else "Open". */
+  /** A side's player for the log name: Varrobot where it holds the side, its roster name, this player in a solo game, else "Open". */
   String logPlayer(Side s) {
+    if (game != null && s != null) { ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(game.options()); if (c != null && s.name().equals(c.side)) return BOT_NAME; }   // review 30 Dec 2026: "The log file names the computer's seat 'Open'"
     String n = playerName(s); if (n != null && !n.trim().isEmpty()) return n;
     if (mySide() == null && !observer()) { Object rn = GameModule.getGameModule().getPrefs().getValue(GameModule.REAL_NAME); return rn == null || rn.toString().isEmpty() ? "Player" : rn.toString(); }
     return "Open";
@@ -931,6 +932,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   // ---------------------------------------------------------------- UI
 
   void show(String card) { ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat off the battlefield: Window › Chat greyed, F4 idle (core v0.158.0)
+    if (PreGameBar.toolbar == null) PreGameBar.toolbar = GameModule.getGameModule().getToolBar();
+    PreGameBar.card(card);   // no toolbar, no Vassal buttons and no chat off the battlefield (core standards, "Pre-game bar")
     SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
 
   ScenarioBrowser browser;
@@ -1582,26 +1585,24 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       tools.add(front);
       // Tools › Turn-based games… and Sign in with Discord… (Discord notes, as CCN UE; Mark, 13 Dec 2026: "add discord
       // sign in to all"; 29 Dec 2026: "the same level of integration as 12 days"). The Guest too: it joins turn-based games.
-      javax.swing.JMenuItem online = new javax.swing.JMenuItem(I18n.t("ui.module.playOnline")); online.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.module.playOnlineTip")));
-      online.addActionListener(e -> playOnline()); tools.add(online);
+      // no Play online… here (core standards, "No Play online button"): the browser's Join an open game… and Find an
+      // opponent… below do it; no Resync either, as Napoleonics (review of the five modules, 30 Dec 2026)
       // Tools › Find an opponent… (core v0.145.0 Offer and Join): the battle on the board put up in a room of its own on
       // the Vassal server; the first player to come in plays it
       javax.swing.JMenuItem offer = new javax.swing.JMenuItem(I18n.t("ui.offer.menu")); offer.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.offer.menuTip")));
       offer.addActionListener(e -> { if (game != null) OnlineOffer.open(GameModule.getGameModule().getPlayerWindow(), game.scenario, mySide() == Side.TOP ? 1 : 0); }); tools.add(offer);
-      javax.swing.JMenuItem rs = new javax.swing.JMenuItem(I18n.t("ui.module.resync")); rs.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.module.resyncTip")));
-      rs.addActionListener(e -> resync()); tools.add(rs);
       javax.swing.JMenuItem held = new javax.swing.JMenuItem(I18n.t("ui.server.menu")); held.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.server.menuTip")));
       held.addActionListener(e -> server.choose(GameModule.getGameModule().getPlayerWindow())); tools.add(held);
       javax.swing.JMenuItem claim = new javax.swing.JMenuItem(I18n.t("ui.server.claim"));
       claim.addActionListener(e -> server.claim(GameModule.getGameModule().getPlayerWindow())); tools.add(claim);
       javax.swing.JMenuItem signIn = new javax.swing.JMenuItem(I18n.t("ui.discord.menu")); signIn.setToolTipText(ccue.ui.BrowserLook.tip(I18n.t("ui.discord.menuTip")));
       signIn.addActionListener(e -> server.discordNotes(GameModule.getGameModule().getPlayerWindow())); tools.add(signIn);
-      tools.addMenuListener(new javax.swing.event.MenuListener() {   // Claim only when the opponent ran out of time
-        @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setVisible(server.mayClaim()); offer.setEnabled(game != null && game.winner() == null && !OnlineOffer.channels().isEmpty()); }
+      tools.addMenuListener(new javax.swing.event.MenuListener() {   // Claim only when the opponent ran out of time (greyed otherwise)
+        @Override public void menuSelected(javax.swing.event.MenuEvent e) { claim.setEnabled(server.mayClaim()); offer.setEnabled(game != null && game.winner() == null && !OnlineOffer.channels().isEmpty()); }
         @Override public void menuDeselected(javax.swing.event.MenuEvent e) { }
         @Override public void menuCanceled(javax.swing.event.MenuEvent e) { }
       });
-      claim.setVisible(false);
+      claim.setEnabled(false);   // greyed, not hidden, until the opponent runs out of time (core standards, "Unavailable menu items are greyed")
       if (!Edition.GUEST) {   // the Guest makes no reports
         javax.swing.JMenuItem rep = new javax.swing.JMenuItem(StartScreen.st("start.report") + "…"); rep.setToolTipText(ccue.ui.BrowserLook.tip(StartScreen.st("start.reportTip")));
         rep.addActionListener(e -> showReportDialog(null)); tools.add(rep);
