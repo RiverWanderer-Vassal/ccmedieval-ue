@@ -1,5 +1,8 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+Next build - Battlefield Action buttons only when they apply
+- Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.
+
 0.0.119 (30 Dec 2026) - A smoother first battle; solo with CDG Solo and Power of Three
 - Start Screen and scenario browser: no toolbar, Vassal buttons or chat until the battle is on the board, as in Napoleonics.
 - Start here: the three starter battles are now Decimum (Phase 2), Decimum (Final Phase) and Melebasa, all close to even on commandsandcolors.net's results. Callinicum (Phase 2) was 85% to 15%.
