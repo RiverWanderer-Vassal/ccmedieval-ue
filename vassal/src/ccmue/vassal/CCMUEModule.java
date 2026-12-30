@@ -249,7 +249,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void removeFrom(Buildable parent) { ccue.vassal.UeDiscordStatus.stop(); }
 
   /** The module's tab in VASSAL's Preferences. */
-  static String PREFS_TAB = "CCM Ultimate Edition";
+  /** The four Settings tabs, the same in every UE game (core SettingsTabs; Mark, 30 Dec 2026): PREFS_TAB is Game Setup. */
+  static String PREFS_TAB = "Game Setup", UI_TAB = "Game Display", SYSTEM_TAB = "Game System", MANUAL_TAB = "Game Manual";
 
   @Override public void addTo(Buildable parent) {
     instance = this;
@@ -268,7 +269,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       try { return f.exists() ? new FileInputStream(f) : null; } catch (IOException e) { return null; }
     });
     I18n.setLanguage(VASSAL.i18n.Resources.getLocale().getLanguage());
-    PREFS_TAB = I18n.t("ui.prefs.tab");
+    PREFS_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SETUP, I18n::t); UI_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.DISPLAY, I18n::t);
+    SYSTEM_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SYSTEM, I18n::t); MANUAL_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.MANUAL, I18n::t);
     end.prefs(gm, PREFS_TAB);   // the Match tie-breaks; the diagnostic files follow the log (core GameOver, GameFiles)
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
@@ -287,7 +289,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // VASSAL's chat (server play, PBEM messages) where the player chose: below the game, beside it, in its own window or
     // folded to the typing line (core ChatPlace, standard "Where the chat sits", as CCN and CCA)
     JComponent chat = gm.getChatter();
-    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccmue", PREFS_TAB, I18n::t, holder), BorderLayout.CENTER);
+    gm.getPlayerWindow().getControlPanel().add(ccue.vassal.ChatPlaceLink.install("ccmue", UI_TAB, I18n::t, holder), BorderLayout.CENTER);
     ScreenLayoutsCcm.install(gm);   // a layout for each set of screens (core ScreenLayouts)
     // the chat indexed with the game's position ([t3.2.57]) and saved beside the game's log (core ChatLog, v0.10.0)
     ccue.vassal.ChatLog.position = () -> game == null || game.historySize() == 0 ? null : "t" + game.turn() + "." + game.phase().ordinal() + "." + (game.historySize() - 1);
@@ -301,14 +303,14 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       ccue.vassal.TournamentSignIn.wire(ccmue.ui.Tournaments.P, holder, I18n::t);
     }
     computerSeatSetUp(gm);   // Varrobot, the computer opponent (core computer seat; not in a Guest build)
-    StartScreen.installPrefs(gm, PREFS_TAB);
+    StartScreen.installPrefs(gm, SYSTEM_TAB);
     if (updatesPublished()) {   // a check for a new version at start-up (core ModuleUpdate; on by default)
       updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccmue.UPDATE_CHECK", StartScreen.st("update.checkPref"), Boolean.TRUE);
-      gm.getPrefs().addOption(PREFS_TAB, updateCheckPref);
+      gm.getPrefs().addOption(SYSTEM_TAB, updateCheckPref);
     }
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
     newInstall = gm.getPrefs().getValue("ccmue.QUICK_SETUP") == null;
-    quickSetup = ccue.vassal.QuickSetupLink.install("ccmue", PREFS_TAB, I18n::t);
+    quickSetup = ccue.vassal.QuickSetupLink.install("ccmue", SYSTEM_TAB, I18n::t);
     ccue.vassal.VassalHooks.guard("Discord status", this::startDiscord);
     hoverStays();
     // display options in File > Preferences > CCM Ultimate Edition (persisted by VASSAL)
@@ -319,7 +321,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         Object old = gm.getPrefs().getStoredValue("ccmue.DICE_ON_BOARD");   // the old tick carries over once
         VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccmue.DICE_ANIMATION", PREF_SUB_MARK + I18n.t("ui.diceAnim"), diceNames);
         dc.setValue(diceNames["false".equals(String.valueOf(old)) ? 1 : 0]);
-        gm.getPrefs().addOption(PREFS_TAB, dc);
+        gm.getPrefs().addOption(UI_TAB, dc);
         Runnable ap = () -> ViewOptions.setQuiet(o, diceNames[0].equals(dc.getValueString()));
         ap.run(); dc.addPropertyChangeListener(e -> ap.run());
         optCfgs.put(o, dc);
@@ -327,7 +329,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       }
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
-      gm.getPrefs().addOption(PREFS_TAB, cfg);
+      gm.getPrefs().addOption(UI_TAB, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
       optCfgs.put(o, cfg);
@@ -344,7 +346,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     { final String[] gk = { "AUTO", "FULL", "LIGHT" }; final String[] gn = new String[3];
       for (int i = 0; i < 3; i++) gn[i] = I18n.t("ui.light." + gk[i]);
       VASSAL.configure.StringEnumConfigurer gc = new VASSAL.configure.StringEnumConfigurer("ccmue.GRAPHICS", I18n.t("ui.light.pref"), gn);
-      gc.setValue(gn[0]); gm.getPrefs().addOption(PREFS_TAB, gc);
+      gc.setValue(gn[0]); gm.getPrefs().addOption(UI_TAB, gc);
       Runnable ap = () -> ccue.ui.GraphicsPower.setMode(ccue.ui.GraphicsPower.Mode.valueOf(gk[Math.max(0, java.util.Arrays.asList(gn).indexOf(gc.getValueString()))]));
       ap.run(); gc.addPropertyChangeListener(e -> ap.run());
       // hidden: the real frames found this computer too slow in an earlier session (cleared by choosing Full)
@@ -370,7 +372,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     FirstBattle.register(gm);   // Start here (core v0.146.0)
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       VASSAL.configure.StringConfigurer du = new VASSAL.configure.StringConfigurer("ccmue.DICE_URL", I18n.t("ui.module.diceUrl"), DiceService.url);
-      gm.getPrefs().addOption(PREFS_TAB, du);
+      gm.getPrefs().addOption(SYSTEM_TAB, du);
       if (System.getProperty("ccmue.diceUrl") == null && du.getValueString() != null && !du.getValueString().trim().isEmpty()) DiceService.url = du.getValueString().trim();
       du.addPropertyChangeListener(e -> { String v = du.getValueString(); if (v != null && !v.trim().isEmpty()) DiceService.url = v.trim(); });
       ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
@@ -389,7 +391,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       for (int i = 0; i < ps.length; i++) labels[i] = I18n.t("ui.pieces." + ps[i].name());
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccmue.PIECES", I18n.t("ui.pieces"), labels);
       pc.setValue(labels[0]);
-      gm.getPrefs().addOption(PREFS_TAB, pc);
+      gm.getPrefs().addOption(UI_TAB, pc);
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < ps.length; i++) if (labels[i].equals(v) || ps[i].name().equals(v)) ViewOptions.setPieces(ps[i], false); };
       apply.accept(pc.getValueString());
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
@@ -397,7 +399,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     { // answer buttons at the strip's left end (core standard "Answer buttons on the left or right", v0.140.0; as CCN)
       VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccmue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), false);
-      gm.getPrefs().addOption(PREFS_TAB, al);
+      gm.getPrefs().addOption(UI_TAB, al);
       ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue()));
       al.addPropertyChangeListener(ev -> ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue())));
     }
@@ -406,7 +408,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.dblclick." + modes[i]);
       VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccmue.DOUBLE_CLICK", I18n.t("ui.dblclick"), labels);
       dc.setValue(labels[2]);
-      gm.getPrefs().addOption(PREFS_TAB, dc);
+      gm.getPrefs().addOption(UI_TAB, dc);
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ViewOptions.setDoubleClick(modes[i], false); };
       apply.accept(dc.getValueString());
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
@@ -423,7 +425,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
       for (int i = 0; i < 3; i++) an[i] = I18n.t("ui.attention." + ak[i]);
       VASSAL.configure.StringEnumConfigurer ac = new VASSAL.configure.StringEnumConfigurer("ccmue.PROMPT_ATTENTION", I18n.t("ui.attention.pref"), an);
-      ac.setValue(an[0]); gm.getPrefs().addOption(PREFS_TAB, ac);
+      ac.setValue(an[0]); gm.getPrefs().addOption(UI_TAB, ac);
       Runnable ap = () -> ccue.ui.PromptAttention.setMode(ccue.ui.PromptAttention.Mode.valueOf(ak[Math.max(0, java.util.Arrays.asList(an).indexOf(ac.getValueString()))]));
       ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
@@ -1710,7 +1712,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       tl.item(I18n.t("ui.discord.menu"), ccue.ui.BrowserLook.tip(I18n.t("ui.discord.menuTip")), () -> server.discordNotes(GameModule.getGameModule().getPlayerWindow()));
       claim.setEnabled(false);   // greyed, not hidden, until the opponent runs out of time (core standards, "Unavailable menu items are greyed")
       if (!Edition.GUEST) {   // the Guest makes no reports
-        tl.item(StartScreen.st("start.report") + "…", ccue.ui.BrowserLook.tip(StartScreen.st("start.reportTip")), () -> showReportDialog(null));
+        tl.gameReport(k -> StartScreen.st(k), () -> showReportDialog(null));   // Make a Game Report… (core words, Mark 30 Dec 2026)
         tl.item(I18n.t("ui.classic.menu"), ccue.ui.BrowserLook.tip(I18n.t("ui.classic.menuTip")), this::importClassic);
       }
       javax.swing.JMenu tools = tl.install(mb);
@@ -1826,7 +1828,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       c.discordAsset = DISCORD_ASSET;
       c.libraryProject = null;
       c.moduleUrl = ccue.vassal.UeDiscordStatus.releasesPage("ccm");
-      c.prefsTab = PREFS_TAB;
+      c.prefsTab = SYSTEM_TAB;
       c.strings = I18n::t;
       c.game = new ccue.vassal.UeDiscordStatus.Game() {
         boolean inBattle() { return game != null && panel != null && panel.isShowing(); }

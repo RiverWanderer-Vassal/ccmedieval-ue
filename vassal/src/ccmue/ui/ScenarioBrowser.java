@@ -140,6 +140,15 @@ public final class ScenarioBrowser extends JPanel {
   final Map<BrowserTours.Kind, JButton> guideButtons = new EnumMap<>(BrowserTours.Kind.class);
   String detailsBeforeTour;
   BrowserTours.Kind guideKind; int guideStep = -1; List<BrowserTours.Step> guideSteps = Collections.emptyList(); Game guideGame;
+  /** Back, Next and End tour in fixed places (core FixedButtons, standard "Fixed buttons"; Mark, 30 Dec 2026, the objectives
+   *  tour his example): Back greyed on the first step, Next greyed on the last, so pressing Next twice never ends the tour. */
+  final ccue.ui.FixedButtons guideFixed = new ccue.ui.FixedButtons();
+  void guidePlaces(int i, int n) {
+    guideFixed.begin("tour", false).place("back", I18n.t("ui.panel.tourBack")).place("next", I18n.t("ui.panel.tourNext")).place("end", I18n.t("ui.browser.tours.cancel"));
+    guideBack.setEnabled(i > 0); guideNext.setEnabled(i < n - 1);   // greyed in place, readable (the browser's own button look)
+    guideFixed.put("back", guideBack).put("next", guideNext).put("end", guideClose);
+    guideFixed.done();
+  }
   JPanel guideBar() {
     JPanel bar = new JPanel(new BorderLayout()); bar.setOpaque(false);
     guidePick.setOpaque(false); guideRun.setOpaque(false);
@@ -151,10 +160,9 @@ public final class ScenarioBrowser extends JPanel {
     }
     // the step's text goes in the details below, so the battlefield keeps its size (CCN UE, Mark 20 Nov 2026)
     guideText.setFont(guideText.getFont().deriveFont(Font.BOLD));
-    JPanel bs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0)); bs.setOpaque(false); bs.add(guideBack); bs.add(guideNext); bs.add(guideClose);
-    guideRun.add(guideText); guideRun.add(bs, BorderLayout.EAST); guideRun.setVisible(false);
+    guideRun.add(guideText); guideRun.add(guideFixed, BorderLayout.EAST); guideRun.setVisible(false);
     guideBack.addActionListener(e -> guide(guideKind, guideStep - 1));
-    guideNext.addActionListener(e -> guide(guideKind, guideStep + 1));   // after the last step, Next ends the tour (as CCN UE)
+    guideNext.addActionListener(e -> guide(guideKind, guideStep + 1));
     guideClose.addActionListener(e -> guide(null, 0));
     JPanel both = new JPanel(); both.setOpaque(false); both.setLayout(new OverlayLayout(both));
     guidePick.setAlignmentX(0); guideRun.setAlignmentX(0); both.add(guideRun); both.add(guidePick);
@@ -183,11 +191,11 @@ public final class ScenarioBrowser extends JPanel {
     guideText.setText(BrowserTours.name(k) + " " + (i + 1) + "/" + guideSteps.size());
     if (detailsBeforeTour == null) detailsBeforeTour = details.getText();
     details.setText("<html><div style='width:430px'>" + I18n.t("ui.browser.tours.step", BrowserTours.name(k), i + 1, guideSteps.size(), st.text) + "</div></html>");
-    guideBack.setEnabled(i > 0);
+    guidePlaces(i, guideSteps.size());
     litHexes = st.hexes; relight();
     guidePick.setVisible(false); guideRun.setVisible(true);
     preview.repaint(); revalidate();
-    SwingUtilities.invokeLater(() -> guideNext.requestFocusInWindow());
+    SwingUtilities.invokeLater(() -> (i < guideSteps.size() - 1 ? guideNext : guideClose).requestFocusInWindow());
   }
 
   final ButtonGroup sideGroup = new ButtonGroup();
