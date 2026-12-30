@@ -1449,7 +1449,7 @@ public final class BoardCanvas extends JComponent {
   }
 
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
-    BufferedImage im = art(u);
+    BufferedImage im = art(u), raw = im != null && im.getWidth() >= 40 ? im : null;
     int n = u.blocks;
     if (labels()) { paintLabel(g, u, p, d, im); return; }
     if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
@@ -1468,7 +1468,8 @@ public final class BoardCanvas extends JComponent {
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
       g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(bx - iw / 2 + 3, by - ih / 2 + 4, iw, ih));   // shadow on the ground
-      if (im != null && shared()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, u.side, onBlock(im, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }   // One block: the label fills the face less 1 mm (core v0.198.0)
+      if (im != null && shared()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, u.side, onBlock(im, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }
+      else if (raw != null && multi()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, new Color(raw.getRGB(1, raw.getHeight() / 2)), onBlock(raw, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }   // a plain block in its colour, the label 1 mm inside, as the Leader's (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look")   // One block: the label fills the face less 1 mm (core v0.198.0)
       else if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
       else { g.setColor(sideColor(u.side)); g.fill(new Rectangle2D.Double(bx - iw / 2, by - ih / 2, iw, ih)); }
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
@@ -1772,10 +1773,14 @@ public final class BoardCanvas extends JComponent {
     q.dispose();
     return out;
   }
+  static int dist(int p, int c) { return Math.abs(((p >> 16) & 255) - ((c >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255)); }
   static BufferedImage stickerFace(BufferedImage im) {
     if (im == null || im.getWidth() < 40) return im;
-    int w = im.getWidth(), h = im.getHeight(), c = im.getRGB(1, h / 2);
-    java.util.function.IntPredicate pic = p -> ((p >>> 24) > 200) && Math.abs(((p >> 16) & 255) - ((c >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255)) >= 40;
+    int w = im.getWidth(), h = im.getHeight(), c = im.getRGB(1, h / 2), t0 = im.getRGB(w / 2, 2);
+    // the classic art's block top and side are a lighter band of the frame colour (the Leaders' stickers): frame too, so
+    // the portrait alone fills his block (Mark, 30 Dec 2026: "label should be scaled to block and with no outline border of its own")
+    final int t = dist(t0, c) < 120 ? t0 : c;
+    java.util.function.IntPredicate pic = p -> ((p >>> 24) > 200) && dist(p, c) >= 40 && dist(p, t) >= 40;
     java.util.function.IntPredicate row = y -> { int n = 0, a0 = (int) (w * 0.15), a1 = (int) (w * 0.7); for (int x = a0; x < a1; x++) if (pic.test(im.getRGB(x, y))) n++; return n > (a1 - a0) / 2; };
     java.util.function.IntPredicate col = x -> { int n = 0, a0 = (int) (h * 0.3), a1 = (int) (h * 0.8); for (int y = a0; y < a1; y++) if (pic.test(im.getRGB(x, y))) n++; return n > (a1 - a0) / 2; };
     int top = 0, bot = h - 1, left = 0, right = w - 1;
