@@ -69,8 +69,6 @@ public final class GamePanel extends JPanel {
   final ccue.ui.FixedButtons fixed = new ccue.ui.FixedButtons();
   /** A tour button's place: back, next, end. */
   static final String PLACE = "ccm.place";
-  /** The game's question run now (kind, side, turn), its layout's generation, and every label each place has had in it. */
-  String fixedRun; int fixedGen; final Map<String, LinkedHashSet<String>> fixedSeen = new LinkedHashMap<>();
   /** Every answer in the strip now: the fixed places first, then the tick boxes and switches. */
   List<Component> answers() {
     List<Component> out = new ArrayList<>(java.util.Arrays.asList(fixed.getComponents()));
@@ -762,19 +760,23 @@ public final class GamePanel extends JPanel {
    *  ground, a Leader check, a battle bonus die. The bar keeps the line of text. */
   static final EnumSet<Kind> BUBBLE_KINDS = EnumSet.of(Kind.RESPOND, Kind.IGNORE_FLAGS, Kind.BONUS_ATTACK, Kind.ADVANCE, Kind.LEADER_CHECK, Kind.BONUS_DIE);
   final JPanel bubble = ccue.ui.ChoiceBubble.panel();
+  /** The bubble's answers in fixed places while a run of questions is about one unit (core ChoiceBubble.Held, v0.174.0). */
+  final ccue.ui.ChoiceBubble.Held held = new ccue.ui.ChoiceBubble.Held();
   Board.Hex bubbleHex;
   /** Moves this decision's buttons from the bar into the bubble beside its unit, or puts the bubble away. */
   void bubbleUpdate() {
     ccue.ui.ChoiceBubble.hide(bubble); bubbleHex = null;
     Game g = c.game(); Decision d = g == null ? null : g.decision();
-    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canAct(d.side) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0) return;
+    if (!ViewOptions.on(ViewOptions.Opt.CHOICE_BUBBLE) || d == null || d.side == null || !c.canAct(d.side) || !BUBBLE_KINDS.contains(d.kind) || tourStep >= 0) { held.end(); return; }
     Board.Hex h = null;
     if (d.subject > 0) { Piece p = g.piece(d.subject); if (p != null && !p.gone && p.hex != null) h = p.hex; }
     for (Integer id : d.pieces) { if (h != null) break; Piece p = g.piece(id); if (p != null && !p.gone && p.hex != null) h = p.hex; }
     if (h == null && !g.battleHexes().isEmpty()) h = g.battleHexes().iterator().next();
-    if (h == null) return;
+    if (h == null) { held.end(); return; }
     bubbleHex = h;
-    if (!ccue.ui.ChoiceBubble.show(promptButtons, bubble, board)) { bubbleHex = null; return; }
+    List<JButton> right = new ArrayList<>();   // the answers, the way on last; tick boxes and switches stay in the strip
+    for (Component x : promptButtons.getComponents()) if (x instanceof JButton && ccue.ui.PromptKit.role((JButton) x) != null) right.add(0, (JButton) x);
+    if (!held.show("q:" + d.kind + ":" + d.side + ":" + g.turn(), h, answersLeft, right, bubble, board)) { bubbleHex = null; return; }
     positionBubble();
   }
   /** Beside the unit, clear of the battle's hexes, inside the battlefield; after each paint. */
@@ -785,7 +787,7 @@ public final class GamePanel extends JPanel {
     List<java.awt.geom.Point2D> keep = new ArrayList<>(); keep.add(sc0);
     Game g = c.game();
     if (g != null) for (Board.Hex hx : g.battleHexes()) { java.awt.geom.Point2D q = board.centre(hx); keep.add(board.toScreen(q.getX(), q.getY())); }
-    Rectangle r = ccue.ui.ChoiceBubble.place(bubble.getPreferredSize(), sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
+    Rectangle r = held.place(bubble.getPreferredSize(), sc0.getX(), sc0.getY(), rr, keep, board.getWidth(), board.getHeight());
     if (!r.equals(bubble.getBounds())) { bubble.setBounds(r); bubble.validate(); }
   }
 
@@ -815,22 +817,11 @@ public final class GamePanel extends JPanel {
       fixed.begin("tour", answersLeft).place("back", I18n.t("ui.panel.tourBack")).place("next", I18n.t("ui.panel.tourNext"))
           .place("end", I18n.t("ui.panel.startGame"), I18n.t("ui.panel.tourEnd"));
       for (JButton b : bs) { Object id = b.getClientProperty(PLACE); if (id != null) fixed.put((String) id, b); }
-      fixed.done(); fixedRun = null; return;
+      fixed.done(); return;
     }
     String run = bubbleHex != null ? "bubble" : g == null ? "none" : d == null || g.historySize() == 0 ? "ready:" + g.historySize() : "q:" + d.kind + ":" + d.side + ":" + g.turn();
-    Map<String, JButton> now = new LinkedHashMap<>();
-    Map<ccue.ui.PromptKit.Role, Integer> nth = new EnumMap<>(ccue.ui.PromptKit.Role.class);
-    for (JButton b : bs) { ccue.ui.PromptKit.Role r = ccue.ui.PromptKit.role(b); int i = nth.merge(r, 1, Integer::sum) - 1; now.put(r.name() + i, b); }
-    boolean fresh = !run.equals(fixedRun);
-    if (fresh) { fixedRun = run; fixedSeen.clear(); }
-    for (Map.Entry<String, JButton> e : now.entrySet()) if (fixedSeen.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).add(ccue.ui.PromptKit.text(e.getValue()))) fresh = true;
-    if (fresh) fixedGen++;
-    fixed.begin(run + "#" + fixedGen, answersLeft);
-    List<String> ids = new ArrayList<>(fixedSeen.keySet());
-    List<ccue.ui.PromptKit.Role> rank = java.util.Arrays.asList(ccue.ui.PromptKit.Role.OPTIONAL, ccue.ui.PromptKit.Role.COSTLY, ccue.ui.PromptKit.Role.DECLINE, ccue.ui.PromptKit.Role.GO);
-    ids.sort(Comparator.comparingInt((String id) -> rank.indexOf(ccue.ui.PromptKit.Role.valueOf(id.replaceAll("\\d+$", "")))).thenComparingInt(id -> Integer.parseInt(id.replaceAll("^\\D+", ""))));
-    for (String id : ids) fixed.place(id, fixedSeen.get(id).toArray(new String[0]));
-    for (Map.Entry<String, JButton> e : now.entrySet()) fixed.put(e.getKey(), e.getValue());
+    List<JButton> right = new ArrayList<>(bs); Collections.reverse(right);   // the way on last, nearest the strip's end
+    fixed.answers(run, answersLeft, right);
     fixed.done();
   }
   /** Manual: the prompt starts with "[Rules OFF]" (or "[Army: Rules OFF]" for each army playing in Manual). */
@@ -1175,10 +1166,10 @@ public final class GamePanel extends JPanel {
       }
       case IGNORE_FLAGS:
         if (flashText == null) promptText.setText(I18n.t("ui.panel.retreatClick", dp));
-        for (int i = d.min; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.min ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL, i == 0 ? null : i == 1 ? ccue.ui.PromptKit.ignoreFlag() : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.ignoreFlag(), i)); }
+        for (int i = d.min; i <= d.max; i++) { final int n = i; button(i == 0 ? I18n.t("ui.panel.retreatInFull") : I18n.t("ui.panel.ignoreFlags", i), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(n))), i == d.min ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.OPTIONAL, i == 0 ? null : i == 1 ? ccue.ui.PromptKit.ignoreFlag() : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.ignoreFlag(), i)).putClientProperty(ccue.ui.FixedButtons.ID, "ignore " + n); }
         if (d.options.contains("BRAVERY")) {
           int all = bravelyMax(g, d);
-          button(I18n.t("ui.panel.bravery", all), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(all), "BRAVERY")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+          button(I18n.t("ui.panel.bravery", all), () -> act(new Action(Action.Type.IGNORE_FLAGS, String.valueOf(all), "BRAVERY")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1)).putClientProperty(ccue.ui.FixedButtons.ID, "bravery");
         }
         break;
       case LEADER_RETREAT:
