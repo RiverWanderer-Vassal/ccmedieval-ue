@@ -1439,6 +1439,7 @@ public final class BoardCanvas extends JComponent {
     int n = u.blocks;
     if (labels()) { paintLabel(g, u, p, d, im); return; }
     if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
+    if (im != null && (multi() || tilting() && uprightAt != null)) im = relabelled(im, sizeKind(u));   // the label fills the face less 1 mm (core v0.198.1)
     if (im != null && tilting() && uprightAt != null) { paintStanding(g, u, p, d, im); return; }
     if (shared()) p = sharedUnitAt(u, p);   // One block: to the right and low beside its Leader (core PieceSizes)
     double sc = im == null ? BLOCK : blockScale(u, im);
@@ -1620,6 +1621,41 @@ public final class BoardCanvas extends JComponent {
   /** The sticker's picture alone: the classic art draws it inside a frame of the block's colour, with the block's top
    *  above and its side to the right in the same colour; the picture is where most of a row or column differs from that
    *  colour (core PieceSizes.onBlock then fits it on the face). Else the usual 88% crop. */
+  /** The classic block art with its label refitted to the face less 1 mm of the block's colour on every side, no
+   *  outline, the art's top and side kept (Mark, 30 Dec 2026, 19:04: multi-block "consistency with CCN"; core v0.198.1):
+   *  the classic frames run 0.8 to 1.2 mm and some Crusader stickers sit off centre. */
+  private static final Map<String, BufferedImage> RELABELLED = new java.util.concurrent.ConcurrentHashMap<>();
+  static BufferedImage relabelled(BufferedImage im, ccue.ui.PieceSizes.Kind k) {
+    if (im == null || im.getWidth() < 40) return im;
+    return RELABELLED.computeIfAbsent(System.identityHashCode(im) + "/" + k, key -> relabel(im, k));
+  }
+  static BufferedImage relabel(BufferedImage im, ccue.ui.PieceSizes.Kind k) {
+    int w = im.getWidth(), h = im.getHeight(), c = im.getRGB(1, h / 2);
+    BufferedImage pic = stickerFace(im);
+    if (pic == null || pic.getWidth() == w) return im;
+    java.util.function.IntPredicate same = p -> ((p >>> 24) > 200) && Math.abs(((p >> 16) & 255) - ((c >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255)) < 40;
+    int px = pic.getMinX(), py = pic.getMinY();   // the picture's place in the art (a subimage of it)
+    int pl = -1, pt = -1;
+    java.awt.image.Raster rs = pic.getRaster(); pl = -rs.getSampleModelTranslateX(); pt = -rs.getSampleModelTranslateY();
+    int pr = pl + pic.getWidth() - 1, pb = pt + pic.getHeight() - 1, cx = (pl + pr) / 2, cy = (pt + pb) / 2;
+    int fl = pl, fr = pr, ft = pt, fb = pb;   // the face: the frame's colour runs out from the picture on each side
+    while (fl > 0 && same.test(im.getRGB(fl - 1, cy))) fl--;
+    while (fr < w - 1 && same.test(im.getRGB(fr + 1, cy))) fr++;
+    while (ft > 0 && same.test(im.getRGB(cx, ft - 1))) ft--;
+    while (fb < h - 1 && same.test(im.getRGB(cx, fb + 1))) fb++;
+    int fw = fr - fl + 1, fh = fb - ft + 1;
+    if (fw < w / 2 || fh < h / 2) return im;
+    double m = fw / k.wMm;   // 1 mm in the art's pixels
+    BufferedImage lab = ccue.ui.PieceSizes.onBlock(pic, k.wMm, k.wMm * fh / (double) fw);
+    BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D q = out.createGraphics();
+    q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    q.drawImage(im, 0, 0, null);
+    q.setColor(new Color(c, true)); q.fillRect(fl, ft, fw, fh);
+    q.drawImage(lab, (int) Math.round(fl + m), (int) Math.round(ft + m), (int) Math.round(fw - 2 * m), (int) Math.round(fh - 2 * m), null);
+    q.dispose();
+    return out;
+  }
   static BufferedImage stickerFace(BufferedImage im) {
     if (im == null || im.getWidth() < 40) return im;
     int w = im.getWidth(), h = im.getHeight(), c = im.getRGB(1, h / 2);
