@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "Passa e gioca: nascondi le carte di ogni schieramento finché il suo giocatore non prende il computer (due persone, entrambi gli schieramenti, un computer)",
  "ui.opt.PLACE_LABELS": "Nomi dei luoghi",
  "ui.opt.QUICK_START": "Inizia una nuova partita all'apertura del modulo (direttamente alla scelta dello scenario, senza procedura di benvenuto)",
+ "ui.opt.RING_DICE": "Cerchiare i dadi che hanno effetto",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "Solitario: la parte non di turno gioca Colpire per primi a caso",
  "ui.opt.SOLO_SHOW_HANDS": "Solitario: mostra entrambe le mani scoperte",
  "ui.opt.SOUND": "Effetti sonori",

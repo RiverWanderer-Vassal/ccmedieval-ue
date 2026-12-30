@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "Gra na zmianę: ukrywaj karty każdej strony, dopóki jej gracz nie przejmie komputera (dwie osoby, obie strony, jeden komputer)",
  "ui.opt.PLACE_LABELS": "Nazwy miejsc",
  "ui.opt.QUICK_START": "Rozpocznij nową grę po otwarciu modułu (od razu wybór scenariusza, bez kreatora powitalnego)",
+ "ui.opt.RING_DICE": "Zakreślaj kości, które mają skutek",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "Solo: strona, która nie ma tury, zagrywa Pierwsze uderzenie losowo",
  "ui.opt.SOLO_SHOW_HANDS": "Solo: pokazuj obie ręce odkryte",
  "ui.opt.SOUND": "Efekty dźwiękowe",

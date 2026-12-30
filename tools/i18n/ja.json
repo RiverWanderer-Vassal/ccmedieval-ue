@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "パス＆プレイ：各陣営のプレイヤーがコンピューターを受け取るまでその陣営のカードを隠す（2人、両陣営、1台のコンピューター）",
  "ui.opt.PLACE_LABELS": "地名",
  "ui.opt.QUICK_START": "モジュールを開いたら新しいゲームを始める（ようこそウィザードなしでシナリオ選択へ直行）",
+ "ui.opt.RING_DICE": "効果のあったダイスを丸で囲む",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "ソロ：手番でない側が先制攻撃をランダムにプレイ",
  "ui.opt.SOLO_SHOW_HANDS": "ソロ：両陣営の手札を表向きに表示",
  "ui.opt.SOUND": "効果音",

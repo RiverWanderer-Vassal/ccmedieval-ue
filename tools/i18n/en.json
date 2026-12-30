@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "Pass and play: hide the cards of each side until its player takes the computer (two people, both sides, one computer)",
  "ui.opt.PLACE_LABELS": "Place names",
  "ui.opt.QUICK_START": "Start a new game when the module opens (straight to the scenario chooser, no welcome wizard)",
+ "ui.opt.RING_DICE": "Ring the dice that take effect",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "Solo: the side not on turn plays First Strike at random",
  "ui.opt.SOLO_SHOW_HANDS": "Solo: show both hands face up",
  "ui.opt.SOUND": "Sound effects",
