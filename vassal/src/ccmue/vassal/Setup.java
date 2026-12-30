@@ -20,7 +20,8 @@ final class Setup implements CCMUEModule.SetupHook {
   @Override public void startNew(String code, Set<String> options) {
     String text = code == null ? null : Scenarios.text(code);
     if (text == null) return;
-    m.scenarioName = code; m.carried.put(code, text); m.game = new Game(Scenario.parse(text));
+    m.scenarioName = code; m.carried.put(code, text); m.madeWith = CCMUEModule.VERSION;   // this game is made here (Versions)
+    m.game = new Game(Scenario.parse(text));
     m.pendingOptions = new TreeSet<>(options);
     m.startManual = m.pendingOptions.remove(ccmue.ui.ScenarioBrowser.PLAY_MANUAL);   // Manual start: set out by the rules, then the rules off
     if (m.panel != null) m.panel.resetTour();

@@ -1815,6 +1815,8 @@
  "ui.module.menuReportIssue": "Report an issue…",
  "ui.module.menuScenarioPage": "Scenario Page",
  "ui.module.needsNewer": "This game needs {0} {1} or later; you have {2}.<br>Update the module to open it.",
+ "ui.module.needsNewerShort": "CCMue: this game needs version {0} or later; you have {1}.",
+ "ui.module.needsNewerTitle": "A newer module is needed",
  "ui.module.notYourDecision": "It is not your decision",
  "ui.module.onlineAlready": "<html>You are connected to the Vassal server. The server panel on the right shows the rooms and players:<br>create a room (<i>New Room</i> › <i>Create</i>) or double-click your opponent's room to join it.</html>",
  "ui.module.onlineSteps": "<html>Connecting to the Vassal server — the server panel is open on the right.<br><br><b>To play:</b><br>1. Agree a room name with your opponent. One of you types it in <i>New Room</i> and clicks <i>Create</i>;<br>&nbsp;&nbsp;&nbsp;the other double-clicks that room in <i>Active Game Rooms</i> to join.<br>2. The player who creates the room starts the battle (File › New Game, or load a save); the other joins and is sent the game.<br>3. Each player takes a side when asked (or <i>Change side…</i>). Everything you do is sent to your opponent.<br><br>To leave: the disconnect icon at the top left of the server panel (next to connect).</html>",

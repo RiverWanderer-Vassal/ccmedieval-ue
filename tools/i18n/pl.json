@@ -1815,6 +1815,8 @@
  "ui.module.menuReportIssue": "Zgłoś problem…",
  "ui.module.menuScenarioPage": "Strona scenariusza",
  "ui.module.needsNewer": "Ta gra wymaga {0} {1} lub nowszego; masz {2}.<br>Zaktualizuj moduł, aby ją otworzyć.",
+ "ui.module.needsNewerShort": "CCMue: ta gra wymaga wersji {0} lub nowszej; masz {1}.",
+ "ui.module.needsNewerTitle": "Potrzebny jest nowszy moduł",
  "ui.module.notYourDecision": "To nie twoja decyzja",
  "ui.module.onlineAlready": "<html>Jesteś połączony z serwerem Vassal. Panel serwera po prawej pokazuje pokoje i graczy:<br>utwórz pokój (<i>New Room</i> › <i>Create</i>) lub kliknij dwukrotnie pokój przeciwnika, aby dołączyć.</html>",
  "ui.module.onlineSteps": "<html>Łączenie z serwerem Vassal — panel serwera jest otwarty po prawej.<br><br><b>Jak grać:</b><br>1. Uzgodnij nazwę pokoju z przeciwnikiem. Jeden z was wpisuje ją w <i>New Room</i> i klika <i>Create</i>;<br>&nbsp;&nbsp;&nbsp;drugi klika dwukrotnie ten pokój w <i>Active Game Rooms</i>, aby dołączyć.<br>2. Gracz, który utworzył pokój, rozpoczyna bitwę (File › New Game lub wczytanie zapisu); drugi dołącza i otrzymuje grę.<br>3. Każdy gracz wybiera stronę, gdy zostanie o to poproszony (lub <i>Zmień stronę…</i>). Wszystko, co robisz, jest wysyłane do przeciwnika.<br><br>Aby wyjść: ikona rozłączenia w lewym górnym rogu panelu serwera (obok połączenia).</html>",

@@ -48,6 +48,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The scenario's own text (and battle notes) sent and saved just before the state line: the Guest Module has no
    *  scenario library, so a game it joins or opens carries its scenario (from 0.0.26; older modules skip it). */
   static final String P_TEXT = "CCMUET\t";
+  static final String P_VERSION = "CCMUEV\t";   // the module a game was made with and the oldest that can play it (Versions)
   static final String P_CLOCKS = "CCMUEC\t";
   public static final String VERSION = "0.0.62";
   /** The module's full name, as the version messages give it. */
@@ -632,6 +633,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
 
   @Override public String encode(Command c) {
     if (c instanceof ActionCmd) return P_ACTION + ((ActionCmd) c).side + "\t" + ((ActionCmd) c).action;
+    if (c instanceof VersionCmd) { VersionCmd v = (VersionCmd) c; return P_VERSION + v.madeWith + "\t" + v.needs + "\t" + v.scenario; }
     if (c instanceof StateCmd) { StateCmd s = (StateCmd) c; return P_STATE + s.scenario + "\t" + String.join("\u0001", s.history); }
     if (c instanceof RequestCmd) { RequestCmd r = (RequestCmd) c; return P_REQUEST + r.id + "\t" + r.kind + "\t" + r.from + "\t" + r.payload; }
     if (c instanceof PointerCmd) { PointerCmd p = (PointerCmd) c; return P_POINTER + p.who + "\t" + p.where + "\t" + p.x + "\t" + p.y + "\t" + (p.flash ? 1 : 0) + "\t" + (p.on ? 1 : 0); }
@@ -659,6 +661,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       try { return new PointMarkCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3])); } catch (NumberFormatException e) { return null; } }
     if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_CLOCKS)) { String[] p = s.substring(P_CLOCKS.length()).split("\t", -1); return p.length < 3 ? null : new ClocksCmd(p[0], p[1], "1".equals(p[2])); }
+    if (s.startsWith(P_VERSION)) { String[] p = s.substring(P_VERSION.length()).split("\t", -1); return p.length < 3 ? null : new VersionCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_TEXT)) {
       String[] p = s.substring(P_TEXT.length()).split("\t", 3);
       Base64.Decoder d = Base64.getDecoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
@@ -733,10 +736,32 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   final Map<String, String> carried = new HashMap<>();
   /** The scenario's text: the one the game carried, else the module's own. */
   String textFor(String scen) { String t = carried.get(scen); return t != null ? t : Scenarios.text(scen); }
-  /** A state line with the scenario's text (and notes) ahead of it. */
+  /** A state line with the game's versions and the scenario's text (and notes) ahead of it. */
   Command withText(StateCmd c) {
     String t = textFor(c.scenario);
-    return t == null ? c : new TextCmd(c.scenario, t, Scenarios.notes(c.scenario)).append(c);
+    Command v = new VersionCmd(madeWith == null ? VERSION : madeWith, Versions.needs(game == null ? null : game.options()), c.scenario);
+    return t == null ? v.append(c) : v.append(new TextCmd(c.scenario, t, Scenarios.notes(c.scenario))).append(c);
+  }
+  /**
+   * The module a game was made with and the oldest that can play it (core standards "Module versions: joining and
+   * opening"; P_VERSION, sent and saved just ahead of the state line). An older module opening or joining a game that
+   * needs a newer one says so plainly and leaves it unopened.
+   */
+  public static final class VersionCmd extends Command {
+    final String madeWith, needs, scenario;
+    VersionCmd(String madeWith, String needs, String scenario) { this.madeWith = madeWith; this.needs = needs; this.scenario = scenario; }
+    @Override protected void executeCommand() { if (instance != null) instance.pendingVersion = this; }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  VersionCmd pendingVersion;
+  /** The module this game was made with (null: made here, or recorded before 0.0.121). */
+  String madeWith;
+  /** The game needs a newer module than this one: said plainly, and the game is not opened. */
+  boolean tooNew(VersionCmd v) {
+    if (v == null || v.needs.isEmpty() || Versions.compare(v.needs, VERSION) <= 0) return false;
+    GameModule.getGameModule().warn(I18n.t("ui.module.needsNewerShort", v.needs, VERSION));
+    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(GameModule.getGameModule().getPlayerWindow(), "<html>" + I18n.t("ui.module.needsNewer", MODULE_NAME, v.needs, VERSION) + "</html>", I18n.t("ui.module.needsNewerTitle"), JOptionPane.WARNING_MESSAGE));
+    return true;
   }
   /** Ask the opponent's client (an override's agreement, a secure roll). Sent to others only (never logged). */
   public static final class RequestCmd extends Command {
@@ -766,6 +791,11 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     rebuildWhy = null;
     showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
+    VersionCmd v = pendingVersion; pendingVersion = null;
+    if (v != null && !v.scenario.equals(scen)) v = null;
+    if (tooNew(v)) return;
+    if (v != null) madeWith = v.madeWith.isEmpty() ? null : v.madeWith;
+    else if (game == null || !scen.equals(scenarioName)) madeWith = null;   // a game from before these records
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
     try {

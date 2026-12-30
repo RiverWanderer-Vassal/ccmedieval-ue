@@ -1815,6 +1815,8 @@
  "ui.module.menuReportIssue": "Segnala un problema…",
  "ui.module.menuScenarioPage": "Pagina dello scenario",
  "ui.module.needsNewer": "Questa partita richiede {0} {1} o successivo; hai {2}.<br>Aggiorna il modulo per aprirla.",
+ "ui.module.needsNewerShort": "CCMue: questa partita richiede la versione {0} o successiva; hai {1}.",
+ "ui.module.needsNewerTitle": "Serve un modulo più recente",
  "ui.module.notYourDecision": "Non spetta a te decidere",
  "ui.module.onlineAlready": "<html>Sei connesso al server Vassal. Il pannello server sulla destra mostra le stanze e i giocatori:<br>crea una stanza (<i>New Room</i> › <i>Create</i>) o fai doppio clic sulla stanza dell'avversario per entrare.</html>",
  "ui.module.onlineSteps": "<html>Connessione al server Vassal — il pannello server è aperto sulla destra.<br><br><b>Per giocare:</b><br>1. Concorda un nome di stanza con l'avversario. Uno di voi lo scrive in <i>New Room</i> e fa clic su <i>Create</i>;<br>&nbsp;&nbsp;&nbsp;l'altro fa doppio clic su quella stanza in <i>Active Game Rooms</i> per entrare.<br>2. Il giocatore che crea la stanza avvia la battaglia (File › New Game, o carica un salvataggio); l'altro entra e riceve la partita.<br>3. Ogni giocatore sceglie uno schieramento quando richiesto (o <i>Cambia schieramento…</i>). Tutto ciò che fai viene inviato all'avversario.<br><br>Per uscire: l'icona di disconnessione in alto a sinistra nel pannello server (accanto a quella di connessione).</html>",
