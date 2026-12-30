@@ -911,6 +911,11 @@ public final class BoardCanvas extends JComponent {
       g.setColor(new Color(0x8a7a50)); g.setStroke(new BasicStroke(1.5f));
       for (Hex h : b.allHexes()) g.draw(hexPath(centre(h), R));
     }
+    paintTerrain(g);
+  }
+  /** The scenario's terrain tiles over the battlefield (the painted board, or the white hexes of the setup sheet). */
+  void paintTerrain(Graphics2D g) {
+    Game gm = g(); Board b = gm.board;
     Scenario sc = gm.scenario;
     for (Hex h : b.allHexes()) {
       Terrain t = b.terrain(h);
