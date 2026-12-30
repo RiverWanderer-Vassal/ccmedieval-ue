@@ -1,15 +1,19 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build - Tournaments as a grouping of their own; solo play with the CDG Solo System and Power of Three
-- Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
-- A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
-- A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
-- Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
-- Core v0.161.0. Texts in all 11 languages.
+Next build - Solo play: CDG Solo System and Power of Three
 - Playing both sides yourself, the scenario chooser now offers three ways to handle the two hands (Solo, against a person): Open hands as before; GMT's CDG Solo System with the Commands & Colors: Medieval playsheet (Pack 2, Ken Kuhn); and Richard Borg's Power of Three.
 - CDG Solo System: each side's cards lie in slots A to E under its army, A and B face up, with second cards in slots by the Command difference. The Fate Die is rolled at the start of every turn and only the cards it allows can be played (the lowest order count where the die says so). A face-down card can be turned up in the slots it names, the played slot is refilled face down, and when all five are face up and none can be played, the top card of the deck is played instead. !! lets the other side use one Inspired Action token that turn; otherwise it uses none in your turns. Ambush and First Strike can be played out of turn only if face up. Losing cards lowers the Max Hand Size. The playsheet's notes for Decimum and Solachon are followed (Solachon's Cards Remaining table included).
 - Power of Three: each side holds three cards it has not seen until its own turn; play one, keep one, the rest are discarded and two are drawn (three after a Scout). There is no published Power of Three for Medieval: this follows the Napoleonics rules and is unofficial.
 - Help › Rules links the CDG Solo System rules, the Pack 2 playsheet and the Power of Three rules on GMT's site.
+
+0.0.118 (30 Dec 2026) - GMT view for every battle; tournaments as a grouping
+- Scenario browser, GMT view: every battle is now drawn as GMT's printed setup maps draw one, Wars of the Roses and Community battles included: white hexes on a tan frame, the terrain, each unit's sticker with its type code (MBC, HBC for mounted bows), each Leader's portrait with his name in italic, the place names, the dashed section lines and the armies' ribbons (Mark 30 Dec 2026). The printed maps are no longer carried in the module, so it is about 14 MB smaller.
+- Privacy: the full details now match the summary (rolls kept 12 months, checked from the Dice record, no names shown), and the note under the start button just says "This game uses online dice."
+- Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
+- A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
+- A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
+- Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
+- Core v0.161.0 (setup maps drawn with core SheetMap). Texts in all 11 languages.
 
 0.0.117 (30 Dec 2026) - Varrobot thinks three turns ahead; standards behind the blocks
 - Varrobot now chooses its card and the style of its turn (steady, assault, or advancing together) by playing each choice out for its own turn, your reply and its next turn, several times with fresh dice and with your hand dealt again from the cards it has not seen (it never looks at your hand). Against the old Varrobot it won 298 of 460 games over all 115 ready battles, attacked a little more often and rolled a little more dice; it takes about a tenth of a second per card.

@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.117: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.118: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.159.3 (b32208f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.161.0 (40f84ee)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.117; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.159.3 (b32208f))
+- **Version:** 0.0.118; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.161.0 (40f84ee))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,29 +18,29 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.117
+### What is new in 0.0.118
 
 ```
-0.0.117 (30 Dec 2026) - Varrobot thinks three turns ahead; standards behind the blocks
-- Varrobot now chooses its card and the style of its turn (steady, assault, or advancing together) by playing each choice out for its own turn, your reply and its next turn, several times with fresh dice and with your hand dealt again from the cards it has not seen (it never looks at your hand). Against the old Varrobot it won 298 of 460 games over all 115 ready battles, attacked a little more often and rolled a little more dice; it takes about a tenth of a second per card.
-- Quicker battles: line of sight is worked out about 40 times faster, and copies of the game are made directly instead of replaying it, so checks that look ahead answer sooner.
-- Tilted battlefield: a Leader's standard stands beside his unit's blocks when there is room, otherwise behind them with his head fully above their tops; his name is to the side of the medal.
-- Wars of the Roses: King Henry VI's Royalty marker (and Queen Margaret's) now lies flat on the board below the standard, in the board's perspective when tilted.
-- Objective hexes no longer carry a flag of their own: the dashed outline in the holder's colour, the army bar's objective icons and the hover already show them.
-- Help: "Scenario Page" (this battle's page on commandsandcolors.net) sits below Rules, as in Napoleonics. New Community menu (commandsandcolors.net, Rules FAQ, BoardGameGeek, the Vassal module support forum) and Submit menu (a scenario, a variation, a feature request). Find a copy and Privacy are on the About window. Copy debug details stays on More….
+0.0.118 (30 Dec 2026) - GMT view for every battle; tournaments as a grouping
+- Scenario browser, GMT view: every battle is now drawn as GMT's printed setup maps draw one, Wars of the Roses and Community battles included: white hexes on a tan frame, the terrain, each unit's sticker with its type code (MBC, HBC for mounted bows), each Leader's portrait with his name in italic, the place names, the dashed section lines and the armies' ribbons (Mark 30 Dec 2026). The printed maps are no longer carried in the module, so it is about 14 MB smaller.
+- Privacy: the full details now match the summary (rolls kept 12 months, checked from the Dice record, no names shown), and the note under the start button just says "This game uses online dice."
+- Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
+- A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
+- A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
+- Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
+- Core v0.161.0 (setup maps drawn with core SheetMap). Texts in all 11 languages.
 ```
 
 ### Materials in the module
 
 Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-name prefix before the first `_`.
 
-**Images:** 530 files, 56.0 MB
+**Images:** 491 files, 41.5 MB
 
 | Family | Files | MB | Examples |
 |---|---:|---:|---|
 | `fig` | 113 | 2.47 | `fig_byz_cav_hc.png`, `fig_byz_cav_lbc.png`, `fig_byz_cav_lc.png` |
 | `card` | 39 | 4.62 | `card_00_back.gif`, `card_ambush.gif`, `card_clashofshields.gif` |
-| `gmt` | 39 | 14.45 | `gmt_sheet_001.jpg`, `gmt_sheet_002.jpg`, `gmt_sheet_003.jpg` |
 | `lan` | 38 | 0.33 | `lan_art.png`, `lan_art2.png`, `lan_art3.png` |
 | `icn` | 27 | 0.05 | `icn-action-battlefield.png`, `icn-action-leadership.png`, `icn_IA_both.png` |
 | `york` | 27 | 0.23 | `york_art.png`, `york_art2.png`, `york_art3.png` |
@@ -79,7 +79,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2447, de 2447, en 2447, es 2447, fr 2447, it 2447, ja 2447, ko 2447, nl 2447, pl 2447, scen_da 1439, scen_de 1439, scen_es 1439, scen_fr 1439, scen_it 1439, scen_ja 1439, scen_ko 1439, scen_nl 1439, scen_pl 1439, scen_zh 1439, zh 2447
+**Translations (keys per language):** da 2453, de 2453, en 2453, es 2453, fr 2453, it 2453, ja 2453, ko 2453, nl 2453, pl 2453, scen_da 1439, scen_de 1439, scen_es 1439, scen_fr 1439, scen_it 1439, scen_ja 1439, scen_ko 1439, scen_nl 1439, scen_pl 1439, scen_zh 1439, zh 2453
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 

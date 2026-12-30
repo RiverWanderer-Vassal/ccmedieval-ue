@@ -543,15 +543,16 @@ public final class ScenarioBrowser extends JPanel {
     addHierarchyListener(e -> { if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) SwingUtilities.invokeLater(this::battleWindow); });
   }
 
-  /** GMT's printed set-up map of a battle (cut from the rule books, art-gmt gmt_sheet_<code>.jpg), or null: Core Game and the Crusades only. */
-  static BufferedImage gmtSheet(Scenario s) {
-    if (s == null || !(s.collection.startsWith("Core Game") || s.collection.startsWith("Expansion #1"))) return null;
-    return Art.get("gmt_sheet_" + s.code + ".jpg");
+  /** The scenario drawn as GMT's setup maps draw a battle (core SheetMap via {@link SetupSheet}): every scenario, the
+   *  Wars of the Roses and Community ones too (Mark, 30 Dec 2026), or null with none selected. */
+  BufferedImage gmtSheet(Scenario s) {
+    if (s == null) return null;
+    return previews.computeIfAbsent(s.code + "|" + s.name + "|sheet", k -> SetupSheet.render(new Game(Scenario.parse(s.source)), 1600, false));
   }
-  /** The printed sheet is shown in the map's place (for a battle that has one). */
-  boolean sheetShown() { return sheetView && gmtSheet(selected) != null; }
+  /** The setup map is shown in the map's place. */
+  boolean sheetShown() { return sheetView && selected != null; }
   BufferedImage previewImage(Scenario s) {
-    if (sheetView) { BufferedImage g = gmtSheet(s); if (g != null) return g; }   // GMT's map stays as printed: no swap, tilt or terrain only
+    if (sheetView) { BufferedImage g = gmtSheet(s); if (g != null) return g; }   // the setup map as GMT draws it: no swap, tilt or terrain only
     boolean only = terrainOnly, f = flipView, t = tiltView;
     return previews.computeIfAbsent(s.code + "|" + s.name + "|" + only + "|" + f + "|" + t, k -> {
       Scenario sc = Scenario.parse(s.source);
@@ -602,7 +603,7 @@ public final class ScenarioBrowser extends JPanel {
       boolean listShown() { return listOn && !detached; }
       @Override public void press(ccue.ui.MapButtons.Kind k) {
         switch (k) {
-          case VIEW: if (gmtSheet(selected) != null) { sheetView = !sheetShown(); refreshMap(); } break;
+          case VIEW: if (selected != null) { sheetView = !sheetShown(); refreshMap(); } break;
           case SWAP: if (!sheetShown()) { flipView = !flipView; refreshMap(); } break;
           case TILT: if (!sheetShown()) { tiltView = !tiltView; refreshMap(); } break;
           case TERRAIN_ONLY: if (!sheetShown()) { terrainOnly = !terrainOnly; refreshMap(); } break;
@@ -614,7 +615,7 @@ public final class ScenarioBrowser extends JPanel {
       }
       @Override public boolean enabled(ccue.ui.MapButtons.Kind k) {   // greyed where a press would do nothing
         if (selected == null) return k == ccue.ui.MapButtons.Kind.WINDOW;
-        if (k == ccue.ui.MapButtons.Kind.VIEW) return !listShown() && gmtSheet(selected) != null;   // only battles with a printed GMT map
+        if (k == ccue.ui.MapButtons.Kind.VIEW) return !listShown() && selected != null;
         if (listShown()) return k != ccue.ui.MapButtons.Kind.TERRAIN_ONLY && k != ccue.ui.MapButtons.Kind.SWAP && k != ccue.ui.MapButtons.Kind.TILT;
         if (sheetShown() && (k == ccue.ui.MapButtons.Kind.SWAP || k == ccue.ui.MapButtons.Kind.TILT || k == ccue.ui.MapButtons.Kind.TERRAIN_ONLY)) return false;   // the sheet stays as printed
         return k != ccue.ui.MapButtons.Kind.SAVE_LIST;
@@ -622,7 +623,7 @@ public final class ScenarioBrowser extends JPanel {
       @Override public boolean on(ccue.ui.MapButtons.Kind k) { return k == ccue.ui.MapButtons.Kind.LIST && listShown() || k == ccue.ui.MapButtons.Kind.TILT && tiltView && !listShown() && !sheetShown(); }
       @Override public String tip(ccue.ui.MapButtons.Kind k) {
         switch (k) {
-          case VIEW: return I18n.t(gmtSheet(selected) == null ? "ui.browser.btn.noGmt" : sheetShown() ? "ui.browser.btn.toVassal" : "ui.browser.btn.toGmt");
+          case VIEW: return I18n.t(sheetShown() ? "ui.browser.btn.toVassal" : "ui.browser.btn.toGmt");
           case SWAP: return I18n.t(sheetShown() && !listShown() ? "ui.browser.btn.swapGmt" : "ui.browser.btn.swap");
           case TILT: return I18n.t(listShown() ? "ui.browser.btn.tiltOff" : tiltView ? "ui.browser.btn.flat" : "ui.browser.btn.tilt");
           case TERRAIN_ONLY: return I18n.t(terrainOnly ? "ui.browser.btn.showPieces" : "ui.browser.btn.terrainOnly");
