@@ -1,6 +1,6 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build - window fits the page at launch; Hand layout choice
+0.0.121 (30 Dec 2026) - every core standard met: Statistics tab, figures walk, version record, window fits the page
 - The window opens fitted to the Start Screen or the browser, no larger than the screen and centred on it, instead of maximised; it never shrinks a window the player made bigger. The battlefield still opens maximised once.
 - Display › Hand layout: Above the battlefield or In its own window, ticked, the same words as every UE module.
 - Privacy: the notice says tournament schedules are downloaded once a day (core v0.168.0; 11 languages).
