@@ -1,0 +1,17 @@
+# Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
+title.noRulesEnforced
+versions.record
+stats.tab
+unitStates.core
+diceEffect.core
+handOrder.core
+endTurnCue.core
+credits.core
+tours.dontShow
+stride.core
+community.label
+pregame.bar
+launch.fit
+tooltip.stays
+diceAnim.words
+handLayout.words

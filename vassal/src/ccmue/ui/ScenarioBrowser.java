@@ -40,7 +40,7 @@ public final class ScenarioBrowser extends JPanel {
   final List<Scenario> all = new ArrayList<>();
   final JTree tree = new JTree();
   final JTextField search = new JTextField();
-  final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year"), I18n.t("ui.browser.by.tournament") });
+  final JComboBox<String> groupBy = new JComboBox<>(new String[] { I18n.t("ui.browser.by.collection"), I18n.t("ui.browser.by.army"), I18n.t("ui.browser.by.year"), ccue.ui.TournamentBar.groupChoice(I18n.t("ui.browser.by.tournament")) });
   /** Length (as CCA UE): bands by the banners needed to win. */
   final JComboBox<String> lengthFilter = new JComboBox<>(new String[] { I18n.t("ui.browser.len.all"), I18n.t("ui.browser.len.45"), I18n.t("ui.browser.len.90"), I18n.t("ui.browser.len.120"), I18n.t("ui.browser.len.180") });
   /** Length band: 1 under 6 banners (about 45 min), 2 six to eight (90), 3 nine to twelve (2 hours), 4 thirteen or more (3 hours). */
@@ -398,7 +398,7 @@ public final class ScenarioBrowser extends JPanel {
       Object o = e.getPath().getLastPathComponent();
       Object u = o instanceof DefaultMutableTreeNode ? ((DefaultMutableTreeNode) o).getUserObject() : null;
       if (u instanceof Item) select((Item) u);
-      else if (u instanceof ccue.ui.TournamentBar.Link) SwingUtilities.invokeLater(() -> showTournament(((ccue.ui.TournamentBar.Link) u).schedule));
+      
     });
     tree.addMouseListener(new java.awt.event.MouseAdapter() {
       @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2 && selected != null && start.isEnabled()) start.doClick(); }
@@ -705,8 +705,10 @@ public final class ScenarioBrowser extends JPanel {
     for (Scenario s : all) if (s.ready()) ready++;
     // By tournament (core standard, Mark 30 Dec 2026): each tournament a heading, its rounds' battles in round order;
     // a battle may come up in several tournaments and rounds, and keeps its own place under the other groupings
+    DefaultMutableTreeNode opening = null;
     if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) for (Schedule t : Tournaments.schedules()) {
       DefaultMutableTreeNode tn = null;
+      Schedule.Round cr = tourBar.currentRound(t); String cur = cr == null ? null : cr.id;
       for (Schedule.Round r : t.rounds) {
         Scenario s = null; for (Scenario x : all) if (x.code.equals(r.scenario)) s = x;
         if (s == null || (!s.ready() && !notReadyToo.isSelected())) continue;
@@ -719,11 +721,9 @@ public final class ScenarioBrowser extends JPanel {
         tn.add(leaf);
         if (first == null) first = leaf;
         if (tourItem != null && keep == null && tourItem.t.id.equals(t.id) && tourItem.r.id.equals(r.id)) keep = leaf;
+        if (tourItem == null && opening == null && r.id.equals(cur)) opening = leaf;   // nothing chosen yet: open at the player's current round
       }
     }
-    // under the other groupings, a line for each tournament the player is in or can sign up for, which opens it under
-    // Group by › Tournament (the tournaments no longer head the Game box list)
-    if (by != ccue.ui.ScenarioGroups.BY_TOURNAMENT && q.isEmpty()) for (ccue.ui.TournamentBar.Link l : tourBar.links()) root.add(new DefaultMutableTreeNode(l, false));
     for (Scenario s : sorted) {
       if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) break;
       if (!s.ready() && !notReadyToo.isSelected()) continue;
@@ -741,29 +741,11 @@ public final class ScenarioBrowser extends JPanel {
     tree.setModel(new DefaultTreeModel(root));
     if (by == ccue.ui.ScenarioGroups.BY_TOURNAMENT) count.setText(I18n.t("ui.browser.count", tourCount(root), ready, all.size()));
     for (int i = 0; i < tree.getRowCount(); i++) if (by == 0 || by == ccue.ui.ScenarioGroups.BY_TOURNAMENT || i < 400) tree.expandRow(i);
-    DefaultMutableTreeNode pick = keep != null ? keep : first;
+    DefaultMutableTreeNode pick = keep != null ? keep : opening != null ? opening : first;
     if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); if (pick == first) tree.scrollRowToVisible(0); else tree.scrollPathToVisible(new TreePath(pick.getPath())); }
     else { selected = null; preview.setImage(null); details.setText("<html>" + I18n.t("ui.browser.noMatch") + "</html>"); ccue.ui.FrontDoor.available(start, false, I18n.t("ui.browser.noMatch")); }
   }
 
-  /** Switches to Group by › Tournament and selects the player's round there (else the tournament's first round). */
-  void showTournament(Schedule t) {
-    groupBy.setSelectedIndex(ccue.ui.ScenarioGroups.BY_TOURNAMENT);
-    Schedule.Round r0 = tourBar.currentRound(t); String cur = r0 == null ? null : r0.id;
-    javax.swing.tree.TreeModel m = tree.getModel(); Object root = m.getRoot();
-    DefaultMutableTreeNode pick = null;
-    for (int i = 0; i < m.getChildCount(root) && (pick == null || cur != null); i++) {
-      DefaultMutableTreeNode tn = (DefaultMutableTreeNode) m.getChild(root, i);
-      for (int j = 0; j < tn.getChildCount(); j++) {
-        Object u = ((DefaultMutableTreeNode) tn.getChildAt(j)).getUserObject();
-        if (!(u instanceof Item) || ((Item) u).t == null || !((Item) u).t.id.equals(t.id)) break;
-        boolean here = ((Item) u).r.id.equals(cur);
-        if (pick == null || here) pick = (DefaultMutableTreeNode) tn.getChildAt(j);
-        if (here) { cur = null; break; }
-      }
-    }
-    if (pick != null) { tree.setSelectionPath(new TreePath(pick.getPath())); tree.scrollPathToVisible(new TreePath(pick.getPath())); }
-  }
   static int tourCount(DefaultMutableTreeNode root) { int n = 0; for (int i = 0; i < root.getChildCount(); i++) n += root.getChildAt(i).getChildCount(); return n; }
   /** The groups in every UE module's order (core ScenarioGroups): Base Game, then the expansions in box order, then the
    *  community collections under their names (✎). */
