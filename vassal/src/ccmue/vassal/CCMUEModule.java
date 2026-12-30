@@ -55,7 +55,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCMUEI\t";
-  public static final String VERSION = "0.0.999";
+  public static final String VERSION = "0.0.62";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
