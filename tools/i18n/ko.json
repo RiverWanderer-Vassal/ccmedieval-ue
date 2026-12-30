@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "번갈아 플레이: 각 진영의 플레이어가 컴퓨터를 넘겨받을 때까지 그 진영의 카드를 숨김(두 사람, 양 진영, 컴퓨터 한 대)",
  "ui.opt.PLACE_LABELS": "지명",
  "ui.opt.QUICK_START": "모듈을 열면 새 게임 시작 (환영 마법사 없이 바로 시나리오 선택)",
+ "ui.opt.RING_DICE": "효과가 있는 주사위에 동그라미 표시",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "솔로: 차례가 아닌 진영이 선제공격을 무작위로 사용",
  "ui.opt.SOLO_SHOW_HANDS": "솔로: 양쪽 손패를 공개",
  "ui.opt.SOUND": "효과음",

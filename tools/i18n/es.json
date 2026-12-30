@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "Pasar y jugar: ocultar las cartas de cada bando hasta que su jugador tome el ordenador (dos personas, ambos bandos, un ordenador)",
  "ui.opt.PLACE_LABELS": "Nombres de lugares",
  "ui.opt.QUICK_START": "Empezar una partida nueva al abrir el módulo (directo al selector de escenarios, sin asistente de bienvenida)",
+ "ui.opt.RING_DICE": "Rodear con un círculo los dados que surten efecto",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "Solitario: el bando que no tiene el turno juega Primer golpe al azar",
  "ui.opt.SOLO_SHOW_HANDS": "Solitario: mostrar ambas manos boca arriba",
  "ui.opt.SOUND": "Efectos de sonido",

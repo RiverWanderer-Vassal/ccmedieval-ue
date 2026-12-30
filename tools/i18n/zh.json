@@ -1953,6 +1953,7 @@
  "ui.opt.PASS_AND_PLAY": "轮流使用：在该阵营玩家接过电脑前隐藏其卡牌（两人、双方阵营、一台电脑）",
  "ui.opt.PLACE_LABELS": "地名",
  "ui.opt.QUICK_START": "打开模块时开始新游戏（直接进入剧本选择，不显示欢迎向导）",
+ "ui.opt.RING_DICE": "圈出生效的骰子",
  "ui.opt.SOLO_RANDOM_FIRST_STRIKE": "单人：非当前回合的一方随机打出先发制人",
  "ui.opt.SOLO_SHOW_HANDS": "单人：双方手牌正面朝上显示",
  "ui.opt.SOUND": "音效",

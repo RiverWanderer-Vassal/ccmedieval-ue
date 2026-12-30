@@ -1744,6 +1744,17 @@ public final class BoardCanvas extends JComponent {
       gd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
       boolean settled = t >= end + 0.15;
       if (!settled) moving = true;
+      // the dice that took effect ringed on the table round their base, a hit red and a flag yellow (core DiceEffect and
+      // DiceLanding.ring; option, off by default, as CCN): no overkill, no flags on a unit the hits eliminated, none ignored
+      if (settled && ViewOptions.on(Opt.RING_DICE)) {
+        int[] eff; try { eff = DiceEffect.of(gm, idx); } catch (RuntimeException ex) { eff = new int[] { 0, 0 }; }
+        int hitsLeft = eff[0], flagsLeft = eff[1];
+        for (ccue.ui.Dice3D.Throw<Face> d : throwsL) {
+          boolean hit = r.hitFaces != null && r.hitFaces.contains(d.face), flag = !hit && d.face == Face.FLAG;
+          if (hit) { if (hitsLeft <= 0) continue; hitsLeft--; } else if (flag) { if (flagsLeft <= 0) continue; flagsLeft--; } else continue;
+          ccue.ui.DiceLanding.ring(gd, d.lx, d.ly, dieU, hit);
+        }
+      }
       for (ccue.ui.Dice3D.Throw<Face> d : order) DICE.paint(gd, d, t, dieU);
       String cap; try { cap = settled && r.result != null ? I18n.r(gm, r.result) : r.title != null ? I18n.r(gm, r.title) : ""; } catch (RuntimeException e) { cap = ""; }
       Rectangle2D box = ccue.ui.DiceLanding.box(x0, y0, perA, rowsA, sz);

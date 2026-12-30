@@ -17,6 +17,9 @@ public final class ViewOptions {
     COMBAT_WINDOW(true),
     /** The dice thrown onto the battlefield, true to size, instead of the dice tray (as CCA UE and CCSB UE; Mark, 30 Nov 2026). */
     DICE_ON_BOARD(true),
+    /** The dice that took effect ringed, a hit red and a flag yellow (core DiceEffect; standard "Ring only the dice that
+     *  took effect", as CCN, off by default). */
+    RING_DICE(false),
     /** Victory Banners along the board's edge, between each army's baseline and its band (core EdgeBanners, v0.134.0;
      *  standard "Victory Banners along the board's edge", as CCN): a block for each unit or leader won, the banner for
      *  any other; a click opens that side's banner track, a hover says what and when. */
@@ -101,7 +104,7 @@ public final class ViewOptions {
   /** Sub-options and the option they hang under: shown directly under it with the branch mark, greyed while it is off.
    *  Where the dice land needs the dice shown at all (the combat window). */
   public static final Map<Opt, Opt> PARENT = new EnumMap<>(Opt.class);
-  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.HOVER_SUMMARY, Opt.TOOLTIPS); }
+  static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.HOVER_SUMMARY, Opt.TOOLTIPS); }
   /** The hover over pieces now: Full, Summary or None (core HoverLevel; the two ticks TOOLTIPS and HOVER_SUMMARY). */
   public static ccue.ui.HoverLevel hoverLevel() { return ccue.ui.HoverLevel.of(on(Opt.TOOLTIPS), on(Opt.TOOLTIPS) && on(Opt.HOVER_SUMMARY)); }
   /** The branch mark in front of a sub-option's label (as Vassal's own Preferences). */
