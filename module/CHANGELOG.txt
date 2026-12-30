@@ -8,6 +8,7 @@ Next build
 - Reset and ◀ Back sit in the prompt strip while you order, move, battle or choose a card, as in Napoleonics; they go grey after dice, a card draw or the other side's answer. The "Un-order" buttons are gone; while ordering, clicking an ordered unit again still takes its order back.
 - The hand in its own window is titled with whose hand it is ("Byzantine hand") and has a border in that army's colour; the name box beside the cards has gone from that window.
 - Blocks at true size against the 54 mm hex (core TrueSize; Mark, 30 Dec 2026): foot 16 mm, mounted 21 mm, in every blocks view, flat and tilted. A bigger unit is arranged to fit its hex, never shrunk. Standards are sized from a mounted block.
+- Finish movement and Finish combat keep a plain label: red with the "!" while units can still act, green with the tick when none can; how many can still move or battle is in the button's hover (Mark, 30 Dec 2026). The prompts name the button you see ("then Finish movement"), never "Done".
 
 0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
 - Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),

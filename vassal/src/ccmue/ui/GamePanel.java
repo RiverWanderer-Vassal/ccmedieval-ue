@@ -1136,7 +1136,7 @@ public final class GamePanel extends JPanel {
       case MOVE:
         cardAhead(g, d);
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
-        endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftMove", d.pieces.size()).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
+        endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftMove", d.pieces.size(), I18n.t("ui.panel.finishMovementTip"));
         backReset();
         if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
         if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
@@ -1341,11 +1341,16 @@ public final class GamePanel extends JPanel {
    * PromptKit): red with the stop octagon and the count of units given up while any can still act ("Finish combat (2 can
    * still battle)"), green with a tick when none can.
    */
-  JButton endButton(String s, Runnable r, boolean unitsLeft, String leftKey, int left) {
+  JButton endButton(String s, Runnable r, boolean unitsLeft, String leftKey, int left) { return endButton(s, r, unitsLeft, leftKey, left, null); }
+  /** As above; the label stays plain and the count goes in its hover (Mark, 30 Dec 2026, for every game: "retain the "!"
+   *  for red (some units can still combat) but just put the details "x units can..." as a mouseover on the button"),
+   *  above the hover tip, if any. */
+  JButton endButton(String s, Runnable r, boolean unitsLeft, String leftKey, int left, String tip) {
     JButton b = button(s, r, unitsLeft ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO);
     if (!unitsLeft) ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
-    else if (leftKey != null && left > 0) ccue.ui.PromptKit.setText(b, I18n.t(leftKey, s, left));
-    if (leftKey != null) b.putClientProperty(RESERVE, new String[] { I18n.t(leftKey, s, 88) });   // its place has room for the count from the run's start
+    String count = unitsLeft && leftKey != null && left > 0 ? I18n.t(leftKey, s, left) : null;
+    String hover = count == null ? tip : tip == null ? count : count + "<br>" + tip;
+    if (hover != null) b.setToolTipText("<html>" + hover + "</html>");
     return b;
   }
   void act(Action a) {
