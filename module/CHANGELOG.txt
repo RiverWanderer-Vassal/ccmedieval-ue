@@ -12,6 +12,7 @@ Commands & Colors: Medieval Ultimate Edition - change log
 - King Henry's hex: as he counts as a normal leader, no other leader of either side may enter it, alone or with a unit; a unit without a leader may (Mark 30 Dec 2026, "sauce for the goose"). New games only: games already under way and old logs play as before. The battles' rules say so as the module's reading.
 - Scenario browser: the number beside each battle is its year (1455 for "22 May 1455"), not the day of the month; ranges, "c." and BC dates read right, and the six Gothic War battles that had no date now have one. Codes such as WOTR12 show whole.
 - Quick setup: three texts no longer stop at "Change any of it later in": they end "…in Settings, or run this again from the Start Screen." A build check now refuses any text cut off with a trailing space.
+- Core's register of standards is checked at every build: 15 still to catch up, listed in standards-owed.txt (the pre-game bar and the title line now pass).
 - GMT view: a Leader's name finds a clear place before it covers a unit's code, and a name shared by a row of hexes (Exit) is printed once.
 - Tournaments stay under Group by › 🏆 Tournament, never mixed into the other groupings; each is a heading you can open and close, and the grouping opens at your current round.
 - On another computer, your commandsandcolors.net name for a tournament is found again by itself from your sign-up post (it holds your code), and the module checks by itself when you open the tournament, sign in or enter a name: Check again is only for a post made since.
