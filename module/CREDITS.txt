@@ -1,4 +1,4 @@
-Commands & Colors: Medieval Ultimate Edition (CCM UE) - credits (licence terms: LICENSE.txt)
+Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE) - credits (licence terms: LICENSE.txt)
 
 - Commands & Colors: Medieval and Expansion #1 The Crusades are designed by Richard Borg and published by GMT Games
   (c) GMT Games. GMT's material is used under GMT's own terms for electronic versions of its games (see LICENSE.txt).
