@@ -4,6 +4,4 @@ stats.tab
 unitStates.core
 diceEffect.core
 handOrder.core
-endTurnCue.core
-credits.core
 stride.core
