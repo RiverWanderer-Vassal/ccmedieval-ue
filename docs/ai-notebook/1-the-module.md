@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.138: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.139: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.8 (dca13a7)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.138; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.139; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.8 (dca13a7))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,12 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.138
+### What is new in 0.0.139
 
 ```
-0.0.138 (30 Dec 2026) - Flat blocks cast Napoleonics' shadow (core v0.199.8)
-- In the flat block views each block casts its shadow from its back right corner, behind it and to its right, never in front, as Napoleonics' blocks (Mark, 30 Dec 2026: "CCN casts a shadow from the back right corner of each block").
-- The game-over window's first line no longer repeats its heading.
+0.0.139 (30 Dec 2026) - Flat blocks spaced like the mounted file, no shadow in the flat views, how the game was won
+- In the flat blocks view each row back steps as a mounted file with its Leader does (a third of the block's face to the right, a little more back), so more of the blocks behind shows; foot two up and single files alike (Mark, 30 Dec 2026: "use the cavalry as the model and adjust the foot one accordingly").
+- The flat views cast no shadow under the blocks; the tilted 3D view keeps each block's shadow from its back right corner with the same spacing (Mark: "bottom row shows the spacing and shadow desired for 3d mod").
+- The game-over window's first line says how it was won when the last round brought three or more banners, or an enemy Leader was taken; otherwise the log's closing line.
 ```
 
 ### Materials in the module
