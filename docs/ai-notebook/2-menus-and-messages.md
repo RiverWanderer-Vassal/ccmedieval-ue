@@ -920,7 +920,6 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## setup.share
 
 - What may the module send? [setup.share.head]
-- With online dice, every roll is made online and recorded with the game. [setup.share.note]
 - Game results [setup.share.results]
 - The scenario, sides and score of each finished game, for the ladder and statistics. [setup.share.results.text]
 - Put my commandsandcolors.net name on my results [setup.share.resultsName]
@@ -1426,7 +1425,6 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Search scenarios by name, code, date, army or commander [ui.browser.searchTip]
 - Online dice [ui.browser.secureDice]
 - Online dice are not set up in this version of the module yet. [ui.browser.secureDiceOff]
-- For email and other games not played live: every roll and card draw, the opening deal included, is made online, signed and recorded. Both players' modules check every roll; a re-roll after an undo shows in the log and on the game's record. Needs an internet connection whenever dice are rolled or cards drawn. [ui.browser.secureDiceTip]
 - Bottom army [ui.browser.side.bottom]
 - Bottom: {0} [ui.browser.side.bottomArmy]
 - Observer [ui.browser.side.observer]
@@ -1701,6 +1699,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Online dice: your Discord account is banned from the Vassal Integration Services Discord, so it can't use online dice. Your rolls are made on this computer and marked ⚠ in the log. Ask the module's maintainer if you think this is a mistake. [ui.fairplay.banned]
 - this Discord account is banned from online dice [ui.fairplay.bannedWhy]
+- Each roll is made online, so neither player can change it. [ui.fairplay.onlineTip]
 - Online dice [ui.fairplay.secureTitle]
 - Online dice in this module need you to sign in with Discord (Tools › Sign in with Discord…). For now this game's rolls are made on this computer and marked ⚠ in the log. Sign in now, and your next games use online dice again. [ui.fairplay.signInAsk]
 - Not now (roll on this computer, marked ⚠) [ui.fairplay.signInNo]
@@ -2490,7 +2489,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Server records [ui.privacy.serverHead]
 - Our server forgets your internet address within 3 days. [ui.privacy.sum.address]
 - Questions about your data? Ask through Help › Report an issue (choose "Request"). [ui.privacy.sum.ask]
-- Online dice: each game's rolls are kept for 12 months, without your name, so the players can check them. [ui.privacy.sum.dice]
+- Online dice: each game's rolls are kept for 12 months. Players can check them from the Dice record in their game. No names are shown. [ui.privacy.sum.dice]
 - Turn-based games: you sign in with Discord. Your Discord name and number are kept while you play, and forgotten after a year without use. A game is deleted 60 days after its last move. [ui.privacy.sum.discord]
 - Game files you send for support are kept privately, seen only by those fixing the modules. [ui.privacy.sum.files]
 - Your progress and the GMT boxes you say you own are kept with your Discord sign-in, and deleted once a year passes without use. [ui.privacy.sum.kept]
