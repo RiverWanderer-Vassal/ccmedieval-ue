@@ -110,7 +110,13 @@ final class StartScreen {
     m.holder.add(card, "front");
     m.show("front");
     m.maximiseOnce();
-    if (!Edition.GUEST && CCMUEModule.quickSetup != null && CCMUEModule.quickSetup.showAtStart(m.newInstall)) { m.newInstall = false; SwingUtilities.invokeLater(m::openQuickSetup); }   // a new install: the Quick setup first
+    if (!Edition.GUEST && CCMUEModule.quickSetup != null && CCMUEModule.quickSetup.showAtStart(m.newInstall)) {   // a new install: one window at a time (core FirstRun, v0.167.0)
+      boolean fresh = m.newInstall; m.newInstall = false;
+      new ccue.ui.FirstRun()
+          .step("setup", next -> { JDialog d = m.openQuickSetup(); if (d == null) next.run(); else d.addWindowListener(ccue.ui.FirstRun.closed(next)); })
+          .step("startHere", next -> { if (fresh && FirstBattle.offered() && showing()) { JDialog d = FirstBattle.show(m); if (d == null) next.run(); else d.addWindowListener(ccue.ui.FirstRun.closed(next)); } else next.run(); })
+          .run();
+    }
     if (!Edition.GUEST && FirstBattle.offered()) ccue.ui.StartHere.goldFrame(card, FirstBattle.label());   // framed in gold (core StartHere)
     JButton def = ccue.ui.FrontDoor.defaultButton(card);
     if (def != null) SwingUtilities.invokeLater(() -> { JRootPane r = SwingUtilities.getRootPane(def); if (r != null) r.setDefaultButton(def); def.requestFocusInWindow(); });
