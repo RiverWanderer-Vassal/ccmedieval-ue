@@ -1815,6 +1815,8 @@
  "ui.module.menuReportIssue": "問題を報告…",
  "ui.module.menuScenarioPage": "シナリオページ",
  "ui.module.needsNewer": "このゲームには {0} {1} 以降が必要です。お使いのバージョンは {2} です。<br>開くにはモジュールを更新してください。",
+ "ui.module.needsNewerShort": "CCMue: このゲームにはバージョン {0} 以降が必要です。お使いは {1} です。",
+ "ui.module.needsNewerTitle": "新しいモジュールが必要です",
  "ui.module.notYourDecision": "あなたが決定する番ではない",
  "ui.module.onlineAlready": "<html>Vassalサーバーに接続済みです。右側のサーバーパネルにルームとプレイヤーが表示されています：<br>ルームを作成する（<i>New Room</i> › <i>Create</i>）か、対戦相手のルームをダブルクリックして参加してください。</html>",
  "ui.module.onlineSteps": "<html>Vassalサーバーに接続中 — サーバーパネルは右側に開いています。<br><br><b>対戦の手順：</b><br>1. 対戦相手とルーム名を決めます。一方が <i>New Room</i> に入力して <i>Create</i> をクリックします。<br>&nbsp;&nbsp;&nbsp;もう一方は <i>Active Game Rooms</i> でそのルームをダブルクリックして参加します。<br>2. ルームを作成したプレイヤーが戦闘を開始します（File › New Game、またはセーブを読み込む）。もう一方は参加するとゲームが送られてきます。<br>3. 各プレイヤーは尋ねられたら陣営を選びます（または <i>陣営を変更…</i>）。行った操作はすべて対戦相手に送信されます。<br><br>退出するには：サーバーパネル左上の切断アイコン（接続アイコンの隣）。</html>",
