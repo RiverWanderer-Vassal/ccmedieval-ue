@@ -1,6 +1,7 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
 Next build
+- Tilted battlefield: an attached leader's standard beside a mounted unit (knights, cavalry) no longer takes a block's place on the ground: it is tucked in just in front of the unit's second block, a little of its medal over it, lower in the hex (Mark, 30 Dec 2026: "tuck the pennant in closer to the unit blocks it can overlap the second block a little"). Mounted blocks keep Napoleonics' cavalry spacing, now from core (core v0.181.0).
 - Varrobot brings units onto the battlefield when it orders them from off it: reserves and the Jaffa scenarios' off-map box (006, JB04, JB05). Before, an ordered unit off the battlefield never came on, and a Jaffa game could stall with the Ayyubid army waiting in its box.
 
 0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
