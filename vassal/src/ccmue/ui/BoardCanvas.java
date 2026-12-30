@@ -1292,7 +1292,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = relabelled(art(u), sizeKind(u)); if (im == null) return true;
     double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
     Point2D sh = multiUnitShift(u);
-    for (double[] o : formation(u, bw, bh)) if (Math.abs(b.getX() - hex.getX() - sh.getX() - o[0]) <= bw / 2 && Math.abs(b.getY() - hex.getY() - sh.getY() - o[1]) <= bh / 2) return false;
+    for (double[] o : multiForm(u, bw, bh)) if (Math.abs(b.getX() - hex.getX() - sh.getX() - o[0]) <= bw / 2 && Math.abs(b.getY() - hex.getY() - sh.getY() - o[1]) <= bh / 2) return false;
     return true;
   }
   /** Labels and One block: the point is on the part of the Leader's tall block that shows behind his unit. */
@@ -1459,7 +1459,7 @@ public final class BoardCanvas extends JComponent {
     else if (multi()) { Point2D sh = multiUnitShift(u); p = new Point2D.Double(p.getX() + sh.getX(), p.getY() + sh.getY()); }   // room for his Leader's block
     double sc = im == null ? BLOCK : blockScale(u, im);
     double iw = im == null ? 50 : im.getWidth() * sc, ih = im == null ? 50 : im.getHeight() * sc;
-    double[][] f = formation(u, iw, ih);
+    double[][] f = multi() ? multiForm(u, iw, ih) : formation(u, iw, ih);
     double minY = 0, maxY = 0; for (double[] o : f) { minY = Math.min(minY, o[1]); maxY = Math.max(maxY, o[1]); }
     base(g, u, new Point2D.Double(p.getX(), p.getY() + maxY + ih * 0.42), Math.min(R * 1.65, iw * (twoUp(u) ? 2.3 : 1.6)), R * 0.5, d);
     Composite old = g.getComposite();
@@ -1538,13 +1538,22 @@ public final class BoardCanvas extends JComponent {
     // a mounted file at the core spacing; beside it his standard takes no place on the ground, tucked in just in front of
     // the second block (core v0.181.0 StandingBlocks.mountedFile/standardAt; Mark, 30 Dec 2026: "the spacing of the
     // blocks should be core"; "tuck the pennant in closer to the unit blocks it can overlap the second block a little")
-    boolean tuck = ld != null && !foot && n > 1;
-    double[][] ground = !foot && n > 1 ? STANDING.mountedFile(n, w, ld != null && !tuck) : STANDING.ground(n, foot && n > 1, w, ld != null, 0, 1);
+    // his own block unless the standard is chosen, in the tilted view too (core v0.199.3; Mark, 30 Dec 2026, 19:39)
+    boolean lblock = ld != null && !standards(); double lmm = ccue.ui.PieceSizes.Kind.LEADER.wMm;
+    boolean tuck = ld != null && !lblock && !foot && n > 1;
+    double[][] ground = lblock ? (!foot && n > 1 ? STANDING.mountedFile(n, w, true, lmm) : STANDING.ground(n, foot && n > 1, w, true, 0, 1, lmm))
+        : !foot && n > 1 ? STANDING.mountedFile(n, w, ld != null && !tuck) : STANDING.ground(n, foot && n > 1, w, ld != null, 0, 1);
     double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm * w / BLOCK_FACE_MM;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 1.5, R * 0.5, d);
     int nb = ld != null && !tuck ? ground.length - 1 : ground.length;
-    double[] medal = null; double dia = 0; double tuckY = Double.NaN; Runnable standard = null;
-    if (tuck) {   // drawn among the blocks, just before the first one in front of its foot
+    double[] medal = null; double dia = 0; double tuckY = Double.NaN; Runnable standard = null; final double[] plateAt = { Double.NaN, 0 };
+    if (lblock) {   // drawn among the blocks, just before the first one in front of his foot
+      BufferedImage la = standLeaderArt(ld); tuckY = ground[ground.length - 1][1];
+      double[] st = STANDING.standOn(tilt, uprightAt, p, ground[ground.length - 1], la, STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm);
+      double s = st[2], iw = la.getWidth() * s, ih = la.getHeight() * s, x = st[0] - iw / 2, y = st[1] - ih / 2;
+      plateAt[0] = x + (iw - STAND_PAD * s) / 2; plateAt[1] = y;
+      standard = () -> { STANDING.shadow(g, la, x, y, s); ccue.ui.StandingBlocks.drawArt(g, la, x, y, iw, ih); };
+    } else if (tuck) {   // drawn among the blocks, just before the first one in front of its foot
       double[] sa = STANDING.standardAt(tilt, uprightAt, p, ground, nb, w, im, sc0);
       dia = sa[2]; medal = ccue.ui.LeaderMark.stand(sa[0], sa[1], dia, sa[3]); tuckY = sa[4];
       final double[] m = medal; final double dd = dia;
@@ -1575,6 +1584,11 @@ public final class BoardCanvas extends JComponent {
     }
     if (standard != null) standard.run();
     g.setComposite(old);
+    if (!Double.isNaN(plateAt[0])) {   // his name plate, kept within his hex as it stands upright here
+      Point2D tf = tilt.toTilt(p.getX(), p.getY()); Point2D hc = tilt.toBoardUpright(tf.getX(), tf.getY(), uprightAt);
+      double hs = tilt.scaleAt(p.getX(), p.getY()) / tilt.scaleAt(uprightAt.getX(), uprightAt.getY());
+      namePlate(g, ld, plateAt[0], plateAt[1], hexPath(hc, R * hs));
+    }
     if (ld != null && medal != null && ViewOptions.on(Opt.LEADER_NAMES) && ld.name != null && !ld.name.isEmpty())
       ccue.ui.LeaderMark.name(g, I18n.piece(g(), ld), new Font("Serif", Font.BOLD | Font.ITALIC, 13), new Color(0x2a1d0a), medal[0], medal[1], dia);
     if (Double.isNaN(frontX)) return;
@@ -1609,6 +1623,8 @@ public final class BoardCanvas extends JComponent {
    *  its blocks, as Napoleonics (Mark, 30 Dec 2026, 19:39: "leaders with blocks approved"; core v0.199.0). */
   static boolean leaderBlock() { return multi() && !standards(); }
   Point2D multiLeaderAt(Point2D p, Piece u) {
+    double[][] e = echelon(u);
+    if (e != null) return new Point2D.Double(p.getX() + e[e.length - 1][0], p.getY() + e[e.length - 1][1]);
     double[] o = MULTI_LEADER.computeIfAbsent("L", k0 -> {
       ccue.ui.PieceSizes.Kind k = ccue.ui.PieceSizes.Kind.LEADER;
       double lw = k.wMm * UPM, lh = k.hMm * UPM, dep = lw * (1 - FACE_SHARE), best = 1e9; double[] at = { -lw / 2, -lh / 2 };
@@ -1622,7 +1638,7 @@ public final class BoardCanvas extends JComponent {
   /** Multi-block with a Leader block: the unit's blocks move down and right as far as the hex allows (at most 9 mm), so
    *  more of him shows above and beside them. */
   Point2D multiUnitShift(Piece u) {
-    if (!leaderBlock() || u.hex == null || g().leaderAt(u.hex) == null || art(u) == null) return new Point2D.Double();
+    if (!leaderBlock() || u.hex == null || g().leaderAt(u.hex) == null || art(u) == null || echelon(u) != null) return new Point2D.Double();
     BufferedImage im = relabelled(art(u), sizeKind(u));
     double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
     double[][] f = formation(u, bw, bh);
@@ -1651,10 +1667,44 @@ public final class BoardCanvas extends JComponent {
     return sideColor(l.side);
   }
   /** The in-game Leader name plate (core LeaderName, v0.199.0), when Leader names is on (off by default). */
-  void namePlate(Graphics2D g, Piece l, double cx, double pieceTop) {
+  void namePlate(Graphics2D g, Piece l, double cx, double pieceTop) { namePlate(g, l, cx, pieceTop, standingNow || l.hex == null ? null : hexPath(centre(l.hex), R)); }
+  /** Kept inside room, his own hex, so it never reaches another hex's pieces (core v0.199.2; Mark, 30 Dec 2026, 19:56:
+   *  "those leader label are too big. they should not impinge on other pieces"). */
+  void namePlate(Graphics2D g, Piece l, double cx, double pieceTop, Shape room) {
     if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
-    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), cx, pieceTop, UPM, null);
+    ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), cx, pieceTop, UPM, null, room);
   }
+  /** The Leader's block standing on the tilted ground: his portrait on a 21 x 26 mm block in the stickers' 4 px/mm, face
+   *  from the left and bottom, its top and side STAND_PAD px (as standArt). */
+  private final Map<String, BufferedImage> standLeaderArt = new java.util.concurrent.ConcurrentHashMap<>();
+  BufferedImage standLeaderArt(Piece l) {
+    BufferedImage im = art(l); Color c = leaderBlockColour(l);
+    return standLeaderArt.computeIfAbsent(System.identityHashCode(im) + ":" + c.getRGB(), k0 -> {
+      ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER; double ppm = STANDING.spec.pxPerMm;
+      int fw = (int) Math.round(lk.wMm * ppm), fh = (int) Math.round(lk.hMm * ppm);
+      BufferedImage o = new BufferedImage(fw + STAND_PAD, fh + STAND_PAD, BufferedImage.TYPE_INT_ARGB); Graphics2D q = o.createGraphics();
+      q.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+      paintBlockFace(q, c, im == null ? null : onBlock(im, lk), 0, STAND_PAD, fw, fh, STAND_PAD, ppm);
+      q.dispose(); return o;
+    });
+  }
+  /** Multi-block: a mounted file of two to four with its Leader's block stands in Napoleonics' echelon (core v0.199.3
+   *  StandingBlocks.mountedFile with the Leader's width): the Leader a row back at the left, the front blocks passing
+   *  across his lower half, his head and upper body showing (Mark, 30 Dec 2026). The blocks' centres from the hex centre
+   *  (board units), the Leader's face centre last; null: not this case. */
+  double[][] echelon(Piece u) {
+    if (!leaderBlock() || u == null || u.hex == null || u.kind == null || u.kind.foot || art(u) == null || g().leaderAt(u.hex) == null) return null;
+    int n = shownBlocks(u); if (n < 2) return null;
+    BufferedImage im = relabelled(art(u), sizeKind(u)); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
+    ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER;
+    double[][] gr = STANDING.mountedFile(n, faceMm(u), true, lk.wMm);
+    double[][] o = new double[gr.length][];
+    for (int i = 0; i < gr.length; i++)
+      o[i] = i < n ? new double[] { gr[i][0] * UPM + bw * (1 - FACE_SHARE) / 2, gr[i][1] * UPM - bh / 2 } : new double[] { gr[i][0] * UPM, gr[i][1] * UPM - lk.hMm * UPM / 2 };
+    return o;
+  }
+  /** The multi-block formation: the echelon with a mounted file's Leader, else formation. */
+  double[][] multiForm(Piece u, double bw, double bh) { double[][] e = echelon(u); return e == null ? formation(u, bw, bh) : java.util.Arrays.copyOf(e, e.length - 1); }
   /** The Labels and One block views: every piece at core's shared size for its type, a Leader on a tall block in front of
    *  his unit at its upper left, never a pennant (core PieceSizes, v0.192.0; Mark, 30 Dec 2026: "we will apply the same
    *  label and single block scales across all games - per piece type"; "go with medium"). Multi-block and Figures keep
@@ -1739,13 +1789,14 @@ public final class BoardCanvas extends JComponent {
   /** One block: a block in the army's colour, its top and right side showing, the label filling its face less 1 mm with
    *  no outline, the block's colour the margin (Mark, 30 Dec 2026, 18:30; core PieceSizes.labelOnBlock). */
   void paintBlockFace(Graphics2D g, Side s, BufferedImage pic, double x, double y, double w, double h, double dep) { paintBlockFace(g, sideColor(s), pic, x, y, w, h, dep); }
-  void paintBlockFace(Graphics2D g, Color c, BufferedImage pic, double x, double y, double w, double h, double dep) {
+  void paintBlockFace(Graphics2D g, Color c, BufferedImage pic, double x, double y, double w, double h, double dep) { paintBlockFace(g, c, pic, x, y, w, h, dep, UPM); }
+  void paintBlockFace(Graphics2D g, Color c, BufferedImage pic, double x, double y, double w, double h, double dep, double upm) {
     Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dep, y - dep); top.lineTo(x + w + dep, y - dep); top.lineTo(x + w, y); top.closePath();
     Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
     g.setColor(c.brighter()); g.fill(top); g.setColor(c.darker()); g.fill(side);
     g.setColor(c); g.fill(new Rectangle2D.Double(x, y, w, h));
     if (pic == null) return;
-    double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, UPM);
+    double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, upm);
     AffineTransform at = new AffineTransform(); at.translate(r[0], r[1]); at.scale(r[2] / pic.getWidth(), r[3] / pic.getHeight());
     Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
     g.drawImage(pic, at, null);
