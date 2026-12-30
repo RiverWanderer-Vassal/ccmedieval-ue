@@ -42,11 +42,13 @@ public final class PlannerMatch {
           try { g.start(new TreeSet<>()); } catch (RuntimeException e) { line.append(" cannot start"); break; }
           TurnPlanner tp = new TurnPlanner();
           Map<Side, Bot<Game, Action>> seats = new EnumMap<>(Side.class);
-          seats.put(ps, new Guard<>(rules, tp)); seats.put(ps.other(), new Guard<>(rules, new HeuristicBot()));
+          Bot<Game, Action> opp = new HeuristicBot();
+          if (System.getProperty("match.vs", "first").equals("plan")) { TurnPlanner o2 = new TurnPlanner(); o2.extra = 0; opp = o2; }   // -Dmatch.vs=plan: the planner without extra play-outs
+          seats.put(ps, new Guard<>(rules, tp)); seats.put(ps.other(), new Guard<>(rules, opp));
           Map<Side, Random> rand = new EnumMap<>(Side.class); rand.put(Side.TOP, new Random(seed * 7919 + 13)); rand.put(Side.BOTTOM, new Random(seed * 104729 + 3));
           final Side psf = ps; final Object[] pend = new Object[3]; final int[] hsz = { g.historySize() };
           Match.Watcher<Game, Action> w = (gg, s, act, why) -> { tally(gg, pend, hsz, st, psf); pend[0] = s; pend[1] = act; pend[2] = gg.active(); };
-          Match.Outcome o = Match.play(rules, g, seats, rand, 20000, EnumSet.noneOf(Side.class), w);
+          Match.Outcome o = Match.play(rules, g, seats, rand, Integer.getInteger("match.steps", 20000), EnumSet.noneOf(Side.class), w);
           tally(g, pend, hsz, st, ps);
           for (Side sd : Side.values()) st[sd == ps ? 0 : 1][0] += g.sideTurns(sd);
           for (Game.Roll rl : g.rolls) if (rl.hits >= 0 && rl.side != null) st[rl.side == ps ? 0 : 1][3] += rl.faces.size();   // battle dice it rolled, battle back included
