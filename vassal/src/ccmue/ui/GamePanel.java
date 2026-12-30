@@ -148,7 +148,8 @@ public final class GamePanel extends JPanel {
     centreSlot.add(centre, BorderLayout.CENTER);
 
     log.setEditable(false); log.setBackground(PARCH); log.setFont(new Font("Serif", Font.PLAIN, 13));
-    JScrollPane ls = new JScrollPane(log); ls.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ls.setBorder(new TitledBorder(new LineBorder(new Color(0x8c7a52)), I18n.t("ui.panel.battleLog")));
+    JScrollPane ls = new JScrollPane(log); ls.setName("ccm.battleLog");   // the Start here hint window sits over its corner (core StartHere.Hints)
+    ls.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER); ls.setBorder(new TitledBorder(new LineBorder(new Color(0x8c7a52)), I18n.t("ui.panel.battleLog")));
     ls.setPreferredSize(new Dimension(EAST_W - 10, 160));
     JPanel eastTop = new JPanel(new BorderLayout()); eastTop.setBackground(DARK); eastTop.add(table, BorderLayout.NORTH);
     JPanel east = new JPanel(new BorderLayout()); east.setBackground(DARK); east.add(eastTop, BorderLayout.NORTH); east.add(ls, BorderLayout.CENTER);

@@ -21,8 +21,10 @@ import javax.swing.SwingUtilities;
 final class FirstBattle {
   private FirstBattle() {}
 
-  /** The starter battles: base game, five banners, about twenty units a side or fewer. */
-  static final List<String> STARTERS = Arrays.asList("009", "010", "014");
+  /** The starter battles: base game, small (18 to 27 units), and even on commandsandcolors.net's results (Decimum Phase 2
+   *  57% to 43%, Decimum Final Phase 44% to 56%, Melebasa 48% to 52%), smallest first. Callinicum Phase 2 (85% to 15%),
+   *  Decimum Phase 1 (17% to 83%) and Petra (83% to 17%) were one-sided for a first battle with a random side. */
+  static final List<String> STARTERS = Arrays.asList("011", "012", "005");
 
   static BooleanConfigurer hintsPref, neverPref, donePref, rulesPref, aidsPref;
   static void register(GameModule gm) {
@@ -85,7 +87,7 @@ final class FirstBattle {
         () -> m.game != mine ? null : hint(m, mine),
         () -> mine.winner() != null,
         () -> set(donePref, true),
-        () -> set(hintsPref, false), null, () -> hints = null);
+        () -> set(hintsPref, false), "ccm.battleLog", () -> hints = null);
     hints.start();
   }
 
