@@ -34,6 +34,12 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
   static final boolean OFF = Boolean.getBoolean("ai.plan.off");
   static final double E_BANNER = dprop("banner", 4.0), E_ADV = dprop("adv", 0.08), E_TOKEN = dprop("token", 0.5);
 
+  /** Play-outs per card and stance (the noise check compares 6 with 48). */
+  final int samples;
+  public TurnPlanner() { this(SAMPLES); }
+  TurnPlanner(int samples) { this.samples = samples; }
+  /** The last choice searched, as card index x stances + stance (for the noise check). */
+  int lastChoice = -1;
   private final HeuristicBot[] bots = new HeuristicBot[HeuristicBot.STANCES];
   { for (int i = 0; i < bots.length; i++) bots[i] = HeuristicBot.stance(i); }
   /** The stance of the last card choice (kept through the enemy's reply, for its defensive answers). */
@@ -63,23 +69,23 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
     long base = r.nextLong();
     if (cards.size() == 1 && ns == 1) return null;
     // the copies are made here, one thread; the rollouts may run on several (each has its own copy and seed)
-    Game[][] copies = new Game[n][SAMPLES];
-    for (int k = 0; k < SAMPLES; k++) for (int i = 0; i < n; i++) {
+    Game[][] copies = new Game[n][samples];
+    for (int k = 0; k < samples; k++) for (int i = 0; i < n; i++) {
       Game c = GameCopy.of(g, new Random(base + 7919L * k));
       if (c == null) return null;
       redeal(c, me, new Random(base * 31 + k));
       copies[i][k] = c;
     }
-    double[][] v = new double[n][SAMPLES];
+    double[][] v = new double[n][samples];
     if (THREADS > 1) {
       List<Future<?>> fs = new ArrayList<>();
-      for (int i = 0; i < n; i++) for (int k = 0; k < SAMPLES; k++) {
+      for (int i = 0; i < n; i++) for (int k = 0; k < samples; k++) {
         final int ii = i, kk = k;
         fs.add(pool().submit(() -> { v[ii][kk] = rollout(copies[ii][kk], me, cards.get(ii / ns), ii % ns, new Random(base + 13L * kk)); }));
       }
       for (Future<?> f : fs) try { f.get(); } catch (Exception e) { throw new RuntimeException(e); }
     } else {
-      for (int i = 0; i < n; i++) for (int k = 0; k < SAMPLES; k++) v[i][k] = rollout(copies[i][k], me, cards.get(i / ns), i % ns, new Random(base + 13L * k));
+      for (int i = 0; i < n; i++) for (int k = 0; k < samples; k++) v[i][k] = rollout(copies[i][k], me, cards.get(i / ns), i % ns, new Random(base + 13L * k));
     }
     int best = -1; double bv = -1e18;
     for (int i = 0; i < n; i++) {
@@ -87,8 +93,9 @@ public final class TurnPlanner implements ccue.ai.Bot<Game, Action> {
       if (m == 0) continue;
       if (t / m > bv) { bv = t / m; best = i; }
     }
-    searched++; rollouts += (long) n * SAMPLES; nanos += System.nanoTime() - t0;
+    searched++; rollouts += (long) n * samples; nanos += System.nanoTime() - t0;
     if (best < 0) return null;
+    lastChoice = best;
     Card card = cards.get(best / ns); int st = best % ns;
     stance = st;
     reason = String.format(Locale.ROOT, "plays %s for a turn of %s: it played each card out for this turn, the reply and the next (look-ahead %.1f)", card.title, STANCE_NAMES[st], bv);
