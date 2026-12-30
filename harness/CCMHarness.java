@@ -62,6 +62,16 @@ public class CCMHarness {
     for (int i = 0; i < 30 && m.game() == null && !browserShown(gm); i++) Thread.sleep(300);   // quick start opens the chooser by itself
     idle(); Thread.sleep(800); idle();
     snap(gm, out + "/0_start_screen.png");   // the Start Screen, which opens with the module
+    SwingUtilities.invokeAndWait(() -> {   // MENUS: Help and Tools as built by core ModuleMenus (visible entries, in order)
+      javax.swing.JMenuBar mb = gm.getPlayerWindow().getJMenuBar();
+      for (int i = 0; mb != null && i < mb.getMenuCount(); i++) {
+        javax.swing.JMenu mn = mb.getMenu(i); if (mn == null) continue;
+        StringBuilder sb = new StringBuilder("MENU " + mn.getText() + ":");
+        for (int k = 0; k < mn.getMenuComponentCount(); k++) { java.awt.Component c = mn.getMenuComponent(k);
+          if (!c.isVisible()) continue; sb.append(c instanceof javax.swing.JSeparator ? " |" : c instanceof javax.swing.JMenuItem ? " [" + ((javax.swing.JMenuItem) c).getText() + "]" : ""); }
+        log.println(sb);
+      }
+    });
     if (!browserShown(gm)) SwingUtilities.invokeAndWait(() -> gm.getGameState().setup(true));
     idle(); Thread.sleep(1500); idle();
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
