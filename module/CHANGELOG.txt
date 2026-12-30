@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.136 (30 Dec 2026) - Plain blocks in the flat blocks view, Leader portraits filling their block (core v0.199.3)
+- The flat blocks view draws each block plain in its colour with its label 1 mm inside the face, like the Leader's block and the One block view, instead of the classic art's block with its own frame (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look").
+- A Leader's portrait fills his block less 1 mm, without the classic art's top band (Mark: "label should be scaled to block and with no outline border of its own"), in every block view.
+
 0.0.135 (30 Dec 2026) - Leader blocks in the tilted view too, a mounted file's Leader showing, smaller name plates (core v0.199.3)
 - The tilted blocks view shows each Leader on his own block, standing with his unit (behind the two files of foot, at the back of a mounted file), unless the standard is chosen in Settings (Mark, 30 Dec 2026, 19:39).
 - A mounted file of two to four with its Leader stands in Napoleonics' echelon, flat and tilted: the Leader a row back at the left, the front blocks passing across his lower half, so his head and upper body always show.
