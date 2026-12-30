@@ -49,17 +49,11 @@ final class FirstBattle {
   static String playing;
   static StartHere.Hints hints;
 
-  static void show(CCMUEModule m) {
+  static javax.swing.JDialog show(CCMUEModule m) {
     StartHere.Host h = new StartHere.Host();
     h.words = I18n::t;
     h.knowsBoardGame = knowsBoardGame(); h.rulesDone = on(rulesPref); h.moduleDone = on(aidsPref);
-    List<StartHere.Starter> st = new ArrayList<>();
-    for (String code : STARTERS) {
-      String t = ccmue.ui.Scenarios.text(code);
-      if (t == null) continue;
-      try { Scenario s = Scenario.parse(t); st.add(new StartHere.Starter(code, "<html><b>" + s.name + "</b> &nbsp;·&nbsp; " + I18n.t("ui.first.scenario", s.banners) + "</html>")); } catch (RuntimeException ignored) { }
-    }
-    h.starters = st;
+    h.starters = starters();
     h.openCourse = c -> {
       if ("base".equals(c)) { set(rulesPref, true); try { java.awt.Desktop.getDesktop().browse(java.net.URI.create(CCMUEModule.RULES_BASE_URL)); } catch (Exception ex) { /* no browser */ } }
       else { set(aidsPref, true); ccmue.ui.PlayerAids.show(GameModule.getGameModule().getPlayerWindow()); }
@@ -70,11 +64,41 @@ final class FirstBattle {
       m.newGame();
       SwingUtilities.invokeLater(() -> { if (m.browser != null) m.browser.firstBattle(code); });
     };
+    h.start = code -> {   // Start here ends in the battle (core v0.167.0): chosen, a side at random against Varrobot, started
+      playing = code;
+      m.newGame();
+      SwingUtilities.invokeLater(() -> { if (m.browser != null) { m.browser.firstBattle(code); m.browser.pressStart(); } });
+    };
     h.hintsOn = () -> on(hintsPref);
     h.setHints = v -> set(hintsPref, v);
     h.never = () -> { set(neverPref, true); SwingUtilities.invokeLater(() -> { if (StartScreen.showing()) StartScreen.show(m); }); };
     h.windowKey = "ccm.firstBattle";
-    StartHere.show(GameModule.getGameModule().getPlayerWindow(), h);
+    return StartHere.show(GameModule.getGameModule().getPlayerWindow(), h);
+  }
+
+  /** The starter battles by core's rule (StartHere.starters, v0.167.0): playable against the computer, not a tournament
+   *  round, boxes owned (the base game's always); ours first (each still checked), then the most even on
+   *  commandsandcolors.net's results, then the smallest. */
+  static List<StartHere.Starter> starters() {
+    java.util.Set<String> rounds = new java.util.HashSet<>();
+    try { for (ccue.tournament.Schedule sc : ccmue.ui.Tournaments.schedules()) for (ccue.tournament.Schedule.Round r : sc.rounds) rounds.add(r.scenario); } catch (RuntimeException ignored) { }
+    java.util.Set<Integer> owned = null;
+    try { owned = CCMUEModule.quickSetup == null ? null : CCMUEModule.quickSetup.owned(); } catch (RuntimeException ignored) { }
+    if (owned == null) owned = java.util.Collections.singleton(0);
+    List<StartHere.Candidate> all = new ArrayList<>();
+    for (java.util.Map.Entry<String, String> e : ccmue.ui.Scenarios.all().entrySet()) {
+      try {
+        Scenario s = Scenario.parse(e.getValue());
+        if (!s.ready()) continue;
+        String[] c = ccmue.ui.Scenarios.cnet(s.code);
+        int games = c == null ? 0 : ccmue.engine.Balance.num(c[3]);
+        double lop = 0.5;
+        if (games > 0) { try { double top = Double.parseDouble(c[5].replace("%", "").trim()); lop = Math.abs(top - 50) / 50.0; } catch (RuntimeException ignored) { } }
+        all.add(new StartHere.Candidate(s.code, "<html><b>" + s.name + "</b> &nbsp;·&nbsp; " + I18n.t("ui.first.scenario", s.banners) + "</html>",
+            true, rounds.contains(s.code), s.boxesMissing(owned).isEmpty(), s.units.size(), lop));
+      } catch (RuntimeException ignored) { }
+    }
+    return StartHere.starters(all, STARTERS, 3);
   }
 
   /** A game began: the hint window, if it is the Start here battle against the computer and hints are on. */

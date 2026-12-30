@@ -1683,11 +1683,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   static ccue.vassal.QuickSetupLink quickSetup;
   boolean newInstall;
   CcmQuickSetup quickSetupGame() { return new CcmQuickSetup(() -> quickSetup.stored(), ccue.seat.SeatPlayers.available()); }
-  void openQuickSetup() {
-    if (quickSetup == null || ccue.ui.OneWindow.front("ccm.quicksetup")) return;
+  JDialog openQuickSetup() {
+    if (quickSetup == null || ccue.ui.OneWindow.front("ccm.quicksetup")) return null;
     JDialog d = quickSetup.open(GameModule.getGameModule().getPlayerWindow(), quickSetupGame(), I18n::t, StartScreen.picture(),
         p -> { try { GameModule.getGameModule().getPrefs().save(); } catch (IOException ignored) { } if (StartScreen.card != null && StartScreen.card.isShowing()) StartScreen.show(this); });
     if (d != null) ccue.ui.OneWindow.track("ccm.quicksetup", d);
+    return d;
   }
 
   // ---------------------------------------------------------------- GMT's boxes (as CCN UE; Mark, 24 Dec 2026)
