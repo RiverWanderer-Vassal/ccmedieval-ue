@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.114: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.115: module description and reuse guide
 
-Generated from the source at packaging (29 Dec 2026, cc-ue-core v0.158.0 (0d8b3f3)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.159.0 (1f54cc1)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.114; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.158.0 (0d8b3f3))
+- **Version:** 0.0.115; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.159.0 (1f54cc1))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,13 +18,14 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.114
+### What is new in 0.0.115
 
 ```
-0.0.114 (29 Dec 2026) - Leaders as standards, Varrobot by name
-- Leaders: in every view a Leader is a standard carrying his head, sized against the unit's block as in Ancients, so leaders no longer crowd the hex. They stand up in the tilted battlefield like the blocks.
-- Wars of the Roses: King Henry VI's Royalty marker (and Queen Margaret's at Tewkesbury) is much bigger, about the size of the standard.
-- Army bar: when Varrobot plays a side, a small robot knight's head and "Varrobot" sit in the player's place under the leader's name. The gold coin at the bar's edge is gone.
+0.0.115 (30 Dec 2026) - Blocks standing on the tilted battlefield
+- Tilted battlefield: in the block views every block now stands on the ground of its own hex, smaller further back, with a crisp shadow, as in Napoleonics. Foot stand in two files, mounted in one file spread in echelon.
+- Leaders' standards and the Royalty marker are drawn by the shared core, and size themselves from the standing blocks when tilted.
+- Tournaments: once your code is found in your sign-up post, your sign-up shows as pending until the organiser publishes the players and pairings. Placeholder pairings are no longer offered as games. The Medieval tournament's player list now holds the six forum sign-ups.
+- Settings: the sharing page no longer mentions voice recording, which no module does.
 ```
 
 ### Materials in the module
@@ -74,9 +75,9 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 |---|---:|---:|---|
 | `film` | 5 | 18.11 | `film_call.wav`, `film_end.wav`, `film_intro_ce_fut_en_mai.wav` |
 
-**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 231
+**Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2439, de 2439, en 2425, es 2439, fr 2439, it 2439, ja 2439, ko 2439, nl 2439, pl 2439, scen_da 1356, scen_de 1356, scen_es 1356, scen_fr 1356, scen_it 1356, scen_ja 1356, scen_ko 1356, scen_nl 1356, scen_pl 1356, scen_zh 1356, zh 2439
+**Translations (keys per language):** da 2442, de 2442, en 2442, es 2442, fr 2442, it 2442, ja 2442, ko 2442, nl 2442, pl 2442, scen_da 1439, scen_de 1439, scen_es 1439, scen_fr 1439, scen_it 1439, scen_ja 1439, scen_ko 1439, scen_nl 1439, scen_pl 1439, scen_zh 1439, zh 2442
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
