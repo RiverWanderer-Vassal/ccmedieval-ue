@@ -1,11 +1,13 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build - Tournaments as a grouping of their own
+0.0.118 (30 Dec 2026) - GMT view for every battle; tournaments as a grouping
+- Scenario browser, GMT view: every battle is now drawn as GMT's printed setup maps draw one, Wars of the Roses and Community battles included: white hexes on a tan frame, the terrain, each unit's sticker with its type code (MBC, HBC for mounted bows), each Leader's portrait with his name in italic, the place names, the dashed section lines and the armies' ribbons (Mark 30 Dec 2026). The printed maps are no longer carried in the module, so it is about 14 MB smaller.
+- Privacy: the full details now match the summary (rolls kept 12 months, checked from the Dice record, no names shown), and the note under the start button just says "This game uses online dice."
 - Scenario browser: Group by has a new choice, Tournament (Mark 30 Dec 2026). Each tournament is a heading with its rounds' battles under it in round order. A battle can appear in several tournaments and rounds, and keeps its usual place under the other groupings. Tournaments no longer sit at the top of the Game box grouping.
 - A round sets exactly what its tournament presets for your game, each setting locked: your side, online dice, touch move, confirmed rolls, competitive, manual start, hidden hands. Everything else stays your choice. When a tournament presets everything, the note says so.
 - A Tournament page… button opens the tournament's main page. The scenario page button opens a round's own page when the tournament gives one, else the battle's page.
 - Under the other groupings, a 🏆 line for each tournament you play in or can sign up for opens it under Group by › Tournament, at your current round.
-- Core v0.162.0: the tournament part (who you are, sign-up checks, the bar above the preview) now comes from core, unchanged for players. Texts in all 11 languages.
+- Core v0.162.0 (setup maps drawn with core SheetMap; the tournament part, who you are, sign-up checks and the bar above the preview, now comes from core, unchanged for players). Texts in all 11 languages.
 
 0.0.117 (30 Dec 2026) - Varrobot thinks three turns ahead; standards behind the blocks
 - Varrobot now chooses its card and the style of its turn (steady, assault, or advancing together) by playing each choice out for its own turn, your reply and its next turn, several times with fresh dice and with your hand dealt again from the cards it has not seen (it never looks at your hand). Against the old Varrobot it won 298 of 460 games over all 115 ready battles, attacked a little more often and rolled a little more dice; it takes about a tenth of a second per card.
