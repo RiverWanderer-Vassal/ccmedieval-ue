@@ -91,7 +91,11 @@ final class PreGameBar {
     } else if (!hiddenHere.isEmpty()) {
       for (Component c : hiddenHere) { c.setVisible(true); Container p = c.getParent(); if (p != null) { p.revalidate(); p.repaint(); } }
       hiddenHere.clear(); changed = true;
-      for (java.util.Map.Entry<javax.swing.JSplitPane, int[]> e : dividers.entrySet()) { e.getKey().setDividerSize(e.getValue()[0]); e.getKey().setDividerLocation(e.getValue()[1]); }   // the chat back at its height
+      for (java.util.Map.Entry<javax.swing.JSplitPane, int[]> e : dividers.entrySet()) {   // the chat back at its height: as it was, or a strip at the foot
+        javax.swing.JSplitPane sp = e.getKey(); sp.setDividerSize(e.getValue()[0]);
+        int full = sp.getOrientation() == javax.swing.JSplitPane.VERTICAL_SPLIT ? sp.getHeight() : sp.getWidth(), was = e.getValue()[1];
+        if (full > 0) sp.setDividerLocation(was > full / 2 && was < full - 40 ? was : full - sp.getDividerSize() - 110);
+      }
       dividers.clear();
     }
     return changed;
