@@ -39,6 +39,8 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   /** Number of stances {@link TurnPlanner} weighs for each card. */
   static final int STANCES = 3;
+  /** What coming onto the battlefield from off it is worth, before the hex it comes to (ai.enter; 0 keeps the old bot, which never entered). */
+  double W_ENTER = Double.parseDouble(System.getProperty("ai.enter", "3"));
   /** The bot in one of the turn's stances, as CCA's (0.1.302): 0 the plain bot, 1 assault (close in, accept risk), 2
    *  advance together (closer, supported). The weights above are per bot so a stance can vary them; the defaults are
    *  the plain bot's, unchanged. */
@@ -364,7 +366,13 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
     Piece bp = null; Hex bh = null; double gain = 0.05;
     for (int id : d.pieces) {
       Piece p = g.piece(id);
-      if (p.hex == null) continue;
+      if (p.hex == null) {   // ordered to enter from off the battlefield (a reserve, the Jaffa scenarios' off-map box): coming on beats staying off
+        for (Hex h : g.destinations(p).keySet()) {
+          double v = W_ENTER + (p.isLeader() ? (g.unitAt(h) != null && g.unitAt(h).side == p.side ? 0.5 : 0) : hexValue(g, p, h, false));
+          if (v > gain) { gain = v; bp = p; bh = h; }
+        }
+        continue;
+      }
       Map<Hex, Integer> dests = g.destinations(p);
       if (!p.isLeader() && g.canExit(p) && Moves.exitRule(g, p) != null && Moves.exitRule(g, p).banners > 0) { reason = "takes " + label(p) + " off the battlefield"; return new Action(Action.Type.MOVE, String.valueOf(p.id), "OFF"); }   // an exit for a banner
       if (p.isLeader()) {   // a lone leader joins a unit nearer the fight
