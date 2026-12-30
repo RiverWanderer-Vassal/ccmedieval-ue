@@ -77,6 +77,12 @@ public class CCMHarness {
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
     idle();
     snap(gm, out + "/1_scenario_browser.png");
+    {   // every tour of the browser, for every battle: no button moves between presses (core FixedButtons.moved)
+      final List<String> mv = new ArrayList<>(); final int[] n = { 0 };
+      SwingUtilities.invokeAndWait(() -> { try { mv.addAll(ccmue.ui.FixedCheck.browserTours((ccmue.ui.ScenarioBrowser) findC(gm.getPlayerWindow(), "ScenarioBrowser"), n)); } catch (Exception ex) { mv.add(String.valueOf(ex)); } });
+      log.println("FIXEDCHECK browser " + n[0] + " tours " + (mv.isEmpty() ? "OK" : "FAIL " + mv.subList(0, Math.min(5, mv.size()))));
+      if (!mv.isEmpty() || n[0] == 0) handBad = true;
+    }
     String sheetScen = System.getProperty("sheet");   // -Dsheet=CODE: the browser's GMT view of that battle (drawn by SetupSheet)
     if (sheetScen != null) {
       SwingUtilities.invokeAndWait(() -> { try {
@@ -106,6 +112,12 @@ public class CCMHarness {
     snap(gm, out + "/2_set_out.png");
     for (String o : System.getProperty("opts", "").split(",")) if (!o.isEmpty()) {   // -Dopts=TILT,... : display options on for this run
       final String on = o; SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setQuiet(ccmue.ui.ViewOptions.Opt.valueOf(on), true));
+    }
+    {   // the battle's own tour, every page: no button moves between presses (core FixedButtons.moved)
+      final List<String> mv = new ArrayList<>();
+      SwingUtilities.invokeAndWait(() -> { try { mv.addAll(ccmue.ui.FixedCheck.gameTour((ccmue.ui.GamePanel) findC(gm.getPlayerWindow(), "GamePanel"))); } catch (Exception ex) { mv.add(String.valueOf(ex)); } });
+      log.println("FIXEDCHECK game tour " + (mv.isEmpty() ? "OK" : "FAIL " + mv));
+      if (!mv.isEmpty()) handBad = true;
     }
     SwingUtilities.invokeAndWait(() -> m.startGame());
     idle(); Thread.sleep(800); idle();
