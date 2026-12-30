@@ -914,7 +914,7 @@ public final class BoardCanvas extends JComponent {
       g.setFont(new Font("Serif", Font.BOLD, 19)); g.setColor(new Color(255, 255, 255, 235));
       drawCentred(g, I18n.side(gm, sd).toUpperCase(Locale.ROOT), boardW() / 2, y + BAND / 2 + 7, 0);
     }
-    BufferedImage art = Art.get(BOARD_ART);
+    BufferedImage art = boardArt();
     if (art != null) {
       AffineTransform at = new AffineTransform();
       if (flipped) { at.translate(boardW(), boardH() - BAND); at.rotate(Math.PI); } else at.translate(0, BAND);
@@ -927,6 +927,27 @@ public final class BoardCanvas extends JComponent {
     }
     paintTerrain(g);
   }
+  /** The painted board without its printed flank letters (the big L and R in the side borders, two each side; Mark,
+   *  30 Dec 2026: "do without flank reminder letters"): each letter's patch of border is covered by the same border two hex
+   *  rows away (the border repeats every two rows: 2 x YSTEP art pixels), so no seam shows. */
+  static BufferedImage boardArt() {
+    BufferedImage src = Art.get(BOARD_ART);
+    if (src == null) return null;
+    if (cleanFor == src) return clean;
+    double k = src.getWidth() / ART_W;
+    BufferedImage im = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_RGB);
+    Graphics2D g = im.createGraphics(); g.drawImage(src, 0, 0, null);
+    int p = (int) Math.round(2 * YSTEP * k);
+    int[][] boxes = { { 12, 212, 108, 314, p }, { 1700, 212, 1798, 314, p }, { 12, 1140, 108, 1242, -p }, { 1700, 1140, 1798, 1242, -p } };   // art pixels: x0, y0, x1, y1, source shift
+    for (int[] b : boxes) {
+      int x0 = (int) Math.round(b[0] * k), y0 = (int) Math.round(b[1] * k), x1 = (int) Math.round(b[2] * k), y1 = (int) Math.round(b[3] * k);
+      g.drawImage(src.getSubimage(x0, y0 + b[4], x1 - x0, y1 - y0), x0, y0, null);
+    }
+    g.dispose();
+    clean = im; cleanFor = src;
+    return im;
+  }
+  private static BufferedImage clean, cleanFor;
   /** The scenario's terrain tiles over the battlefield (the painted board, or the white hexes of the setup sheet). */
   void paintTerrain(Graphics2D g) {
     Game gm = g(); Board b = gm.board;
