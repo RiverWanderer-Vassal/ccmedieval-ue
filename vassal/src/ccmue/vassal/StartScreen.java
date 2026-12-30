@@ -129,7 +129,10 @@ final class StartScreen {
     // what the module is, then GMT's notice, once each, all readable under the picture (Mark, 12 Dec 2026)
     a.line = I18n.t("about.line") + "<br><br>" + CCMUEModule.gmtNoticeHtml();
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> text(m, "CREDITS.txt", I18n.t("ui.module.menuCredits"))));
+    // Credits · Find a copy · Licence · Privacy (core standards "The Start Screen and About"; Find a copy left Help's top level, 30 Dec 2026)
+    if (!Edition.GUEST) a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.find.menu"), null, () -> ccmue.ui.GmtBoxes.show(GameModule.getGameModule().getPlayerWindow())));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, () -> text(m, "LICENSE.txt", I18n.t("ui.module.menuLicence"))));
+    a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.privacy.menu"), null, () -> ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t)));
     a.closeLabel = I18n.t("ui.module.close");
     {   // Play in your language (core v0.148.0 LanguageRow): each language by its own name; a click says how to switch
       javax.swing.JPanel foot = new javax.swing.JPanel(new java.awt.BorderLayout(0, 4)); foot.setOpaque(false);

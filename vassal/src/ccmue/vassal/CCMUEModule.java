@@ -469,6 +469,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   /** Help menu entries (after the buildFile's links): player aids and this scenario's page. */
+  static final String CNET_HOME = "https://www.commandsandcolors.net/medieval";
   void addHelpMenu() {
     VASSAL.tools.menu.MenuManager mm = VASSAL.tools.menu.MenuManager.getInstance();
     // About where the system puts it (core ModuleAbout): Vassal's own About entry on every system (the macOS application
@@ -487,8 +488,13 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         .add("ui.rules.base", "-", RULES_BASE_URL).add("ui.rules.crusades", "-", RULES_CRUSADES_URL)
         .menu("ui.rules.menu", GameModule.getGameModule().getPlayerWindow());
     if (rules != null) mm.addToSection("Documentation.Module", rules);
-    if (!Edition.GUEST) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.find.menu")) {   // core Boxes ("Buy the game")
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccmue.ui.GmtBoxes.show(GameModule.getGameModule().getPlayerWindow()); }
+    // this scenario's page on commandsandcolors.net, its own entry below Rules (core standards "Help menu", as CCN; Mark,
+    // 30 Dec 2026: "that should also be in the help menu when the game is active"); with no game, the game's own page there
+    if (!Edition.GUEST) mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuScenarioPage")) {
+      @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+        String u = game == null ? null : ccmue.ui.BattleNotes.scenarioUrl(game.scenario);
+        VASSAL.tools.BrowserSupport.openURL(u != null ? u : CNET_HOME);
+      }
     }));
     // Help › Ask AI, just after Rules (core AiNotebooks, standards "Ask AI", as CCA and CCN): the AI notebook for the rules and
     // for using the module, with a line saying what is being played copied to paste. Links from vassal-module-issues ai/notebooks.json ("ccm").
@@ -499,11 +505,26 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuBattleNotes")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { if (game != null) BattleNotes.show(GameModule.getGameModule().getPlayerWindow(), game); }
     }));
+    if (!Edition.GUEST) {   // Community › and Submit › (core standards "Help menu", as CCN and CCA)
+      VASSAL.tools.menu.MenuProxy community = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.module.menuCommunity"));
+      for (String[] l : new String[][] { { "commandsandcolors.net", CNET_HOME },
+          { "Rules FAQ", "https://www.commandsandcolors.net/medieval/the-game/main/faqs.html" },
+          { "BGG Game Page", "https://boardgamegeek.com/boardgame/209003/commands-colors-medieval/forums/66" },
+          { "Vassal Module Support forum", "https://forum.vassalengine.org/c/module-support/11" } })
+        community.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(l[0]) {
+          @Override public void actionPerformed(java.awt.event.ActionEvent e) { VASSAL.tools.BrowserSupport.openURL(l[1]); }
+        }));
+      mm.addToSection("Documentation.Module", community);
+      VASSAL.tools.menu.MenuProxy submit = new VASSAL.tools.menu.MenuProxy(I18n.t("ui.submit.menu"));
+      for (String kind : new String[] { "scenario", "variation", "feature" }) submit.add(new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.submit." + kind)) {
+        @Override public void actionPerformed(java.awt.event.ActionEvent e) {   // core's report window as a request, through the relay (v0.93.0)
+          ccue.vassal.IssueReporter.openRequest(BugReports.HOST, kind.equals("scenario") ? "[Scenario] " : kind.equals("variation") ? "[Variation] " : "[Feature] ");
+        }
+      }));
+      mm.addToSection("Documentation.Module", submit);
+    }
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.module.menuReportIssue")) {
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.reportManually(); }
-    }));
-    mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.panel.copyDebug")) {
-      @Override public void actionPerformed(java.awt.event.ActionEvent e) { BugReports.copyDebug(); }
     }));
     mm.addToSection("Documentation.Module", new VASSAL.tools.menu.MenuItemProxy(new AbstractAction(I18n.t("ui.privacy.menu")) {   // core PrivacyNotice (v0.11.0; summary first, v0.115.0)
       @Override public void actionPerformed(java.awt.event.ActionEvent e) { ccue.ui.PrivacyNotice.show(GameModule.getGameModule().getPlayerWindow(), I18n::t); }
