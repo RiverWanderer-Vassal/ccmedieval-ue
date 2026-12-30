@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.131: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.132: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.197.1 (af037ce)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.198.0 (0edcb0e)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.131; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.197.1 (af037ce))
+- **Version:** 0.0.132; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.198.0 (0edcb0e))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,13 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.131
+### What is new in 0.0.132
 
 ```
-0.0.131 (30 Dec 2026) - Medieval's numeral back in Labels and One block, the disc in the blocks views (core v0.197.1)
-- Labels and One block show the strength in Medieval's bold numeral again; the small black disc stays in the multi-block views (flat and tilted) and Figures (Mark, 30 Dec 2026: "that's fine for the multi block format. keep to the other labelling for single label and block displays").
-- The edge banners and the Banner track show the strength the same way as the board's view.
-- A banner marker stands the same 2.5 mm from the unit and from its Leader, higher and further left (core v0.197.0).
+0.0.132 (30 Dec 2026) - One block: the label fills the block less 1 mm (core v0.198.0)
+- In the One block view each block is drawn in its army's colour, and its label fills the face with a 1 mm margin all round, at real scale, and no outline: the block's colour is the margin (Mark, 30 Dec 2026: "labels should fill the block with a standard margin - there is no required for the label outline in this case, the margin should be real-scale 1mm around"). The same for a Leader's tall block: his portrait fills it, trimmed evenly at the sides.
+- The Labels view is unchanged.
 ```
 
 ### Materials in the module
