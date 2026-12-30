@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.136: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.137: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.3 (f760121)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.7 (0705aa9)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.136; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.3 (f760121))
+- **Version:** 0.0.137; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.7 (0705aa9))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,12 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.136
+### What is new in 0.0.137
 
 ```
-0.0.136 (30 Dec 2026) - Plain blocks in the flat blocks view, Leader portraits filling their block (core v0.199.3)
-- The flat blocks view draws each block plain in its colour with its label 1 mm inside the face, like the Leader's block and the One block view, instead of the classic art's block with its own frame (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look").
-- A Leader's portrait fills his block less 1 mm, without the classic art's top band (Mark: "label should be scaled to block and with no outline border of its own"), in every block view.
+0.0.137 (30 Dec 2026) - No shadows under blocks in the flat views, a narrower game-over window (core v0.199.7)
+- The flat block views draw no shadow under a block, as Napoleonics; the tilted view keeps each block's own shadow (Mark, 30 Dec 2026: "the shadow under the blocks is being cast both forward (in front of the base of the blocks) and behind").
+- The game-over window opens about 770 pixels wide: the lines under its heading wrap (Mark: "how on earth did we end up with such a wide (default??) window").
+- Mac build tools from core (no javac stub hang; vassal-lib.sh runs in the Mac's bash).
 ```
 
 ### Materials in the module
