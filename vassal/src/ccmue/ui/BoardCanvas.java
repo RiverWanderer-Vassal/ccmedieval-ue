@@ -1467,8 +1467,9 @@ public final class BoardCanvas extends JComponent {
     double frontX = Double.NaN, frontY = 0;
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
-      // no shadow under a block in the flat views, as Napoleonics (Mark, 18 Dec 2026: "no shadow in flat views"; 30 Dec:
-      // "the shadow under the blocks is being cast both forward ... and behind"): the tilted view gives each its shadow
+      // each block's shadow from its back right corner, behind and to its right, as Napoleonics' blocks (core
+      // StandingBlocks.shadow; Mark, 30 Dec 2026: "CCN casts a shadow from the back right corner of each block"); never in front
+      if (raw != null && (multi() || shared())) flatShadow(g, bx - iw / 2, by - ih / 2, iw);
       if (im != null && shared()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, u.side, onBlock(im, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }
       else if (raw != null && multi()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, new Color(raw.getRGB(1, raw.getHeight() / 2)), onBlock(raw, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }   // a plain block in its colour, the label 1 mm inside, as the Leader's (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look")   // One block: the label fills the face less 1 mm (core v0.198.0)
       else if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
@@ -1676,6 +1677,10 @@ public final class BoardCanvas extends JComponent {
     if (!ViewOptions.on(Opt.LEADER_NAMES) || l.name == null || l.name.isEmpty()) return;
     ccue.ui.LeaderName.plate(g, I18n.piece(g(), l), cx, pieceTop, UPM, null, room);
   }
+  /** A flat block's shadow (iw wide, its picture's top left at x, y; the face 88% of it, its top and side the rest), cast
+   *  from its back right corner as the standing blocks' (core StandingBlocks.shadow). */
+  private static final BufferedImage SHADOW_BLOCK = new BufferedImage(STAND_PX, STAND_PX, BufferedImage.TYPE_INT_ARGB);
+  void flatShadow(Graphics2D g, double x, double y, double iw) { STANDING.shadow(g, SHADOW_BLOCK, x, y, iw / STAND_PX); }
   /** The Leader's block standing on the tilted ground: his portrait on a 21 x 26 mm block in the stickers' 4 px/mm, face
    *  from the left and bottom, its top and side STAND_PAD px (as standArt). */
   private final Map<String, BufferedImage> standLeaderArt = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1925,7 +1930,8 @@ public final class BoardCanvas extends JComponent {
       else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
         base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
       double x = p.getX() - w / 2, y = p.getY() - h / 2;
-      if (labels()) { g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h)); }   // a block casts none in the flat views
+      if (labels()) { g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h)); }
+      else { BufferedImage la = standLeaderArt(l); double s0 = w / (la.getWidth() - STAND_PAD); STANDING.shadow(g, la, x, y - STAND_PAD * s0, s0); }   // his block's shadow from its back right corner
       if (!labels()) {   // One block: a block in his army's colour, the portrait filling its face less 1 mm (core v0.198.0)
         paintBlockFace(g, leaderBlockColour(l), onBlockFaces.computeIfAbsent(im, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.wMm, k.hMm)), x, y, w, h, w * (1 - FACE_SHARE));
         namePlate(g, l, p.getX() + w * (1 - FACE_SHARE) / 2, y - w * (1 - FACE_SHARE));
