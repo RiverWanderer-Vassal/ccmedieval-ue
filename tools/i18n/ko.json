@@ -1726,6 +1726,7 @@
  "ui.flow.row.ordersUsedVal": "{1} 중 {0}",
  "ui.flow.swapOnline": "온라인: 먼저 상대와 자리를 바꾼 뒤(진영 버튼) 다시 하기를 선택하세요.",
  "ui.flow.tie.BLOCKS": "4. 잃은 블록: 적은 쪽 승리",
+ "ui.flow.tieName": "매치 타이브레이크 {0}",
  "ui.flow.tie.LEADERS": "3. 잃은 지휘관과 근위 보병·기병 (구근위대 두 배): 적은 쪽 승리",
  "ui.flow.tie.LEADERS_ONLY": "3. 잃은 지휘관: 적은 쪽 승리",
  "ui.flow.tie.LUCK": "1. 주사위 운 (10%보다 크게 차이 날 때만): 운이 나빴던 플레이어 승리",

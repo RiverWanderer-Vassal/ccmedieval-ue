@@ -1726,6 +1726,7 @@
  "ui.flow.row.ordersUsedVal": "{0} su {1}",
  "ui.flow.swapOnline": "Online: scambiate prima i posti con l'avversario (il pulsante dello schieramento), poi scegliete Gioca ancora.",
  "ui.flow.tie.BLOCKS": "4. Blocchi persi: vince chi ne perde meno",
+ "ui.flow.tieName": "Spareggio della partita {0}",
  "ui.flow.tie.LEADERS": "3. Generali e fanteria o cavalleria della Guardia persi (Vecchia Guardia doppio): vince chi ne perde meno",
  "ui.flow.tie.LEADERS_ONLY": "3. Generali persi: vince chi ne perde meno",
  "ui.flow.tie.LUCK": "1. Fortuna ai dadi (solo se differisce di più del 10%): vince il giocatore meno fortunato",

@@ -1726,6 +1726,7 @@
  "ui.flow.row.ordersUsedVal": "{1}中{0}",
  "ui.flow.swapOnline": "オンラインでは、まず相手と席を入れ替えてから（陣営ボタン）、「もう一度プレイ」を選んでください。",
  "ui.flow.tie.BLOCKS": "4. 失ったブロック：少ない方が勝ち",
+ "ui.flow.tieName": "マッチのタイブレーク {0}",
  "ui.flow.tie.LEADERS": "3. 失った指揮官と近衛歩兵・騎兵（老親衛隊は2倍）：少ない方が勝ち",
  "ui.flow.tie.LEADERS_ONLY": "3. 失った指揮官：少ない方の勝ち",
  "ui.flow.tie.LUCK": "1. ダイスの運（差が10%を超えるときのみ）：運の悪かったプレイヤーの勝ち",

@@ -35,7 +35,7 @@ final class EndOfGame implements GameOver.Host {
 
   void prefs(GameModule gm, String tab) {
     for (MatchScore.Tie t : MatchScore.Tie.values()) {
-      VASSAL.configure.BooleanConfigurer b = new VASSAL.configure.BooleanConfigurer("ccmue.MATCH_TIE_" + t.name(), text(t == MatchScore.Tie.LEADERS ? "ui.flow.tie.LEADERS_ONLY" : "ui.flow.tie." + t.name()), Boolean.TRUE);
+      VASSAL.configure.BooleanConfigurer b = new VASSAL.configure.BooleanConfigurer("ccmue.MATCH_TIE_" + t.name(), GameOver.tieLabel(this::flow, t, false), Boolean.valueOf(t.standard()));   // named as tie-breaks, blocks lost the default (core v0.189.0)
       gm.getPrefs().addOption(tab, b); ties.put(t, b);
     }
     GameFiles.log = () -> AutoLog.current;

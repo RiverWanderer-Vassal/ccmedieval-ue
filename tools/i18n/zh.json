@@ -1726,6 +1726,7 @@
  "ui.flow.row.ordersUsedVal": "{1}中{0}",
  "ui.flow.swapOnline": "在线对局：请先与对手交换座位（阵营按钮），再选择“再玩一次”。",
  "ui.flow.tie.BLOCKS": "4. 损失的方块：少者胜",
+ "ui.flow.tieName": "比赛平局决胜 {0}",
  "ui.flow.tie.LEADERS": "3. 损失的将领和近卫步兵或骑兵（老近卫军计两次）：少者胜",
  "ui.flow.tie.LEADERS_ONLY": "3. 损失将领：较少者获胜",
  "ui.flow.tie.LUCK": "1. 骰运（仅当相差超过10%时）：运气较差的玩家获胜",

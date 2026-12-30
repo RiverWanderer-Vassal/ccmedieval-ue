@@ -1726,6 +1726,7 @@
  "ui.flow.row.ordersUsedVal": "{0} sur {1}",
  "ui.flow.swapOnline": "En ligne : changez d'abord de place avec votre adversaire (le bouton de camp), puis choisissez Rejouer.",
  "ui.flow.tie.BLOCKS": "4. Blocs perdus : le moins gagne",
+ "ui.flow.tieName": "Départage de match {0}",
  "ui.flow.tie.LEADERS": "3. Chefs et infanterie ou cavalerie de la Garde perdus (Vieille Garde double) : le moins gagne",
  "ui.flow.tie.LEADERS_ONLY": "3. Chefs perdus : le moins gagne",
  "ui.flow.tie.LUCK": "1. Chance aux dés (seulement si l'écart dépasse 10 %) : le joueur le moins chanceux gagne",
