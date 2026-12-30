@@ -8,8 +8,11 @@ Next build - window fits the page at launch; Hand layout choice
 - About › Credits rolls up on the About page's colours, with the Community scenarios' designers.
 - The hand is sorted as in every UE module: cards for one section (left, centre, right, fewest orders first), then cards for several sections, then the tactic cards, each by name. Power of Three keeps its own order.
 - Saves, logs and online games record the module that made the game and the oldest that can play it; an older module opening one says plainly that a newer module is needed instead of failing part-way.
+- In Figures, the figures walk and the horses gallop as they move and retreat (core Stride).
+- Units' state outlines in every UE module's colours: ordered mid-blue, moved light blue, done grey (was gold).
+- Player Aids › Statistics: the game so far side by side, live: Victory Banners, dice luck, each face thrown against expected, losses.
 - Core v0.168.0.
-- Standards still to catch up: 4.
+- Standards still to catch up: 1.
 
 0.0.120 (30 Dec 2026) - Battle Bonus only when it applies; one window at a time at first launch; core Help and Tools
 - Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.

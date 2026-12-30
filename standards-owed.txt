@@ -1,5 +1,2 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
-stats.tab
-unitStates.core
 diceEffect.core
-stride.core
