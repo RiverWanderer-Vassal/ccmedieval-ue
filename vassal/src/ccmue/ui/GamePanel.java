@@ -69,6 +69,8 @@ public final class GamePanel extends JPanel {
   final ccue.ui.FixedButtons fixed = new ccue.ui.FixedButtons();
   /** A tour button's place: back, next, end. */
   static final String PLACE = "ccm.place";
+  /** The longest label an answer can take in its run (its place is that wide from the first step: core FixedButtons.reserve). */
+  static final String RESERVE = "ccm.reserve";
   /** Every answer in the strip now: the fixed places first, then the tick boxes and switches. */
   List<Component> answers() {
     List<Component> out = new ArrayList<>(java.util.Arrays.asList(fixed.getComponents()));
@@ -821,6 +823,10 @@ public final class GamePanel extends JPanel {
     }
     String run = bubbleHex != null ? "bubble" : g == null ? "none" : d == null || g.historySize() == 0 ? "ready:" + g.historySize() : "q:" + d.kind + ":" + d.side + ":" + g.turn();
     List<JButton> right = new ArrayList<>(bs); Collections.reverse(right);   // the way on last, nearest the strip's end
+    if (!run.equals(fixed.dialogue())) {   // a new run: places that a count can widen get their room now, so nothing moves later
+      fixed.begin(run, answersLeft);
+      for (JButton b : right) { Object r = b.getClientProperty(RESERVE); if (r != null) fixed.reserve(ccue.ui.FixedButtons.countless(b), r.toString()); }
+    }
     fixed.answers(run, answersLeft, right);
     fixed.done();
   }
@@ -1297,6 +1303,7 @@ public final class GamePanel extends JPanel {
     JButton b = button(s, r, unitsLeft ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO);
     if (!unitsLeft) ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
     else if (leftKey != null && left > 0) ccue.ui.PromptKit.setText(b, I18n.t(leftKey, s, left));
+    if (leftKey != null) b.putClientProperty(RESERVE, I18n.t(leftKey, s, 88));   // its place has room for the count from the run's start
     return b;
   }
   void act(Action a) {
