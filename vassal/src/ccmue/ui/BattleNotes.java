@@ -69,7 +69,7 @@ public final class BattleNotes {
   }
   static String esc(String s) { return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
   /** commandsandcolors.net scenario page (by the scenario's code), or null. */
-  static String scenarioUrl(Scenario sc) {
+  public static String scenarioUrl(Scenario sc) {
     String[] c = Scenarios.cnet(sc.code);   // its page on commandsandcolors.net (the old link pointed at Ancients' pages)
     return c == null || c[2].isEmpty() ? null : c[2];
   }
