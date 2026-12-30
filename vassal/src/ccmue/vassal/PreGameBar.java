@@ -48,7 +48,7 @@ final class PreGameBar {
   static JToolBar toolbar;
   /** What the Start Screen hid that was showing: shown again when it goes. */
   static final List<Component> hiddenHere = new ArrayList<>();
-  static final java.util.Map<javax.swing.JSplitPane, Integer> dividers = new java.util.HashMap<>();
+  static final java.util.Map<javax.swing.JSplitPane, int[]> dividers = new java.util.HashMap<>();   // {size, location}
   static void set(boolean offBoard) {
     on = offBoard;
     ccue.ui.ChatPlace.offBoard = offBoard;   // no chat here: the Window menu's Chat greyed, F4 does nothing (core v0.158.0)
@@ -84,14 +84,14 @@ final class PreGameBar {
         else if (box.isVisible()) {
           box.setVisible(false); hiddenHere.add(box); changed = true;
           Container p = box.getParent();
-          if (p instanceof javax.swing.JSplitPane) { javax.swing.JSplitPane sp = (javax.swing.JSplitPane) p; dividers.put(sp, sp.getDividerSize()); sp.setDividerSize(0); }   // no bare divider
+          if (p instanceof javax.swing.JSplitPane) { javax.swing.JSplitPane sp = (javax.swing.JSplitPane) p; dividers.put(sp, new int[] { sp.getDividerSize(), sp.getDividerLocation() }); sp.setDividerSize(0); }   // no bare divider
           if (p != null) { p.revalidate(); p.repaint(); }
         }
       }
     } else if (!hiddenHere.isEmpty()) {
       for (Component c : hiddenHere) { c.setVisible(true); Container p = c.getParent(); if (p != null) { p.revalidate(); p.repaint(); } }
       hiddenHere.clear(); changed = true;
-      for (java.util.Map.Entry<javax.swing.JSplitPane, Integer> e : dividers.entrySet()) e.getKey().setDividerSize(e.getValue());
+      for (java.util.Map.Entry<javax.swing.JSplitPane, int[]> e : dividers.entrySet()) { e.getKey().setDividerSize(e.getValue()[0]); e.getKey().setDividerLocation(e.getValue()[1]); }   // the chat back at its height
       dividers.clear();
     }
     return changed;
