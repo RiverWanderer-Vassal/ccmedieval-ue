@@ -1452,7 +1452,8 @@ public final class BoardCanvas extends JComponent {
     for (double[] o : f) {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
       g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(bx - iw / 2 + 3, by - ih / 2 + 4, iw, ih));   // shadow on the ground
-      if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
+      if (im != null && shared()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, u.side, onBlock(im, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }   // One block: the label fills the face less 1 mm (core v0.198.0)
+      else if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
       else { g.setColor(sideColor(u.side)); g.fill(new Rectangle2D.Double(bx - iw / 2, by - ih / 2, iw, ih)); }
       if (Double.isNaN(frontX) || by > frontY + 1 || (Math.abs(by - frontY) <= 1 && bx > frontX)) { frontX = bx; frontY = by; }
     }
@@ -1473,7 +1474,7 @@ public final class BoardCanvas extends JComponent {
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
     } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the small black disc, every view (core v0.196.0; Mark, 30 Dec 2026: "let's make the existing small number icon standard")
       double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH;
-      if (shared()) { double fr = frameMm(u.side) * UPM; ccue.ui.PieceSizes.numeralOn(g, n, fx + fr, fy + fr, faceW - 2 * fr, faceH - 2 * fr, faceH, true); }   // One block: Medieval's numeral (Mark 17:38)
+      if (shared()) { double[] r = ccue.ui.PieceSizes.labelOnBlock(fx, fy, faceW, faceH, UPM); ccue.ui.PieceSizes.numeralOn(g, n, r[0], r[1], r[2], r[3], faceH, true); }   // One block: Medieval's numeral (Mark 17:38)
       else ccue.ui.PieceSizes.strengthBadge(g, n, fx + faceW, fy + faceH, UPM);   // at the front block's corner, as Napoleonics' Blocks view
     }
   }
@@ -1613,6 +1614,41 @@ public final class BoardCanvas extends JComponent {
   static BufferedImage face(BufferedImage im) {
     return im == null || im.getWidth() < 40 ? im : im.getSubimage(0, (int) (im.getHeight() * 0.12), (int) (im.getWidth() * 0.88), (int) (im.getHeight() * 0.88));
   }
+  /** A sticker ready for a block's face (core PieceSizes.onBlock), made once per picture. */
+  private final Map<BufferedImage, BufferedImage> onBlockFaces = new IdentityHashMap<>();
+  BufferedImage onBlock(BufferedImage art, ccue.ui.PieceSizes.Kind k) { return onBlockFaces.computeIfAbsent(art, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.wMm, k.hMm)); }
+  /** The sticker's picture alone: the classic art draws it inside a frame of the block's colour, with the block's top
+   *  above and its side to the right in the same colour; the picture is where most of a row or column differs from that
+   *  colour (core PieceSizes.onBlock then fits it on the face). Else the usual 88% crop. */
+  static BufferedImage stickerFace(BufferedImage im) {
+    if (im == null || im.getWidth() < 40) return im;
+    int w = im.getWidth(), h = im.getHeight(), c = im.getRGB(1, h / 2);
+    java.util.function.IntPredicate pic = p -> ((p >>> 24) > 200) && Math.abs(((p >> 16) & 255) - ((c >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((c >> 8) & 255)) + Math.abs((p & 255) - (c & 255)) >= 40;
+    java.util.function.IntPredicate row = y -> { int n = 0, a0 = (int) (w * 0.15), a1 = (int) (w * 0.7); for (int x = a0; x < a1; x++) if (pic.test(im.getRGB(x, y))) n++; return n > (a1 - a0) / 2; };
+    java.util.function.IntPredicate col = x -> { int n = 0, a0 = (int) (h * 0.3), a1 = (int) (h * 0.8); for (int y = a0; y < a1; y++) if (pic.test(im.getRGB(x, y))) n++; return n > (a1 - a0) / 2; };
+    int top = 0, bot = h - 1, left = 0, right = w - 1;
+    while (top < h / 2 && !row.test(top)) top++;
+    while (bot > h / 2 && !row.test(bot)) bot--;
+    while (left < w / 2 && !col.test(left)) left++;
+    while (right > w / 2 && !col.test(right)) right--;
+    if (top >= h / 2 || bot <= h / 2 || left >= w / 2 || right <= w / 2 || right - left < w / 2 || bot - top < h / 2) return face(im);
+    return im.getSubimage(left, top, right - left + 1, bot - top + 1);
+  }
+  /** One block: a block in the army's colour, its top and right side showing, the label filling its face less 1 mm with
+   *  no outline, the block's colour the margin (Mark, 30 Dec 2026, 18:30; core PieceSizes.labelOnBlock). */
+  void paintBlockFace(Graphics2D g, Side s, BufferedImage pic, double x, double y, double w, double h, double dep) {
+    Color c = sideColor(s);
+    Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dep, y - dep); top.lineTo(x + w + dep, y - dep); top.lineTo(x + w, y); top.closePath();
+    Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
+    g.setColor(c.brighter()); g.fill(top); g.setColor(c.darker()); g.fill(side);
+    g.setColor(c); g.fill(new Rectangle2D.Double(x, y, w, h));
+    if (pic == null) return;
+    double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, UPM);
+    AffineTransform at = new AffineTransform(); at.translate(r[0], r[1]); at.scale(r[2] / pic.getWidth(), r[3] / pic.getHeight());
+    Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+    g.drawImage(pic, at, null);
+    if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
+  }
   /** The frame width (mm) of this side's unit stickers, so a Leader's frame matches (core PieceSizes.frameMm). */
   private final Map<Side, Double> frameMms = new EnumMap<>(Side.class);
   double frameMm(Side s) {
@@ -1731,11 +1767,13 @@ public final class BoardCanvas extends JComponent {
         base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
       double x = p.getX() - w / 2, y = p.getY() - h / 2;
       g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h));
-      if (!labels()) {   // the block's top and side, as the stickers draw them
-        double dep = w * 0.12; Color sc = new Color(0xf2f2ee), sd = new Color(0xd8d8d2);
-        Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dep, y - dep); top.lineTo(x + w + dep, y - dep); top.lineTo(x + w, y); top.closePath();
-        Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
-        g.setColor(sc); g.fill(top); g.setColor(sd); g.fill(side);
+      if (!labels()) {   // One block: a block in his army's colour, the portrait filling its face less 1 mm (core v0.198.0)
+        paintBlockFace(g, l.side, onBlockFaces.computeIfAbsent(im, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.wMm, k.hMm)), x, y, w, h, w * 0.12);
+        if (ViewOptions.on(Opt.LEADER_NAMES) && l.name != null && !l.name.isEmpty()) {
+          g.setFont(new Font("Serif", Font.BOLD | Font.ITALIC, attached ? 13 : 15)); g.setColor(new Color(0x2a1d0a));
+          drawCentred(g, I18n.piece(g(), l), p.getX(), y - w * 0.12 - 3, 3);
+        }
+        return;
       }
       AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im, l.side); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
       Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
