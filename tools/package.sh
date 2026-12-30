@@ -38,7 +38,7 @@ fi
 # nothing here draws from its tiles. images/ keeps only what Vassal itself shows: the module's icon (buildFile
 # aboutImage). Copied unchanged, never re-encoded.
 # GMT's printed setup maps (art-gmt gmt_sheet_<code>.jpg) stay out: the GMT view draws every scenario (ccmue.ui.SetupSheet)
-for f in $ROOT/art/*; do case "${f,,}" in */gmt_sheet_*) continue ;; *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/art/ ;; esac; done
+for f in $ROOT/art/*; do case "$(printf %s "$f" | tr "[:upper:]" "[:lower:]")" in */gmt_sheet_*) continue ;; *.wav|*.mp3|*.ogg|*.aif|*.aiff) cp "$f" $ROOT/build/vmod/sounds/ ;; *) cp "$f" $ROOT/build/vmod/art/ ;; esac; done
 mv $ROOT/build/vmod/art/ue_tile.png $ROOT/build/vmod/images/
 # no GMT rule book in the module (GMT's Fan Creation Policy; Mark, 12 Dec 2026): Help › Rules opens GMT's published copies
 find $ROOT/build/vmod -iname '*.pdf' -print -delete | sed 's|^|left out: |'
