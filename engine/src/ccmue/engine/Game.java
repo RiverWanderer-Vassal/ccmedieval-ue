@@ -249,6 +249,7 @@ public final class Game {
     o.add("FS_PAUSE");   // games from 0.0.6: the First Strike pause keeps hands hidden
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.98: the fewest free flags that save blocks (Mark's ruling; was AUTO_IGNORE from 0.0.69)
     o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
+    o.add(CARD_OR);      // games from 0.0.140: a card's printed "Or order one unit of your choice" may be taken at any time (Mark, 30 Dec 2026)
     o.add(ROYAL_ALONE);  // games from 0.0.119: no other leader in King Henry VI's hex (Mark, 30 Dec 2026)
     o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
     List<String> a = new ArrayList<>(); a.add("START"); a.addAll(o);
@@ -456,6 +457,10 @@ public final class Game {
    *  may share his hex, Lancastrian or Yorkist (Mark, 30 Dec 2026: "sauce for the goose"): not by moving, joining,
    *  evading, retreating or entering, nor with a unit he is attached to. A unit without a leader may enter. */
   public static final String ROYAL_ALONE = "ROYAL_ALONE";
+  /** Games from 0.0.140 (Mark, 30 Dec 2026: each card follows its own printed wording): a card that prints a plain
+   *  "Or order one unit of your choice" (the four Leadership cards, Fire and Close) offers it at any time; cards that print
+   *  "If you do not have any ..." offer it only when the side has none on the board; cards that print neither offer none. */
+  public static final String CARD_OR = "CARD_OR";
   public boolean royalBars(Piece p, Hex h) {
     if (h == null || h.equals(p.hex) || !option(ROYAL_ALONE)) return false;
     Piece k = royalAt(h);

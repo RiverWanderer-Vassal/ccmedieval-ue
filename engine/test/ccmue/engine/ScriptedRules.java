@@ -28,6 +28,7 @@ public final class ScriptedRules {
     campCaps();
     mountedCharge();
     tokens();
+    cardOr();
     bravery();
     scoutAndCryHavoc();
     gateStorm();
@@ -742,6 +743,54 @@ public final class ScriptedRules {
     order(g, m); endTurn(g);
     eq("no Inspired Leadership Action: a token gained at the end of the turn", 3, g.tokens(Side.BOTTOM));
   }
+
+  /** Mark, 30 Dec 2026 (CARD_OR, games from 0.0.140): each card follows its own printed wording. A plain "Or order one unit
+   *  of your choice" (the Leadership cards, Fire and Close) is offered at any time; "If you do not have any ..." only when the
+   *  side has none on the board; no printed alternative, none. Leadership: none with an Inspired Leadership Action, and the
+   *  token is still gained. */
+  static void cardOr() {
+    String[] army = { "option: CARD_OR", "unit: BOTTOM M 6,7", "leader: BOTTOM Bouzes 6,7", "unit: BOTTOM LB 1,7", "unit: TOP M 6,2" };
+    Game g = game(army);
+    Piece far = at(g, "1,7");
+    play(g, Card.LEADERSHIP_ANY);
+    act(g, "DECLINE");
+    yes("Leadership: the card's own \"or order one unit\" is offered with a leader in reach", g.decision().options.contains("ONE_UNIT"));
+    act(g, "SPEND|ONE_UNIT");
+    yes("after it, any one unit may be ordered", g.decision().pieces.contains(far.id) && g.decision().max == 1);
+    yes("not offered twice", !g.decision().options.contains("ONE_UNIT"));
+    order(g, far); endTurn(g);
+    eq("no Inspired Leadership Action: the token is still gained", 3, g.tokens(Side.BOTTOM));
+
+    g = game(army);
+    play(g, Card.LEADERSHIP_ANY);
+    act(g, "INSPIRE|" + g.decision().options.get(0));
+    yes("with an Inspired Leadership Action: no \"order one unit\"", g.decision() == null || g.decision().kind != Decision.Kind.ORDER || !g.decision().options.contains("ONE_UNIT"));
+
+    g = game(army);
+    play(g, Card.LEADERSHIP_ANY); act(g, "DECLINE");
+    order1(g, at(g, "6,7"));
+    yes("once a unit is ordered by the leader's command: no \"order one unit\"", !g.decision().options.contains("ONE_UNIT"));
+
+    g = game(Arrays.copyOfRange(army, 1, army.length));
+    play(g, Card.LEADERSHIP_ANY); act(g, "DECLINE");
+    yes("older games: Leadership with a leader in reach offers no \"order one unit\"", !g.decision().options.contains("ONE_UNIT"));
+
+    g = game(army);
+    play(g, Card.FIRE_AND_CLOSE);
+    yes("Fire and Close, with units with ranged weapons: its printed \"or order 1 unit\" is offered", g.phase() == Game.Phase.ORDER && g.decision().options.contains("ONE_UNIT"));
+    act(g, "SPEND|ONE_UNIT");
+    yes("Fire and Close as one unit: that unit has no Fire and Close way of fighting", Modes.mode(g, far) == Modes.Mode.NONE);
+
+    for (Card c : new Card[] { Card.DARKEN_THE_SKY, Card.ORDER_LIGHT, Card.ORDER_MEDIUM, Card.MOVE_FIRE_MOVE, Card.DOUBLE_TIME, Card.FOOT_ONSLAUGHT, Card.LINE_COMMAND, Card.ORDER_2_CENTER, Card.SCOUT, Card.COORDINATED_ATTACK }) {
+      g = game(army);
+      play(g, c);
+      yes(c + ": no \"order one unit\" while the side has the units it names (or the card prints none)", g.phase() != Game.Phase.ORDER || g.decision().kind != Decision.Kind.ORDER || !g.decision().options.contains("ONE_UNIT"));
+    }
+    g = game("option: CARD_OR", "unit: BOTTOM M 6,7", "unit: TOP M 6,2");
+    play(g, Card.ORDER_HEAVY);
+    yes("Order Heavy Troops with no heavy units: 1 unit of the player's choice", g.logMsgs().stream().anyMatch(x -> x.key.equals("log.oneUnitChoice")));
+  }
+  static void order1(Game g, Piece p) { g.apply(new Action(Action.Type.ORDER, "" + p.id)); }
 
   static void bravery() {
     Game g = game("unit: BOTTOM H 6,7", "unit: TOP M 6,6");

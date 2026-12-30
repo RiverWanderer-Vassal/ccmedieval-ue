@@ -1,5 +1,10 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.140 (30 Dec 2026) - Each command card follows its own printed wording
+- A card that prints a plain "Or order one unit of your choice" now offers it at any time, with the button "Order 1 unit of your choice": the four Leadership cards (Left, Center, Right and Any Section; the rule book leaves it off Any, the card prints it) and Fire and Close. With a Leadership card it means no Inspired Leadership Action, and the side still gains its token at the end of the turn. Before, they offered it only when the side had no leader in reach or no units with ranged weapons (Mark, 30 Dec 2026: "only if printed on the card as an option and fully compliant with the cards wording").
+- Cards that print "If you do not have any ..., order 1 unit of your choice" (Order Light, Medium and Heavy Troops, Mounted Charge, Double Time, Foot Onslaught, Darken the Sky, Move Fire Move, Leaders) offer it only when the side has none of those units on the whole battlefield, as before. Cards that print no such choice offer none.
+- Varrobot takes the card's own choice when the card's usual orders would do nothing worthwhile. New games only: games begun in earlier versions play on as they were.
+
 0.0.139 (30 Dec 2026) - Flat blocks spaced like the mounted file, no shadow in the flat views, how the game was won
 - In the flat blocks view each row back steps as a mounted file with its Leader does (a third of the block's face to the right, a little more back), so more of the blocks behind shows; foot two up and single files alike (Mark, 30 Dec 2026: "use the cavalry as the model and adjust the foot one accordingly").
 - The flat views cast no shadow under the blocks; the tilted 3D view keeps each block's shadow from its back right corner with the same spacing (Mark: "bottom row shows the spacing and shadow desired for 3d mod").
