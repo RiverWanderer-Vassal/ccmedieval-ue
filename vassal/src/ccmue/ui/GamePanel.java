@@ -180,6 +180,16 @@ public final class GamePanel extends JPanel {
     left = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, hand, right);
     left.setResizeWeight(0.0); left.setOneTouchExpandable(true); left.setContinuousLayout(true); left.setBorder(null); left.setDividerSize(9);
     left.setDividerLocation(HandBar.W);
+    // the hand column starts at core CardSizes.startHandWidth (9% of the window's height) and keeps a drag on this
+    // computer (core standard "Cards at Napoleonics' sizes", as CCN #155)
+    left.addComponentListener(new ComponentAdapter() {
+      boolean placed;
+      @Override public void componentResized(ComponentEvent e) { if (!placed && left.getHeight() >= 300) { placed = true; applyHandWidth(); } }
+    });
+    left.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, e -> {
+      int w = left.getDividerLocation();
+      if (!placingHand && hand.getParent() == left && w >= HandBar.W) handPrefs().putInt("w", w);
+    });
     right.addComponentListener(new ComponentAdapter() {   // first layout: the side panel at its natural width
       boolean placed;
       @Override public void componentResized(ComponentEvent e) { if (!placed && right.getWidth() > 400) { placed = true; right.setDividerLocation(right.getWidth() - right.getDividerSize() - EAST_W); } }
@@ -209,6 +219,18 @@ public final class GamePanel extends JPanel {
   });
   /** The game closed: its own windows go (their places kept). */
   public void closeWindows() { diceTray.close(); if (handDetached()) dockHand(); }
+
+  /** The hand column's width being set by the module, not dragged by the player (so it is not remembered). */
+  boolean placingHand;
+  static java.util.prefs.Preferences handPrefs() { return java.util.prefs.Preferences.userRoot().node("ccmue/handColumn"); }
+  /** The hand column at the width kept on this computer, else its start for the window's height (core CardSizes). */
+  void applyHandWidth() {
+    if (left == null) return;
+    int saved = handPrefs().getInt("w", 0);
+    int w = saved > 0 ? saved : left.getHeight() >= 300 ? ccue.ui.CardSizes.startHandWidth(left.getHeight()) : HandBar.W;
+    leftDivider = w;
+    if (hand.getParent() == left) { placingHand = true; left.setDividerLocation(w); placingHand = false; }
+  }
 
   // ------------------------------------------------------------------ the hand in its own window
   /** The split holding the hand column. */
@@ -1656,7 +1678,8 @@ public final class GamePanel extends JPanel {
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
       boolean fromBottom = s == (board.flipped ? Side.TOP : Side.BOTTOM);
-      k = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0)) : 1;
+      k = handDetached() && SwingUtilities.getWindowAncestor(this) == handWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0))
+          : ccue.ui.CardSizes.columnCardW(getWidth(), getHeight(), CW, CH, 2.3, 96) / (double) CW;   // docked: cards fill the column's width (core CardSizes, as CCN)
       off = k > 1 ? (getWidth() - W * k) / 2 : 0;
       if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
       int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
@@ -1822,7 +1845,7 @@ public final class GamePanel extends JPanel {
   /** The card table: the card in play, large, with the I Am Spartacus / Rally dice; the deck and the discards with counts. */
   final class CardTable extends JComponent {
     static final int H = 212;
-    final Rectangle play = new Rectangle(12, 24, 112, 164);
+    final Rectangle play = new Rectangle(12, 24, ccue.ui.CardSizes.IN_PLAY_W, ccue.ui.CardSizes.inPlayH(HandBar.CW, HandBar.CH));   // core CardSizes: Napoleonics' In Play card
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }

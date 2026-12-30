@@ -1,1 +1,2 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
+pieces.trueSize	# tilted blocks are true size (TrueSize), but the flat block and label views draw a lone block at 100 board units (about 41 mm on a 54 mm hex, 22 mm would be 53) and shrink long formations to fit (blockScale): halving the flat blocks needs Mark's OK
