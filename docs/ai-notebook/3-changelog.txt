@@ -2,6 +2,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval Ultimate Edition - change log
 
+0.0.125 (30 Dec 2026) - Scenario browser's middle column laid out as Napoleonics (core v0.186.0)
+- The scenario browser's middle column is laid out by the same core code as Napoleonics: the map takes all the height left, the tour buttons and Battle notes sit in a row at its foot (wrapping onto a second line in a narrow window) with the scenario's page at the row's right end, and no empty band is left under them.
+- During a tour of the battle, its step with Back, Next and Cancel sits in a row above the buttons, and the tour buttons step aside until it ends.
+- Greyed prompt buttons are easier to read: a stone face with a dark label (core v0.185.0).
+
 0.0.124 (30 Dec 2026) - Fixed buttons kept, true-size blocks, card sizes, Reset and Back, short Finish labels, unit right-click menu (core v0.184.0)
 - The scenario browser's map is as large as the column allows, the details keeping at least three lines below it (core v0.178.0, as Napoleonics).
 - The game-over window's line under the heading names armies as a sentence needs: "the Byzantine army", "the Crusaders".

@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - UE 0.0.124: module description and reuse guide
+# Commands & Colors: Medieval - UE 0.0.125: module description and reuse guide
 
-Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.184.0 (980100d)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.186.0 (f3e8f28)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - UE (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - UE for Vassal")
-- **Version:** 0.0.124; **library description:** Ultimate Edition - taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.184.0 (980100d))
+- **Version:** 0.0.125; **library description:** Ultimate Edition - taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.186.0 (f3e8f28))
 
 "Ultimate Edition - taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,22 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.124
+### What is new in 0.0.125
 
 ```
-0.0.124 (30 Dec 2026) - Fixed buttons kept, true-size blocks, card sizes, Reset and Back, short Finish labels, unit right-click menu (core v0.184.0)
-- The scenario browser's map is as large as the column allows, the details keeping at least three lines below it (core v0.178.0, as Napoleonics).
-- The game-over window's line under the heading names armies as a sentence needs: "the Byzantine army", "the Crusaders".
-- Prompt buttons are measured in every look they can take (green with a tick, red with the stop sign), so none grows during a run (core v0.178.1).
-- Cards at Napoleonics' sizes (core v0.179.0): the hand column starts at a share of the window's height and its cards fill its width; a width you drag it to is kept on this computer. The In Play card was already Napoleonics' size.
-- Reset and ◀ Back sit in the prompt strip while you order, move, battle or choose a card, as in Napoleonics; they go grey after dice, a card draw or the other side's answer. The "Un-order" buttons are gone; while ordering, clicking an ordered unit again still takes its order back.
-- The hand in its own window is titled with whose hand it is ("Byzantine hand") and has a border in that army's colour; the name box beside the cards has gone from that window.
-- Blocks at true size against the 54 mm hex (core TrueSize; Mark, 30 Dec 2026): foot 16 mm, mounted 21 mm, in every blocks view, flat and tilted. A bigger unit is arranged to fit its hex, never shrunk. Standards are sized from a mounted block.
-- Finish movement and Finish combat keep a plain label: red with the "!" while units can still act, green with the tick when none can; how many can still move or battle is in the button's hover (Mark, 30 Dec 2026). The prompts name the button you see ("then Finish movement"), never "Done".
-- Done ordering works as the Finish buttons: plain label, red with the "!" while units can still be ordered. Inspired action buttons drop "(1 token)" (every one costs a token); once the turn's token is spent they stay in place greyed, the hover saying why (Mark, 30 Dec 2026).
-- Tilted battlefield: an attached leader's standard beside a mounted unit (knights, cavalry) no longer takes a block's place on the ground: it is tucked in just in front of the unit's second block, a little of its medal over it, lower in the hex (Mark, 30 Dec 2026: "tuck the pennant in closer to the unit blocks it can overlap the second block a little"). Mounted blocks keep Napoleonics' cavalry spacing, now from core (core v0.181.0).
-- Double-click a unit to end ordering or movement: movement now ends whenever your side can still act, not only when that unit can; right-click one of your units for its actions (Exit, Mount, Dismount, Battle Bonus, Shower Shooting) as a menu (core v0.183.0).
-- Varrobot brings units onto the battlefield when it orders them from off it: reserves and the Jaffa scenarios' off-map box (006, JB04, JB05). Before, an ordered unit off the battlefield never came on, and a Jaffa game could stall with the Ayyubid army waiting in its box.
+0.0.125 (30 Dec 2026) - Scenario browser's middle column laid out as Napoleonics (core v0.186.0)
+- The scenario browser's middle column is laid out by the same core code as Napoleonics: the map takes all the height left, the tour buttons and Battle notes sit in a row at its foot (wrapping onto a second line in a narrow window) with the scenario's page at the row's right end, and no empty band is left under them.
+- During a tour of the battle, its step with Back, Next and Cancel sits in a row above the buttons, and the tour buttons step aside until it ends.
+- Greyed prompt buttons are easier to read: a stone face with a dark label (core v0.185.0).
 ```
 
 ### Materials in the module
