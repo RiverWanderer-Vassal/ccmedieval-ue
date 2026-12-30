@@ -303,10 +303,22 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
     newInstall = gm.getPrefs().getValue("ccmue.QUICK_SETUP") == null;
     quickSetup = ccue.vassal.QuickSetupLink.install("ccmue", PREFS_TAB, I18n::t);
-    ccue.vassal.VassalHooks.guard("Discord status", this::startDiscord);   // the player's Discord status (core UeDiscordStatus)
+    ccue.vassal.VassalHooks.guard("Discord status", this::startDiscord);
+    hoverStays();
     // display options in File > Preferences > CCM Ultimate Edition (persisted by VASSAL)
     java.util.Map<ViewOptions.Opt, VASSAL.configure.Configurer> optCfgs = new java.util.EnumMap<>(ViewOptions.Opt.class);
+    final String[] diceNames = { I18n.t("ui.diceAnim.TABLE"), I18n.t("ui.diceAnim.TRAY") };
     for (ViewOptions.Opt o : ViewOptions.Opt.values()) {
+      if (o == ViewOptions.Opt.DICE_ON_BOARD) {   // "Dice animation: To the table / To the dice tray", a choice (core standard "The same option, the same words")
+        Object old = gm.getPrefs().getStoredValue("ccmue.DICE_ON_BOARD");   // the old tick carries over once
+        VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccmue.DICE_ANIMATION", PREF_SUB_MARK + I18n.t("ui.diceAnim"), diceNames);
+        dc.setValue(diceNames["false".equals(String.valueOf(old)) ? 1 : 0]);
+        gm.getPrefs().addOption(PREFS_TAB, dc);
+        Runnable ap = () -> ViewOptions.setQuiet(o, diceNames[0].equals(dc.getValueString()));
+        ap.run(); dc.addPropertyChangeListener(e -> ap.run());
+        optCfgs.put(o, dc);
+        continue;
+      }
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.name(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
       gm.getPrefs().addOption(PREFS_TAB, cfg);
@@ -344,7 +356,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     measureGraphics();   // light graphics on a slow computer: a battlefield-like drawing timed a few seconds after opening
     ViewOptions.setSaver((o, v) -> {
-      gm.getPrefs().setValue("ccmue." + o.name(), v);
+      if (o == ViewOptions.Opt.DICE_ON_BOARD) gm.getPrefs().setValue("ccmue.DICE_ANIMATION", diceNames[v ? 0 : 1]);
+      else gm.getPrefs().setValue("ccmue." + o.name(), v);
       try { gm.getPrefs().save(); } catch (IOException ignored) { }
     });
     ccue.vassal.VassalHooks.guard("tours", () -> Tours.register(gm));
@@ -515,6 +528,25 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     ccmue.ui.GamePanel.copyDebug = BugReports::copyDebug;
     ccmue.ui.GamePanel.reportIssue = BugReports::reportManually;
     ccmue.ui.GamePanel.comment = () -> MapTools.comment(this);   // the map's speech bubble and More… (core CommentWindow)
+  }
+
+  /** Hover text stays up while the mouse is on the control (core standard "Hover text"): the shared ToolTipManager's
+   *  dismiss delay is raised as the mouse enters a control that has hover text, and put back as it leaves. */
+  static int dismissWas = -1;
+  static void hoverStays() {
+    try {
+      java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(ev -> {
+        if (!(ev instanceof java.awt.event.MouseEvent) || !(ev.getSource() instanceof JComponent)) return;
+        javax.swing.ToolTipManager tm = javax.swing.ToolTipManager.sharedInstance();
+        int id = ev.getID();
+        if (id == java.awt.event.MouseEvent.MOUSE_ENTERED && ((JComponent) ev.getSource()).getToolTipText() != null) {
+          if (dismissWas < 0) dismissWas = tm.getDismissDelay();
+          tm.setDismissDelay(600_000);
+        } else if (id == java.awt.event.MouseEvent.MOUSE_EXITED && dismissWas >= 0) {
+          tm.setDismissDelay(dismissWas); dismissWas = -1;
+        }
+      }, java.awt.AWTEvent.MOUSE_EVENT_MASK);
+    } catch (SecurityException | java.awt.HeadlessException e) { /* no hover text to keep */ }
   }
 
   /** VASSAL's "Mute module sounds" and the module's own "Sound effects" setting are kept in step both ways. */
@@ -830,6 +862,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     setupHook.startNew(code, options);
   }
   @Override public boolean tourWanted() { return !Edition.GUEST && scenarioName != null && Tours.wanted(scenarioName); }
+  @Override public void setToursOff(boolean off) { Tours.setOff(off); }
   /** "Start game" on the set-out battlefield or at the end of the tour. */
   @Override public void startGame() {
     if (setupHook == null) { panelFlash(I18n.t("ui.guest.cannotStart")); return; }

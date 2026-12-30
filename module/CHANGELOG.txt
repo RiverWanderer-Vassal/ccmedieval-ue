@@ -1,8 +1,14 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
-Next build - Battlefield Action buttons only when they apply
+0.0.120 (30 Dec 2026) - Battle Bonus only when it applies; one window at a time at first launch; core Help and Tools
 - Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.
 - First launch opens one window at a time (core FirstRun): Quick setup, then Start here once it is closed. Start here ends in the battle: picking a starter starts it at once, a side at random against Varrobot. Starters follow core's rule (playable against the computer, never a tournament round, boxes you own; the most even first). Quick setup no longer speaks of lessons Medieval does not have. Core v0.167.0.
+- Help no longer lists commandsandcolors.net and BoardGameGeek twice: both are under Help › Community.
+- Dice animation is now a choice, as in every UE module: To the table or To the dice tray (Settings and the Display options), under Show the dice.
+- Each tour card has a tick, Don't show these in future games; the scenario tour setting gains "Never". Tours stay on for everyone until then.
+- Hover text stays up while the mouse is on the control.
+- Player Aids: the reference card's tab reads "(Community)".
+- Standards still to catch up: 10 (standards-owed.txt).
 - Help and Tools are now built by core, the same in every UE module: Help in the standard order (Rules, Scenario Page, Ask AI, Player Aids, Battle notes, Community, Submit, Report an issue, Privacy), About where the system puts it; Tools after Vassal's own entries, with the ones the module does not use hidden. Nothing is added or taken away.
 
 0.0.119 (30 Dec 2026) - A smoother first battle; solo with CDG Solo and Power of Three

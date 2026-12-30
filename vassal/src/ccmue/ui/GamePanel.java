@@ -324,6 +324,17 @@ public final class GamePanel extends JPanel {
         // a sub-option directly under its parent with the branch mark, greyed while the parent is off (core standard of
         // 14 Dec 2026); a heavy option greyed while light graphics has it off, its saved choice shown (core v0.97.0)
         boolean sub = ViewOptions.PARENT.containsKey(o), light = ViewOptions.heavyOff(o);
+        if (o == ViewOptions.Opt.DICE_ON_BOARD) {   // Dice animation: To the table / To the dice tray, a choice under Show the dice (core standard "The same option, the same words")
+          JMenuItem head = new JMenuItem("    " + ViewOptions.SUB_MARK + I18n.t("ui.diceAnim")); head.setEnabled(false); opts.add(head);
+          ButtonGroup bg = new ButtonGroup();
+          for (boolean table : new boolean[] { true, false }) {
+            JRadioButtonMenuItem ri = new JRadioButtonMenuItem("        " + I18n.t(table ? "ui.diceAnim.TABLE" : "ui.diceAnim.TRAY"), ViewOptions.raw(o) == table);
+            ri.setEnabled(ViewOptions.parentOn(o) && !(table && light));
+            if (table && light) ri.setToolTipText(ViewOptions.lightTip());
+            ri.addActionListener(ev -> ViewOptions.set(o, table)); bg.add(ri); opts.add(ri);
+          }
+          continue;
+        }
         JCheckBoxMenuItem it = new JCheckBoxMenuItem((sub ? "    " + ViewOptions.SUB_MARK : "") + o.text(), ViewOptions.raw(o));
         it.setEnabled(ViewOptions.parentOn(o) && !light);
         if (light) it.setToolTipText(ViewOptions.lightTip());
@@ -924,6 +935,9 @@ public final class GamePanel extends JPanel {
       if (tourStep < n - 1) button(I18n.t("ui.panel.tourNext"), () -> { if (!tourBeats.nextBeat()) { tourStep++; refresh(); } }, ccue.ui.PromptKit.Role.GO);
       boolean notStarted = g.historySize() == 0;   // before the game: "Start game" on every page; during a game: back to it
       button(I18n.t(notStarted ? "ui.panel.startGame" : "ui.panel.tourEnd"), () -> { tourStep = -1; if (notStarted) c.startGame(); refresh(); }, tourStep == n - 1 || notStarted ? ccue.ui.PromptKit.Role.GO : ccue.ui.PromptKit.Role.DECLINE);
+      { JCheckBox off = new JCheckBox(I18n.t("ui.tour.offFuture"), !c.tourWanted());   // tours on for everyone, off in one click (core standard)
+        off.setToolTipText(I18n.t("ui.tour.offFutureTip")); off.setOpaque(false); off.setForeground(promptText.getForeground());
+        off.addActionListener(e -> c.setToursOff(off.isSelected())); promptButtons.add(off); }
       donePrompt(); refreshTourText(); return;
     }
     tourBeats.stop();

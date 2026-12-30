@@ -38,6 +38,8 @@ public interface Controller {
   default void startGame() { }
   /** Whether the scenario tour should be shown before this game starts (the tour setting). */
   default boolean tourWanted() { return true; }
+  /** The tour card's "Don't show these in future games" (core standards, "Tours on for everyone, off in one click"). */
+  default void setToursOff(boolean off) { }
   /** True when the local player controls both sides. */
   default boolean isHotSeat() { return true; }
   /** A person on the other side is at this table online (hand corrections then ask them in a competitive game). */

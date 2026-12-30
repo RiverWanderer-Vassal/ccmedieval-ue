@@ -14,7 +14,7 @@ import java.util.*;
  */
 final class Tours {
   private Tours() {}
-  static final String[] MODES = { "ALWAYS", "FIRST", "MONTH" };
+  static final String[] MODES = { "ALWAYS", "FIRST", "MONTH", "OFF" };   // OFF: the tour card's "Don't show these in future games" (core standards)
   static final long MONTH = 30L * 24 * 3600 * 1000;
   private static StringEnumConfigurer mode;
   private static StringConfigurer played;
@@ -46,8 +46,15 @@ final class Tours {
     switch (modeKey()) {
       case "ALWAYS": return true;
       case "FIRST": return last == null;
+      case "OFF": return false;
       default: return last == null || System.currentTimeMillis() - last > MONTH;
     }
+  }
+  /** The tour card's tick: off for future games, or back to the usual (not played in the last month). */
+  static void setOff(boolean off) {
+    if (mode == null) return;
+    mode.setValue(I18n.t("ui.tour.mode." + (off ? "OFF" : "MONTH")));
+    try { GameModule.getGameModule().getPrefs().save(); } catch (Exception ignored) { }
   }
   /** A game of this scenario starts now. */
   static void played(String scen) {
