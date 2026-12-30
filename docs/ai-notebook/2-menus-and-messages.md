@@ -2396,6 +2396,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hover over objectives: what each is worth and who holds it [ui.opt.HOVER_OBJECTIVES]
 - Summary only: army, unit type and strength [ui.opt.HOVER_SUMMARY]
 - Leaders on full-size blocks [ui.opt.LEADER_BLOCKS]
+- Leaders as a standard (pennant) [ui.opt.LEADER_STANDARD]
 - Leader names [ui.opt.LEADER_NAMES]
 - Show the other player's pointer flashes when stepping through a log [ui.opt.LOG_POINTERS]
 - Animate moves hex by hex [ui.opt.MOVE_ANIM]
