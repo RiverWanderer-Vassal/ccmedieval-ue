@@ -13,4 +13,3 @@ launch.fit
 tooltip.stays
 diceAnim.words
 handLayout.words
-menus.core
