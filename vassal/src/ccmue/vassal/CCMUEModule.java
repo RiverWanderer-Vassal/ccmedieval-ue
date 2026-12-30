@@ -134,7 +134,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   static final String ROSTER_TOP = "Top", ROSTER_BOTTOM = "Bottom";
 
-  private static CCMUEModule instance;
+  static CCMUEModule instance;
   /** The scenario's code (the key saves and logs carry). */
   String scenarioName;
   Game game;
@@ -943,7 +943,35 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   void show(String card) { ccue.ui.ChatPlace.offBoard = !"game".equals(card);   // no chat off the battlefield: Window › Chat greyed, F4 idle (core v0.158.0)
     if (PreGameBar.toolbar == null) PreGameBar.toolbar = GameModule.getGameModule().getToolBar();
     PreGameBar.card(card);   // no toolbar, no Vassal buttons and no chat off the battlefield (core standards, "Pre-game bar")
-    SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint(); }
+    SwingUtilities.invokeLater(ccue.vassal.UeDiscordStatus::changed); ((CardLayout) holder.getLayout()).show(holder, card); holder.revalidate(); holder.repaint();
+    shownCard = card; SwingUtilities.invokeLater(() -> fitWindow(card)); }
+  /**
+   * The window fits the page it shows (core standards "The window fits the page at launch", as CCN): the Start Screen
+   * and the browser get the room they ask for, no more than the screen's usable area, the window centred on its screen.
+   * At launch this is the size, whatever size the window had last time; later the window only grows to fit a page (it
+   * never shrinks what the player made bigger). The battlefield asks for the whole screen (maximised once).
+   */
+  void fitWindow(String card) {
+    if (!ScreenLayoutsCcm.started || GraphicsEnvironment.isHeadless()) return;   // ScreenLayoutsCcm calls again once the kept layouts are back
+    if ("game".equals(card)) { maximiseOnce(); return; }
+    JFrame w = GameModule.getGameModule().getPlayerWindow();
+    if (w == null || !w.isShowing() || (w.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0 && launchFitted) return;
+    Component page = null;
+    for (Component c : holder.getComponents()) if (c.isVisible()) page = c;
+    if (page == null || holder.getWidth() <= 0) return;
+    Dimension want = page.getPreferredSize(), now = w.getSize();
+    int ww = now.width - holder.getWidth() + want.width, wh = now.height - holder.getHeight() + want.height;
+    GraphicsConfiguration gc = w.getGraphicsConfiguration();
+    Rectangle scr = gc.getBounds(); Insets si = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+    Rectangle use = new Rectangle(scr.x + si.left, scr.y + si.top, scr.width - si.left - si.right, scr.height - si.top - si.bottom);
+    ww = Math.min(ww, use.width); wh = Math.min(wh, use.height);
+    if (launchFitted) { ww = Math.max(ww, now.width); wh = Math.max(wh, now.height); if (ww == now.width && wh == now.height) return; }
+    launchFitted = true;
+    if ((w.getExtendedState() & Frame.MAXIMIZED_BOTH) != 0) w.setExtendedState(Frame.NORMAL);
+    w.setBounds(use.x + (use.width - ww) / 2, use.y + (use.height - wh) / 2, ww, wh);
+    w.validate();
+  }
+  boolean launchFitted; volatile String shownCard;
 
   ScenarioBrowser browser;
   static { ScenarioBrowser.hiddenHandsOffered = HiddenPlay.OFFERED; }   // hidden hands: built in, offered once switched on
@@ -1007,8 +1035,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     b.setPreferredSize(new Dimension(960, 640));
     startCard.add(b, gc);
     holder.add(startCard, "start");
-    show("start");
-    maximiseOnce();
+    show("start");   // the window fits the browser (fitWindow), no longer maximised
   }
   void maximiseOnce() {
     if (windowSized) return;
