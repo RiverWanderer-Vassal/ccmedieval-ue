@@ -920,7 +920,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## setup.share
 
 - What may the module send? [setup.share.head]
-- With online dice, every roll is made online and recorded with the game. Voice recording for feedback is asked in each test game. [setup.share.note]
+- With online dice, every roll is made online and recorded with the game. [setup.share.note]
 - Game results [setup.share.results]
 - The scenario, sides and score of each finished game, for the ladder and statistics. [setup.share.results.text]
 - Put my commandsandcolors.net name on my results [setup.share.resultsName]
@@ -2797,6 +2797,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - The pairings for this round are not out yet. [ui.tourn.notPaired]
 - Organiser: {0} [ui.tourn.organiser]
 - Pairings: [ui.tourn.pairings]
+- Your sign-up is in. Your games are offered here once the organiser publishes the players and pairings; meanwhile you can play the battles for practice. [ui.tourn.pendingPanel]
 - Placeholder pairings: [ui.tourn.placeholder]
 - (placeholder) [ui.tourn.placeholderTag]
 - Register… [ui.tourn.register]
@@ -2817,6 +2818,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Your commandsandcolors.net name {0} is not in this tournament's players. [ui.tourn.whoNotListedCcnet]
 - Your commandsandcolors.net name {0} is not in this tournament's players yet. Sign up on its page and put your code {1} in your post. [ui.tourn.whoNotListedCcnetCode]
 - Your Discord name {0} is not in this tournament's players. [ui.tourn.whoNotListedDiscord]
+- Sign-up found: your post as {0} has your code ✓ Pending until the organiser publishes the players and pairings; your games then appear here. [ui.tourn.whoPending]
+- You registered as {0} ✓ Pending until the organiser publishes the players and pairings; your games then appear here. [ui.tourn.whoPendingDiscord]
 - You play as {0} (your commandsandcolors.net name). [ui.tourn.whoPlayerCcnet]
 - You play as {0} (your Discord sign-in). [ui.tourn.whoPlayerDiscord]
 - You play as {0} (not yet confirmed by the Tournament Director). [ui.tourn.whoPlayerUnconfirmed]
