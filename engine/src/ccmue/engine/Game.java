@@ -220,6 +220,8 @@ public final class Game {
   int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
   /** May this side spend an Inspired Action token now? */
   public boolean canSpend(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) < tokenBudget(s) && (solo == null || solo.tokenAllowed(this, s)); }   // CDG solo (Medieval): the inactive side only after a !!
+  /** Battle Bonus ("BB") or Shower Shooting ("SHOWER") can add dice to a battle now (for the unit given, if any): Combat.bonusApplies. */
+  public boolean bonusApplies(Side s, String bonus, Integer only) { return Combat.bonusApplies(this, s, bonus, only); }
   public boolean canBattlefield(Side s, Inspired.Battlefield b) { return canSpend(s) && sheet(s).has(b) && Inspired.BATTLEFIELD_DONE.contains(b) && !(b == Inspired.Battlefield.LIGHT_CAVALRY_SWARM && scenario.option("NO_SWARM", s)); }   // JB06: no swarm
   void spend(Side s, Object what) {
     need(canSpend(s), "err.noToken");

@@ -1047,8 +1047,10 @@ public final class GamePanel extends JPanel {
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
         endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty());
         // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
-        if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
-        if (g.canBattlefield(d.side, Inspired.Battlefield.SHOWER_SHOOTING)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
+        { Integer sel = board.selected;   // a chosen bonus that no longer fits (another unit picked, the target gone) is dropped; no token is spent until a battle is declared
+          if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
+        if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
+        if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));

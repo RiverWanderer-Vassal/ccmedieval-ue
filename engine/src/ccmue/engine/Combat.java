@@ -221,6 +221,28 @@ final class Combat {
 
   // =============================================================== declaring a battle
 
+  /** Whether Battle Bonus ("BB", Close Combat only) or Shower Shooting ("SHOWER", ranged, not artillery) can add dice to
+   *  a battle now: some unit of the side that may still battle (the one given, if any) has a target it fits (Mark,
+   *  30 Dec 2026: "melee only, surely? So don't show the button if it doesn't apply"). */
+  static boolean bonusApplies(Game g, Side s, String bonus, Integer only) {
+    Decision d = g.decision;
+    if (d == null || d.kind != Decision.Kind.COMBAT || d.side != s) return false;
+    if ("BB".equals(bonus) && !g.canBattlefield(s, Inspired.Battlefield.BATTLE_BONUS)) return false;
+    if ("SHOWER".equals(bonus) && !g.canBattlefield(s, Inspired.Battlefield.SHOWER_SHOOTING)) return false;
+    for (int id : d.pieces) {
+      if (only != null && only != id) continue;
+      Piece a = g.piece(id);
+      if (a == null || a.gone || a.hex == null || a.isLeader()) continue;
+      if ("SHOWER".equals(bonus) && a.kind == Kind.ART) continue;
+      for (Hex t : targets(g, a)) {
+        if (t.equals(a.hex)) continue;
+        boolean ranged = Board.distance(a.hex, t) > 1;
+        if ("BB".equals(bonus) ? !ranged : ranged) return true;
+      }
+    }
+    return false;
+  }
+
   /** Declare a battle. Extra words: "BB" spends a token for Battle Bonus (Close Combat), "SHOWER" for Shower Shooting (ranged). */
   static void declare(Game g, Piece a, Hex t, List<String> extra) {
     g.need(a.side == g.active && !a.isLeader(), "err.notYours");
