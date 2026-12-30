@@ -5,6 +5,8 @@ Next build
 - The game-over window's line under the heading names armies as a sentence needs: "the Byzantine army", "the Crusaders".
 - Prompt buttons are measured in every look they can take (green with a tick, red with the stop sign), so none grows during a run (core v0.178.1).
 - Cards at Napoleonics' sizes (core v0.179.0): the hand column starts at a share of the window's height and its cards fill its width; a width you drag it to is kept on this computer. The In Play card was already Napoleonics' size.
+- Reset and ◀ Back sit in the prompt strip while you order, move, battle or choose a card, as in Napoleonics; they go grey after dice, a card draw or the other side's answer. The "Un-order" buttons are gone; while ordering, clicking an ordered unit again still takes its order back.
+- The hand in its own window is titled with whose hand it is ("Byzantine hand") and has a border in that army's colour; the name box beside the cards has gone from that window.
 
 0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
 - Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),

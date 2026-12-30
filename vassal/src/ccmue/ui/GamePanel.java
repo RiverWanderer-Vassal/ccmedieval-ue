@@ -1296,7 +1296,12 @@ public final class GamePanel extends JPanel {
    *  and Reset"; Mark, 30 Dec 2026: "the unorder buttons are not helpful. Look for the Back / Reset button approach used
    *  by CCN. Make it core", then "back-reset. approved."). The Un-order buttons are gone: a second click on an ordered
    *  unit still takes its order back. */
-  void backReset() { ccue.ui.BackReset.add(backHost, I18n::t, (s, r) -> button(s, r, ccue.ui.PromptKit.Role.DECLINE), this::refresh); }
+  void backReset() {
+    JButton[] rb = ccue.ui.BackReset.add(backHost, I18n::t, (s, r) -> button(s, r, ccue.ui.PromptKit.Role.DECLINE), this::refresh);
+    // the strip is laid out from the right, the first button added nearest the edge: Back goes in before Reset so they
+    // read "Reset  ◀ Back  <the way on>", as Napoleonics and the approved picture
+    promptButtons.remove(rb[0]); promptButtons.add(rb[0]);
+  }
   final ccue.ui.BackReset.Host backHost = new ccue.ui.BackReset.Host() {
     public int size() { Game g = c.game(); return g == null ? 0 : g.historySize(); }
     public Object stepKey(int i) { return GamePanel.stepKey(c.game(), i); }
