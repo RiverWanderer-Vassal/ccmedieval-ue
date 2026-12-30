@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.135: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.136: module description and reuse guide
 
 Generated from the source at packaging (30 Dec 2026, cc-ue-core v0.199.3 (f760121)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.135; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.136; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.3 (f760121))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,13 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.135
+### What is new in 0.0.136
 
 ```
-0.0.135 (30 Dec 2026) - Leader blocks in the tilted view too, a mounted file's Leader showing, smaller name plates (core v0.199.3)
-- The tilted blocks view shows each Leader on his own block, standing with his unit (behind the two files of foot, at the back of a mounted file), unless the standard is chosen in Settings (Mark, 30 Dec 2026, 19:39).
-- A mounted file of two to four with its Leader stands in Napoleonics' echelon, flat and tilted: the Leader a row back at the left, the front blocks passing across his lower half, so his head and upper body always show.
-- Leader name plates stay at their real size and inside the Leader's own hex, smaller where they must be, so they never reach another hex's pieces (Mark, 30 Dec 2026, 19:56: "those leader label are too big").
+0.0.136 (30 Dec 2026) - Plain blocks in the flat blocks view, Leader portraits filling their block (core v0.199.3)
+- The flat blocks view draws each block plain in its colour with its label 1 mm inside the face, like the Leader's block and the One block view, instead of the classic art's block with its own frame (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look").
+- A Leader's portrait fills his block less 1 mm, without the classic art's top band (Mark: "label should be scaled to block and with no outline border of its own"), in every block view.
 ```
 
 ### Materials in the module
