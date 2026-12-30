@@ -44,6 +44,7 @@ final class EndOfGame implements GameOver.Host {
   /** After each refresh: the game has just ended here (not loaded finished, not a log stepped through). */
   void afterRefresh() {
     Game g = m.game;
+    if (g != null && g.phase() != Game.Phase.OVER && g.historySize() > 0 && !m.replayingLog()) over.matchBegins();
     if (g == null || g.phase() != Game.Phase.OVER || !acted || m.replayingLog()) return;
     if (over.gameEnded(key(g))) battleLog();
   }
@@ -150,6 +151,7 @@ final class EndOfGame implements GameOver.Host {
     Game g = m.game; if (g == null || m.scenarioName == null) return;
     if (Edition.GUEST) { m.panelFlash(I18n.t("ui.guest.cannotStart")); return; }
     if (swap && m.opponentPresent()) { m.panelFlash(I18n.t("ui.flow.swapOnline")); return; }   // online: the players change seats themselves first
+    if (asMatch) over.matchTag();   // the starter's tie-breaks, for both players (Mark, 30 Dec 2026)
     Set<String> o = new TreeSet<>();
     for (String x : g.options()) if (!x.startsWith("DICE:") && !x.startsWith(MatchScore.OPTION) && !x.equals(ccmue.engine.HiddenHands.OPTION)) o.add(x);
     ccue.seat.SeatPlayers.Choice ai = ccue.seat.SeatPlayers.choice(g.options());
@@ -159,7 +161,7 @@ final class EndOfGame implements GameOver.Host {
     }
     if (asMatch) {
       o.removeIf(x -> x.startsWith(MatchScore.OPTION));
-      o.add(GameOver.nextMatchOption(g.options(), Integer.toHexString(g.encodedHistory().get(0).hashCode() & 0x7fffffff), GameFigures.of(g)));
+      o.add(over.nextMatchOption(Integer.toHexString(g.encodedHistory().get(0).hashCode() & 0x7fffffff), GameFigures.of(g)));
     }
     if (g.diceGame() != null) o.add("SECURE_DICE");   // the new game gets its own dice from the service, as this one did
     Side mine = m.mySide();
