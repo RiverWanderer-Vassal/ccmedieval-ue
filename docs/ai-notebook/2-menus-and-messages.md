@@ -839,6 +839,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - Which of these boxes do you own? [setup.boxes.head]
 - Kept on this computer only. Change it any time with Quick setup… on the Start Screen. [setup.boxes.note]
+- Kept on this computer only. Change it any time with Quick setup… on the Start Screen. [setup.boxes.noteNoLessons]
 - Save [setup.boxes.save]
 - One new question [setup.boxes.step]
 - GMT Games asks that at least one player in each game owns the boxes the battle uses. Battles against the computer, and battles you play on your own, are open when you own their boxes. Playing a person, either player's copy is enough. [setup.boxes.text]
@@ -852,6 +853,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Straight to the scenarios. [setup.experience.BOARD_GAME.text]
 - New to it [setup.experience.NEW]
 - The Start Screen offers Start here first: the rule book, the Player Aids, then a small battle against the computer with a hint for each step. [setup.experience.NEW.text]
+- The Start Screen offers Start here: a first battle against the computer, with a hint for each step. [setup.experience.NEW.textNoLessons]
 - I've played on Vassal and prefer {0} [setup.experience.RULES_FREE]
 - Played both? Choose the one you like playing. The next pages start at the most hands-on level, with unit labels where the game has them. [setup.experience.RULES_FREE.text]
 - I've played it on Vassal [setup.experience.VASSAL]
@@ -1234,7 +1236,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.aids
 
-- Reference card (community) [ui.aids.card]
+- Reference card (Community) [ui.aids.card]
 - Crusades units [ui.aids.exp1]
 - Expansion 2 [ui.aids.exp2]
 - Expansion 4 [ui.aids.exp4]
@@ -1264,6 +1266,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Double-click [ui.dblclick]
 - Double-click a piece: end this phase and act with it in the next. [ui.dblclickTip]
 - {0|one:# die|other:# dice} [ui.dice]
+- Dice animation [ui.diceAnim]
 - Pieces [ui.pieces]
 - Leader [ui.reinforceLeader]
 
@@ -1628,6 +1631,11 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Dice record [ui.dice.title]
 - Used by an action that was undone; the redo was rolled again [ui.dice.undone]
 - Used by actions that were undone; the redo was rolled again [ui.dice.undoneMany]
+
+## ui.diceAnim
+
+- To the table [ui.diceAnim.TABLE]
+- To the dice tray [ui.diceAnim.TRAY]
 
 ## ui.diceTray
 
@@ -2806,7 +2814,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Always [ui.tour.mode.ALWAYS]
 - The first time I play the scenario [ui.tour.mode.FIRST]
 - If I have not played the scenario in the last month [ui.tour.mode.MONTH]
+- Never (turned off from a tour) [ui.tour.mode.OFF]
 - No special rules: the standard rules apply. [ui.tour.noRules]
+- Don't show these in future games [ui.tour.offFuture]
+- Turn them back on in Preferences [ui.tour.offFutureTip]
 - {0}. {1} moves first; the first side to gain {2} Victory Banners wins. [ui.tour.overview]
 - Special rule {0}: {1} [ui.tour.rule]
 - {0}: {1|one:# unit|other:# units} and {2|one:# leader|other:# leaders}; {3|one:# Command card|other:# Command cards} in hand. [ui.tour.side]
