@@ -1,6 +1,7 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
 Next build
+- Varrobot brings units onto the battlefield when it orders them from off it: reserves and the Jaffa scenarios' off-map box (006, JB04, JB05). Before, an ordered unit off the battlefield never came on, and a Jaffa game could stall with the Ayyubid army waiting in its box.
 - Each move's time is kept in the game's saves and logs, so a replayed game knows when it was played.
 
 0.0.122 (30 Dec 2026) - fixed buttons, the prompt strip on top, Settings in four tabs (core v0.173.0)
