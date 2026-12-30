@@ -1164,7 +1164,17 @@ public final class BoardCanvas extends JComponent {
   static boolean multi() { return ViewOptions.pieces() == ViewOptions.Pieces.BLOCKS; }
   static boolean labels() { return ViewOptions.pieces() == ViewOptions.Pieces.LABELS; }
   /** The width (board units) a full-size Leader block is drawn at: a unit's block in the style shown. */
-  static double fullBlockW() { return multi() ? MULTI_BLOCK : labels() ? R * 1.05 : 100; }
+  static double fullBlockW() { return labels() ? R * 1.05 : LEADER_MM * UPM / FACE_SHARE; }
+  /** True size (core TrueSize; Mark, 30 Dec 2026, "Make blocks true size in all four games?": "Yes, all three games"):
+   *  every block at its printed face against the 54 mm GMT hex, the same whatever the unit's size, a bigger unit arranged
+   *  to fit the hex, never shrunk. Medieval's blocks (commandsandcolors.net box contents): foot 16 mm, mounted 21 mm,
+   *  Leader 21 x 26 mm. */
+  static final double FOOT_MM = 16, MOUNTED_MM = 21, LEADER_MM = 21;
+  static final double UPM = ccue.ui.TrueSize.unitsPerMm(R, ccue.ui.TrueSize.GMT_HEX_MM);
+  /** The block's face in its sticker picture: 88 of 100 px, the rest its top and side as the classic art draws them. */
+  static final double FACE_SHARE = 0.88;
+  /** A unit's block face across, mm. */
+  static double faceMm(Piece u) { return u.isLeader() ? LEADER_MM : u.kind == null || u.kind.foot ? FOOT_MM : MOUNTED_MM; }
   /** A Leader block's scale: full size (Opt.LEADER_BLOCKS) or the 2.2 module's smaller block. */
   static double leaderScale(BufferedImage im, boolean attached) {
     if (ViewOptions.on(Opt.LEADER_BLOCKS) && labels()) return fullBlockW() * (attached ? 0.92 : 1.0) / (im == null ? 57 : im.getWidth());
@@ -1176,17 +1186,15 @@ public final class BoardCanvas extends JComponent {
   /** The size (board units) a unit's blocks are drawn at: the art's own proportions, smaller if the formation would
    *  not fit the hex. */
   static double blockScale(Piece u, BufferedImage im) {
-    if (multi()) return MULTI_BLOCK / im.getWidth();
-    int n = shownBlocks(u); boolean two = twoUp(u);
-    int deep = two ? (n + 1) / 2 : n;
-    double across = two ? 1 + TWO_UP_GAP : 1;
-    double w = im.getWidth() * (across + (deep - 1) * FILE_DX), max = R * 1.70;
-    return Math.min(1.0, max / w);   // the art at its own size: the board's hexes are the 2.2.0 module's (130 wide)
+    return ccue.ui.TrueSize.scale(faceMm(u), im.getWidth() * FACE_SHARE, UPM, 1.0);   // true size, never shrunk to fit
   }
   /** Block centres (board units, from the hex centre), back block first. */
   static double[][] formation(Piece u, double bw, double bh) {
     int n = shownBlocks(u);
-    if (multi()) { double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R, FORM[n][i][1] * R }; return f; }
+    if (multi()) {   // CCN's formations, opened out for a block larger than the one they were drawn for (mounted)
+      double k = Math.max(1, bw / MULTI_BLOCK);
+      double[][] f = new double[n][]; for (int i = 0; i < n; i++) f[i] = new double[] { FORM[n][i][0] * R * k, FORM[n][i][1] * R * k }; return f;
+    }
     double dx = bw * FILE_DX, dy = bh * FILE_DY;
     if (twoUp(u)) {
       int deep = (n + 1) / 2; double gap = bw * TWO_UP_GAP;
@@ -1422,7 +1430,7 @@ public final class BoardCanvas extends JComponent {
     ccue.ui.StandingBlocks.Spec s = new ccue.ui.StandingBlocks.Spec();
     s.hexR = R; s.unitsPerMm = 2 * R * Math.cos(Math.PI / 6) / 54;
     s.pxPerMm = (STAND_PX - STAND_PAD) / BLOCK_FACE_MM; s.depthMm = 8; s.depthX = STAND_PAD; s.depthY = STAND_PAD;
-    s.clear = 0; s.padW = STAND_PAD; s.padH = STAND_PAD; s.leaderMm = 22;
+    s.clear = 0; s.padW = STAND_PAD; s.padH = STAND_PAD; s.leaderMm = 21;
     return s;
   }
   private static final Map<BufferedImage, BufferedImage> STAND_ART = Collections.synchronizedMap(new WeakHashMap<>());
@@ -1443,10 +1451,10 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = standArt(im0);
     int n = multi() ? Math.max(1, Math.min(u.blocks, 6)) : 1;
     boolean foot = u.kind == null || u.kind.foot;
-    double w = BLOCK_FACE_MM;
+    double w = faceMm(u);   // true size: foot 16 mm, mounted 21 mm
     Piece ld = standLeader; BufferedImage ldArt = ld == null ? null : art(ld);
     double[][] ground = STANDING.ground(n, foot && n > 1, w, ld != null, foot ? 0 : 2, foot ? 1 : 4);
-    double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm;
+    double sc0 = STANDING.spec.unitsPerMm / STANDING.spec.pxPerMm * w / BLOCK_FACE_MM;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.28), R * 1.5, R * 0.5, d);
     int nb = ld != null ? ground.length - 1 : ground.length;
     double[] medal = null; double dia = 0;
@@ -1458,7 +1466,7 @@ public final class BoardCanvas extends JComponent {
       double[] st = STANDING.standOn(tilt, uprightAt, p, ground[ground.length - 1], im, sc0);
       double s = st[2], fx = st[0] - im.getWidth() * s / 2 + (STAND_PX - STAND_PAD) * s / 2, fy = st[1] + im.getHeight() * s / 2;
       boolean beside = STANDING.leaderBeside(ground, nb, w);
-      dia = ccue.ui.LeaderMark.medal(w * STANDING.spec.unitsPerMm * s / sc0, true);
+      dia = ccue.ui.LeaderMark.medal(MOUNTED_MM * STANDING.spec.unitsPerMm * s / sc0, true);   // the standard as in the flat views (standardDia)
       medal = ccue.ui.LeaderMark.stand(fx, fy, dia, beside ? Double.NaN : top);
       if (ldArt != null) paintLeaderBadge(g, ld, ldArt, new Point2D.Double(medal[0], medal[1]), dia, medal[2]);
     }
@@ -1627,7 +1635,7 @@ public final class BoardCanvas extends JComponent {
    *  CCA's figure size. */
   static double standardDia(BufferedImage im, boolean attached) {
     if (figures()) return im.getWidth() * (attached ? LEADER_ATTACHED * 1.22 : LEADER_ALONE * 1.35);
-    double bw = standingNow ? BLOCK_FACE_MM * STANDING.spec.unitsPerMm : multi() ? MULTI_BLOCK : fullBlockW() * 0.9;   // a unit's front block as drawn (stickers 90 of 100; tilted, the standing block's face)
+    double bw = MOUNTED_MM * UPM;   // a mounted block's face at true size, in every blocks view
     return ccue.ui.LeaderMark.medal(bw, attached);
   }
   /** Whether an attached leader shows as a standard: the figures view, over a unit drawn as figures. */
