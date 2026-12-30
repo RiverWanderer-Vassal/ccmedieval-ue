@@ -1220,23 +1220,30 @@ public final class BoardCanvas extends JComponent {
    * 2.2 times that while every block stays 1 mm inside the hex, never closer and never shrunk (CCN's twoUpForm,
    * fileForm and stagger). Centres in board units from the hex centre, back block first.
    */
+  /** A row's step back in the flat blocks view, as a share of the block's face: the mounted file's 7 and 8 mm of 21. */
+  static final double STEP_X = 7.0 / 21, STEP_Y = 8.0 / 21;
   static double[][] flatForm(int n, boolean twoUp, double bw, double bh) {
     n = Math.max(1, Math.min(n, 6));
     if (n == 1) return new double[][] { { 0, 0 } };
-    double face = bw * FACE_SHARE, side = bw - face;   // the sticker: face, then the side face to its right (and the top above)
-    double depth = side / (0.5 * Math.cos(Math.PI / 6));   // the block's thickness the side face shows at 30 degrees
-    double step = (depth + 2 * UPM) / 2, sx = step * Math.cos(Math.PI / 6), sy = step * Math.sin(Math.PI / 6);
+    double face = bw * FACE_SHARE;
+    // each row back steps as a mounted file with its Leader does (core StandingBlocks.mountedFile: 7 mm right, 8 mm back
+    // for a 21 mm block), in proportion to the face, so every block's shadow falls on open ground before the one behind
+    // (Mark, 30 Dec 2026: "compare the spacing and shadowfall ... use the cavalry as the model and adjust the foot one")
+    double sx = face * STEP_X, sy = face * STEP_Y;
     double gap = bw + 2.5 * UPM;   // centre to centre: face, side face, 2.5 mm
     double rr = R - 1 * UPM / Math.cos(Math.PI / 6), half = rr * Math.cos(Math.PI / 6);
-    double[][] best = flatForm(n, twoUp, sx, sy, gap);
-    for (double k = 2.2; k > 1; k -= 0.05) {
+    double[][] best = flatForm(n, twoUp, sx * 0.5, sy * 0.5, gap);
+    for (double k = 1; k > 0.5; k -= 0.05) {
       double[][] f = flatForm(n, twoUp, sx * k, sy * k, gap);
-      boolean in = true;
-      for (double[] o : f) for (int cx = 0; cx < 2 && in; cx++) for (int cy = 0; cy < 2 && in; cy++) {
-        double x = o[0] + (cx == 0 ? -bw / 2 : bw / 2), y = o[1] + (cy == 0 ? -bh / 2 : bh / 2);
-        in = Math.abs(x) <= half && Math.abs(x) / Math.sqrt(3) + Math.abs(y) <= rr;
+      for (int t = 0; t <= 12; t++) {   // centred, else moved a little along the file's own slant (down-left/up-right) to fit
+        double ox = (t % 2 == 0 ? 1 : -1) * ((t + 1) / 2) * 0.5 * UPM * STEP_X / Math.hypot(STEP_X, STEP_Y), oy = -ox * STEP_Y / STEP_X;
+        boolean in = true;
+        for (double[] o : f) for (int cx = 0; cx < 2 && in; cx++) for (int cy = 0; cy < 2 && in; cy++) {
+          double x = o[0] + ox + (cx == 0 ? -bw / 2 : bw / 2), y = o[1] + oy + (cy == 0 ? -bh / 2 : bh / 2);
+          in = Math.abs(x) <= half && Math.abs(x) / Math.sqrt(3) + Math.abs(y) <= rr;
+        }
+        if (in) { for (double[] o : f) { o[0] += ox; o[1] += oy; } return f; }
       }
-      if (in) { best = f; break; }
     }
     return best;
   }
@@ -1469,7 +1476,7 @@ public final class BoardCanvas extends JComponent {
       double bx = p.getX() + o[0], by = p.getY() + o[1];
       // each block's shadow from its back right corner, behind and to its right, as Napoleonics' blocks (core
       // StandingBlocks.shadow; Mark, 30 Dec 2026: "CCN casts a shadow from the back right corner of each block"); never in front
-      if (raw != null && (multi() || shared())) flatShadow(g, bx - iw / 2, by - ih / 2, iw);
+      if (raw != null && (multi() || shared()) && !Boolean.getBoolean("ccmue.noFlatShadow")) flatShadow(g, bx - iw / 2, by - ih / 2, iw);
       if (im != null && shared()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, u.side, onBlock(im, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }
       else if (raw != null && multi()) { double dep = iw * (1 - FACE_SHARE); paintBlockFace(g, new Color(raw.getRGB(1, raw.getHeight() / 2)), onBlock(raw, sizeKind(u)), bx - iw / 2, by - ih / 2 + dep, iw - dep, ih - dep, dep); }   // a plain block in its colour, the label 1 mm inside, as the Leader's (Mark, 30 Dec 2026: "what's going on with the block on a flat label surround look")   // One block: the label fills the face less 1 mm (core v0.198.0)
       else if (im != null) g.drawImage(im, (int) (bx - iw / 2), (int) (by - ih / 2), (int) iw, (int) ih, null);
@@ -1931,7 +1938,7 @@ public final class BoardCanvas extends JComponent {
         base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
       double x = p.getX() - w / 2, y = p.getY() - h / 2;
       if (labels()) { g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h)); }
-      else { BufferedImage la = standLeaderArt(l); double s0 = w / (la.getWidth() - STAND_PAD); STANDING.shadow(g, la, x, y - STAND_PAD * s0, s0); }   // his block's shadow from its back right corner
+      else if (!Boolean.getBoolean("ccmue.noFlatShadow")) { BufferedImage la = standLeaderArt(l); double s0 = w / (la.getWidth() - STAND_PAD); STANDING.shadow(g, la, x, y - STAND_PAD * s0, s0); }   // his block's shadow from its back right corner
       if (!labels()) {   // One block: a block in his army's colour, the portrait filling its face less 1 mm (core v0.198.0)
         paintBlockFace(g, leaderBlockColour(l), onBlockFaces.computeIfAbsent(im, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.wMm, k.hMm)), x, y, w, h, w * (1 - FACE_SHARE));
         namePlate(g, l, p.getX() + w * (1 - FACE_SHARE) / 2, y - w * (1 - FACE_SHARE));
