@@ -50,7 +50,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   static final String P_TEXT = "CCMUET\t";
   static final String P_VERSION = "CCMUEV\t";   // the module a game was made with and the oldest that can play it (Versions)
   static final String P_CLOCKS = "CCMUEC\t";
-  public static final String VERSION = "0.0.62";
+  /** The game's wall-clock times (core GameTimes; core standard "Every action's time in the game's files", as CCN's CCN6T,
+   *  CCA's CCAUEI, CCSB's CCSB6T): the whole record in every save and online state, and in the starting state of the log
+   *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
+   *  untouched. Never rename it. */
+  static final String P_TIMES = "CCMUEI\t";
+  public static final String VERSION = "0.0.999";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval UE";
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
@@ -626,7 +631,45 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     Command c = withText(new StateCmd(scenarioName, historyWithQueued()));   // a save holds every step received, shown or not (without applying them)
     if (!seatNames.isEmpty()) c = c.append(new SeatsCmd(seatNames));   // the seat record travels with the game
     if (clocks != null && clocksGame != null) c = c.append(new ClocksCmd(clocksGame, clocks.encode(System.currentTimeMillis()), false));   // the clocks too
+    c = c.append(timesAll());   // and the game's times
     return c;
+  }
+  /** The game's times (P_TIMES): merged into this computer's record when it is this game's. */
+  public static final class TimesCmd extends Command {
+    final String key, payload;
+    TimesCmd(String key, String payload) { this.key = key == null ? "" : key; this.payload = payload == null ? "" : payload; }
+    @Override protected void executeCommand() { ccue.results.GameTimes.merge(key, payload); }
+    @Override protected Command myUndoCommand() { return null; }
+  }
+  /** The whole times record of the game in play (an empty command when there is none). */
+  static Command timesAll() { String k = ccue.results.GameTimes.key(); return k.isEmpty() ? new NullCommand() : new TimesCmd(k, ccue.results.GameTimes.all()); }
+  static String firstAction(Game g) { return g == null || g.historySize() == 0 ? "" : g.encodedHistory().get(0); }
+  static boolean onServer() { GameModule gm = GameModule.getGameModule(); return gm != null && gm.getServer() != null && gm.getServer().isConnected(); }
+  /** Time the game's new actions here, now (not while a log is stepped through: those carry their own times), and keep a
+   *  hand-begun log's record current. received: an action that arrived; with no one else online it came from a log being
+   *  stepped through (its steps may still be shown after Vassal's stepping ends), so it keeps the time the file carries. */
+  void timesNow(boolean received) {
+    if (game == null) return;
+    boolean stepped = replayingLog() || received && !onServer();
+    ccue.results.GameTimes.seen(firstAction(game), game.historySize(), stepped);
+    timesIntoLog();
+  }
+  private String logBase; private Object logSet;
+  /** A log begun by hand (play by email): its starting state gets the game's times as they are now, as the automatic log
+   *  does at each save (AutoLog.flush), so the file holds every move's time when Vassal writes it. Through core VassalHooks. */
+  void timesIntoLog() {
+    if (AutoLog.current != null) return;   // the automatic log does this itself
+    GameModule gm = GameModule.getGameModule(); VASSAL.build.module.BasicLogger bl = gm == null ? null : gm.getBasicLogger();
+    if (bl == null || !bl.isLogging() || bl.isReplaying() || ccue.results.GameTimes.key().isEmpty()) return;
+    try {
+      Object cur = ccue.vassal.VassalHooks.get(bl, "VASSAL.build.module.BasicLogger", "beginningState");
+      if (!(cur instanceof Command)) return;
+      if (cur != logSet) logBase = gm.encode((Command) cur);   // a log begun since: its own starting state
+      Command c = logBase == null ? null : gm.decode(logBase);
+      if (c == null) return;
+      c.append(timesAll());
+      if (ccue.vassal.VassalHooks.set(bl, "VASSAL.build.module.BasicLogger", "beginningState", c)) logSet = c;
+    } catch (RuntimeException e) { /* the times stay in the next save */ }
   }
 
   // ---------------------------------------------------------------- encoding
@@ -641,6 +684,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (c instanceof ReplyCmd) { ReplyCmd r = (ReplyCmd) c; return P_REPLY + r.id + "\t" + r.accepted; }
     if (c instanceof SeatsCmd) { List<String> e = new ArrayList<>(); for (Map.Entry<String, String> x : ((SeatsCmd) c).names.entrySet()) e.add(x.getKey() + "\u0001" + x.getValue()); return P_SEATS + String.join("\u0002", e); }
     if (c instanceof LosCmd) { LosCmd l = (LosCmd) c; return P_LOS + l.who + "\t" + l.from + "\t" + l.to; }
+    if (c instanceof TimesCmd) return P_TIMES + ((TimesCmd) c).key + "\t" + ((TimesCmd) c).payload;
     if (c instanceof ClocksCmd) { ClocksCmd k = (ClocksCmd) c; return P_CLOCKS + k.game.replace('\t', ' ') + "\t" + k.record + "\t" + (k.said ? "1" : "0"); }
     if (c instanceof TextCmd) { TextCmd t = (TextCmd) c; Base64.Encoder b = Base64.getEncoder(); java.nio.charset.Charset u = java.nio.charset.StandardCharsets.UTF_8;
       return P_TEXT + t.scenario + "\t" + b.encodeToString(t.text.getBytes(u)) + (t.notes == null || t.notes.isEmpty() ? "" : "\t" + b.encodeToString(t.notes.getBytes(u))); }
@@ -660,6 +704,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (s.startsWith(P_POINTMARK)) { String[] p = s.substring(P_POINTMARK.length()).split("\t", -1); if (p.length < 4) return null;
       try { return new PointMarkCmd(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3])); } catch (NumberFormatException e) { return null; } }
     if (s.startsWith(P_LOS)) { String[] p = s.substring(P_LOS.length()).split("\t", -1); return p.length < 3 ? null : new LosCmd(p[0], p[1], p[2]); }
+    if (s.startsWith(P_TIMES)) { String[] p = s.substring(P_TIMES.length()).split("\t", 2); return new TimesCmd(p[0], p.length > 1 ? p[1] : ""); }
     if (s.startsWith(P_CLOCKS)) { String[] p = s.substring(P_CLOCKS.length()).split("\t", -1); return p.length < 3 ? null : new ClocksCmd(p[0], p[1], "1".equals(p[2])); }
     if (s.startsWith(P_VERSION)) { String[] p = s.substring(P_VERSION.length()).split("\t", -1); return p.length < 3 ? null : new VersionCmd(p[0], p[1], p[2]); }
     if (s.startsWith(P_TEXT)) {
@@ -789,6 +834,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  Vassal gives this screen by its password is checked against who took it (same-password guard, as Ancients). */
   void loadState(String scen, List<String> history, boolean seatCheck) {
     rebuildWhy = null;
+    boolean opened = false;
     showQueue.clear();   // the whole game comes with the state: steps still waiting are in it or replaced
     if (!undoing) { clearRedo(); end.acted = false; }   // a save, a resync, the other player's undo: nothing can be redone
     VersionCmd v = pendingVersion; pendingVersion = null;
@@ -806,13 +852,19 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       boolean another = game == null || !scen.equals(scenarioName) || (ng.historySize() > 0 && game.historySize() > 0 && !game.encodedHistory().get(0).equals(ng.encodedHistory().get(0)));
       if (another) { seatNames.clear(); seatClash = null; seatPending = seatCheck; }   // another game: its own record follows, if it has one
       game = ng;
+      if (game.historySize() > 0) ccue.results.GameTimes.game(firstAction(game));   // its times (the record read with it merges in)
       scenarioName = scen;
+      opened = another;
     } catch (RuntimeException ex) {
       rebuildWhy = I18n.err(game, ex);
       GameModule.getGameModule().warn(I18n.t("ui.module.rebuildFailed", rebuildWhy));
       return;
     }
-    SwingUtilities.invokeLater(() -> { showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); } });
+    final boolean openedHere = opened && seatCheck;
+    SwingUtilities.invokeLater(() -> {
+      showGame(); if (game != null && game.historySize() > 0) { AutoLog.begin(logName()); AutoLog.flushSoon(); }
+      if (openedHere && game != null && game.historySize() > 0 && !onServer()) ccue.results.GameTimes.resumed(firstAction(game), game.historySize());   // a save or log opened to play on: a new session from the next move here
+    });
     if (seatCheck && seatPending) seatCheckSoon();
   }
 
@@ -917,6 +969,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (panel != null) panel.refresh();
     }); }
     Tours.played(scenarioName);
+    ccue.results.GameTimes.game(firstAction(game)); timesNow(false);   // timed from the start
     sendAndLogEach(withText(new StateCmd(scenarioName, game.encodedHistory())));   // the opening deal travels with it, and the scenario's text
     showGame();
     String ln = logName();
@@ -940,7 +993,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     startedHere = false;
     seatsNow(n > 1 ? n : 0);
   }
-  void timelineAction(boolean local) { if (rec != null && game != null && AutoLog.current != null) rec.action(game.historySize() - 1, local); }
+  void timelineAction(boolean local) {
+    if (rec != null && game != null && AutoLog.current != null) rec.action(game.historySize() - 1, local);
+    timesNow(!local);   // and in the game's own files (core GameTimes)
+  }
   /** The side or sides this computer's player holds from action number from on ("*": the whole side; solo: both). */
   /** The game's key for its log name: 6 hex digits of its scenario and first action (the START with its seed). */
   static String gameKey(Game g) {

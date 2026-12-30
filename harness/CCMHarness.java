@@ -271,10 +271,25 @@ public class CCMHarness {
       for (String l : ls) { if (l.equals("RESUME")) resumes++; else if (f.getName().endsWith(".times") && !idx.add(l.split("\t")[0])) dup++; }
       log.println("TIMELINE " + d.getName() + "/" + f.getName() + ": " + ls.size() + " lines, " + resumes + " RESUME, " + dup + " duplicate indexes; first " + (ls.isEmpty() ? "-" : ls.get(0)) + "; last " + (ls.isEmpty() ? "-" : ls.get(ls.size() - 1)));
     } }
+    // the game's times in its own log (core standard "Every action's time in the game's files"; tag CCMUEI): the newest
+    // log holds a time for (nearly) every action and a session break after the reload; the last time is now
+    boolean timesOk = false;
+    File newest = null; for (File f : comp) if (f.getName().endsWith(".vlog") && (newest == null || f.lastModified() > newest.lastModified())) newest = f;
+    if (newest != null && m.game() != null) {
+      SwingUtilities.invokeAndWait(() -> {}); idle(); Thread.sleep(1500);   // the background log write lands
+      String txt = ccue.results.GameLog.decode(newest.toPath());
+      String key = ccue.results.GameTimes.keyOf(m.game().encodedHistory().get(0));
+      String times = ccue.results.LogTimes.collect(txt, "CCMUEI", key);
+      int entries = times.isEmpty() ? 0 : times.replaceAll("R[0-9]+,?", "").split(",").length;
+      boolean brk = times.matches(".*(^|,)R[0-9]+(,|$).*");
+      long last = 0; for (String e : times.split(",")) { int c = e.indexOf(':'); if (c > 0) last = Math.max(last, Long.parseLong(e.substring(c + 1))); }
+      timesOk = entries >= Math.min(20, m.game().historySize() / 2) && brk && Math.abs(last - System.currentTimeMillis()) < 600_000;
+      log.println("TIMES " + newest.getName() + ": " + entries + " timed of " + m.game().historySize() + " actions, break " + brk + ", last " + java.time.Instant.ofEpochMilli(last) + " ok=" + timesOk);
+    } else log.println("TIMES no log file");
     log.println("HISTORY NOW " + (m.game() == null ? 0 : m.game().historySize()));
     List<String> lf = new ArrayList<>(); listFiles(logs, lf);
     log.println("AUTO LOGS " + lf);
-    log.println(same && logSame && !diceBad && !handBad ? "RESULT OK" : "RESULT MISMATCH");
+    log.println(same && logSame && !diceBad && !handBad && timesOk ? "RESULT OK" : "RESULT MISMATCH");
     log.println("DONE");
     Runtime.getRuntime().halt(0);
   }

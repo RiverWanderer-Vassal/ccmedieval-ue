@@ -139,7 +139,7 @@ final class AutoLog {
     BasicLogger bl = gm.getBasicLogger();
     try {
       if (bl == null || !current.equals(get(bl, "outputFile"))) { current = null; ChatLog.saveTo(null); return; }   // the game was closed or another log begun
-      if (startState != null) set(bl, "beginningState", gm.decode(startState));
+      if (startState != null) { VASSAL.command.Command b = gm.decode(startState); b.append(CCMUEModule.timesAll()); set(bl, "beginningState", b); }   // with the game's times as they are now (core GameTimes)
       CCMUEModule m = CCMUEModule.getInstance(); ccmue.engine.Game g = m == null ? null : m.game();
       // (hidden hands: the finished file waits for the published cards, recorded once both seats agree; as CCN)
       boolean over = g != null && g.phase() == ccmue.engine.Game.Phase.OVER && (!g.hiddenHands() || g.hiddenPublished());
