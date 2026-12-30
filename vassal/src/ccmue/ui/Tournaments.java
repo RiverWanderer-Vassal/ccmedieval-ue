@@ -69,16 +69,19 @@ public final class Tournaments {
    * in the players but their sign-up post isn't shown to be theirs yet (C&amp;C.net tournaments); not registered yet
    * (tournaments run on Discord); playing.
    */
-  public enum Who { SIGN_IN, NEED_CCNET, NOT_LISTED, NEED_PROOF, REGISTER, PLAYER }
+  public enum Who { SIGN_IN, NEED_CCNET, NOT_LISTED, NEED_PROOF, PENDING, REGISTER, PLAYER }
   public static Who who(Schedule s) {
     String[] a = account.get();
     if (a == null || a[0] == null) return Who.SIGN_IN;
     if (Schedule.CCNET.equals(s.idKind)) {
       if (ccnetName() == null) return Who.NEED_CCNET;
-      if (s.playerById(ccnetName()) == null) return Who.NOT_LISTED;
-      return proven(s) ? Who.PLAYER : Who.NEED_PROOF;
+      // the sign-up post holds their code: signed up. Until the organiser publishes the players (the schedule lists
+      // them, and is no placeholder), pending (Mark 29 Dec 2026: "should say pending"; the forum is the sign-up list)
+      if (proven(s)) return s.placeholder || s.playerById(ccnetName()) == null ? Who.PENDING : Who.PLAYER;
+      return s.playerById(ccnetName()) == null ? Who.NOT_LISTED : Who.NEED_PROOF;
     }
     if (me(s) != null) return Who.PLAYER;
+    if (s.placeholder && (registration(s) != null || s.playerById(a[1]) != null)) return Who.PENDING;
     return registration(s) == null && registry != null ? Who.REGISTER : Who.NOT_LISTED;
   }
   /** The player's own id for this tournament: their commandsandcolors.net name, or the name they registered (else their Discord name); null if none. */
@@ -97,7 +100,7 @@ public final class Tournaments {
    */
   public static String me(Schedule s) {
     String[] a = account.get();
-    if (a == null || a[0] == null) return null;
+    if (a == null || a[0] == null || s.placeholder) return null;   // placeholder pairings are never anyone's real games
     if (Schedule.CCNET.equals(s.idKind)) { Schedule.Player p = s.playerById(ccnetName()); return p != null && proven(s) ? p.name : null; }
     Schedule.Player p = s.playerById(a[1]);
     if (p != null) return p.name;
