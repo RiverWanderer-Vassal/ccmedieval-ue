@@ -107,7 +107,7 @@ public final class ClickPlay {
   /** Click the prompt bar's button whose text starts with this. */
   static void button(GamePanel p, String text) {
     p.refreshPrompt();
-    for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton && ((JButton) c).getText().startsWith(text.trim())) { clicks++; ((JButton) c).doClick(); return; }
+    for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton && ccue.ui.PromptKit.text((JButton) c).startsWith(text.trim())) { clicks++; ((JButton) c).doClick(); return; }
     StringBuilder sb = new StringBuilder(); for (Component c : p.promptButtons.getComponents()) if (c instanceof JButton) sb.append('[').append(((JButton) c).getText()).append(']');
     throw new IllegalStateException("no button '" + text + "' in " + sb);
   }

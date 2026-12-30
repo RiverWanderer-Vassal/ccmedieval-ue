@@ -134,7 +134,7 @@ final class StartScreen {
     a.versionLine = Edition.GUEST ? I18n.t("ui.guest.title", CCMUEModule.VERSION) : I18n.t("ui.browser.version", CCMUEModule.VERSION).replaceAll("<[^>]+>", "");
     // what the module is, then GMT's notice, once each, all readable under the picture (Mark, 12 Dec 2026)
     a.line = I18n.t("about.line") + "<br><br>" + CCMUEModule.gmtNoticeHtml();
-    a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> text(m, "CREDITS.txt", I18n.t("ui.module.menuCredits"))));
+    a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuCredits"), null, () -> credits(m)));
     // Credits · Find a copy · Licence · Privacy (core standards "The Start Screen and About"; Find a copy left Help's top level, 30 Dec 2026)
     if (!Edition.GUEST) a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.find.menu"), null, () -> ccmue.ui.GmtBoxes.show(GameModule.getGameModule().getPlayerWindow())));
     a.buttons.add(ccue.ui.FrontDoor.Action.staying(I18n.t("ui.module.menuLicence"), null, () -> text(m, "LICENSE.txt", I18n.t("ui.module.menuLicence"))));
@@ -153,6 +153,31 @@ final class StartScreen {
     ccmue.ui.AboutLinks.apply(d);   // the policy's name clickable
     ccue.ui.OneWindow.track("ccm.about", d);
   }
+  /**
+   * The credits on the About page's colours, rolling up when taller than the window (core standards "Credits", core
+   * ScrollingCredits): the module's CREDITS.txt (first line the heading, each "- " point a paragraph), then the
+   * Community scenarios' designers.
+   */
+  static void credits(CCMUEModule m) {
+    String t;
+    try (InputStream in = GameModule.getGameModule().getDataArchive().getInputStream("CREDITS.txt")) { t = new String(in.readAllBytes(), StandardCharsets.UTF_8); }
+    catch (IOException | RuntimeException e) { t = ""; }
+    StringBuilder b = new StringBuilder("<h1>Commands &amp; Colors: Medieval</h1><p class='sub'>Ultimate Edition for Vassal</p>");
+    StringBuilder para = null;
+    String[] lines = t.split("\r?\n");
+    for (int i = 1; i < lines.length; i++) {   // the first line is the file's own title
+      String l = lines[i];
+      if (l.startsWith("- ")) { if (para != null) b.append("<p class='names'>").append(para).append("</p>"); para = new StringBuilder(esc(l.substring(2).trim())); }
+      else if (!l.trim().isEmpty() && para != null) para.append(' ').append(esc(l.trim()));
+    }
+    if (para != null) b.append("<p class='names'>").append(para).append("</p>");
+    java.util.Set<String> designers = new java.util.TreeSet<>();
+    for (String txt : ccmue.ui.Scenarios.all().values()) { try { ccmue.engine.Scenario sc = ccmue.engine.Scenario.parse(txt); if (!sc.official && sc.designer != null && !sc.designer.isEmpty()) designers.add(sc.designer); } catch (RuntimeException e) { } }
+    if (!designers.isEmpty()) b.append("<h2>").append(esc(I18n.t("ui.about.creditsCommunity"))).append("</h2><p class='names'>").append(esc(String.join(" \u00b7 ", designers))).append("</p>");
+    b.append("<p class='note'><br>Unofficial: not a GMT product, and not endorsed by GMT Games or Richard Borg.</p>");
+    ccue.ui.ScrollingCredits.show(GameModule.getGameModule().getPlayerWindow(), I18n.t("ui.module.menuCredits"), b.toString(), I18n.t("ui.module.close"));
+  }
+  static String esc(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
   /** A text file of the module (credits, licence) in a scrolling window. */
   static void text(CCMUEModule m, String file, String title) {
     String t;

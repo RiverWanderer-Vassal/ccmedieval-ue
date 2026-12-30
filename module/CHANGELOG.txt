@@ -4,8 +4,10 @@ Next build - window fits the page at launch; Hand layout choice
 - The window opens fitted to the Start Screen or the browser, no larger than the screen and centred on it, instead of maximised; it never shrinks a window the player made bigger. The battlefield still opens maximised once.
 - Display › Hand layout: Above the battlefield or In its own window, ticked, the same words as every UE module.
 - Privacy: the notice says tournament schedules are downloaded once a day (core v0.168.0; 11 languages).
+- Finish movement and Finish combat say how many units can still act ("Finish combat (2 can still battle)"), red with the stop sign until none can.
+- About › Credits rolls up on the About page's colours, with the Community scenarios' designers.
 - Core v0.168.0.
-- Standards still to catch up: 8.
+- Standards still to catch up: 6.
 
 0.0.120 (30 Dec 2026) - Battle Bonus only when it applies; one window at a time at first launch; core Help and Tools
 - Battle Bonus shows only while a unit that can still battle has an enemy it can fight in Close Combat (the picked unit, once you pick one); Shower Shooting only while a unit that may use it has a ranged target (Mark 30 Dec 2026). A bonus you chose is dropped, with no token spent, if it stops applying. Rally on Leader, Recall and Shield Wall already showed only when they could be used.

@@ -287,7 +287,7 @@ public final class GamePanel extends JPanel {
     for (Component x : promptButtons.getComponents()) {
       if (!(x instanceof JButton) || !x.isVisible() || !x.isEnabled()) continue;
       String t = ccue.ui.PromptKit.text((JButton) x);
-      if (t.equals(I18n.t("ui.panel.finishMovement")) || t.equals(I18n.t("ui.panel.finishCombat")) || t.equals(I18n.t("ui.panel.endTurn")) || !done.isEmpty() && t.startsWith(done)) { ((JButton) x).doClick(); return; }
+      if (t.startsWith(I18n.t("ui.panel.finishMovement")) || t.startsWith(I18n.t("ui.panel.finishCombat")) || t.equals(I18n.t("ui.panel.endTurn")) || !done.isEmpty() && t.startsWith(done)) { ((JButton) x).doClick(); return; }
     }
   }
   /** The clocks tick each second (online games only; core PlayerClocks). */
@@ -1055,7 +1055,7 @@ public final class GamePanel extends JPanel {
       case MOVE:
         cardAhead(g, d);
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.moveHint", dp, I18n.piece(g, g.piece(board.selected))));
-        endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty()).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
+        endButton(I18n.t("ui.panel.finishMovement"), () -> { board.selected = null; act(new Action(Action.Type.MOVES_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftMove", d.pieces.size()).setToolTipText(I18n.t("ui.panel.finishMovementTip"));
         if (board.selected != null && g.canUnorder(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.unorder", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.UNORDER, String.valueOf(id))); }, ccue.ui.PromptKit.Role.DECLINE); }
         if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
         if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
@@ -1063,7 +1063,7 @@ public final class GamePanel extends JPanel {
         break;
       case COMBAT:
         if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
-        endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty());
+        endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftCombat", d.pieces.size());
         // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
         { Integer sel = board.selected;   // a chosen bonus that no longer fits (another unit picked, the target gone) is dropped; no token is spent until a battle is declared
           if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
@@ -1219,9 +1219,16 @@ public final class GamePanel extends JPanel {
   Icon cardIcon(Card cd) { BufferedImage im = CardFaces.image(cd); return im == null ? null : ccue.ui.PromptKit.picture(im); }
   Icon tokenIcon(int n) { BufferedImage t = leftBar.tokenImage(); return t == null ? null : n <= 1 ? ccue.ui.PromptKit.picture(t) : ccue.ui.PromptKit.counts(ccue.ui.PromptKit.picture(t), n); }
   /** The end of a phase: Costly while units can still act (their chance is given up), Go with a tick when none can. */
-  JButton endButton(String s, Runnable r, boolean unitsLeft) {
+  JButton endButton(String s, Runnable r, boolean unitsLeft) { return endButton(s, r, unitsLeft, null, 0); }
+  /**
+   * The phase's finish button says what is left (core standards "End turn says what is left", core EndTurnCue through
+   * PromptKit): red with the stop octagon and the count of units given up while any can still act ("Finish combat (2 can
+   * still battle)"), green with a tick when none can.
+   */
+  JButton endButton(String s, Runnable r, boolean unitsLeft, String leftKey, int left) {
     JButton b = button(s, r, unitsLeft ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO);
     if (!unitsLeft) ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
+    else if (leftKey != null && left > 0) ccue.ui.PromptKit.setText(b, I18n.t(leftKey, s, left));
     return b;
   }
   void act(Action a) {
