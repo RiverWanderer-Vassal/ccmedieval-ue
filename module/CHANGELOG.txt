@@ -1,5 +1,10 @@
 Commands & Colors: Medieval Ultimate Edition - change log
 
+Next build
+- The scenario browser's map is as large as the column allows, the details keeping at least three lines below it (core v0.178.0, as Napoleonics).
+- The game-over window's line under the heading names armies as a sentence needs: "the Byzantine army", "the Crusaders".
+- Prompt buttons are measured in every look they can take (green with a tick, red with the stop sign), so none grows during a run (core v0.178.1).
+
 0.0.123 (30 Dec 2026) - Log result on the game-over window, answers held through question runs, action times (core v0.177.2)
 - Help › Privacy, full details: Your data now says you can complain through Help › Report an issue (choose "Request"),
   that a complaint is acknowledged within 30 days and looked into, and that you can also complain to the UK Information

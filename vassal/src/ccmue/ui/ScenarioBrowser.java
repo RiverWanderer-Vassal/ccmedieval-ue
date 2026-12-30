@@ -425,9 +425,12 @@ public final class ScenarioBrowser extends JPanel {
     JPanel right = new JPanel(new BorderLayout(6, 6)); right.setOpaque(false);
     details.setVerticalAlignment(SwingConstants.TOP);
     JScrollPane ds = new JScrollPane(details); ds.setBorder(null); ds.getViewport().setOpaque(false); ds.setOpaque(false);
-    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(mapArea()); top.add(guideBar(), BorderLayout.SOUTH);
-    JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top, ds);
-    split.setResizeWeight(0.65); split.setOneTouchExpandable(true); split.setBorder(null); split.setOpaque(false); split.setDividerSize(8);
+    JPanel top = new JPanel(new BorderLayout(0, 4)); top.setOpaque(false); top.add(mapArea()); guideBarRef = guideBar(); top.add(guideBarRef, BorderLayout.SOUTH);
+    split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, top, ds);
+    // the map as large as it can be, the details keeping three lines at least (core BrowserMapFit; Mark, 30 Dec 2026: "CCN
+    // bang on ... Make CCN's approach core"). The army notes are in the details, so there are no cards under the map.
+    ccue.ui.BrowserMapFit.install(split, top, () -> preview.im, () -> 0,
+        () -> details.getFontMetrics(details.getFont()).getHeight(), () -> 6);
     right.add(split, BorderLayout.CENTER);
     right.add(tourBar, BorderLayout.NORTH);
     online.addActionListener(e -> { String u = pageUrl(); if (u != null) try { Desktop.getDesktop().browse(new java.net.URI(u)); } catch (Exception ex) { } });
@@ -632,10 +635,13 @@ public final class ScenarioBrowser extends JPanel {
     return vassalLogo;
   }
   /** The map drawn again for the switches (both the chooser's and the battlefield window's), the tour's hexes kept lit. */
+  /** The middle column's split (map above, details below), fitted by core BrowserMapFit; the bar under the map. */
+  JSplitPane split; JPanel guideBarRef;
   void refreshMap() {
     if (selected == null) return;
     BufferedImage im = previewImage(selected);
     preview.replaceImage(im); if (bigPreview != null) bigPreview.replaceImage(im);
+    if (split != null) SwingUtilities.invokeLater(() -> ccue.ui.BrowserMapFit.fit(split));
     relight(); buttonsRepaint();
   }
   void relight() {
@@ -857,6 +863,7 @@ public final class ScenarioBrowser extends JPanel {
     tourBar.show(tourItem == null ? null : tourItem.t, tourItem == null ? null : tourItem.r, s.code, tourItem == null ? null : tourItem.round);
     applyLock(s);
     preview.setImage(previewImage(s));
+    if (split != null) SwingUtilities.invokeLater(() -> ccue.ui.BrowserMapFit.fit(split));
     if (bigPreview != null) bigPreview.setImage(preview.im);
     if (listOn) fillPieces(s);
     buttonsRepaint();

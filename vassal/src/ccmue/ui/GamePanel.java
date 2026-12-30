@@ -1303,7 +1303,7 @@ public final class GamePanel extends JPanel {
     JButton b = button(s, r, unitsLeft ? ccue.ui.PromptKit.Role.COSTLY : ccue.ui.PromptKit.Role.GO);
     if (!unitsLeft) ccue.ui.PromptKit.setRole(b, ccue.ui.PromptKit.Role.GO, true);
     else if (leftKey != null && left > 0) ccue.ui.PromptKit.setText(b, I18n.t(leftKey, s, left));
-    if (leftKey != null) b.putClientProperty(RESERVE, new String[] { I18n.t(leftKey, s, 88), s });   // its place has room for the count from the run's start
+    if (leftKey != null) b.putClientProperty(RESERVE, new String[] { I18n.t(leftKey, s, 88) });   // its place has room for the count from the run's start
     return b;
   }
   void act(Action a) {
