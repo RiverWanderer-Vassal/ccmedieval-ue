@@ -67,6 +67,24 @@ public class CCMHarness {
     SwingUtilities.invokeAndWait(() -> { JFrame f = gm.getPlayerWindow(); f.setExtendedState(Frame.NORMAL); f.setSize(w, h); f.validate(); });
     idle();
     snap(gm, out + "/1_scenario_browser.png");
+    String sheetScen = System.getProperty("sheet");   // -Dsheet=CODE: the browser's GMT view of that battle (drawn by SetupSheet)
+    if (sheetScen != null) {
+      SwingUtilities.invokeAndWait(() -> { try {
+        Component sb = findC(gm.getPlayerWindow(), "ScenarioBrowser");
+        Class<?> bc = sb.getClass();
+        java.lang.reflect.Field af = bc.getDeclaredField("all"); af.setAccessible(true);
+        Object pick = null;
+        for (Object sc : (List<?>) af.get(sb)) { java.lang.reflect.Field cf = sc.getClass().getDeclaredField("code"); cf.setAccessible(true); if (sheetScen.equals(cf.get(sc))) pick = sc; }
+        java.lang.reflect.Method sel = null; for (java.lang.reflect.Method mm : bc.getDeclaredMethods()) if (mm.getName().equals("select") && pick != null && mm.getParameterTypes()[0].isInstance(pick)) sel = mm;
+        sel.setAccessible(true); sel.invoke(sb, pick);
+        java.lang.reflect.Field f = bc.getDeclaredField("sheetView"); f.setAccessible(true); f.setBoolean(sb, true);
+        java.lang.reflect.Method r = bc.getDeclaredMethod("refreshMap"); r.setAccessible(true); r.invoke(sb);
+      } catch (Exception e) { e.printStackTrace(log); } });
+      idle(); Thread.sleep(1500); idle();
+      snap(gm, out + "/1b_gmt_view.png");
+      log.println("SHEETCHECK " + sheetScen);
+      SwingUtilities.invokeAndWait(() -> { try { Component sb = findC(gm.getPlayerWindow(), "ScenarioBrowser"); java.lang.reflect.Field f = sb.getClass().getDeclaredField("sheetView"); f.setAccessible(true); f.setBoolean(sb, false); } catch (Exception e) { e.printStackTrace(log); } });
+    }
     String code = System.getProperty("scen", "001");
     SwingUtilities.invokeAndWait(() -> { try {
         java.lang.reflect.Method s = CCMUEModule.class.getDeclaredMethod("startNew", String.class, Set.class); s.setAccessible(true);
