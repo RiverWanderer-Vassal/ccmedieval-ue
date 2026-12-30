@@ -1,2 +1,1 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
-doubleClick.core	# held until Mark answers the double-click question (coordinator, 30 Dec 2026)

@@ -2242,20 +2242,20 @@ public final class BoardCanvas extends JComponent {
       case MOVE: skip.add(new Action(Action.Type.MOVES_DONE)); break;
       default: return false;
     }
-    Game copy; boolean reveals = false;
-    try {
-      copy = Game.replay(gm.scenario, gm.encodedHistory());
-      for (Action a : skip) {
-        copy.apply(a);
-        if (copy.lastStepRevealed()) {
-          if ("UNDOABLE".equals(mode)) return true;   // would reveal dice or cards: no action
-          reveals = true;
-        }
-      }
-    } catch (RuntimeException ex) { return false; }
-    Decision nd = copy.decision();
-    if (nd == null || !nd.pieces.contains(p.id) || !(nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT)) return true;   // not eligible: no action
-    if (reveals && javax.swing.JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick"),
+    // core DoubleClick (Mark, 30 Dec 2026: "End movement anyway"): ending the ordering always goes ahead; otherwise the
+    // side must be able to act in the next phase at all, not only the piece clicked
+    final class T implements ccue.ui.DoubleClick.Trial<Action> {
+      final Game copy = Game.replay(gm.scenario, gm.encodedHistory());
+      public void apply(Action a) { copy.apply(a); }
+      public boolean lastRevealed() { return copy.lastStepRevealed(); }
+    }
+    ccue.ui.DoubleClick.Verdict v = ccue.ui.DoubleClick.judge(mode, skip, d.kind == Kind.ORDER, T::new, t -> {
+      Decision nd = t.copy.decision();
+      return nd != null && (nd.kind == Kind.MOVE || nd.kind == Kind.COMBAT) && !nd.pieces.isEmpty();
+    });
+    if (v == ccue.ui.DoubleClick.Verdict.PASS) return false;
+    if (v == ccue.ui.DoubleClick.Verdict.NOTHING) return true;
+    if (v == ccue.ui.DoubleClick.Verdict.ASK && javax.swing.JOptionPane.showConfirmDialog(this, I18n.t("ui.dblclick.confirm"), I18n.t("ui.dblclick"),
         javax.swing.JOptionPane.YES_NO_OPTION) != javax.swing.JOptionPane.YES_OPTION) return true;   // the player said no: nothing happens
     for (Action a : skip) act(a);
     Decision now = g().decision();
@@ -2480,6 +2480,13 @@ public final class BoardCanvas extends JComponent {
     JPopupMenu m = new JPopupMenu();
     JMenuItem title = new JMenuItem(I18n.cap(I18n.describe(gm, h))); title.setEnabled(false); m.add(title);
     Piece au = gm.unitAt(h);
+    // a unit's actions in its right-click menu (core UnitMenu; Mark, 30 Dec 2026: "right-click, choose option, release"):
+    // one of the player's own units that can act now is selected, the strip rebuilt, and its unit buttons mirrored here
+    Decision dn = gm.decision();
+    if (panel != null && au != null && dn != null && au.side == dn.side && c.canAct(dn.side) && (dn.kind == Kind.MOVE || dn.kind == Kind.COMBAT) && dn.pieces.contains(au.id)) {
+      if (selected == null || selected != au.id) { selected = au.id; repaint(); panel.refresh(); }
+      ccue.ui.UnitMenu.mirror(m, panel.promptButtons);
+    }
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
     // Manual: this army's pieces are changed at once, each a logged change, no reason asked and no agreement (CCA #32)
     if (panel != null && gm.historySize() > 0) for (Piece p : new Piece[] { gm.unitAt(h), gm.leaderAt(h) }) {

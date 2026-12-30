@@ -1143,7 +1143,7 @@ public final class GamePanel extends JPanel {
         backReset();
         if (d.options.contains("RECALL")) { ActionTile rt = tile("RECALL", 0, I18n.t("ui.bfa.recallOn")); rt.setSelected(board.recallMode); rt.addActionListener(e -> { board.recallMode = rt.isSelected(); board.repaint(); refresh(); }); }
         else if (d.spent.contains("RECALL")) tokenSpent(tile("RECALL", 0, null));
-        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL); }
+        if (board.selected != null && g.canExit(g.piece(board.selected))) { int id = board.selected; ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.exit"), () -> { board.selected = null; act(new Action(Action.Type.MOVE, String.valueOf(id), "OFF")); }, ccue.ui.PromptKit.Role.OPTIONAL)); }
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         break;
       case COMBAT:
@@ -1152,16 +1152,16 @@ public final class GamePanel extends JPanel {
         // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
         { Integer sel = board.selected;   // a chosen bonus that no longer fits (another unit picked, the target gone) is dropped; no token is spent until a battle is declared
           if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
-        if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k)); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
-        if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2)); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
+        if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = ccue.ui.UnitMenu.forUnit(tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k))); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
+        if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = ccue.ui.UnitMenu.forUnit(tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2))); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
         { Integer sel = board.selected;   // the turn's token allowance used: the bonuses that would apply shown greyed
-          if (g.waived(d.side, () -> g.bonusApplies(d.side, "BB", sel))) tokenSpent(tile("BATTLE_BONUS", g.sheet(d.side).battleBonus, null));
-          if (g.waived(d.side, () -> g.bonusApplies(d.side, "SHOWER", sel))) tokenSpent(tile("SHOWER_SHOOTING", 2, null)); }
+          if (g.waived(d.side, () -> g.bonusApplies(d.side, "BB", sel))) ccue.ui.UnitMenu.forUnit(tokenSpent(tile("BATTLE_BONUS", g.sheet(d.side).battleBonus, null)));
+          if (g.waived(d.side, () -> g.bonusApplies(d.side, "SHOWER", sel))) ccue.ui.UnitMenu.forUnit(tokenSpent(tile("SHOWER_SHOOTING", 2, null))); }
         backReset();
         for (String o : d.options) if (o.startsWith("DISMOUNT:")) {   // Wars of the Roses: dismount instead of battling
           int id = Integer.parseInt(o.substring(9));
           if (board.selected != null && board.selected != id) continue;
-          button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t(g.scenario.option("MOUNT_SWAP", d.side) ? "ui.panel.dismountTipJaffa" : "ui.panel.dismountTip"));
+          ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.dismount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "DISMOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL)).setToolTipText(I18n.t(g.scenario.option("MOUNT_SWAP", d.side) ? "ui.panel.dismountTipJaffa" : "ui.panel.dismountTip"));
         }
         for (String o : d.options) if (o.startsWith("WAGONCAMP:")) {   // JB01 Arsuf: two baggage trains become a fortified camp
           int id = Integer.parseInt(o.substring(10));
@@ -1171,7 +1171,7 @@ public final class GamePanel extends JPanel {
         for (String o : d.options) if (o.startsWith("MOUNT:")) {   // JB04 Jaffa: mount again instead of moving or firing
           int id = Integer.parseInt(o.substring(6));
           if (board.selected != null && board.selected != id) continue;
-          button(I18n.t("ui.panel.mount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "MOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL).setToolTipText(I18n.t("ui.panel.mountTip"));
+          ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.mount", I18n.piece(g, g.piece(id))), () -> { board.selected = null; act(new Action(Action.Type.SPEND, "MOUNT", String.valueOf(id))); }, ccue.ui.PromptKit.Role.OPTIONAL)).setToolTipText(I18n.t("ui.panel.mountTip"));
         }
         break;
       case RESPOND: {
