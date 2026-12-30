@@ -1,6 +1,6 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
-0.0.134 (30 Dec 2026) - Leaders on blocks in the blocks view, one numeral size, Leader names on a plate (core v0.199.0)
+0.0.134 (30 Dec 2026) - Leaders on blocks in the blocks view, one numeral size, Leader names on a plate (core v0.199.1)
 - In the multi-block view a Leader stands on his own 21 x 26 mm block, his portrait 1 mm inside it, at the upper left behind his unit, as Napoleonics; the unit's blocks move down and right as far as the hex allows to show him (Mark, 30 Dec 2026: "leaders with blocks approved").
 - The standard (the pennant with his head) is now a choice in every view: Settings, "Leaders as a standard (pennant)", off by default. The Figures view keeps the standard, as the art has no Leader figures.
 - The strength is Medieval's numeral at one size, 6.3 mm, in Labels, One block and the blocks view (on the front block, the front-right one when two files stand side by side); the edge banners and the Banner track show it too. Figures keep the small black disc.
