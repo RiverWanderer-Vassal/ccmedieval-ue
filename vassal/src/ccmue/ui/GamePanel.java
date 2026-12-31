@@ -1162,8 +1162,16 @@ public final class GamePanel extends JPanel {
         endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftCombat", d.pieces.size());
         // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
         { Integer sel = board.selected;   // a chosen bonus that no longer fits (another unit picked, the target gone) is dropped; no token is spent until a battle is declared
-          if (board.attackBonus != null && !g.bonusApplies(d.side, board.attackBonus, sel)) board.attackBonus = null; }
-        if (g.bonusApplies(d.side, "BB", board.selected)) { int k = g.sheet(d.side).battleBonus; ActionTile tb = ccue.ui.UnitMenu.forUnit(tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k))); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
+          if (board.attackBonus != null && (!g.bonusApplies(d.side, board.attackBonus, sel) || "BB".equals(board.attackBonus) && sel == null)) board.attackBonus = null; }
+        // Battle Bonus goes with a Close Combat (rule book: when attacking in a Close Combat or battling back): live only once a
+        // unit that can melee is picked; greyed until then, never for fire (Mark, 31 Dec 2026: "BB should only be active when a melee is set up")
+        if (board.selected == null || !g.bonusApplies(d.side, "BB", board.selected)) {
+          if (g.bonusApplies(d.side, "BB", null)) {
+            ActionTile tw = ccue.ui.UnitMenu.forUnit(tile("BATTLE_BONUS", g.sheet(d.side).battleBonus, null));
+            String was = tw.getToolTipText(); tw.setEnabled(false);
+            tw.setToolTipText("<html>" + I18n.t("ui.bfa.bbWaits") + (was == null || was.isEmpty() ? "" : "<br>" + was.replaceFirst("(?i)^<html>", "").replaceFirst("(?i)</html>$", "")) + "</html>");
+          }
+        } else { int k = g.sheet(d.side).battleBonus; ActionTile tb = ccue.ui.UnitMenu.forUnit(tile("BATTLE_BONUS", k, I18n.t("ui.bfa.added", k))); tb.setSelected("BB".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "BB" : null; board.repaint(); refresh(); }); }
         if (g.bonusApplies(d.side, "SHOWER", board.selected)) { ActionTile tb = ccue.ui.UnitMenu.forUnit(tile("SHOWER_SHOOTING", 2, I18n.t("ui.bfa.added", 2))); tb.setSelected("SHOWER".equals(board.attackBonus)); tb.addActionListener(e -> { board.attackBonus = tb.isSelected() ? "SHOWER" : null; board.repaint(); refresh(); }); }
         { Integer sel = board.selected;   // the turn's token allowance used: the bonuses that would apply shown greyed
           if (g.waived(d.side, () -> g.bonusApplies(d.side, "BB", sel))) ccue.ui.UnitMenu.forUnit(tokenSpent(tile("BATTLE_BONUS", g.sheet(d.side).battleBonus, null)));
