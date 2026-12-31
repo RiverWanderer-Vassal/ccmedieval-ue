@@ -1205,7 +1205,10 @@ public final class GamePanel extends JPanel {
         }
         // nothing to decide but what is hidden: solo answers at once; a player who chose to skip reactions stands
         boolean onlyHidden = true; for (String o : d.options) if (!o.equals("STAND") && !o.startsWith("FIRST_STRIKE")) onlyHidden = false;
-        boolean skip = onlyHidden && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
+        // a First Strike in this player's own hand is always offered: skipping never swallows it (report #216; Mark, 31 Dec
+        // 2026: "It should be granted automatically whilst First Strike is in hand")
+        boolean holdsFs = d.options.contains("FIRST_STRIKE") && g.hand(d.side).contains(Card.FIRST_STRIKE);
+        boolean skip = onlyHidden && !holdsFs && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
           String only = d.options.size() == 1 ? d.options.get(0) : "STAND";   // the one answer (Confirmed rolls: Ready or Seen)
@@ -1213,7 +1216,7 @@ public final class GamePanel extends JPanel {
           break;
         }
         for (String o : d.options) if (!(hideFs && o.startsWith("FIRST_STRIKE"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("READY") || o.equals("SEEN") || o.equals("STAND") && d.options.size() == 1 ? ccue.ui.PromptKit.Role.GO : o.equals("STAND") ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL, o.startsWith("FIRST_STRIKE") ? cardIcon(Card.FIRST_STRIKE) : null);
-        if (!solo && onlyHidden) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
+        if (!solo && onlyHidden && !holdsFs) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
           button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));
           button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));
         }

@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Rundgang zeigen",
  "ui.panel.showerNext": "Pfeilhagel +2 beim nächsten Schuss",
  "ui.panel.skipAlways": "Standhalten; Reaktionen bis auf Weiteres überspringen",
- "ui.panel.skipTip": "Du wirst jedes Mal gefragt, wenn ein Erstschlag auf deiner Hand sein könnte, damit dein Gegner aus der Pause nichts erfährt. Diese Wahlen antworten für dich Standhalten, egal was du hältst (Ausweichen oder ein vorgetäuschter Rückzug fragen trotzdem).",
+ "ui.panel.skipTip": "Du wirst jedes Mal gefragt, wenn ein Erstschlag auf deiner Hand sein könnte, damit dein Gegner aus der Pause nichts erfährt. Diese Wahlen antworten für dich Standhalten, solange du keinen Erstschlag hältst; mit einem auf der Hand wirst du immer gefragt (Ausweichen oder ein vorgetäuschter Rückzug fragen ebenfalls).",
  "ui.panel.skipTurn": "Standhalten; Reaktionen in diesem Zug überspringen",
  "ui.panel.soloFirstStrike": "Solo: Der Verteidiger spielt Erstschlag aus!",
  "ui.panel.soloFlipSlot": "Platz {0} aufdecken",

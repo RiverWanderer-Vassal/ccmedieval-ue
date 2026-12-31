@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Pokaż przewodnik",
  "ui.panel.showerNext": "Deszcz strzał +2 przy następnym strzale",
  "ui.panel.skipAlways": "Utrzymaj pozycję; pomijaj reakcje do odwołania",
- "ui.panel.skipTip": "Pytanie pojawia się za każdym razem, gdy możesz mieć na ręce Pierwsze uderzenie, aby przeciwnik nic nie wywnioskował z przerwy. Te wybory odpowiadają za ciebie Utrzymaj pozycję, cokolwiek masz (unik walki lub pozorowany odwrót nadal pyta).",
+ "ui.panel.skipTip": "Pytanie pojawia się za każdym razem, gdy możesz mieć na ręce Pierwsze uderzenie, aby przeciwnik nic nie wywnioskował z przerwy. Te wybory odpowiadają za ciebie Utrzymaj pozycję, dopóki nie masz Pierwszego uderzenia; gdy masz je na ręce, pytanie pojawia się zawsze (unik walki lub pozorowany odwrót też pyta).",
  "ui.panel.skipTurn": "Utrzymaj pozycję; pomiń reakcje w tej turze",
  "ui.panel.soloFirstStrike": "Solo: obrońca zagrywa Pierwsze uderzenie!",
  "ui.panel.soloFlipSlot": "Odkryj miejsce {0}",

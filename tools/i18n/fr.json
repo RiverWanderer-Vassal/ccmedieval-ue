@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Voir la visite",
  "ui.panel.showerNext": "Pluie de flèches +2 au prochain tir",
  "ui.panel.skipAlways": "Tenir ; passer les réactions jusqu'à nouvel ordre",
- "ui.panel.skipTip": "On vous demande à chaque fois qu'un Frapper le premier pourrait être dans votre main, pour que votre adversaire n'apprenne rien de la pause. Ces choix répondent Tenir à votre place quoi que vous ayez en main (une esquive ou une retraite feinte demande quand même).",
+ "ui.panel.skipTip": "On vous demande à chaque fois qu'un Frapper le premier pourrait être dans votre main, pour que votre adversaire n'apprenne rien de la pause. Ces choix répondent Tenir à votre place tant que vous n'avez pas de Frapper le premier ; si vous en avez un en main, on vous demande toujours (une esquive ou une retraite feinte demande aussi).",
  "ui.panel.skipTurn": "Tenir ; passer les réactions ce tour-ci",
  "ui.panel.soloFirstStrike": "Solo : le défenseur joue Frapper le premier !",
  "ui.panel.soloFlipSlot": "Retourner l'emplacement {0}",
