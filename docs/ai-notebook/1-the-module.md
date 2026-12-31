@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.147: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.148: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.0 (cdf53e0)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.2 (ecf8624)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.147; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.0 (cdf53e0))
+- **Version:** 0.0.148; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.2 (ecf8624))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.147
+### What is new in 0.0.148
 
 ```
-0.0.147 (31 Dec 2026) - A press on a unit beside the dice reaches the unit (core v0.202.0)
-- Dice on the battlefield take a press (to move or clear them) only on a roll's dice or its caption: a unit beside or between the rolls now gets your click or drag, where before one box round all the rolls caught it.
+0.0.148 (31 Dec 2026) - Reactions asked the Memoir '44 way (core v0.202.2)
+- New setting "Only ask when I hold a reaction card" (off by default; in Settings and as a tick on the First Strike and Ambush prompts). Off: you are asked whenever a First Strike or Ambush could be in your hand, so the pause tells nothing. On: you are asked only when you hold one, and always then (Mark, 31 Dec 2026: "just follow the memoir 44 pattern").
+- No question at all when no card could answer (every copy gone, or the attacker is one no card may answer).
+- "Stand; skip reactions this turn / until further notice" and More... > "Ask me about reactions again" are gone.
 ```
 
 ### Materials in the module
@@ -73,7 +75,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2626, de 2626, en 2597, es 2626, fr 2626, it 2626, ja 2626, ko 2626, nl 2626, pl 2626, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2626
+**Translations (keys per language):** da 2624, de 2624, en 2595, es 2624, fr 2624, it 2624, ja 2624, ko 2624, nl 2624, pl 2624, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2624
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
