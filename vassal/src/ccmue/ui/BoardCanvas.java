@@ -1381,7 +1381,9 @@ public final class BoardCanvas extends JComponent {
       Point2D c = movingAt(k.id); if (c == null) c = centre(k.hex);
       double w = ROYAL_SZ, h = ROYAL_SZ * im.getHeight() / Math.max(1, im.getWidth());
       if (h > ROYAL_SZ) { w = ROYAL_SZ * ROYAL_SZ / h; h = ROYAL_SZ; }
-      double x = c.getX() + R * ROYAL_DX - w / 2, y = c.getY() + R * ROYAL_DY - h / 2;
+      boolean alone = gm.unitAt(k.hex) == null && gm.leaderAt(k.hex) == null && movingAt(k.id) == null;
+      if (alone) { w *= 1.5; h *= 1.5; }   // on his own the marker stands in the middle of his hex, a little larger
+      double x = c.getX() + (alone ? 0 : R * ROYAL_DX) - w / 2, y = c.getY() + (alone ? 0 : R * ROYAL_DY) - h / 2;
       Graphics2D gg = (Graphics2D) g.create();
       gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
       gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
@@ -1417,13 +1419,9 @@ public final class BoardCanvas extends JComponent {
         g = (Graphics2D) g0.create(); g.transform(tilt.upright(uprightAt = mv0 != null ? mv0 : centre(h)));
       }
       boolean stand = standingNow && u != null && art(u) != null;   // tilted blocks: the unit's Leader stands with it (core StandingBlocks/LeaderMark)
-      Piece withUnit = stand ? (l != null ? l : king) : null;
-      if (king != null && king != withUnit) {   // Wars of the Roses: King Henry, with whichever unit stands in his hex, or alone
-        Point2D kp = centre(h);
-        if (u != null) kp = leaderSpot(kp, u);
-        if (u != null && l != null) kp = shared() && !standingNow ? new Point2D.Double(centre(h).getX() + places(u).marker(UPM).getX(), centre(h).getY() + places(u).marker(UPM).getY()) : new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
-        paintLeader(g, king, kp, u != null, null);
-      }
+      // Wars of the Roses: King Henry is the Royalty marker alone, as the scenarios say ("King Henry VI (Royalty Marker)"),
+      // never a Leader block as well (Mark, 31 Dec 2026); paintRoyalMarkers draws it
+      Piece withUnit = stand ? l : null;
       if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
         Point2D wp = movingAt(wg.id); if (wp == null) wp = centre(h);
         if (u != null || l != null) wp = new Point2D.Double(wp.getX() - R * 0.42, wp.getY() - R * 0.30);
@@ -1483,6 +1481,9 @@ public final class BoardCanvas extends JComponent {
     if (sel) { g.setColor(new Color(255, 250, 120)); g.setStroke(new BasicStroke(6.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(front); }
   }
 
+  /** The strength shown on a unit (core v0.210.0 "Pieces choices"; Mark, 31 Dec 2026): Labels and One block always show
+   *  it; the strength-numbers tick applies only to Blocks (and Figures, which check it themselves). */
+  boolean strengthShown() { return labels() || shared() || ViewOptions.on(Opt.STRENGTH); }
   void paintUnit(Graphics2D g, Piece u, Point2D p, Decision d) {
     BufferedImage im = art(u), raw = im != null && im.getWidth() >= 40 ? im : null;
     int n = u.blocks;
@@ -1519,13 +1520,13 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
     }
-    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX) && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
+    if (strengthShown() && !Double.isNaN(frontX) && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
       // a small block up the block's side for each block of strength (core PieceLook.strengthIcons, as CCN's classic
       // blocks; Mark, 29 Dec 2026: "Block icons up the side of a single block should also be an option"); the sticker's
       // front face is its left 88% and lower 88%, its right side face the rest
       double faceW = iw * 0.88, faceH = ih * 0.88, dep = iw * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, n, frontX - iw / 2 + faceW, frontY - ih / 2 + ih * 0.12, faceH, faceH, dep);
-    } else if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the small black disc, every view (core v0.196.0; Mark, 30 Dec 2026: "let's make the existing small number icon standard")
+    } else if (strengthShown() && !Double.isNaN(frontX)) {   // the small black disc, every view (core v0.196.0; Mark, 30 Dec 2026: "let's make the existing small number icon standard")
       double faceW = iw * FACE_SHARE, faceH = ih * FACE_SHARE, fx = frontX - iw / 2, fy = frontY + ih / 2 - faceH;
       double[] r = ccue.ui.PieceSizes.labelOnBlock(fx, fy, faceW, faceH, UPM);   // Medieval's numeral at one size, on the front(-right) block (core v0.199.0; Mark 19:06, 19:25)
       ccue.ui.PieceSizes.numeralMm(g, n, r[0], r[1], r[2], r[3], UPM);
@@ -1636,10 +1637,10 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { ccue.ui.StandingBlocks.drawArt(g, m, mx, my, ms, ms); mx += ms + 1; }
     }
-    if (ViewOptions.on(Opt.STRENGTH) && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
+    if (strengthShown() && ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) {
       double faceW = frontW * 0.88, faceH = frontH * 0.88, dep = frontW * 0.12;
       ccue.ui.PieceLook.strengthIcons(g, u.blocks, frontX - frontW / 2 + faceW, frontY - frontH / 2 + frontH * 0.12, faceH, faceH, dep);
-    } else if (ViewOptions.on(Opt.STRENGTH)) {   // the small black disc at the front block's corner (core v0.196.0)
+    } else if (strengthShown()) {   // the small black disc at the front block's corner (core v0.196.0)
       double faceW = frontW * FACE_SHARE, faceH = frontH * FACE_SHARE;
       double upm = faceW / BLOCK_FACE_MM; double[] r = ccue.ui.PieceSizes.labelOnBlock(frontX - frontW / 2, frontY + frontH / 2 - faceH, faceW, faceH, upm);
       ccue.ui.PieceSizes.numeralMm(g, u.blocks, r[0], r[1], r[2], r[3], upm);   // the numeral at one size (core v0.199.0)
@@ -1838,10 +1839,13 @@ public final class BoardCanvas extends JComponent {
    *  no outline, the block's colour the margin (Mark, 30 Dec 2026, 18:30; core PieceSizes.labelOnBlock). */
   void paintBlockFace(Graphics2D g, Side s, BufferedImage pic, double x, double y, double w, double h, double dep) { paintBlockFace(g, sideColor(s), pic, x, y, w, h, dep); }
   void paintBlockFace(Graphics2D g, Color c, BufferedImage pic, double x, double y, double w, double h, double dep) { paintBlockFace(g, c, pic, x, y, w, h, dep, UPM); }
+  static Color mix(Color a, Color b, double t) { return new Color((int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * t), (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t), (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t)); }
   void paintBlockFace(Graphics2D g, Color c, BufferedImage pic, double x, double y, double w, double h, double dep, double upm) {
     Path2D top = new Path2D.Double(); top.moveTo(x, y); top.lineTo(x + dep, y - dep); top.lineTo(x + w + dep, y - dep); top.lineTo(x + w, y); top.closePath();
     Path2D side = new Path2D.Double(); side.moveTo(x + w, y); side.lineTo(x + w + dep, y - dep); side.lineTo(x + w + dep, y + h - dep); side.lineTo(x + w, y + h); side.closePath();
-    g.setColor(c.brighter()); g.fill(top); g.setColor(c.darker()); g.fill(side);
+    // top lit, side shaded, by mixing with white and black: Color.brighter() leaves a pure red as it is, so a red
+    // army's blocks looked flat, like labels (Mark, 31 Dec 2026: "red units still labels??")
+    g.setColor(mix(c, Color.WHITE, 0.45)); g.fill(top); g.setColor(mix(c, Color.BLACK, 0.40)); g.fill(side);
     g.setColor(c); g.fill(new Rectangle2D.Double(x, y, w, h));
     if (pic == null) return;
     double[] r = ccue.ui.PieceSizes.labelOnBlock(x, y, w, h, upm);
@@ -1949,7 +1953,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage m = mk == null ? null : Art.get(mk);
       if (m != null) { g.drawImage(m, (int) mx, (int) my, 16, 16, null); mx += 17; }
     }
-    if (ViewOptions.on(Opt.STRENGTH)) ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Medieval's numeral (core v0.197.0; Mark 17:38: "keep to the other labelling for single label and block displays")
+    ccue.ui.PieceSizes.numeralMm(g, u.blocks, x + side, y + band, w - 2 * side, h - band - side, UPM);   // Medieval's numeral (core v0.197.0; Mark 17:38: "keep to the other labelling for single label and block displays")
   }
   static void star(Graphics2D g, double x, double y, double r) {
     Path2D s = new Path2D.Double();
@@ -2643,7 +2647,7 @@ public final class BoardCanvas extends JComponent {
     // core DoubleClick (Mark, 30 Dec 2026: "End movement anyway"): ending the ordering always goes ahead; otherwise the
     // side must be able to act in the next phase at all, not only the piece clicked
     final class T implements ccue.ui.DoubleClick.Trial<Action> {
-      final Game copy = Game.replay(gm.scenario, gm.encodedHistory());
+      final Game copy = gm.trial();   // as this computer sees it (hidden hands)
       public void apply(Action a) { copy.apply(a); }
       public boolean lastRevealed() { return copy.lastStepRevealed(); }
     }

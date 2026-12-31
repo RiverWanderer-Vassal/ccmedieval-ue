@@ -216,7 +216,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   boolean securePlay() { return game != null && game.options().contains("SEEDED") && opponentPresent(); }
   /** Would this action roll dice or draw cards? (tried on a copy of the game) */
   boolean needsRandom(Action a) {
-    try { Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core())); return copy.lastStepRevealed(); }
+    try { Game copy = game.trial(); copy.applyRecorded(Action.decode(a.core())); return copy.lastStepRevealed(); }
     catch (RuntimeException ex) { return false; }
   }
   void requestRoll(Action a) {
@@ -429,7 +429,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     SwingUtilities.invokeLater(() -> syncMute(gm));   // after VASSAL's own options are registered
     { // Pieces (core PieceLook): one block with its number / with block icons / a block for each / labels
-      ViewOptions.Pieces[] ps = ViewOptions.Pieces.values(); String[] labels = new String[ps.length];
+      ViewOptions.Pieces[] ps = ViewOptions.PIECE_CHOICES; String[] labels = new String[ps.length];
       for (int i = 0; i < ps.length; i++) labels[i] = I18n.t("ui.pieces." + ps[i].name());
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccmue.PIECES", I18n.t("ui.pieces"), labels);
       pc.setValue(labels[0]);
@@ -437,7 +437,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < ps.length; i++) if (labels[i].equals(v) || ps[i].name().equals(v)) ViewOptions.setPieces(ps[i], false); };
       apply.accept(pc.getValueString());
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
-      ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[p.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+      ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[java.util.Arrays.asList(ps).indexOf(p)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
     { // Unit details: With Shift key (default) / On hover / Off (core v0.208.0 UnitDetails; Mark, 31 Dec 2026, "Build as
       // shown"), in place of the hover ticks; once, Full and Summary move to With Shift key and None stays Off
@@ -1346,7 +1346,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (!rollPending.isEmpty() || !awaitingCommit.isEmpty() || serviceBusy) { panelFlash(I18n.t("ui.module.secureWaiting")); return; }
     if (game.hiddenHands()) {   // hidden hands: checked as this computer sees it (own cards named shown); a roll, a draw or a reshuffle goes to the service
       hidden.attach(game, mySide());
-      Game r = Game.replayHidden(game.scenario, game.encodedHistory(), hidden::opener, mySide(), false); Action t = Action.decode(a.core()); HiddenHands.prepare(r, t);
+      Game r = game.trial(); Action t = Action.decode(a.core()); HiddenHands.prepare(r, t);
       boolean rolls;
       try { r.applyRecorded(t); rolls = t.random(); }
       catch (HiddenHands.NeedDeal | HiddenHands.NeedBack n) { rolls = true; }
@@ -1356,12 +1356,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     // a game with secure dice from the UE dice service (email and offline play): the service makes the seed
     if (game.diceGame() != null && needsRandom(a)) {
-      Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
+      Game copy = game.trial(); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
       serviceRoll(Action.decode(a.core()), null); return;
     }
     // online against a connected opponent: an action that rolls or draws is agreed with the opponent's client
     if (securePlay() && needsRandom(a)) {
-      Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core()));
+      Game copy = game.trial(); copy.applyRecorded(Action.decode(a.core()));
       requestRoll(Action.decode(a.core())); return;
     }
     actLocal(a);
@@ -1569,7 +1569,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (game != null && game.competitive() && a.args.size() > 0 && ("DRAW".equals(a.arg(0)) || "DISCARD".equals(a.arg(0))) && !opponentPresent()
         && !(canAct(Side.TOP) && canAct(Side.BOTTOM))) { panelFlash(I18n.t("ui.module.competitiveHandFix")); return; }
     if (!opponentPresent()) { act(a); return; }
-    Game copy = Game.replay(game.scenario, game.encodedHistory());   // legal? (throws if not)
+    Game copy = game.trial();   // legal? (throws if not)
     copy.apply(Action.decode(a.encode()));
     String id = REQ + "-" + (++requestSeq);
     pendingOverrides.put(id, a);
@@ -1670,7 +1670,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public boolean endsTurn(Game g, Action a) {   // on a copy, and only while its card shows
         if (g == null || g.decision() == null || !cardShown(g)) return false;
         try {
-          Game k = Game.replay(g.scenario, g.encodedHistory()); Side was = k.active(); int t = k.turn();
+          Game k = g.trial(); Side was = k.active(); int t = k.turn();
           k.apply(a); return k.turn() != t || k.active() != was || k.phase() == Game.Phase.OVER;
         } catch (RuntimeException e) { return false; }
       }
@@ -1710,7 +1710,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The computer's choice, applied as a player's own action: with secure dice its roll comes from the service. */
   void computerAct(Action a) {
     if (game.diceGame() != null && needsRandom(a)) {
-      Game copy = Game.replay(game.scenario, game.encodedHistory()); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
+      Game copy = game.trial(); copy.applyRecorded(Action.decode(a.core()));   // legal? (throws if not)
       serviceRoll(Action.decode(a.core()), null); return;
     }
     actLocal(a);

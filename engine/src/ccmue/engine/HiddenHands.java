@@ -328,7 +328,12 @@ public final class HiddenHands {
     HiddenHands h = g.hh; boolean all = true;
     for (int k : n.ks) {
       String[] o = h == null || h.opener == null ? null : h.opener.apply(k);
-      if (o != null && h.slots.containsKey(k) && h.slots.get(k).fp.equals(Hands.fingerprint(h.context(k, h.owner.get(k)), o[0], o[1]))) a.withReveal(revealText(k, o[0], o[1]));
+      Hands.Slot sl = h == null ? null : h.slots.get(k); Side own = h == null ? null : h.owner.get(k);
+      if (o != null && sl == null) for (String t : a.hdeals) {   // a card dealt by this same action and gone again in it (MS01: drawn, then lost to fatigue)
+        String[] f = t.split("!", 4); if (f.length != 4) continue;
+        for (Hands.Slot x : Hands.unwire(f[2])) if (x.k == k) { sl = x; own = Side.valueOf(f[1]); }
+      }
+      if (o != null && sl != null && sl.fp.equals(Hands.fingerprint(h.context(k, own), o[0], o[1]))) a.withReveal(revealText(k, o[0], o[1]));
       else all = false;
     }
     return all;

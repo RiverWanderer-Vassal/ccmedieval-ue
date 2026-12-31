@@ -58,7 +58,9 @@ public final class HiddenServiceCheck {
 
   static String gidOf(Action start) { for (String o : start.args) if (o.startsWith("DICE:")) return o.substring(5); return null; }
   static final Random R = new Random(9); static final RandomPlayer RP = new RandomPlayer(R);
-  static Action choose(Client me) { for (int i = 0; i < 20; i++) { Action x = RP.choose(me.game); if (x == null) return null; if (x.type != Action.Type.CONCEDE && x.type != Action.Type.OVERRIDE) return x; } return null; }
+  /** -Dplayer=bot: both sides played by Varrobot (as Napoleonics' bot test of 31 Dec 2026), else random play. */
+  static final boolean BOT = "bot".equals(System.getProperty("player")); static final HeuristicBot HB = new HeuristicBot();
+  static Action choose(Client me) { for (int i = 0; i < 20; i++) { Action x = BOT && i == 0 ? HB.choose(me.game, R) : RP.choose(me.game); if (x == null) return null; if (x.type != Action.Type.CONCEDE && x.type != Action.Type.OVERRIDE) return x; } return null; }
 
   public static void main(String[] args) throws Exception {
     Fair.SERVICE_MODULE = "CCMue"; HiddenPlay.WATCH_MS = 0; HiddenPlay.FINISH_MS = 500;

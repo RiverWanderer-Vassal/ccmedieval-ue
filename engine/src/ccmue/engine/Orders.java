@@ -442,7 +442,7 @@ final class Orders {
   private static int linkedOrdered(Game g) {
     if (g.leadershipLeader <= 0) return 0;
     Hex lh = g.piece(g.leadershipLeader).hex; int n = 0;
-    for (Piece p : orderedPieces(g)) if (p.id != g.leadershipLeader && !p.hex.equals(lh)) n++;
+    for (Piece p : orderedPieces(g)) if (p.id != g.leadershipLeader && !java.util.Objects.equals(p.hex, lh)) n++;
     return n;
   }
 
@@ -558,8 +558,8 @@ final class Orders {
     for (Piece p : orderedPieces(g)) if (p.ordered && !p.isLeader()) p.ilaUnit = g.ila != null;
     if (g.effective.group == Card.Group.LEADERSHIP && g.leadershipLeader > 0) {
       Piece l = g.piece(g.leadershipLeader);
-      Set<Section> secs = EnumSet.noneOf(Section.class); secs.addAll(g.board.screenSections(l.hex));
-      if (g.effective == Card.LEADERSHIP_ANY) g.lastLeadershipSections.put(g.active, secs);
+      Set<Section> secs = EnumSet.noneOf(Section.class); if (l.hex != null) secs.addAll(g.board.screenSections(l.hex));   // 006: Pharas still off the battlefield
+      if (g.effective == Card.LEADERSHIP_ANY && l.hex != null) g.lastLeadershipSections.put(g.active, secs);
     }
     if (orderedPieces(g).isEmpty() && !(g.effective == Card.LEADERS)) { g.noOrdersPossible(); return; }
     if (g.ila == Inspired.Leadership.RALLY && g.leadershipLeader > 0) {
