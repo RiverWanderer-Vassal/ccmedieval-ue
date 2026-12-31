@@ -401,6 +401,9 @@ public final class Game {
   public Side winner() { return winner; }
   public boolean isDraw() { return draw; }
   public Card played() { return played; }
+  /** The card in play has gone onto the discard pile (it stays shown until the next card is played); the card manifest counts it once. */
+  public boolean playedOut() { return playedOut; }
+  boolean playedOut;
   public Card effectiveCard() { return effective; }
   public int command(Side s) { return solo != null ? solo.level.get(s) : hands.get(s).size(); }
   /** A reaction pause no card could answer (Combat.noReactionCard): the screen answers it at once. */
@@ -824,7 +827,7 @@ public final class Game {
     turnRollStart = battleRollStart = rolls.size();
     ordersTally();
     for (Piece p : pieces) p.resetTurn();
-    phase = Phase.CARD; played = effective = null; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
+    phase = Phase.CARD; played = effective = null; playedOut = false; leadershipLeader = 0; symbolsLeft = null; cardDice.clear(); oneUnitChoice = false;
     ila = null; asScout = false; recallLeft = 0; shieldWall.clear();
     skirmishLimited = false; skirmishUnit = 0; boxTokenPaid = false;
     for (Side s : Side.values()) spentThisTurn.put(s, 0);
@@ -859,7 +862,7 @@ public final class Game {
     need(!scout || c.scoutAlternative(), "err.notScout");
     if (solo != null) { need(decision.cards.contains(c), "err.soloNotAllowed"); command = solo.level.get(active); solo.played(this, c); }
     else { command = hand.size(); hand.remove(c); }
-    played = c; effective = scout ? Card.SCOUT : c; asScout = scout; phase = Phase.ORDER;
+    played = c; playedOut = false; effective = scout ? Card.SCOUT : c; asScout = scout; phase = Phase.ORDER;
     log(scout ? "log.playsAsScout" : "log.plays", active, c);
     if (c == Card.FIRST_STRIKE) { log("log.firstStrikeNoOrders", active); endTurn(); return; }
     if (c == Card.COUNTER_ATTACK) {
@@ -940,7 +943,7 @@ public final class Game {
       if (stage == 1) {
         stage = 2;
         if (played != null) {
-          discard.add(played);
+          discard.add(played); playedOut = true;
           lastPlayed.put(active, asScout ? played : effective != null ? effective : played);
           if (effective != Card.LEADERSHIP_ANY) lastLeadershipSections.remove(active);
           // tokens gained at the end of the turn

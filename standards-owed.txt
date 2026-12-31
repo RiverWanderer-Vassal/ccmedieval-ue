@@ -1,5 +1,1 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
-browser.playModes  # core PlayModes (v0.188.0): the four tiles, thread "Compare battle set-up in Ancients and Napoleonics"
-manifest.core  # core CardManifest (v0.209.0): Medieval follows Samurai Battles' pilot, next build
-classicLook.core  # core ClassicLook (v0.209.0): Medieval follows Samurai Battles' pilot, next build
-terrain.byRuleCore  # core TerrainByRule (v0.210.1): Medieval's terrain names, next build (St Albans first)

@@ -450,12 +450,12 @@ public final class ScenarioBrowser extends JPanel {
     add(right, BorderLayout.CENTER);
 
     JPanel bottom = new JPanel(new BorderLayout(8, 0)); bottom.setOpaque(false);
-    JPanel sides = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); sides.setOpaque(false);
-    sides.add(new JLabel(I18n.t("ui.browser.playAs")));
+    JPanel sides = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); sides.setOpaque(false);
+    JLabel playAs = new JLabel(I18n.t("ui.browser.playAs")); sides.add(playAs);
     taken.addAll(takenSides);
     String[] sideOrder = { TOP, BOTTOM, RANDOM, SOLO, OBSERVER };
     for (String sd : sideOrder) {
-      JRadioButton rb = new ccue.ui.BrowserLook.Segment(sideText(sd, null), sd.equals(sideOrder[0]), sd.equals(sideOrder[sideOrder.length - 1]), ccue.ui.BrowserLook.PICK);
+      JRadioButton rb = new ccue.ui.BrowserLook.Segment(sideText(sd, null), sd.equals(sideOrder[0]), sd.equals(RANDOM) || sd.equals(OBSERVER), ccue.ui.BrowserLook.PICK);   // Solo and Watch are tiles (PlayModes): Random ends the row
       if (takenSides.contains(sd)) { rb.setEnabled(false); rb.setToolTipText(I18n.t("ui.browser.taken")); }
       if (RANDOM.equals(sd)) { boolean free = !takenSides.contains(TOP) || !takenSides.contains(BOTTOM); rb.setEnabled(free); rb.setToolTipText(I18n.t(free ? "ui.browser.side.randomTip" : "ui.browser.taken")); }
       sideGroup.add(rb); sideButtons.put(sd, rb); sides.add(rb);
@@ -467,7 +467,7 @@ public final class ScenarioBrowser extends JPanel {
       opponent.addItem(I18n.t("ui.browser.opponent.person"));
       for (String l : ccue.seat.SeatPlayers.levels()) { opponentLevels.add(l); opponent.addItem(I18n.t("ui.ai.level." + l)); }
       opponent.setToolTipText("<html><body style='width:340px'>" + I18n.t("ui.browser.opponentTip") + "</body></html>");
-      sides.add(new JLabel(I18n.t("ui.browser.opponent"))); sides.add(opponent);
+      opponentLabel = new JLabel(I18n.t("ui.browser.opponent")); sides.add(opponentLabel); sides.add(opponent);
       for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> opponentEnable());
       opponentEnable();
     }
@@ -478,7 +478,7 @@ public final class ScenarioBrowser extends JPanel {
     for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> soloEnable());
     opponent.addActionListener(e -> soloEnable());
     soloEnable();
-    JPanel opts = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); opts.setOpaque(false);
+    JPanel opts = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 8, 2)); opts.setOpaque(false);
     opts.add(new JLabel(I18n.t("ui.browser.options")));
     secureDice.setOpaque(false); secureDice.setEnabled(Fair.serviceAvailable());
     secureDice.setToolTipText("<html><body style='width:340px'>" + I18n.t(Fair.serviceAvailable() ? "ui.fairplay.onlineTip" : "ui.browser.secureDiceOff")   /* what the choice does only; what is kept stays in the privacy notice (core v0.159.1) */ + "</body></html>");
@@ -495,7 +495,7 @@ public final class ScenarioBrowser extends JPanel {
     opponent.addActionListener(e -> turnBasedEnable());
     ButtonGroup wg = new ButtonGroup(); wg.add(whereHere); wg.add(whereOnline); wg.add(whereTurn); whereHere.setSelected(true);
     whereHere.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.where.HERETip")));
-    JPanel whereRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)); whereRow.setOpaque(false);
+    JPanel whereRow = new JPanel(new ccue.ui.BrowserLook.WrapLayout(FlowLayout.LEFT, 0, 2)); whereRow.setOpaque(false);
     JLabel wl = new JLabel(I18n.t("ui.browser.where") + "  "); wl.setToolTipText(ccue.ui.Tip.wrap(I18n.t("ui.where.tip"))); whereRow.add(wl);
     whereRow.add(whereHere); whereRow.add(whereOnline); whereRow.add(whereTurn);
     turnBasedEnable();
@@ -511,8 +511,29 @@ public final class ScenarioBrowser extends JPanel {
     opponent.addActionListener(e -> confirmRolls.setEnabled(opponent.getItemCount() == 0 || opponent.getSelectedIndex() <= 0));
     opts.add(confirmRolls);
     lockNote.setForeground(new Color(0x6b4a12)); lockNote.setVisible(false); opts.add(lockNote);
-    JPanel mid = new JPanel(new GridLayout(3, 1)); mid.setOpaque(false); mid.add(sides); mid.add(whereRow); mid.add(opts);
+    // "How do you want to play?" first (core PlayModes, v0.188.0; standards "Scenario browser: one question first", as
+    // Ancients and Samurai Battles), then only the parts that answer needs: your army and Varrobot's level; your army and
+    // Where; the solo card system; nothing to watch
+    java.util.Set<ccue.ui.PlayModes.Mode> shown = java.util.EnumSet.allOf(ccue.ui.PlayModes.Mode.class);
+    if (opponentLevels.isEmpty()) shown.remove(ccue.ui.PlayModes.Mode.COMPUTER);
+    modes = new ccue.ui.PlayModes(k -> I18n.t("ui." + k), shown, this::modeChosen);
+    armyParts = new JComponent[] { playAs, sideButtons.get(TOP), sideButtons.get(BOTTOM), sideButtons.get(RANDOM) };
+    this.whereRow = whereRow;
+    boolean armyFree = !(takenSides.contains(TOP) && takenSides.contains(BOTTOM));
+    for (ccue.ui.PlayModes.Mode m : new ccue.ui.PlayModes.Mode[] { ccue.ui.PlayModes.Mode.COMPUTER, ccue.ui.PlayModes.Mode.TWO })
+      if (modes.shown(m)) modes.offer(m, armyFree, I18n.t("ui.browser.taken"));
+    if (modes.shown(ccue.ui.PlayModes.Mode.SOLO) && takenSides.contains(SOLO)) modes.offer(ccue.ui.PlayModes.Mode.SOLO, false, I18n.t("ui.browser.taken"));
+    if (takenSides.contains(OBSERVER)) modes.offer(ccue.ui.PlayModes.Mode.WATCH, false, I18n.t("ui.browser.taken"));
+    sideButtons.get(SOLO).setVisible(false); sideButtons.get(OBSERVER).setVisible(false);   // the Solo and Watch tiles stand for them
+    for (JRadioButton rb : sideButtons.values()) rb.addActionListener(e -> syncMode());
+    opponent.addActionListener(e -> syncMode());
+    JLabel howTo = new JLabel(I18n.t("ui.browser.mode.ask")); howTo.setFont(howTo.getFont().deriveFont(Font.BOLD));
+    JPanel modesBox = new JPanel(new BorderLayout(0, 4)); modesBox.setOpaque(false); modesBox.add(howTo, BorderLayout.NORTH); modesBox.add(modes, BorderLayout.CENTER);
+    bottom.add(modesBox, BorderLayout.WEST);
+    JPanel mid = new JPanel(); mid.setLayout(new BoxLayout(mid, BoxLayout.Y_AXIS)); mid.setOpaque(false);   // rows that wrap beside the tiles, never cut
+    for (JPanel rw : new JPanel[] { sides, whereRow, opts }) { rw.setAlignmentX(0f); mid.add(rw); }
     bottom.add(mid, BorderLayout.CENTER);
+    syncMode();
     start.setFont(start.getFont().deriveFont(Font.BOLD, 14f));
     start.addActionListener(e -> {
       if (ccue.ui.FrontDoor.suppressed(start)) return;
@@ -532,6 +553,51 @@ public final class ScenarioBrowser extends JPanel {
     rebuild();
     // the battlefield's own window comes back with the chooser when the player wanted it (core BattlefieldWindow)
     addHierarchyListener(e -> { if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) SwingUtilities.invokeLater(this::battleWindow); });
+  }
+
+  // ------------------------------------------------------------------ How do you want to play? (core PlayModes)
+  ccue.ui.PlayModes modes;
+  JComponent[] armyParts; JLabel opponentLabel; JPanel whereRow;
+  private boolean syncing;
+  /** The mode the side and opponent chosen add up to. */
+  ccue.ui.PlayModes.Mode modeNow() {
+    JRadioButton solo = sideButtons.get(SOLO), obs = sideButtons.get(OBSERVER);
+    if (solo != null && solo.isSelected()) return ccue.ui.PlayModes.Mode.SOLO;
+    if (obs != null && obs.isSelected()) return ccue.ui.PlayModes.Mode.WATCH;
+    return !opponentLevels.isEmpty() && opponent.getSelectedIndex() > 0 ? ccue.ui.PlayModes.Mode.COMPUTER : ccue.ui.PlayModes.Mode.TWO;
+  }
+  private boolean armyChosen() { for (String sd : new String[] { TOP, BOTTOM, RANDOM }) { JRadioButton b = sideButtons.get(sd); if (b != null && b.isSelected()) return true; } return false; }
+  private void clickSide(String sd) { JRadioButton b = sideButtons.get(sd); if (b != null && b.isEnabled() && !b.isSelected()) b.doClick(); }
+  /** A tile pressed: set the side and opponent it means, then show its parts. */
+  void modeChosen(ccue.ui.PlayModes.Mode m) {
+    if (syncing) return;
+    syncing = true;
+    try {
+      switch (m) {
+        case SOLO: clickSide(SOLO); if (opponent.getItemCount() > 0 && opponent.getSelectedIndex() != 0) opponent.setSelectedIndex(0); break;
+        case WATCH: clickSide(OBSERVER); break;
+        default:
+          if (!armyChosen()) { for (String sd : new String[] { TOP, BOTTOM, RANDOM }) { JRadioButton b = sideButtons.get(sd); if (b != null && b.isEnabled()) { clickSide(sd); break; } } }
+          if (m == ccue.ui.PlayModes.Mode.COMPUTER) {
+            if (opponent.getSelectedIndex() <= 0 && opponent.getItemCount() > 1) opponent.setSelectedIndex(1);
+            if (!whereHere.isSelected()) whereHere.doClick();   // a computer game is played here (core: bot games are "here" games)
+          } else if (opponent.getItemCount() > 0 && opponent.getSelectedIndex() != 0) opponent.setSelectedIndex(0);
+      }
+    } finally { syncing = false; }
+    syncMode();
+  }
+  /** Light the tile the choices add up to and show only its parts. */
+  void syncMode() {
+    if (modes == null || syncing) return;
+    ccue.ui.PlayModes.Mode m = modeNow();
+    if (!modes.shown(m)) m = ccue.ui.PlayModes.Mode.TWO;
+    modes.select(m);
+    boolean army = m == ccue.ui.PlayModes.Mode.COMPUTER || m == ccue.ui.PlayModes.Mode.TWO;
+    for (JComponent c : armyParts) if (c != null) c.setVisible(army);
+    if (opponentLabel != null) { opponentLabel.setVisible(m == ccue.ui.PlayModes.Mode.COMPUTER); opponent.setVisible(m == ccue.ui.PlayModes.Mode.COMPUTER); }
+    whereRow.setVisible(m == ccue.ui.PlayModes.Mode.TWO);
+    soloLabel.setVisible(m == ccue.ui.PlayModes.Mode.SOLO); soloSystem.setVisible(m == ccue.ui.PlayModes.Mode.SOLO);
+    revalidate(); repaint();
   }
 
   /** The scenario drawn as GMT's setup maps draw a battle (core SheetMap via {@link SetupSheet}): every scenario, the

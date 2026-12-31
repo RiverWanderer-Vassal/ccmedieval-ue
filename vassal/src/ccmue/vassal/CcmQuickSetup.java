@@ -67,6 +67,19 @@ final class CcmQuickSetup implements QuickSetupGame {
     if (p.units == Profile.Units.LABELS) ViewOptions.setPieces(ViewOptions.Pieces.LABELS, true);
     else if (p.units == Profile.Units.FIGURES && offers(Profile.Units.FIGURES)) ViewOptions.setPieces(ViewOptions.Pieces.FIGURES, true);
     else if (p.units == Profile.Units.BLOCKS) { ViewOptions.Pieces pc = ViewOptions.pieces(); if (pc == ViewOptions.Pieces.LABELS || pc == ViewOptions.Pieces.FIGURES) ViewOptions.setPieces(ViewOptions.Pieces.BLOCK_NUMBER, true); }
+    // the look chosen ("Like the classic Vassal module"): the Classic Vassal look (the classic module's toolbar and a short
+    // settings list), as Samurai Battles and Ancients; a change of look moves it, Custom leaves it as it is
+    if (!ccmue.ui.Edition.GUEST && CCMUEModule.getInstance() != null && p.look != Profile.Look.CUSTOM) {
+      Profile was = null; try { was = stored.get(); } catch (RuntimeException e) { was = null; }
+      Profile.Look wasLook = was == null ? null : was.lookOf(ccue.ui.GraphicsPower.light(), this::offers);
+      if (p.look != wasLook) CCMUEModule.getInstance().lookFromQuickSetup(p.look == Profile.Look.V4);
+    }
+  }
+  /** "Like the classic module" preselected when the classic module is on this computer and the Quick setup has never been
+   *  answered here (as Samurai Battles, Ancients and Napoleonics; Mark, 19 Dec 2026: "keep the recommendation on UE"). */
+  @Override public boolean prefersV4Look() {
+    CCMUEModule m = CCMUEModule.getInstance();
+    return !ccmue.ui.Edition.GUEST && m != null && (CCMUEModule.quickSetup == null || !CCMUEModule.quickSetup.answered()) && CCMUEModule.EARLIER.found(1500);
   }
 
   /** Blocks, the classic module's labels, and figures (Pieces › Figures; not in the Guest Module). */

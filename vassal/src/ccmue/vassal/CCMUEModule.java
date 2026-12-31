@@ -347,7 +347,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     StartScreen.installPrefs(gm, SYSTEM_TAB);
     if (updatesPublished()) {   // a check for a new version at start-up (core ModuleUpdate; on by default)
       updateCheckPref = new VASSAL.configure.BooleanConfigurer("ccmue.UPDATE_CHECK", StartScreen.st("update.checkPref"), Boolean.TRUE);
-      gm.getPrefs().addOption(SYSTEM_TAB, updateCheckPref);
+      addOpt(gm, SYSTEM_TAB, updateCheckPref);
     }
     // core Quick setup (play levels): the answers, and the name shown in games; a new install sees it first
     newInstall = gm.getPrefs().getValue("ccmue.QUICK_SETUP") == null;
@@ -362,7 +362,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
         Object old = gm.getPrefs().getStoredValue("ccmue.DICE_ON_BOARD");   // the old tick carries over once
         VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccmue.DICE_ANIMATION", PREF_SUB_MARK + I18n.t("ui.diceAnim"), diceNames);
         dc.setValue(diceNames["false".equals(String.valueOf(old)) ? 1 : 0]);
-        gm.getPrefs().addOption(UI_TAB, dc);
+        addOpt(gm, UI_TAB, dc);
         Runnable ap = () -> ViewOptions.setQuiet(o, diceNames[0].equals(dc.getValueString()));
         ap.run(); dc.addPropertyChangeListener(e -> ap.run());
         optCfgs.put(o, dc);
@@ -371,7 +371,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.pref(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
       // the two hover ticks are kept unseen: Unit details (below) takes their place (core v0.208.0)
-      gm.getPrefs().addOption(o == ViewOptions.Opt.TOOLTIPS || o == ViewOptions.Opt.HOVER_SUMMARY ? null : UI_TAB, cfg);
+      addOpt(gm, o == ViewOptions.Opt.TOOLTIPS || o == ViewOptions.Opt.HOVER_SUMMARY ? null : UI_TAB, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
       optCfgs.put(o, cfg);
@@ -388,12 +388,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     { final String[] gk = { "AUTO", "FULL", "LIGHT" }; final String[] gn = new String[3];
       for (int i = 0; i < 3; i++) gn[i] = I18n.t("ui.light." + gk[i]);
       VASSAL.configure.StringEnumConfigurer gc = new VASSAL.configure.StringEnumConfigurer("ccmue.GRAPHICS", I18n.t("ui.light.pref"), gn);
-      gc.setValue(gn[0]); gm.getPrefs().addOption(UI_TAB, gc);
+      gc.setValue(gn[0]); addOpt(gm, UI_TAB, gc);
       Runnable ap = () -> ccue.ui.GraphicsPower.setMode(ccue.ui.GraphicsPower.Mode.valueOf(gk[Math.max(0, java.util.Arrays.asList(gn).indexOf(gc.getValueString()))]));
       ap.run(); gc.addPropertyChangeListener(e -> ap.run());
       // hidden: the real frames found this computer too slow in an earlier session (cleared by choosing Full)
       final VASSAL.configure.BooleanConfigurer slow = new VASSAL.configure.BooleanConfigurer("ccmue.GRAPHICS_SLOW", null, false);
-      gm.getPrefs().addOption(null, slow);
+      addOpt(gm, null, slow);
       ccue.ui.GraphicsPower.restore(Boolean.TRUE.equals(slow.booleanValue()));
       ccue.ui.GraphicsPower.setSaver(v -> SwingUtilities.invokeLater(() -> { slow.setValue(v); try { gm.getPrefs().save(); } catch (IOException ignored) { } }));
       gc.addPropertyChangeListener(e -> { if (gn[1].equals(gc.getValueString()) && Boolean.TRUE.equals(slow.booleanValue())) slow.setValue(false); });
@@ -414,7 +414,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     FirstBattle.register(gm);   // Start here (core v0.146.0)
     { // the UE dice service's address (for testing another copy of the service; normally left as it is)
       VASSAL.configure.StringConfigurer du = new VASSAL.configure.StringConfigurer("ccmue.DICE_URL", I18n.t("ui.module.diceUrl"), DiceService.url);
-      gm.getPrefs().addOption(SYSTEM_TAB, du);
+      addOpt(gm, SYSTEM_TAB, du);
       if (System.getProperty("ccmue.diceUrl") == null && du.getValueString() != null && !du.getValueString().trim().isEmpty()) DiceService.url = du.getValueString().trim();
       du.addPropertyChangeListener(e -> { String v = du.getValueString(); if (v != null && !v.trim().isEmpty()) DiceService.url = v.trim(); });
       ccue.vassal.FairPlaySignIn.checkAtStart();   // signed in with Discord? new games then tell Fair Play who started them (core v0.95.0)
@@ -423,7 +423,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       String label, tab; try { label = VASSAL.i18n.Resources.getString("CounterDetailViewer.delay_prompt"); tab = VASSAL.i18n.Resources.getString("Prefs.general_tab"); }
       catch (RuntimeException e) { label = "Delay before automatic stack display (ms)"; tab = "General"; }
       VASSAL.configure.IntConfigurer hd = new VASSAL.configure.IntConfigurer(VASSAL.build.module.map.CounterDetailViewer.PREFERRED_DELAY, label, ViewOptions.hoverDelay());
-      gm.getPrefs().addOption(tab, hd);
+      addOpt(gm, tab, hd);
       ViewOptions.setHoverDelay(hd.getIntValue(ViewOptions.hoverDelay()));
       hd.addPropertyChangeListener(e -> ViewOptions.setHoverDelay(hd.getIntValue(ViewOptions.hoverDelay())));
     }
@@ -433,7 +433,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       for (int i = 0; i < ps.length; i++) labels[i] = I18n.t("ui.pieces." + ps[i].name());
       VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccmue.PIECES", I18n.t("ui.pieces"), labels);
       pc.setValue(labels[0]);
-      gm.getPrefs().addOption(UI_TAB, pc);
+      addOpt(gm, UI_TAB, pc);
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < ps.length; i++) if (labels[i].equals(v) || ps[i].name().equals(v)) ViewOptions.setPieces(ps[i], false); };
       apply.accept(pc.getValueString());
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
@@ -444,10 +444,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       String[] modes = ccue.ui.UnitDetails.MODES, labels = new String[modes.length];
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.unitDetails." + modes[i]);
       VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccmue." + ccue.ui.UnitDetails.MOVED, null, "");
-      gm.getPrefs().addOption(null, moved);
+      addOpt(gm, null, moved);
       VASSAL.configure.StringEnumConfigurer uc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.UnitDetails.PREF, I18n.t("ui.unitDetails.label"), labels);
       uc.setValue(labels[0]);
-      gm.getPrefs().addOption(UI_TAB, uc);
+      addOpt(gm, UI_TAB, uc);
       java.util.function.Function<String, String> code = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) return modes[i]; return modes[0]; };
       String old = !ViewOptions.on(ViewOptions.Opt.TOOLTIPS) ? "NONE" : ViewOptions.on(ViewOptions.Opt.HOVER_SUMMARY) ? "SUMMARY" : "FULL";
       ccue.ui.UnitDetails.migrateOnce(k -> k.equals(ccue.ui.UnitDetails.MOVED) ? moved.getValueString() : code.apply(uc.getValueString()),
@@ -460,10 +460,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       String[] modes = ccue.ui.CardZoom.MODES, labels = new String[modes.length];
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.cardZoom." + modes[i]);
       VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccmue." + ccue.ui.CardZoom.MOVED, null, "");
-      gm.getPrefs().addOption(null, moved);
+      addOpt(gm, null, moved);
       VASSAL.configure.StringEnumConfigurer zc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.CardZoom.PREF, I18n.t("ui.cardZoom.label"), labels);
       zc.setValue(labels[0]);
-      gm.getPrefs().addOption(UI_TAB, zc);
+      addOpt(gm, UI_TAB, zc);
       java.util.function.Function<String, String> code = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) return modes[i]; return modes[0]; };
       ccue.ui.CardZoom.migrateOnce(k -> k.equals(ccue.ui.CardZoom.MOVED) ? moved.getValueString() : code.apply(zc.getValueString()),
           (k, v) -> { if (k.equals(ccue.ui.CardZoom.MOVED)) moved.setValue(v); else zc.setValue(labels[java.util.Arrays.asList(modes).indexOf(v)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
@@ -475,17 +475,17 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.cardHint." + modes[i]);
       VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.CardLanding.HINT_PREF, I18n.t("ui.cardHint.label"), labels);
       hc.setValue(labels[0]);
-      gm.getPrefs().addOption(UI_TAB, hc);
+      addOpt(gm, UI_TAB, hc);
       Runnable ap = () -> { String v = hc.getValueString(); for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ccue.ui.CardLanding.hint = ccue.ui.CardLanding.parseHint(modes[i]); };
       ap.run(); hc.addPropertyChangeListener(ev -> ap.run());
       VASSAL.configure.IntConfigurer seen = new VASSAL.configure.IntConfigurer("ccmue." + ccue.ui.CardLanding.HINT_SEEN_PREF, null, 0);
-      gm.getPrefs().addOption(null, seen);
+      addOpt(gm, null, seen);
       ccue.ui.CardLanding.hintSeen = () -> seen.getIntValue(0);
       ccue.ui.CardLanding.hintSeenSet = n -> { seen.setValue(n); try { gm.getPrefs().save(); } catch (IOException ignored) { } };
     }
     { // answer buttons at the strip's left end (core standard "Answer buttons on the left or right", v0.140.0; as CCN)
       VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccmue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), false);
-      gm.getPrefs().addOption(UI_TAB, al);
+      addOpt(gm, UI_TAB, al);
       ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue()));
       al.addPropertyChangeListener(ev -> ccmue.ui.GamePanel.setAnswersLeft(Boolean.TRUE.equals(al.getValue())));
     }
@@ -494,7 +494,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.dblclick." + modes[i]);
       VASSAL.configure.StringEnumConfigurer dc = new VASSAL.configure.StringEnumConfigurer("ccmue.DOUBLE_CLICK", I18n.t("ui.dblclick"), labels);
       dc.setValue(labels[2]);
-      gm.getPrefs().addOption(UI_TAB, dc);
+      addOpt(gm, UI_TAB, dc);
       java.util.function.Consumer<String> apply = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ViewOptions.setDoubleClick(modes[i], false); };
       apply.accept(dc.getValueString());
       dc.addPropertyChangeListener(ev -> apply.accept(dc.getValueString()));
@@ -502,7 +502,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     }
     { // the solo card system last chosen (scenario chooser, Quick setup): kept, not shown among the preferences
       VASSAL.configure.StringConfigurer sc = new VASSAL.configure.StringConfigurer("ccmue.SOLO_SYSTEM", "", "OPEN");
-      gm.getPrefs().addOption(null, sc);
+      addOpt(gm, null, sc);
       ViewOptions.setSoloSystem(sc.getValueString(), false);
       ViewOptions.setSoloSaver(m -> { sc.setValue(m); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
@@ -511,7 +511,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     { final String[] ak = { "FIRST_GAMES", "ALWAYS", "NEVER" }; final String[] an = new String[3];
       for (int i = 0; i < 3; i++) an[i] = I18n.t("ui.attention." + ak[i]);
       VASSAL.configure.StringEnumConfigurer ac = new VASSAL.configure.StringEnumConfigurer("ccmue.PROMPT_ATTENTION", I18n.t("ui.attention.pref"), an);
-      ac.setValue(an[0]); gm.getPrefs().addOption(UI_TAB, ac);
+      ac.setValue(an[0]); addOpt(gm, UI_TAB, ac);
       Runnable ap = () -> ccue.ui.PromptAttention.setMode(ccue.ui.PromptAttention.Mode.valueOf(ak[Math.max(0, java.util.Arrays.asList(an).indexOf(ac.getValueString()))]));
       ap.run(); ac.addPropertyChangeListener(e -> ap.run());
     }
@@ -534,7 +534,63 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     aids.addActionListener(e -> PlayerAids.show(gm.getPlayerWindow()));
     gm.getToolBar().add(aids);
     // Play online… and Resync live in Tools, not on the game's toolbar (as CCA and Neptune; Mark, 29 Dec 2026)
+    if (quickSetup != null && !quickSetup.answered() && !Edition.GUEST && !GraphicsEnvironment.isHeadless()) EARLIER.start();   // the classic module looked for while the module opens (Quick setup's classic look)
+    aidsButton = aids;
+    ccue.vassal.VassalHooks.guard("Classic Vassal look", () -> lookSettings(gm));   // the classic module's toolbar in its place (its Charts are the player aids)
   }
+
+  // ---- the Classic Vassal look (core v0.209.0 ClassicLook, as Samurai Battles 0.0.94 and Ancients; Mark, 31 Dec 2026: "work
+  // out a core approach, based on how CCNue handles this requirement"): the classic Medieval module's toolbar (2.2.2) for a
+  // player who came from it, and only a short list of settings, unless "Ultimate Edition features" is on
+  /** The settings shown in the Classic Vassal look besides the look's own: the few that stand for the classic module's own
+   *  preferences (march sound, block letters/numbers/icons) and habits; every other setting keeps its value and works as
+   *  before, unseen. */
+  static final java.util.Set<String> CLASSIC_PREFS = new java.util.HashSet<>(Arrays.asList(
+      "ccmue.SOUND", "ccmue.PIECES", "ccmue.STRENGTH", "ccmue." + ccue.ui.UnitDetails.PREF, "ccmue." + ccue.ui.CardZoom.PREF,
+      "ccmue.DOUBLE_CLICK", "ccmue.AUTO_LOG"));
+  /** The Classic Vassal look (core ClassicLook): the look setting, the settings filter, the Quick setup bridge. */
+  ccue.vassal.ClassicLook look;
+  ccue.vassal.ClassicLook look(GameModule gm) {
+    if (look == null) look = new ccue.vassal.ClassicLook(gm, new ccue.vassal.ClassicLook.Host() {
+      public String prefix() { return "ccmue."; }
+      public String text(String key, Object... args) { return I18n.has(key) ? I18n.t(key, args) : null; }
+      public String classicModule() { return I18n.t("setup.look.classicModule"); }
+      public java.util.Set<String> classicKeys() { return CLASSIC_PREFS; }
+      public boolean guest() { return Edition.GUEST; }
+      public void applied(boolean classic) { applyLook(classic); }
+      public void subOf(VASSAL.configure.Configurer child, java.util.function.BooleanSupplier parentOn, VASSAL.configure.Configurer parent) { CCMUEModule.subOf(child, parentOn, parent); }
+    });
+    return look;
+  }
+  /** A setting in its tab, or kept unseen in the Classic Vassal look when it is not one of the classic few. */
+  void addOpt(GameModule gm, String tab, VASSAL.configure.Configurer c) { look(gm).add(tab, c); }
+  /** The Classic Vassal look this session: the classic toolbar, unless "Ultimate Edition features" is on. */
+  static boolean CLASSIC;
+  JButton aidsButton;
+  /** The classic module looked for on this computer (core EarlierModules), for Quick setup's classic answer. */
+  static final ccue.vassal.EarlierModules EARLIER = new ccue.vassal.EarlierModules(
+      new String[] { "Commands & Colors Medieval", "Commands & Colors: Medieval", "Commands and Colors Medieval", "C&C Medieval", "C&C: Medieval" },
+      new String[] { "medieval", "ccmedieval" }, "ccmue/vassal/CCMUEModule.class");
+  /** Settings: the look (core ClassicLook), starting from the Quick setup's answer. */
+  void lookSettings(GameModule gm) {
+    ccue.setup.Profile p = null;
+    try { p = quickSetup == null || !quickSetup.answered() ? null : quickSetup.stored(); } catch (RuntimeException e) { p = null; }
+    look(gm).settings(UI_TAB, ccue.vassal.ClassicLook.cameFromClassic(p));
+  }
+  /** Lays the toolbar out for the look: the classic buttons (made once) or this module's Player Aids button. */
+  void applyLook(boolean want) {
+    CLASSIC = want;
+    GameModule gm = GameModule.getGameModule(); if (gm == null) return;
+    ccue.vassal.VassalHooks.guard("Classic Vassal toolbar", () -> {
+      if (want && ClassicToolbar.made.isEmpty()) { ClassicToolbar.install(this, gm.getToolBar()); PreGameBar.game.addAll(ClassicToolbar.made); }
+      if (aidsButton != null && !PreGameBar.game.contains(aidsButton)) PreGameBar.game.add(aidsButton);   // hidden in the classic look (its Charts are the player aids)
+      PreGameBar.wanted = c -> ClassicToolbar.made.contains(c) ? CLASSIC : c != aidsButton || !CLASSIC;   // on the battlefield only, as every game button
+      PreGameBar.apply();
+      gm.getToolBar().revalidate(); gm.getToolBar().repaint();
+    });
+  }
+  /** The Quick setup's answer changed where the player came from: the look follows. */
+  void lookFromQuickSetup(boolean fromClassic) { if (look != null) look.fromQuickSetup(fromClassic); }
 
   static final int CHAT_SLIM = 58, CHAT_ONLINE = 130;
   /** Open a chat strip below the game to at least h pixels (core ChatPlace: a column, window or folded line stays). */
@@ -1657,12 +1713,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     String[] paces = { I18n.t("ui.prefs.aiPace.slow"), I18n.t("ui.prefs.aiPace.normal"), I18n.t("ui.prefs.aiPace.fast") };
     VASSAL.configure.StringEnumConfigurer pc = new VASSAL.configure.StringEnumConfigurer("ccmue.AI_PACE", I18n.t("ui.prefs.aiPace"), paces);
     pc.setValue(paces[1]);
-    gm.getPrefs().addOption(PREFS_TAB, pc);
+    addOpt(gm, PREFS_TAB, pc);
     aiPacePref = pc; aiPaces = paces;
     Runnable ap = () -> { int i = Arrays.asList(paces).indexOf(pc.getValueString()); ccue.seat.SeatPlayers.paceMs = ccue.seat.SeatPlayers.PACE_MS[i < 0 ? 1 : i]; };
     ap.run(); pc.addPropertyChangeListener(e -> ap.run());
     VASSAL.configure.BooleanConfigurer why = new VASSAL.configure.BooleanConfigurer("ccmue.AI_WHY", I18n.t("ui.prefs.aiWhy"), Boolean.FALSE);
-    gm.getPrefs().addOption(PREFS_TAB, why);
+    addOpt(gm, PREFS_TAB, why);
     ccue.seat.SeatPlayers.sayWhy = () -> Boolean.TRUE.equals(why.booleanValue());   // the chat has the reasons when ticked; <log>.why always (reasoned)
     aiWhyPref = why;
     computer = new ccue.ui.ComputerSeatTimer<>(new ccue.seat.ComputerSeat.Host<Game, Action>() {

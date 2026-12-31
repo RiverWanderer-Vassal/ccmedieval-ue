@@ -354,6 +354,41 @@ public final class GamePanel extends JPanel {
     c.toggleClocks(); leftBar.repaint(); rightBar.repaint();
   }
   /** F12: the phase's finish button (Done ordering, Finish movement, Finish combat, End turn), as if clicked. */
+  // ---- the Classic Vassal toolbar's buttons (ccmue.vassal.ClassicToolbar; core ClassicLook, as Samurai Battles)
+  /** The classic Player 1 (Top) / Player 2 (Bottom) buttons: show (or stop showing) that army's hand (its faces only
+   *  where this player may see them). */
+  public void classicHand(Side s) {
+    Game g = c.game(); if (g == null) return;
+    if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
+    hand.repaint();
+  }
+  /** Whether this player may roll dice by hand now: an army of theirs in Manual. */
+  public boolean classicCanRoll() {
+    Game g = c.game(); if (g == null || g.historySize() == 0 || g.phase() == Game.Phase.OVER) return false;
+    for (Side s : Side.values()) if (g.manual(s) && c.canAct(s)) return true;
+    return false;
+  }
+  /** The classic dice buttons (x1 to x7): a roll by hand in Manual; under the rules the module rolls each battle's dice
+   *  when its target is picked, so the button says so. */
+  public void classicRoll(int n) {
+    if (classicCanRoll()) manualAct(manualAction("ROLL", String.valueOf(n)));
+    else flash(I18n.t("ui.classic.diceRules"));
+  }
+  /** The classic Terrain and Units windows: the pieces off the battlefield (core OffBoardPalette), in Manual. */
+  public void classicPalette() {
+    Game g = c.game();
+    if (g == null || !g.anyManual()) { flash(I18n.t("ui.classic.paletteManual")); return; }
+    board.offBoard.toggle(this);
+  }
+  /** The classic Notes: the battle's notes. */
+  public void classicNotes() { BattleNotes.show(this, c.game()); }
+  /** The classic Charts: the player aids (F1). */
+  public void classicCharts() { PlayerAids.toggle(this); }
+  /** The classic Command Cards Inventory: the card manifest. */
+  public void classicManifest() { if (c.game() != null) cardManifest(); }
+  /** The classic End Turn / Clear Board: the phase's finish button, as F12. */
+  public void classicFinish() { finishKey(); }
+
   void finishKey() {
     String done = I18n.t("ui.panel.doneOrdering");
     for (Component x : answers()) {
@@ -1974,11 +2009,22 @@ public final class GamePanel extends JPanel {
   boolean passPlay() { return handOver().active(); }
   private void repaintAll() { repaint(); for (Window w : Window.getWindows()) if (w.isShowing()) w.repaint(); }
 
+  /** The card manifest (core CardManifest): only what this player can see (the hands {@link #faceUp} shows them). */
+  public void cardManifest() { CardManifest.toggle(this, c::game, s -> faceUp(s, null)); }
+
   boolean faceUp(Side s, Card cd) {
     Game g = c.game(); if (g == null || !c.canAct(s)) return false;
-    if (passPlay()) return handOver().mayShow(s.name());   // pass and play: the side whose player pressed sees its whole hand, nobody else any
-    if (!(c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))) return true;   // not solo: your own hand
-    if (ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS)) return true;
+    boolean pp = passPlay();
+    return faceUp(g, s, cd, c::canAct, pp, pp && handOver().mayShow(s.name()), ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS));
+  }
+  /** The screen's rule for showing a hand's faces, on its own (the card manifest and its privacy test use it): {@code canAct}
+   *  the seats this computer plays, {@code passPlay} and {@code mayShow} pass and play's cover, {@code soloShow} the
+   *  setting "show both hands" for one person playing both sides. */
+  public static boolean faceUp(Game g, Side s, Card cd, java.util.function.Predicate<Side> canAct, boolean passPlay, boolean mayShow, boolean soloShow) {
+    if (g == null || !canAct.test(s)) return false;
+    if (passPlay) return mayShow;   // pass and play: the side whose player pressed sees its whole hand, nobody else any
+    if (!(canAct.test(Side.TOP) && canAct.test(Side.BOTTOM))) return true;   // not solo: your own hand
+    if (soloShow) return true;
     Decision d = g.decision();
     if (d != null && d.side == s && d.kind != Kind.RESPOND) return true;
     if (g.active() == s && (d == null || d.side == null || d.side == s)) return true;
@@ -1994,6 +2040,8 @@ public final class GamePanel extends JPanel {
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }
+    /** The Card manifest button, under the deck and the discards (Mark 31 Dec 2026: in the played-cards and decks area). */
+    Rectangle manifestR() { return new Rectangle(px, 83, getWidth() - px - 10, 15); }
     CardTable() {
       setPreferredSize(new Dimension(EAST_W, H));
       setToolTipText("");
@@ -2009,6 +2057,7 @@ public final class GamePanel extends JPanel {
           Magnifier.show(CardTable.this, "table" + cd, Magnifier.card(im, 280), new Point(p.x - 310, p.y));
         }
         @Override public void mouseExited(MouseEvent e) { Magnifier.hide(); }
+        @Override public void mouseClicked(MouseEvent e) { if (c.game() != null && manifestR().contains(e.getPoint())) cardManifest(); }
       };
       addMouseMotionListener(zoom); addMouseListener(zoom);
     }
@@ -2016,10 +2065,11 @@ public final class GamePanel extends JPanel {
       Game g = c.game(); if (g == null) return null;
       if (deckR().contains(e.getPoint())) return I18n.t("ui.panel.deck", g.deckSize());
       if (discR().contains(e.getPoint())) return I18n.t("ui.panel.discards", g.discardSize());
+      if (manifestR().contains(e.getPoint())) return I18n.t("ui.manifest.title");
       if (diceArea().contains(e.getPoint()) && !g.cardDice().isEmpty()) return I18n.t("ui.panel.cardDiceTip");
       return null;
     }
-    Rectangle diceArea() { return new Rectangle(px - 2, 92, getWidth() - px - 6, H - 100); }
+    Rectangle diceArea() { return new Rectangle(px - 2, 100, getWidth() - px - 6, H - 108); }
     @Override protected void paintComponent(Graphics g0) {
       Graphics2D gr = (Graphics2D) g0.create();
       gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -2043,6 +2093,10 @@ public final class GamePanel extends JPanel {
       List<Card> disc = g.discardPile();
       pile(gr, deckR(), CardFaces.back(), g.deckSize(), true);
       pile(gr, discR(), disc.isEmpty() ? null : CardFaces.image(disc.get(disc.size() - 1)), g.discardSize(), false);
+      Rectangle mr = manifestR();
+      gr.setColor(new Color(0x8c7a52)); gr.fillRoundRect(mr.x, mr.y, mr.width, mr.height, 7, 7);
+      gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 10));
+      label(gr, I18n.t("ui.manifest.title"), mr.x + 5, mr.y + 11, mr.width - 10);
       // I Am Spartacus and Rally: the dice rolled, those used dimmed
       List<Face> cd = g.cardDice();
       if (!cd.isEmpty()) {
