@@ -1372,18 +1372,19 @@ public final class BoardCanvas extends JComponent {
    *  his hex, wholly inside it, about the size of a Napoleonics square marker (Mark, 30 Dec 2026: "too big (x2 ?) and should
    *  be entirely within the hex ... sized and displayed much like a square marker in CCN"). Like the square marker it is
    *  drawn over the blocks' edge so it always shows; tilted it lies in the board's perspective. */
-  static final double ROYAL_SZ = 40, ROYAL_DX = -0.36, ROYAL_DY = 0.30;
+  static final double ROYAL_SHARE = 44.0 / 75;
   void paintRoyalMarkers(Graphics2D g) {
     Game gm = g(); BufferedImage im = Art.get("King.png");
     if (gm == null || im == null) return;
     for (Piece k : gm.pieces()) {
       if (k.gone || k.hex == null || !(k.royal || k.queen)) continue;
       Point2D c = movingAt(k.id); if (c == null) c = centre(k.hex);
-      double w = ROYAL_SZ, h = ROYAL_SZ * im.getHeight() / Math.max(1, im.getWidth());
-      if (h > ROYAL_SZ) { w = ROYAL_SZ * ROYAL_SZ / h; h = ROYAL_SZ; }
-      boolean alone = gm.unitAt(k.hex) == null && gm.leaderAt(k.hex) == null && movingAt(k.id) == null;
-      if (alone) { w *= 1.5; h *= 1.5; }   // on his own the marker stands in the middle of his hex, a little larger
-      double x = c.getX() + (alone ? 0 : R * ROYAL_DX) - w / 2, y = c.getY() + (alone ? 0 : R * ROYAL_DY) - h / 2;
+      // the size of Napoleonics' square marker against its hex (44 on a hex of radius 75), at the hex's front apex as
+      // Napoleonics lays its Mother Russia counter, wholly inside the hex (Mark, 31 Dec 2026)
+      double box = R * ROYAL_SHARE, w = box, h = box * im.getHeight() / Math.max(1, im.getWidth());
+      if (h > box) { w = box * box / h; h = box; }
+      double cy = R - box / 2 - box / 2 / Math.sqrt(3) - 2;   // the box's lower corners on the hex's two lower sides
+      double x = c.getX() - w / 2, y = c.getY() + cy - h / 2;
       Graphics2D gg = (Graphics2D) g.create();
       gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
       gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
@@ -1419,9 +1420,16 @@ public final class BoardCanvas extends JComponent {
         g = (Graphics2D) g0.create(); g.transform(tilt.upright(uprightAt = mv0 != null ? mv0 : centre(h)));
       }
       boolean stand = standingNow && u != null && art(u) != null;   // tilted blocks: the unit's Leader stands with it (core StandingBlocks/LeaderMark)
-      // Wars of the Roses: King Henry is the Royalty marker alone, as the scenarios say ("King Henry VI (Royalty Marker)"),
-      // never a Leader block as well (Mark, 31 Dec 2026); paintRoyalMarkers draws it
-      Piece withUnit = stand ? l : null;
+      // Wars of the Roses: King Henry VI is a Leader block, drawn as every other Leader's, and the Royalty marker at the
+      // front apex of his hex (paintRoyalMarkers; Mark, 31 Dec 2026: "he is a leader block with the royalty marker")
+      Piece withUnit = stand ? (l != null ? l : king) : null;
+      if (king != null && king != withUnit) {
+        Point2D kp = centre(h);
+        if (u == null && !standingNow) kp = new Point2D.Double(kp.getX(), kp.getY() - R * 0.2);   // alone: up a little, clear of the Royalty marker
+        if (u != null) kp = leaderSpot(kp, u);
+        if (u != null && l != null) kp = shared() && !standingNow ? new Point2D.Double(centre(h).getX() + places(u).marker(UPM).getX(), centre(h).getY() + places(u).marker(UPM).getY()) : new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
+        paintLeader(g, king, kp, u != null, null);
+      }
       if (wg != null) {   // 2C05: a baggage wagon, alone or behind the unit sharing its hex
         Point2D wp = movingAt(wg.id); if (wp == null) wp = centre(h);
         if (u != null || l != null) wp = new Point2D.Double(wp.getX() - R * 0.42, wp.getY() - R * 0.30);
@@ -2356,6 +2364,9 @@ public final class BoardCanvas extends JComponent {
       if (u.ordered) sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.ordered")).append(u.moved > 0 ? I18n.t("ui.board.stateMoved", u.moved) : "")
         .append(u.battled ? I18n.t("ui.board.stateBattled") : u.noBattle ? I18n.t("ui.board.stateMayNotBattle") : "").append("</font>");
     } else if (l != null) sb.append(I18n.t("ui.board.hover.leaderAlone", I18n.piece(gm, l))).append(l.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "");
+    { Piece k = gm.royalAt(at); if (k != null) {   // King Henry VI: who he is and his rule (Mark, 31 Dec 2026: "the rule should be included in the mouse over")
+      if (u == null) sb.append(sb.length() > bare ? "<br>" : "").append(I18n.t("ui.board.hover.royal", I18n.piece(gm, k)));
+      sb.append("<br><font size=2>").append(I18n.t("ui.board.hover.royalRule")).append("</font>"); } }
     { Piece w = gm.wagonAt(at); if (w != null) sb.append(sb.length() > bare ? "<br>" : "").append("<b>").append(I18n.piece(gm, w)).append("</b>").append(w.ordered ? I18n.t("ui.board.hover.leaderOrdered") : "").append("<br><font size=2>").append(I18n.t(gm.scenario.option("BAGGAGE_TRAIN", w.side) ? "ui.aid.baggageTrain" : "ui.aid.wagon")).append(w.stallUntil != 0 && w.stallUntil == gm.sideTurns(w.side) + 1 ? "<br>" + I18n.t("ui.aid.baggageStalled") : "").append("</font>"); }   // 2C05; JB03
     { String tt = MiniAid.terrain(gm, at); if (!tt.isEmpty()) sb.append(sb.length() > bare ? "<hr>" : "").append(tt); }
     for (int i = 0; i < gm.scenario.holds.size(); i++) {   // a hold objective: its banners and who holds it (from the set-up on)
@@ -2364,6 +2375,7 @@ public final class BoardCanvas extends JComponent {
       Side by = gm.heldView().get(i);
       sb.append("<br><b>").append(I18n.t("ui.hold.objective", hd.banners)).append("</b><br>")
         .append(by == null ? I18n.t("ui.hold.notHeld") : I18n.t(gm.alreadyHeld(i) && gm.turn() == 0 ? "ui.hold.heldFromSetUp" : "ui.hold.heldBy", I18n.side(gm, by)));
+      Piece rk = gm.royalAt(at); if (rk != null && hd.side != null) sb.append("<br><font size=2>").append(I18n.t("ui.hold.royal", I18n.side(gm, hd.side), I18n.piece(gm, rk))).append("</font>");
     }
     Decision d = gm.decision();
     if (d != null && d.kind == Kind.COMBAT && selected != null) {
