@@ -297,7 +297,7 @@ public class CCMHarness {
     snap(gm, out + "/6_reloaded.png");
     // results timeline: play on after the reload, then check the .times and .seats files beside the logs
     for (int i = 0; i < 15 && m.game() != null && m.game().phase() != Game.Phase.OVER; i++)
-      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+      SwingUtilities.invokeAndWait(() -> { /* none while a restart waits for the Discord sign-in */ if (m.game().decision() == null) return; Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
     idle();
     File logs = ccue.vassal.LogFolders.forGame("Medieval", "CCMUE Logs");
     // a log and its companions: in the scenario folder (Game NNN, before 0.0.10) or a game folder inside it (core LogNames)
@@ -345,7 +345,7 @@ public class CCMHarness {
   static void logCheck(GameModule gm, CCMUEModule m, RandomPlayer rp) throws Exception {
     boolean backed = false;
     for (int i = 0; i < 200 && !backed && m.game().phase() != Game.Phase.OVER; i++) {
-      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+      SwingUtilities.invokeAndWait(() -> { /* none while a restart waits for the Discord sign-in */ if (m.game().decision() == null) return; Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
       idle();
       final int n = m.game().historySize();
       if (n > 2 && !m.game().lastStepRevealed()) {
@@ -363,7 +363,7 @@ public class CCMHarness {
     java.lang.reflect.Method cs = CCMUEModule.class.getDeclaredMethod("claimSide", String.class); cs.setAccessible(true);
     SwingUtilities.invokeAndWait(() -> { try { cs.invoke(m, ccmue.ui.ScenarioBrowser.TOP); } catch (Exception e) { e.printStackTrace(log); } });
     idle();
-    for (int i = 0; i < 3; i++) { SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } }); idle(); }
+    for (int i = 0; i < 3; i++) { SwingUtilities.invokeAndWait(() -> { /* none while a restart waits for the Discord sign-in */ if (m.game().decision() == null) return; Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } }); idle(); }
     Class<?> al = Class.forName("ccmue.vassal.AutoLog");
     java.lang.reflect.Method fl = al.getDeclaredMethod("flush"); fl.setAccessible(true);
     java.lang.reflect.Field cur = al.getDeclaredField("current"); cur.setAccessible(true);
@@ -384,7 +384,7 @@ public class CCMHarness {
     boolean ok = backed && game.equals(hist) && adds > 0;
     log.println("LOGCHECK " + (ok ? "OK" : "MISMATCH") + ": back=" + backed + " log steps=" + (hist == null ? "none" : hist.size()) + " game steps=" + game.size() + " seat changes in log=" + adds + " commands=" + enc.size());
     for (int i = 0; i < 400 && m.game().phase() != Game.Phase.OVER && m.game().banners(Side.TOP) + m.game().banners(Side.BOTTOM) < 2; i++) {   // play on to a banner or two
-      SwingUtilities.invokeAndWait(() -> { Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
+      SwingUtilities.invokeAndWait(() -> { /* none while a restart waits for the Discord sign-in */ if (m.game().decision() == null) return; Action act = rp.choose(m.game()); try { m.act(act); } catch (IllegalArgumentException e) { } });
       if (i % 10 == 0) idle();
     }
     idle();
@@ -413,6 +413,7 @@ public class CCMHarness {
       { final javax.swing.JDialog d2 = over; BufferedImage im = new BufferedImage(d2.getWidth(), d2.getHeight(), BufferedImage.TYPE_INT_RGB);
         SwingUtilities.invokeAndWait(() -> { Graphics2D g = im.createGraphics(); d2.paint(g); g.dispose(); }); ImageIO.write(im, "png", new File(OUT + "/8_game_over.png")); }
       javax.swing.AbstractButton again = findButton(over, "Play again");
+      { java.lang.reflect.Method solo = CCMUEModule.class.getDeclaredMethod("claimSide", String.class); solo.setAccessible(true); SwingUtilities.invokeAndWait(() -> { try { solo.invoke(m, ccmue.ui.ScenarioBrowser.SOLO); } catch (Exception e) { throw new RuntimeException(e); } }); }   // this harness plays both sides: a two-player restart would wait for the Discord sign-in (0.0.161)
       if (again != null) SwingUtilities.invokeAndWait(again::doClick);
       for (int i = 0; i < 40 && (m.game() == null || m.game().phase() == Game.Phase.OVER); i++) { Thread.sleep(250); idle(); }
       boolean fresh = m.game() != null && m.game().phase() != Game.Phase.OVER && m.game().historySize() <= 3;
