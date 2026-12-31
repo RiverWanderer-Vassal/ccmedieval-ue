@@ -50,7 +50,7 @@ final class BannerTrackCcm {
           Piece p = m.args.length > 0 && m.args[0] instanceof Msg.P && ("banner.piece".equals(m.key)) ? piece(g, ((Msg.P) m.args[0]).id) : null;
           if (p != null) {
             String tip = p.isLeader() ? I18n.t("ui.track.leader", I18n.piece(g, p)) : I18n.t("ui.track.unit", I18n.piece(g, p));
-            out.add(ccue.ui.BannerTrack.Slot.unit(BoardCanvas.art(p), panel.board.sideColor(p.side), p.isLeader() ? null : String.valueOf(p.startBlocks), turn, tip));
+            out.add(ccue.ui.BannerTrack.Slot.unit(BoardCanvas.art(p), panel.board.sideColor(p.side), p.isLeader() ? null : String.valueOf(strengthAtLastCombat(g, p)), turn, tip));
           } else out.add(ccue.ui.BannerTrack.Slot.banner(turn, I18n.r(g, m)));
         }
         while (out.size() < keep) out.add(ccue.ui.BannerTrack.Slot.banner(null, I18n.t("ui.track.banner")));
@@ -75,6 +75,20 @@ final class BannerTrackCcm {
     for (Map.Entry<Integer, Side> e : g.heldView().entrySet()) if (e.getValue() == s) n += g.scenario.holds.get(e.getKey()).banners;
     return n;
   }
+  /** The unit's strength at the start of the combat that eliminated it, before that combat's hits and any retreat
+   *  losses (Mark, 31 Dec 2026: "number displayed is the full strength rather than strength at start of it's final
+   *  combat"): the blocks it kept after its last loss before the enemy's roll that began the fatal combat. */
+  static int strengthAtLastCombat(Game g, Piece p) {
+    List<Msg> l = g.logMsgs(); int e = -1;
+    for (int i = l.size() - 1; i >= 0; i--) if ("log.eliminated".equals(l.get(i).key) && is(l.get(i), p)) { e = i; break; }
+    if (e < 0) return p.startBlocks;
+    int r = -1;   // the enemy's roll that began it: the latest roll before the elimination by any piece but this one
+    for (int i = e - 1; i >= 0; i--) if ("log.roll".equals(l.get(i).key) && !is(l.get(i), p)) { r = i; break; }
+    if (r < 0) r = e;
+    for (int i = r - 1; i >= 0; i--) { Msg x = l.get(i); if ("log.loses".equals(x.key) && is(x, p) && x.args.length > 2 && x.args[2] instanceof Integer) return (Integer) x.args[2]; }
+    return p.startBlocks;
+  }
+  static boolean is(Msg m, Piece p) { return m.args.length > 0 && m.args[0] instanceof Msg.P && ((Msg.P) m.args[0]).id == p.id; }
   static Piece piece(Game g, int id) { try { return g.piece(id); } catch (IllegalArgumentException e) { return null; } }
   /** The objective's name on the battlefield (the scenario's label on its first hex), else a plain word. */
   static String holdName(Game g, Scenario.Hold hd) {
