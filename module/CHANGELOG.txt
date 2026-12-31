@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.158 (31 Dec 2026) - King Henry VI placed as any Leader
+- King Henry VI's block stands where any Leader's would, alone or with a unit of either side, and the other pieces make room for it as they do for a Leader; with a Yorkist unit his block keeps the Lancastrian colour (Mark, 31 Dec 2026).
+- The Royalty marker lies on the ground under the pieces, as Napoleonics' counters do.
+
 0.0.157 (31 Dec 2026) - King Henry VI: Leader block and Royalty marker
 - Wars of the Roses (St Albans, Northampton): King Henry VI is a Leader block, drawn as every other Leader, with the Royalty marker at the front point of his hex, the size of Napoleonics' square marker (Mark, 31 Dec 2026). His rules are unchanged: no other Leader of either side may enter his hex.
 - His objective icon on the side bar shows the crown, and its hover and his hex's hover give the rule.

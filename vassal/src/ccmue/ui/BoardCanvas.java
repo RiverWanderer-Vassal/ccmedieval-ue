@@ -583,9 +583,10 @@ public final class BoardCanvas extends JComponent {
       if (ViewOptions.on(Opt.ARROWS)) paintArrows(pg);
       paintLabels(pg);
     } finally { pg.dispose(); }
-    paintPieces(g);
+    // the Royalty marker lies on the ground under the pieces, as Napoleonics' counters do (Mark, 31 Dec 2026)
     ccue.ui.ProjectingGraphics rg = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.PLANE);
     try { paintRoyalMarkers(rg); } finally { rg.dispose(); }
+    paintPieces(g);
     ccue.ui.ProjectingGraphics ug = new ccue.ui.ProjectingGraphics((Graphics2D) g.create(), tilt, ccue.ui.ProjectingGraphics.Mode.UPRIGHT);
     try {
       if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(ug);
@@ -810,8 +811,8 @@ public final class BoardCanvas extends JComponent {
     paintForcedNotice(g);
     paintHoldObjectives(g, true);   // the pennants over the highlights (standard "Markers stand off highlights")
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
+    paintRoyalMarkers(g);   // on the ground, under the pieces
     paintPieces(g);
-    paintRoyalMarkers(g);
     if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     paintLosses(g);
     if (film) paintFilmArrows(g);
@@ -1010,7 +1011,7 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(e.getKey());
       if (shared()) {   // Labels and One block: a flat 13 mm marker at the upper left, clear of the unit and its Leader (core PieceSizes, v0.195.0)
         Piece u = gm.unitAt(e.getKey());
-        Point2D o = u == null && gm.leaderAt(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
+        Point2D o = u == null && drawnLeader(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
         double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm * UPM, mh = mw * 96 / 88;
         ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh));
         continue;
@@ -1311,7 +1312,7 @@ public final class BoardCanvas extends JComponent {
       BufferedImage im = art(u); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
       double minX = 1e9, minY = 1e9;
       for (double[] o : formation(u, bw, bh)) { minX = Math.min(minX, o[0] - bw / 2); minY = Math.min(minY, o[1] - bh / 2); }
-      Piece l = g().leaderAt(u.hex); double dia = standardDia(l != null && art(l) != null ? art(l) : im, true);
+      Piece l = drawnLeader(u.hex); double dia = standardDia(l != null && art(l) != null ? art(l) : im, true);
       return new Point2D.Double(p.getX() + minX + bw * 0.45, p.getY() + minY - dia / 2 - 2);
     }
     if (standards() && art(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // his standard above the unit, to the left (CCA UE)
@@ -1414,18 +1415,18 @@ public final class BoardCanvas extends JComponent {
     try {
     for (Hex h : hexes) {
       Piece u = gm.unitAt(h), l = gm.leaderAt(h), king = gm.royalAt(h), wg = gm.wagonAt(h);
+      // Wars of the Roses: King Henry VI is a Leader block, placed and drawn as any Leader's, alone or with a unit of either
+      // side (Mark, 31 Dec 2026), and the Royalty marker at the front apex of his hex (paintRoyalMarkers)
+      if (l == null && king != null) { l = king; king = null; }
       if (tilted && (u != null || l != null || king != null || wg != null)) {   // tilted: this hex's pieces stand up, placed and sized as the board is where they stand
         if (g != g0) g.dispose();
         Piece who = u != null ? u : l != null ? l : king != null ? king : wg; Point2D mv0 = movingAt(who.id);
         g = (Graphics2D) g0.create(); g.transform(tilt.upright(uprightAt = mv0 != null ? mv0 : centre(h)));
       }
       boolean stand = standingNow && u != null && art(u) != null;   // tilted blocks: the unit's Leader stands with it (core StandingBlocks/LeaderMark)
-      // Wars of the Roses: King Henry VI is a Leader block, drawn as every other Leader's, and the Royalty marker at the
-      // front apex of his hex (paintRoyalMarkers; Mark, 31 Dec 2026: "he is a leader block with the royalty marker")
       Piece withUnit = stand ? (l != null ? l : king) : null;
       if (king != null && king != withUnit) {
         Point2D kp = centre(h);
-        if (u == null && !standingNow) kp = new Point2D.Double(kp.getX(), kp.getY() - R * 0.2);   // alone: up a little, clear of the Royalty marker
         if (u != null) kp = leaderSpot(kp, u);
         if (u != null && l != null) kp = shared() && !standingNow ? new Point2D.Double(centre(h).getX() + places(u).marker(UPM).getX(), centre(h).getY() + places(u).marker(UPM).getY()) : new Point2D.Double(kp.getX() - R * 0.45, kp.getY());
         paintLeader(g, king, kp, u != null, null);
@@ -1447,6 +1448,7 @@ public final class BoardCanvas extends JComponent {
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
         if (!stand && l != null && !shared() && standard(l, u) && !leaderBehind(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
+        if (l.royal && !standingNow && mv == null) p = new Point2D.Double(p.getX(), p.getY() - R * 0.2);   // King Henry alone: up a little, clear of the Royalty marker
         paintLeader(g, l, p, false, d);
       }
     }
@@ -1684,7 +1686,7 @@ public final class BoardCanvas extends JComponent {
   /** Multi-block with a Leader block: the unit's blocks move down and right as far as the hex allows (at most 9 mm), so
    *  more of him shows above and beside them. */
   Point2D multiUnitShift(Piece u) {
-    if (!leaderBlock() || u.hex == null || g().leaderAt(u.hex) == null || art(u) == null || echelon(u) != null) return new Point2D.Double();
+    if (!leaderBlock() || u.hex == null || drawnLeader(u.hex) == null || art(u) == null || echelon(u) != null) return new Point2D.Double();
     BufferedImage im = relabelled(art(u), sizeKind(u));
     double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
     double[][] f = formation(u, bw, bh);
@@ -1708,6 +1710,9 @@ public final class BoardCanvas extends JComponent {
   /** The colour of the block a Leader stands on: in multi-block his unit's blocks', else his army's. */
   Color leaderBlockColour(Piece l) {
     Piece u = l.hex == null ? null : g().unitAt(l.hex);
+    if (u != null && u.side != l.side) {   // King Henry with an enemy unit: his own army's block colour, never the unit's
+      u = null; for (Piece q : g().pieces()) if (!q.gone && !q.isLeader() && q.side == l.side && art(q) != null && art(q).getWidth() >= 40) { u = q; break; }
+    }
     BufferedImage a = u == null ? null : art(u);
     if (multi() && a != null && a.getWidth() >= 40) return new Color(a.getRGB(1, a.getHeight() / 2));
     return sideColor(l.side);
@@ -1746,7 +1751,7 @@ public final class BoardCanvas extends JComponent {
    *  across his lower half, his head and upper body showing (Mark, 30 Dec 2026). The blocks' centres from the hex centre
    *  (board units), the Leader's face centre last; null: not this case. */
   double[][] echelon(Piece u) {
-    if (!leaderBlock() || u == null || u.hex == null || u.kind == null || u.kind.foot || art(u) == null || g().leaderAt(u.hex) == null) return null;
+    if (!leaderBlock() || u == null || u.hex == null || u.kind == null || u.kind.foot || art(u) == null || drawnLeader(u.hex) == null) return null;
     int n = shownBlocks(u); if (n < 2) return null;
     BufferedImage im = relabelled(art(u), sizeKind(u)); double sc = blockScale(u, im), bw = im.getWidth() * sc, bh = im.getHeight() * sc;
     ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER;
@@ -1768,6 +1773,9 @@ public final class BoardCanvas extends JComponent {
   }
   /** The places of a unit, its Leader and a marker in the unit's hex (core PieceSizes.places, v0.195.0). */
   ccue.ui.PieceSizes.Places places(Piece u) { return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, !labels()); }
+  /** The Leader block drawn in this hex: its Leader, or King Henry VI, whose block stands where any Leader's would
+   *  (Mark, 31 Dec 2026: "Henry's block should be displayed in the same position as any other leader block"). */
+  Piece drawnLeader(Hex h) { Game gm = g(); if (gm == null || h == null) return null; Piece l = gm.leaderAt(h); return l != null ? l : gm.royalAt(h); }
   /** Something else in the unit's hex: its Leader, King Henry or a banner marker (VIK14). */
   boolean crowded(Piece u) {
     Game gm = g(); if (u.hex == null || gm == null) return false;
