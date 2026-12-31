@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.148: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.149: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.2 (ecf8624)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.3 (714d28b)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.148; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.2 (ecf8624))
+- **Version:** 0.0.149; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.3 (714d28b))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,13 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.148
+### What is new in 0.0.149
 
 ```
-0.0.148 (31 Dec 2026) - Reactions asked the Memoir '44 way (core v0.202.2)
-- New setting "Only ask when I hold a reaction card" (off by default; in Settings and as a tick on the First Strike and Ambush prompts). Off: you are asked whenever a First Strike or Ambush could be in your hand, so the pause tells nothing. On: you are asked only when you hold one, and always then (Mark, 31 Dec 2026: "just follow the memoir 44 pattern").
-- No question at all when no card could answer (every copy gone, or the attacker is one no card may answer).
-- "Stand; skip reactions this turn / until further notice" and More... > "Ask me about reactions again" are gone.
+0.0.149 (31 Dec 2026) - The First Strike pause counts only what the defender can see (core v0.202.3)
+- New games: whether the defender is asked about First Strike no longer depends on the attacker's hand (copies there are unknown to the defender, and skipping the question would tell him where they are). Only his own hand, the discard pile and the card in play count.
 ```
 
 ### Materials in the module
