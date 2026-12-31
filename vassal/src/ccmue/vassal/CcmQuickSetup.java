@@ -52,7 +52,6 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.CLICK_TO_ROLL, hands && !table);   // Click to Roll at Hands on (core v0.82.0); at the board game's pace the player does the sums
     set(Opt.ARROWS, full);
     set(Opt.TOOLTIPS, !clean);
-    set(Opt.CARD_ZOOM, !clean);
     Profile.Show s = p.show;
     // core v0.101.0: Brisk is light on any computer: dice in the tray, no combat animation, each unit placed straight on
     // its new hex; the results window stays

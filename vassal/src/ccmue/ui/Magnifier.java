@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
+// Kept in step with core ccue.ui.Magnifier (v0.206.0: drawn by its window, debugLine); only piece() keeps SharpIcon.
 package ccmue.ui;
 
 import java.awt.*;
@@ -20,17 +21,77 @@ public final class Magnifier {
     if (popup != null && Objects.equals(k, key)) return;
     hide();
     key = k;
+    ccue.ui.Coach.signal("hover");   // the module tutorial: a hover card was shown
     Dimension d = content.getPreferredSize();
-    Rectangle sb = usable(owner);
+    Rectangle sb = inWindow(owner, d);
     if (screen.x + d.width > maxRight) screen = new Point(Math.min(maxRight, screen.x - 44) - d.width, screen.y);
     int x = Math.max(sb.x + 4, Math.min(screen.x, sb.x + sb.width - d.width - 4));
     int y = Math.max(sb.y + 4, Math.min(screen.y, sb.y + sb.height - d.height - 4));
     // never under the pointer (Mark, 14 Nov 2026: near the screen's foot or side the card, pushed back on screen, came up
     // under the pointer; the board then lost the pointer, closed the card, found the pointer again and reopened it, fast)
     Point at = clear(sb, Math.min(maxRight, sb.x + sb.width - 4), d, pointer(), x, y); x = at.x; y = at.y;
-    shownOwner = owner; shownContent = content; shownRight = maxRight; dodged = false;
-    popup = PopupFactory.getSharedInstance().getPopup(owner, content, x, y);
+    JComponent guarded = new Guarded(content);
+    shownOwner = owner; shownContent = guarded; shownRight = maxRight; dodged = false;
+    popup = popupAt(owner, guarded, x, y);
     popup.show();
+    shown++;
+    Window ow = owner == null ? null : SwingUtilities.getWindowAncestor(owner), pw = SwingUtilities.getWindowAncestor(guarded);
+    lastKind = pw == null ? "none" : pw == ow ? "in the window" : "own window";
+  }
+  // ---- what the hover cards did this session, for the debug details of a report (from CCN 0.1.517/0.1.518,
+  // vassal-module-issues #193: "Just big white boxes", Windows 11; core standard "Hover cards drawn by their window")
+  static int shown, painted, boxesPainted, closedUnpainted; static String lastKind = "", lastScale = "";
+  static final java.util.List<String> paintErrors = new java.util.ArrayList<>();
+  /** One line on the hover cards for a report's debug details: how many were shown and painted, at what screen scale,
+   *  how the screen is drawn (Direct3D or not), and any error painting one. */
+  public static String debugLine() {
+    int open = shownContent instanceof Guarded && !((Guarded) shownContent).done ? 1 : 0;
+    return "Hover cards: " + shown + " shown, " + boxesPainted + " of them painted, " + closedUnpainted + " closed before their first paint"
+        + (open > 0 ? ", 1 open and not painted yet" : "") + " (" + painted + " paints)" + (lastKind.isEmpty() ? "" : ", last " + lastKind)
+        + (lastScale.isEmpty() ? "" : ", screen scale " + lastScale) + ", Java2D " + System.getProperty("sun.java2d.d3d", "-") + "/" + System.getProperty("sun.java2d.opengl", "-") + " " + ccue.ui.GraphicsCards.pipeline()
+        + (paintErrors.isEmpty() ? "" : "\n  errors painting them: " + String.join("\n  ", paintErrors));
+  }
+  /** The hover card as shown: paints it, noting that it was painted and any error (the first few, each once); an error
+   *  painting a card never stops the rest of the window being painted. */
+  static final class Guarded extends JPanel {
+    boolean done;   // painted at least once
+    Guarded(JComponent c) { super(new BorderLayout()); setOpaque(false); add(c); }
+    @Override public void paint(Graphics g) {
+      painted++; if (!done) { done = true; boxesPainted++; }
+      if (g instanceof Graphics2D) { java.awt.geom.AffineTransform t = ((Graphics2D) g).getTransform(); lastScale = String.format(java.util.Locale.ROOT, "%.2f", t.getScaleX()); }
+      try { super.paint(g); }
+      catch (RuntimeException | Error e) {
+        StackTraceElement[] st = e.getStackTrace(); StringBuilder b = new StringBuilder(e.toString());
+        for (int i = 0; i < Math.min(4, st.length); i++) b.append(" at ").append(st[i]);
+        String line = b.toString();
+        if (paintErrors.size() < 5 && !paintErrors.contains(line)) { paintErrors.add(line); e.printStackTrace(); }
+      }
+    }
+  }
+  /**
+   * The card at screen (x, y): a card inside its window is drawn in the window's own popup layer, painted with the rest of
+   * the window; only a card too big for its window gets a window of its own. Swing's popups put a card that fits into an
+   * AWT panel of its own inside the window (a "medium-weight" popup with its own drawing surface), and some Windows
+   * players saw those as blank white boxes (CCN 0.1.520, vassal-module-issues #179, #193).
+   */
+  static Popup popupAt(Component owner, JComponent c, int x, int y) {
+    Window w = owner == null ? null : (owner instanceof Window ? (Window) owner : SwingUtilities.getWindowAncestor(owner));
+    if (w instanceof RootPaneContainer && w.isShowing()) {
+      JLayeredPane lp = ((RootPaneContainer) w).getLayeredPane();
+      if (lp != null && lp.isShowing()) {
+        Dimension d = c.getPreferredSize(); Point o = lp.getLocationOnScreen();
+        Rectangle r = new Rectangle(x - o.x, y - o.y, d.width, d.height);
+        if (new Rectangle(lp.getSize()).contains(r)) return new InLayer(lp, c, r);
+      }
+    }
+    return PopupFactory.getSharedInstance().getPopup(owner, c, x, y);
+  }
+  /** A card in its window's popup layer: an ordinary Swing component, drawn by the window like everything else in it. */
+  static final class InLayer extends Popup {
+    final JLayeredPane lp; final JComponent c; final Rectangle r;
+    InLayer(JLayeredPane lp, JComponent c, Rectangle r) { this.lp = lp; this.c = c; this.r = r; }
+    @Override public void show() { c.setBounds(r); lp.add(c, JLayeredPane.POPUP_LAYER, 0); c.validate(); lp.repaint(r); }
+    @Override public void hide() { if (c.getParent() == lp) { lp.remove(c); lp.repaint(r); } }
   }
   /** A place for a card of size d at (x, y), moved off the pointer if it would lie under it: above, left, right or below. */
   static Point clear(Rectangle sb, int right, Dimension d, Point ptr, int x, int y) {
@@ -58,9 +119,9 @@ public final class Magnifier {
     if (!r.contains(ptr)) return false;
     if (dodged) return true;
     dodged = true;
-    Rectangle sb = usable(shownOwner);
+    Rectangle sb = inWindow(shownOwner, r.getSize());
     Point at = clear(sb, Math.min(shownRight, sb.x + sb.width - 4), r.getSize(), ptr, r.x, r.y);
-    popup.hide(); popup = PopupFactory.getSharedInstance().getPopup(shownOwner, shownContent, at.x, at.y); popup.show();
+    popup.hide(); popup = popupAt(shownOwner, shownContent, at.x, at.y); popup.show();
     return true;
   }
   /** The screen the owner is on, less the menu bar and the Dock or task bar: macOS moves a window that would reach under
@@ -72,10 +133,24 @@ public final class Magnifier {
     try { Insets i = Toolkit.getDefaultToolkit().getScreenInsets(gc); b = new Rectangle(b.x + i.left, b.y + i.top, b.width - i.left - i.right, b.height - i.top - i.bottom); } catch (RuntimeException e) { }
     return b;
   }
+  /**
+   * Where a card of size d may go: inside the owner's window (Mark, Issus Epic, 21 Nov 2026: "make sure the popup stays in
+   * this window"), on its screen; the whole usable screen only when the window is too small to hold the card. A card
+   * inside its window is drawn in that window, so it never stands over another window or program.
+   */
+  static Rectangle inWindow(Component owner, Dimension d) {
+    Rectangle sb = usable(owner);
+    Window w = owner == null ? null : (owner instanceof Window ? (Window) owner : SwingUtilities.getWindowAncestor(owner));
+    if (w == null || !w.isShowing()) return sb;
+    Component base = w instanceof RootPaneContainer ? ((RootPaneContainer) w).getContentPane() : w;
+    if (!base.isShowing()) return sb;
+    Rectangle wb = new Rectangle(base.getLocationOnScreen(), base.getSize()).intersection(sb);
+    return wb.width >= d.width + 8 && wb.height >= d.height + 8 ? wb : sb;
+  }
   static Point pointer() { try { PointerInfo pi = MouseInfo.getPointerInfo(); return pi == null ? null : pi.getLocation(); } catch (RuntimeException e) { return null; } }
   /** What is shown (null: nothing). */
   public static Object key() { return key; }
-  public static void hide() { if (popup != null) popup.hide(); popup = null; key = null; shownContent = null; }
+  public static void hide() { if (shownContent instanceof Guarded && !((Guarded) shownContent).done) closedUnpainted++; if (popup != null) popup.hide(); popup = null; key = null; shownContent = null; }
 
   static JComponent frame(JComponent inner) {
     JPanel p = new JPanel(new BorderLayout());
@@ -86,7 +161,7 @@ public final class Magnifier {
   }
   public static JComponent card(BufferedImage im, int w) {
     int h = im.getHeight() * w / im.getWidth();
-    return frame(new JLabel(ccue.ui.SharpIcon.of(im, w, h)));
+    return frame(new JLabel(ccue.ui.SharpIcon.of(im, w, h)));   // sharp on a scaled screen
   }
   /** Large sticker(s) beside an HTML description. */
   public static JComponent piece(BufferedImage unit, BufferedImage leader, String html) {

@@ -210,7 +210,8 @@ final class BugReports implements BugHandler {
       + "\nJava " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")"
       + "\nOS " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " " + System.getProperty("os.arch")
       + "\nMax heap " + (Runtime.getRuntime().maxMemory() / 1048576) + " MB"
-      + "\n" + ccue.ui.GraphicsCards.line();
+      + "\n" + ccue.ui.GraphicsCards.line()
+      + "\n" + ccmue.ui.Magnifier.debugLine();   // the hover cards, for reports (core v0.206.0, hover.inWindow)
   }
 
   static String scenario() {

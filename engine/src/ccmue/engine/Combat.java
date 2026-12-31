@@ -136,6 +136,26 @@ final class Combat {
     if (!los(g, p.hex, h)) return "rule.los";
     return null;
   }
+  /** Why an ordered unit of the side in combat has no battle at all now ("rule.battled"), or null when it has one or is
+   *  not ordered (core battle.whyNot, v0.206.0). Never speaks of what is hidden. */
+  static String whyNoBattle(Game g, Piece p) {
+    if (p == null || p.isLeader() || p.gone || p.hex == null || !p.ordered || p.side != g.active || !targets(g, p).isEmpty()) return null;
+    if (p.battled && p.fires == 0) return "rule.battled";
+    if (p.noBattle || p.moveOnly || p.passedThrough) return p.moved > 0 ? "rule.movedFar" : "rule.noBattle";
+    if (p.kind.wagon()) return "rule.noBattle";
+    if (!canBattle(g, p)) return null;
+    if (g.adjacentEnemyUnit(p.hex, p.side)) return closeAllowed(g, p) ? null : "rule.noClose";
+    if (!p.missile()) return "rule.noMissile";
+    if ((p.kind.crossbow() || p.kind.gunpowder()) && p.moved > 0) return "rule.crossbowMoved";
+    if (!rangedAllowed(g, p)) return "rule.noFireCard";
+    return "rule.noTarget:" + range(g, p);
+  }
+  /** True when every target the unit may battle now gives it no battle dice: an attack would roll nothing. */
+  static boolean noDiceAnywhere(Game g, Piece p) {
+    List<Hex> t = targets(g, p); if (t.isEmpty()) return false;
+    for (Hex h : t) { Piece e = enemyAt(g, h, p.side); if (e == null || diceByRules(g, p, e) > 0) return false; }
+    return true;
+  }
   /** A closed city gate next to the unit, with no unit of the city on it, may be stormed. */
   static boolean gateToStorm(Game g, Piece p, Hex h) {
     if (g.board.terrain(h) != Terrain.CITY_GATE || g.unitAt(h) != null || g.leaderAt(h) != null) return false;
