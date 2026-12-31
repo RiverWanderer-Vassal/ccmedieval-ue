@@ -242,11 +242,18 @@ public final class GamePanel extends JPanel {
   static final java.util.prefs.Preferences HAND_PREFS = java.util.prefs.Preferences.userRoot().node("ccmue/handWindow");
   boolean handDetached() { return handWin != null && handWin.isVisible(); }
   public void toggleHandWindow() {
-    if (handDetached()) { dockHand(); return; }
+    if (handDetached()) { HAND_PREFS.putBoolean("detached", false); dockHand(); return; }
+    openHandWindow();
+  }
+  /** The hand into its window. The choice is kept on this computer: the next game opens with the hand where the player
+   *  left it (as Ancients and Samurai Battles). */
+  void openHandWindow() {
+    if (handDetached()) return;
+    HAND_PREFS.putBoolean("detached", true);
     Window owner = SwingUtilities.getWindowAncestor(this);
     handWin = new JDialog(owner, I18n.t("ui.hand.window"), Dialog.ModalityType.MODELESS);
     handWin.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { dockHand(); }
+    handWin.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { HAND_PREFS.putBoolean("detached", false); dockHand(); }
       @Override public void windowClosed(WindowEvent e) { dockHand(); } });   // closed any other way: the hand still comes home
     int loc = left.getDividerLocation();
     JPanel gap = new JPanel(); gap.setBackground(new Color(0x23222a)); gap.setMinimumSize(new Dimension(0, 0)); gap.setPreferredSize(new Dimension(0, 0));
@@ -479,6 +486,7 @@ public final class GamePanel extends JPanel {
     if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
     passPlaySeen = g.historySize();
     handOver().refresh();
+    if (!handDetached() && HAND_PREFS.getBoolean("detached", false) && isShowing()) SwingUtilities.invokeLater(() -> { if (!handDetached() && isShowing() && c.game() != null) openHandWindow(); });   // left in its own window last time
     {   // a step taken: a hand card's enlargement goes, as the card may have left the hand under a pointer that has not
         // moved (core standard "A card's enlargement goes with the card"; CCN UE #310); moving the pointer brings it back
       int st = g.historySize();
@@ -1672,6 +1680,7 @@ public final class GamePanel extends JPanel {
             JPopupMenu pm = new JPopupMenu(); JMenuItem hw = new JMenuItem(I18n.t(handDetached() ? "ui.hand.dock" : "ui.hand.detach"));
             hw.addActionListener(ev -> toggleHandWindow()); pm.add(hw); pm.show(HandBar.this, e.getX(), e.getY()); return;
           }
+          if (winR != null && !handDetached() && winR.contains(new Point((int) ((e.getX() - off) / k), (int) (e.getY() / k)))) { toggleHandWindow(); return; }   // the heading box's window button
           Game g = c.game(); if (g == null) return; Decision d = g.decision();
           int i = hit(e.getPoint()); if (i < 0) return;
           if (d == null || !c.canAct(d.side)) return;
@@ -1734,13 +1743,16 @@ public final class GamePanel extends JPanel {
       if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
       int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
       int hd = inWin ? 0 : 42;   // the heading box: in the column only
+      winR = null;
       if (!inWin) {
         int headY = fromBottom ? H - 6 - 34 : y;
         gr.setColor(board.sideColor(s)); gr.fillRoundRect(4, headY, W - 8, 34, 8, 8);
+        winR = new Rectangle(W - 4 - 17, headY + 2, 15, 15);   // the window button, at the box's top right (as Ancients and Samurai Battles)
         gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 11));
-        drawFit(gr, I18n.side(g, s), headY + 15);
+        fitW = W - 12 - 2 * 16; drawFit(gr, I18n.side(g, s), headY + 15); fitW = 0;
         gr.setFont(new Font("SansSerif", Font.PLAIN, 10));
         drawFit(gr, g.solo != null ? I18n.t("ui.panel.po3Command", g.solo.level.get(s)) : I18n.t("ui.panel.handCount", h.size()), headY + 29);
+        paintWinButton(gr);
       }
       y += hd;
       int avail = H - y - 6 - hd;
@@ -1760,7 +1772,7 @@ public final class GamePanel extends JPanel {
         boolean hot = playable && d.cards.contains(cd), up = ups.get(k);
         drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, cd == selectedCard);
         if (playable && (!d.cards.contains(cd) || selectedCard != null && cd != selectedCard)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, CW, CH, 7, 7); }   // the raised card is the only one offered
-        if (up && howTo(cd) != null) howRects.put(drawHow(gr, r), cd);
+        // no "?" on Command cards (Mark, 31 Dec 2026, core rule: "there is no requirement for "?" tips on command cards of any type")
         rects.add(r); cards.add(cd); slotOf.add(-1); upOf.add(up);
       }
       gr.dispose();
@@ -1823,6 +1835,7 @@ public final class GamePanel extends JPanel {
     }
     @Override public String getToolTipText(MouseEvent e) {
       Point q = new Point((int) ((e.getX() - off) / k), (int) (e.getY() / k));
+      if (winR != null && winR.contains(q)) return I18n.t("ui.hand.detach");
       for (Map.Entry<Rectangle, Card> t : howRects.entrySet()) {
         Rectangle b = t.getKey(); if (!new Rectangle(b.x - 2, b.y - 2, b.width + 4, b.height + 4).contains(q)) continue;
         Card cd = t.getValue();
@@ -1836,9 +1849,19 @@ public final class GamePanel extends JPanel {
       if (im != null) gr.drawImage(im, r.x, r.y, CW, CH, null);
       if (hot) { gr.setColor(sel ? GOLD : new Color(255, 255, 255, 140)); gr.setStroke(new BasicStroke(sel ? 4f : 1.5f)); gr.drawRoundRect(r.x, r.y, CW, CH, 7, 7); }
     }
+    /** The window button on the hand's heading box: two overlapping windows; a click puts the hand in its own window. */
+    Rectangle winR;
+    int fitW;
+    void paintWinButton(Graphics2D gr) {
+      if (winR == null) return;
+      Rectangle r = winR;
+      gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, r.width, r.height, 5, 5);
+      gr.setColor(new Color(255, 255, 255, 220)); gr.setStroke(new BasicStroke(1f));
+      gr.drawRect(r.x + 5, r.y + 3, 7, 6); gr.drawRect(r.x + 3, r.y + 6, 7, 6);
+    }
     void drawFit(Graphics2D gr, String t, int y) {
       Font f = gr.getFont();
-      while (gr.getFontMetrics().stringWidth(t) > W - 12 && gr.getFont().getSize2D() > 7) gr.setFont(gr.getFont().deriveFont(gr.getFont().getSize2D() - 0.5f));
+      while (gr.getFontMetrics().stringWidth(t) > (fitW > 0 ? fitW : W - 12) && gr.getFont().getSize2D() > 7) gr.setFont(gr.getFont().deriveFont(gr.getFont().getSize2D() - 0.5f));
       gr.drawString(t, (W - gr.getFontMetrics().stringWidth(t)) / 2, y);
       gr.setFont(f);
     }
