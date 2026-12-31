@@ -1,5 +1,10 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.148 (31 Dec 2026) - Reactions asked the Memoir '44 way (core v0.202.2)
+- New setting "Only ask when I hold a reaction card" (off by default; in Settings and as a tick on the First Strike and Ambush prompts). Off: you are asked whenever a First Strike or Ambush could be in your hand, so the pause tells nothing. On: you are asked only when you hold one, and always then (Mark, 31 Dec 2026: "just follow the memoir 44 pattern").
+- No question at all when no card could answer (every copy gone, or the attacker is one no card may answer).
+- "Stand; skip reactions this turn / until further notice" and More... > "Ask me about reactions again" are gone.
+
 0.0.147 (31 Dec 2026) - A press on a unit beside the dice reaches the unit (core v0.202.0)
 - Dice on the battlefield take a press (to move or clear them) only on a roll's dice or its caption: a unit beside or between the rolls now gets your click or drag, where before one box round all the rolls caught it.
 

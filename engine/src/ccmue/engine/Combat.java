@@ -757,6 +757,14 @@ final class Combat {
     }
   }
 
+  /** A reaction pause no card could answer (core standards "Reactions: asked only when there is a real choice"; Mark,
+   *  31 Dec 2026, "just follow the memoir 44 pattern"): a First Strike pause with nothing but Stand while the attacker is
+   *  one no card may answer (JB04, Richard's unit). The pause itself stays, as old games recorded it; the screen answers it. */
+  public static boolean noReactionCard(Game g, Decision d) {
+    if (d == null || d.kind != Decision.Kind.RESPOND || d.options.size() != 1 || !"STAND".equals(d.options.get(0)) || d.msg == null || d.msg.args.length < 2 || !(d.msg.args[1] instanceof Msg.P)) return false;
+    try { return Jaffa.ferocious(g, g.piece(((Msg.P) d.msg.args[1]).id)); } catch (RuntimeException e) { return false; }
+  }
+
   /** Units that may answer a Momentum Advance with the Ambush card: those next to the advanced unit. */
   static List<Integer> ambushers(Game g, Piece a) {
     List<Integer> l = new ArrayList<>();

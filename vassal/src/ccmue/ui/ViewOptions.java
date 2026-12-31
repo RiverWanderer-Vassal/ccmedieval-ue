@@ -45,6 +45,10 @@ public final class ViewOptions {
     /** Pass and play (core HandOver; standards "Pass and play", as CCA): two people, both sides, one computer. Off: solo as before. */
     PASS_AND_PLAY(false),
     SOLO_RANDOM_FIRST_STRIKE(false),
+    /** Only ask when I hold a reaction card (core standards "Reactions: asked only when there is a real choice", as BGA's
+     *  Memoir '44 Ambush; Mark, 31 Dec 2026): off, a reaction pause comes whenever a card could be held, so the pause tells
+     *  nothing; on, a player without a fitting card is never asked and one holding it always is. Also a tick on the prompt. */
+    ASK_ONLY_HOLDING(false),
     /** Leader names on a cream plate above his piece (core LeaderName, v0.199.0), off by default (Mark, 30 Dec 2026,
      *  19:24); kept under a new preference name since it was on by default before ({@link #pref}). */
     LEADER_NAMES(false),

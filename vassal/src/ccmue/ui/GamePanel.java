@@ -110,7 +110,13 @@ public final class GamePanel extends JPanel {
   String flashText; long flashUntil;
   int fsRolledAt = -1; boolean fsPlay;
   /** Reactions skipped: for one turn ("turn:side"), or until further notice (More... turns it off again). */
-  String skipReactionsTurn; boolean skipReactionsAlways; int autoStandAt = -1;
+  int autoStandAt = -1;
+  /** The reaction prompt's tick for "Only ask when I hold a reaction card" (the same setting as in Settings; core standards). */
+  void askOnlyHoldingTick() {
+    JCheckBox t = new JCheckBox(I18n.t("ui.opt.ASK_ONLY_HOLDING"), ViewOptions.raw(ViewOptions.Opt.ASK_ONLY_HOLDING));
+    t.setToolTipText(I18n.t("ui.panel.askOnlyHoldingTip")); t.setOpaque(false); t.setForeground(promptText.getForeground());
+    t.addActionListener(e -> ViewOptions.set(ViewOptions.Opt.ASK_ONLY_HOLDING, t.isSelected())); promptButtons.add(t);
+  }
 
   static final Color PARCH = new Color(0xf3ecd6), DARK = new Color(0x2b2a33), GOLD = new Color(0xd9a520);
   /** Width of the card table and log column. */
@@ -374,7 +380,6 @@ public final class GamePanel extends JPanel {
     more.setMargin(new Insets(2, 3, 2, 3));
     more.addActionListener(e -> {
       JPopupMenu m = new JPopupMenu();
-      if (skipReactionsAlways) { JMenuItem sk = new JMenuItem(I18n.t("ui.panel.resumeReactions")); sk.addActionListener(ev -> skipReactionsAlways = false); m.add(sk); }
       for (JButton b : new JButton[] { flip, tour, sideButton, banner, concede }) { JMenuItem it = new JMenuItem(b.getText()); it.setEnabled(b.isEnabled() && !ccue.ui.FrontDoor.suppressed(b)); it.setToolTipText(b.getToolTipText()); it.addActionListener(ev -> b.doClick()); m.add(it); }
       JMenu opts = new JMenu(I18n.t("ui.panel.displayOptions"));
       if (ccue.ui.GraphicsPower.light()) { JMenuItem lt = new JMenuItem(I18n.t("ui.light.menu")); lt.setEnabled(false); lt.setToolTipText(ViewOptions.lightTip()); opts.add(lt); }   // why some are greyed
@@ -1120,8 +1125,14 @@ public final class GamePanel extends JPanel {
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;
       case AMBUSH:
+        if (!g.hand(d.side).contains(Card.AMBUSH) && ViewOptions.on(ViewOptions.Opt.ASK_ONLY_HOLDING) && !(c.canAct(Side.TOP) && c.canAct(Side.BOTTOM))) {   // no Ambush in hand: not asked (as RESPOND)
+          int key = g.historySize();
+          if (autoStandAt != key) { autoStandAt = key; SwingUtilities.invokeLater(() -> { if (c.game().historySize() == key) act(new Action(Action.Type.DECLINE)); }); }
+          break;
+        }
         for (int id : d.pieces) button(I18n.t("ui.panel.ambushWith", I18n.piece(g, g.piece(id))), () -> act(new Action(Action.Type.SELECT_PIECE, String.valueOf(id))), ccue.ui.PromptKit.Role.OPTIONAL, cardIcon(Card.AMBUSH));
         button(I18n.t("ui.panel.noAmbush"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
+        askOnlyHoldingTick();
         break;
       case ORDER: {
         cardAhead(g, d);
@@ -1203,12 +1214,12 @@ public final class GamePanel extends JPanel {
           if (fsPlay) { flash(I18n.t("ui.panel.soloFirstStrike")); SwingUtilities.invokeLater(() -> act(new Action(Action.Type.RESPOND, "FIRST_STRIKE"))); return; }
           hideFs = true;
         }
-        // nothing to decide but what is hidden: solo answers at once; a player who chose to skip reactions stands
+        // reactions as Memoir '44 (core standards "Reactions: asked only when there is a real choice"; Mark, 31 Dec 2026):
+        // never asked when no card could answer; with "Only ask when I hold a reaction card" a player without a First Strike
+        // is not asked and one holding it always is (report #216). No delay: "The tell is a given".
         boolean onlyHidden = true; for (String o : d.options) if (!o.equals("STAND") && !o.startsWith("FIRST_STRIKE")) onlyHidden = false;
-        // a First Strike in this player's own hand is always offered: skipping never swallows it (report #216; Mark, 31 Dec
-        // 2026: "It should be granted automatically whilst First Strike is in hand")
         boolean holdsFs = d.options.contains("FIRST_STRIKE") && g.hand(d.side).contains(Card.FIRST_STRIKE);
-        boolean skip = onlyHidden && !holdsFs && (skipReactionsAlways || (g.turn() + ":" + d.side).equals(skipReactionsTurn));
+        boolean skip = g.noReactionCard(d) || onlyHidden && !holdsFs && ViewOptions.on(ViewOptions.Opt.ASK_ONLY_HOLDING);
         if ((solo && d.options.size() == 1) || skip) {
           int key = g.historySize();
           String only = d.options.size() == 1 ? d.options.get(0) : "STAND";   // the one answer (Confirmed rolls: Ready or Seen)
@@ -1216,10 +1227,7 @@ public final class GamePanel extends JPanel {
           break;
         }
         for (String o : d.options) if (!(hideFs && o.startsWith("FIRST_STRIKE"))) button(respondLabel(o), () -> act(new Action(Action.Type.RESPOND, o)), o.equals("READY") || o.equals("SEEN") || o.equals("STAND") && d.options.size() == 1 ? ccue.ui.PromptKit.Role.GO : o.equals("STAND") ? ccue.ui.PromptKit.Role.DECLINE : ccue.ui.PromptKit.Role.OPTIONAL, o.startsWith("FIRST_STRIKE") ? cardIcon(Card.FIRST_STRIKE) : null);
-        if (!solo && onlyHidden && !holdsFs) {   // standing choices: they apply whatever the hand holds, so they reveal nothing
-          button(I18n.t("ui.panel.skipTurn"), () -> { skipReactionsTurn = g.turn() + ":" + d.side; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));
-          button(I18n.t("ui.panel.skipAlways"), () -> { skipReactionsAlways = true; act(new Action(Action.Type.RESPOND, "STAND")); }, ccue.ui.PromptKit.Role.DECLINE).setToolTipText(I18n.t("ui.panel.skipTip"));
-        }
+        if (!solo && onlyHidden) askOnlyHoldingTick();
         break;
       }
       case IGNORE_FLAGS:
