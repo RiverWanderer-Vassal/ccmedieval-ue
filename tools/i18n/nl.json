@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Rondleiding tonen",
  "ui.panel.showerNext": "Pijlenregen +2 bij het volgende schot",
  "ui.panel.skipAlways": "Standhouden; reacties overslaan tot nader order",
- "ui.panel.skipTip": "Je wordt elke keer gevraagd als er een Eerste slag in je hand kan zitten, zodat je tegenstander niets uit de pauze leert. Deze keuzes antwoorden Standhouden voor je, wat je ook hebt (ontwijken of een schijnterugtocht vraagt nog steeds).",
+ "ui.panel.skipTip": "Je wordt elke keer gevraagd als er een Eerste slag in je hand kan zitten, zodat je tegenstander niets uit de pauze leert. Deze keuzes antwoorden Standhouden voor je zolang je geen Eerste slag hebt; met een in je hand word je altijd gevraagd (ontwijken of een schijnterugtocht vraagt ook).",
  "ui.panel.skipTurn": "Standhouden; reacties deze beurt overslaan",
  "ui.panel.soloFirstStrike": "Solo: de verdediger speelt Eerste slag!",
  "ui.panel.soloFlipSlot": "Vak {0} omdraaien",

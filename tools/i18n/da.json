@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Vis rundvisning",
  "ui.panel.showerNext": "Pileregn +2 ved næste skud",
  "ui.panel.skipAlways": "Stå fast; spring reaktioner over indtil videre",
- "ui.panel.skipTip": "Du bliver spurgt hver gang, et Første slag kunne være på din hånd, så din modstander intet lærer af pausen. Disse valg svarer Stå fast for dig, uanset hvad du har (en undvigelse eller et skintilbagetog spørger stadig).",
+ "ui.panel.skipTip": "Du bliver spurgt hver gang, et Første slag kunne være på din hånd, så din modstander intet lærer af pausen. Disse valg svarer Stå fast for dig, så længe du ikke har et Første slag; med et på hånden bliver du altid spurgt (en undvigelse eller et skintilbagetog spørger også).",
  "ui.panel.skipTurn": "Stå fast; spring reaktioner over denne tur",
  "ui.panel.soloFirstStrike": "Solo: forsvareren spiller Første slag!",
  "ui.panel.soloFlipSlot": "Vend plads {0}",

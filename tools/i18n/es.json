@@ -2190,7 +2190,7 @@
  "ui.panel.showTour": "Ver recorrido",
  "ui.panel.showerNext": "Lluvia de flechas +2 en el próximo disparo",
  "ui.panel.skipAlways": "Resistir; omitir reacciones hasta nuevo aviso",
- "ui.panel.skipTip": "Se te pregunta cada vez que podrías tener un Primer golpe en la mano, para que tu rival no deduzca nada de la pausa. Estas opciones responden Resistir por ti tengas lo que tengas (una evasión o una retirada fingida sigue preguntando).",
+ "ui.panel.skipTip": "Se te pregunta cada vez que podrías tener un Primer golpe en la mano, para que tu rival no deduzca nada de la pausa. Estas opciones responden Resistir por ti mientras no tengas un Primer golpe; con uno en la mano siempre se te pregunta (una evasión o una retirada fingida también pregunta).",
  "ui.panel.skipTurn": "Resistir; omitir reacciones este turno",
  "ui.panel.soloFirstStrike": "Solitario: ¡el defensor juega Primer golpe!",
  "ui.panel.soloFlipSlot": "Destapar la casilla {0}",
