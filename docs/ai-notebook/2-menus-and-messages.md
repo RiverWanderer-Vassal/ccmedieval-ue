@@ -251,7 +251,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## intro.tip
 
 - Comment on the last move: a bug, a rule, an idea. It goes into the game's log, so it reaches us with the game. [intro.tip.comment]
-- F8 [intro.tip.commentKey]
+- Ctrl/Cmd+J [intro.tip.commentKey]
 - Rest the pointer on a unit, a Leader, a hex or a card to see its rules: how it moves and battles, and what the terrain does. [intro.tip.hover]
 - Hover [intro.tip.hoverKey]
 - On the Start Screen: it lists the games open online. Pick one and take the free side. The chat works as in any Vassal module. [intro.tip.join]
@@ -795,6 +795,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - This order allows ranged combat only [rule.noClose]
 - This card's units may not fire [rule.noFireCard]
 - Only units with bows, crossbows or guns battle at range: this unit must be next to its target [rule.noMissile]
+- No enemy unit is next to this unit, or within its {0|one:# hex|other:# hexes} and in its line of sight [rule.noTarget]
 - Only ordered units move and battle [rule.notOrdered]
 - Movement: a unit may not end its move on another unit's hex [rule.occupied]
 - This unit fires at most {0|one:# hex|other:# hexes} [rule.range]
@@ -1350,6 +1351,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - — ordered [ui.board.hover.leaderOrdered]
 - Ordered [ui.board.hover.ordered]
 - No dice to roll [ui.board.noDice]
+- {0} would roll no battle dice at any target it can reach: an attack rolls nothing. Click a target to attack anyway, or click the unit again to put it down. [ui.board.noDiceAll]
 - None of your ordered units can battle {0}. [ui.board.noneCanBattle]
 - Override: {0} [ui.board.override]
 - More than one of your units can battle {0} (outlined): click the one to battle with, then {0}. [ui.board.pickWhich]
@@ -1539,6 +1541,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
 
+## ui.cardZoom
+
+- Always [ui.cardZoom.ALWAYS]
+- Automatic [ui.cardZoom.AUTO]
+- Never [ui.cardZoom.NEVER]
+- Enlarge cards on hover [ui.cardZoom.label]
+- Automatic enlarges a card only when it is too small to read on your screen. [ui.cardZoom.tip]
+
 ## ui.cardplay
 
 - Click or drag to the In Play area, or drag it aside [ui.cardplay.acknowledge]
@@ -1598,6 +1608,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.clock
 
+- This game has no clocks: they run in online games from their start. Ctrl/Cmd+J comments on the last action. [ui.clock.none]
 - {0} (paused) [ui.clock.paused]
 - Clocks paused by {0}. [ui.clock.pausedBy]
 - Clocks started again by {0}. [ui.clock.resumedBy]
@@ -1608,7 +1619,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 - About: [ui.comment.about]
 - Last action: {0} [ui.comment.after]
-- Comment on the last action (F8) [ui.comment.buttonTip]
+- Comment on the last action (Ctrl/Cmd+J) [ui.comment.buttonTip]
 - Cancel [ui.comment.cancel]
 - Varrobot (the computer opponent) [ui.comment.kind.bot]
 - A bug [ui.comment.kind.bug]
@@ -2394,7 +2405,6 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Only ask when I hold a reaction card [ui.opt.ASK_ONLY_HOLDING]
 - Log every game automatically (Documents/C&C Ultimate Edition for Vassal/Medieval) [ui.opt.AUTO_LOG]
 - Battle close-up: each attack zoomed in on, held a moment, then back to your view [ui.opt.BATTLE_CLOSEUP]
-- Hover: enlarged cards [ui.opt.CARD_ZOOM]
 - Choices beside the unit (reactions, flags, bonus attacks) [ui.opt.CHOICE_BUBBLE]
 - Clicks move on to the next step (an ordered unit starts movement, an enemy ends it and battles) [ui.opt.CLICK_THROUGH]
 - Click to Roll: see the dice and the symbols that hit before each of your attacks is rolled [ui.opt.CLICK_TO_ROLL]

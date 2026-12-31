@@ -66,7 +66,6 @@ public final class ViewOptions {
     HOVER_SUMMARY(false),
     /** A hover over an objective (a hold objective's hex): what it is worth and who holds it, whatever the pieces' hover. */
     HOVER_OBJECTIVES(true),
-    CARD_ZOOM(true),
     SOUND(true),
     ANIMATION(true),
     WHEEL_ZOOM(true),

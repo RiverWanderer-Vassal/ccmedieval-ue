@@ -438,6 +438,20 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
       ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[p.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
+    { // Enlarge cards on hover: Automatic / Always / Never (core v0.205.0 CardZoom; Mark, 31 Dec 2026: "zoom - yes happy"),
+      // in place of the old tick; everyone moved to Automatic once
+      String[] modes = ccue.ui.CardZoom.MODES, labels = new String[modes.length];
+      for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.cardZoom." + modes[i]);
+      VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccmue." + ccue.ui.CardZoom.MOVED, null, "");
+      gm.getPrefs().addOption(null, moved);
+      VASSAL.configure.StringEnumConfigurer zc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.CardZoom.PREF, I18n.t("ui.cardZoom.label"), labels);
+      zc.setValue(labels[0]);
+      gm.getPrefs().addOption(UI_TAB, zc);
+      java.util.function.Function<String, String> code = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) return modes[i]; return modes[0]; };
+      ccue.ui.CardZoom.migrateOnce(k -> k.equals(ccue.ui.CardZoom.MOVED) ? moved.getValueString() : code.apply(zc.getValueString()),
+          (k, v) -> { if (k.equals(ccue.ui.CardZoom.MOVED)) moved.setValue(v); else zc.setValue(labels[java.util.Arrays.asList(modes).indexOf(v)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+      zc.addPropertyChangeListener(ev -> ccue.ui.CardZoom.set(ccue.ui.CardZoom.parse(code.apply(zc.getValueString()))));
+    }
     { // answer buttons at the strip's left end (core standard "Answer buttons on the left or right", v0.140.0; as CCN)
       VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccmue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), false);
       gm.getPrefs().addOption(UI_TAB, al);

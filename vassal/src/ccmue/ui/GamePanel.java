@@ -342,8 +342,16 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
         .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (PlayerAids.close()) return; toggleHandWindow(); });
-    // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo (core UndoRedo.keys)
-    undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(), null);
+    // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo;
+    // F8 holds the clocks, Ctrl/Cmd+J (or Shift+F8) comments on the last action (core UndoRedo.keys, v0.206.0: as 12 Days)
+    undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(),
+        () -> { if (comment != null && c.game() != null && c.game().historySize() > 0) comment.run(); }, this::holdClocks);
+  }
+  /** F8: both clocks held for a break, or started again (told to the table); a game without clocks says so. */
+  void holdClocks() {
+    if (c.game() == null) return;
+    if (c.clockText(Side.TOP) == null) { note(I18n.t("ui.clock.none")); return; }
+    c.toggleClocks(); leftBar.repaint(); rightBar.repaint();
   }
   /** F12: the phase's finish button (Done ordering, Finish movement, Finish combat, End turn), as if clicked. */
   void finishKey() {
@@ -1326,6 +1334,7 @@ public final class GamePanel extends JPanel {
   void showCardOnHover(JComponent b, String key, BufferedImage card) {
     b.addMouseListener(new MouseAdapter() {
       @Override public void mouseEntered(MouseEvent e) {
+        if (!ccue.ui.CardZoom.enlarge(b.getHeight())) return;   // a card on a prompt button: shown small (core v0.205.0)
         Point p = new Point(0, 0); SwingUtilities.convertPointToScreen(p, b);
         int w = 300, h = (int) Math.round(card.getHeight() * (w / (double) card.getWidth()));
         Magnifier.show(b, key, Magnifier.card(card, w), new Point(p.x, Math.max(0, p.y - h - 8)));
@@ -1680,7 +1689,7 @@ public final class GamePanel extends JPanel {
       setToolTipText("");   // tooltips come from getToolTipText(MouseEvent): the "?" on special cards
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
-          if (!ViewOptions.on(ViewOptions.Opt.CARD_ZOOM)) return;
+          if (!ccue.ui.CardZoom.enlarge((int) Math.round(W * k))) { Magnifier.hide(); return; }   // Enlarge cards on hover (core v0.205.0)
           int i = hit(e.getPoint());
           if (i < 0) { Magnifier.hide(); return; }
           Card cd = cards.get(i);
@@ -1719,6 +1728,8 @@ public final class GamePanel extends JPanel {
             if (oneWay || e.getClickCount() >= 2 || cd == selectedCard) { selectedCard = null; act(g.scoutOnly(cd) ? new Action(Action.Type.PLAY_CARD, cd.name(), "SCOUT") : new Action(Action.Type.PLAY_CARD, cd.name())); }
             else { selectedCard = cd; refresh(); repaint(); }
           } else if (d.kind == Kind.RESPOND && cd == Card.FIRST_STRIKE && d.options.contains("FIRST_STRIKE") && d.side == handSide()) act(new Action(Action.Type.RESPOND, "FIRST_STRIKE"));
+          // one click plays a reaction card while its button shows (core reactions.oneClick): Ambush with its only unit
+          else if (d.kind == Kind.AMBUSH && cd == Card.AMBUSH && d.side == handSide() && d.pieces.size() == 1) act(new Action(Action.Type.SELECT_PIECE, String.valueOf(d.pieces.get(0))));
         }
       });
     }
@@ -1972,7 +1983,7 @@ public final class GamePanel extends JPanel {
       setToolTipText("");
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
-          Game g = c.game(); if (g == null || !ViewOptions.on(ViewOptions.Opt.CARD_ZOOM)) return;
+          Game g = c.game(); if (g == null || !ccue.ui.CardZoom.enlarge(play.width)) return;   // Enlarge cards on hover (core v0.205.0)
           Card cd = null;
           if (play.contains(e.getPoint())) cd = g.played();
           else if (discR().contains(e.getPoint()) && !g.discardPile().isEmpty()) cd = g.discardPile().get(g.discardPile().size() - 1);
