@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.154: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.155: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.207.0 (5b01cef)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.209.3 (8698161)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.154; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.207.0 (5b01cef))
+- **Version:** 0.0.155; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.209.3 (8698161))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,14 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.154
+### What is new in 0.0.155
 
 ```
-0.0.154 (31 Dec 2026) - Eliminated units show the strength of their last combat
-- The number on an eliminated unit (battlefield edge and Victory Banner track) is its strength at the start of the combat that eliminated it, no longer its full strength (Mark, 31 Dec 2026).
+0.0.155 (31 Dec 2026) - Battle Back or Decline; Unit details with the Shift key (core v0.209.3)
+- New games ask at every Battle Back: "Battle Back (+1 die)" with the Inspired Action token icon (greyed, still readable, when this turn's token is spent), "Battle Back", or a red "Decline" (Mark, 31 Dec 2026: "Ability to decline battle back is an important tactical decision"). The prompt is short: "Heavy Infantry against Medium Cavalry". Varrobot always battles back. Games started earlier replay as played.
+- Every player text says "Inspired Action token", not just "token", in every language.
+- Settings: "Unit details" is With Shift key (the default: a small label with the unit's name and strength, the full details while Shift is held) / On hover / Off, in place of the two hover ticks. The full details sit beside the unit's hex, clear of it and its neighbours. Your old "no hover" stays Off.
+- Not yet in Medieval: the Card manifest and Classic Vassal look in core (next build).
 ```
 
 ### Materials in the module
@@ -73,7 +76,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2639, de 2639, en 2610, es 2639, fr 2639, it 2639, ja 2639, ko 2639, nl 2639, pl 2639, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2639
+**Translations (keys per language):** da 2647, de 2647, en 2618, es 2647, fr 2647, it 2647, ja 2647, ko 2647, nl 2647, pl 2647, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2647
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
