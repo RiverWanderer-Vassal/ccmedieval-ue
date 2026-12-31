@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.142 (31 Dec 2026) - The hand's window button, and the hand stays where you left it
+- The hand's heading box has a window button at its top right, as in Ancients and Samurai Battles: a click puts the hand in a window of its own (closing that window brings it back). Right-click on the hand, Esc and More… › Hand layout still do the same.
+- Whether the hand was left in its own window is kept on this computer: the next game opens with the hand where you left it.
+
 0.0.141 (31 Dec 2026) - No flank letters on the battlefield
 - The big L and R printed in the battlefield's side borders are gone; the border runs on unbroken behind where they were (Mark, 30 Dec 2026: "do without flank reminder letters").
 
