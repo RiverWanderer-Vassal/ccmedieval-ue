@@ -244,6 +244,8 @@ public final class BoardCanvas extends JComponent {
   /** Something is still being animated (moves, combat volleys, lost blocks): the battlefield must not be turned yet. */
   /** Cards played, landing on the battlefield (core CardLanding, v0.122.0). */
   final CardPlays cards = new CardPlays(this);
+  /** A command card of side s still on show here (core CardLanding.showing; the computer waits for it, core v0.204.0). */
+  public boolean cardShowing(Side s) { return cards.showing(x -> x == s); }
   public boolean busy() { return !film && stepsWaiting.getAsBoolean() || animating(); }
   /** What is still being animated (moves, combat volleys, lost blocks), received steps waiting aside. */
   public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving; }

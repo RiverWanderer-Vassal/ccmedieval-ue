@@ -1615,6 +1615,20 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public boolean busy() { return panel != null && panel.board().busy(); }
       public boolean revealed(Game g, Action a) { return g.lastStepRevealed() || a.type == Action.Type.PLAY_CARD; }
       public void changed() { if (panel != null) panel.refresh(); }
+      // before the step that ends its turn, the computer waits up to 5 s while its card still shows (core v0.204.0; Mark,
+      // 31 Dec 2026: "the bot should pause for 5 seconds before ending a turn if a card is still displayed")
+      public boolean cardShown(Game g) {
+        ccue.seat.SeatPlayers.Choice c = g == null ? null : ccue.seat.SeatPlayers.choice(g.options());
+        if (c == null || panel == null) return false;
+        try { return panel.board().cardShowing(Side.valueOf(c.side)); } catch (RuntimeException e) { return false; }
+      }
+      public boolean endsTurn(Game g, Action a) {   // on a copy, and only while its card shows
+        if (g == null || g.decision() == null || !cardShown(g)) return false;
+        try {
+          Game k = Game.replay(g.scenario, g.encodedHistory()); Side was = k.active(); int t = k.turn();
+          k.apply(a); return k.turn() != t || k.active() != was || k.phase() == Game.Phase.OVER;
+        } catch (RuntimeException e) { return false; }
+      }
       public void reasoned(Game g, Action a, int index, String reason) {   // every move's reason in <log>.why (core GameFiles, v0.123.0)
         if (g == null || index < 0 || index >= g.historySize()) return;
         ccue.seat.SeatPlayers.Choice c = ccue.seat.SeatPlayers.choice(g.options());
