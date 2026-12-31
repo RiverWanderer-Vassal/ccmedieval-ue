@@ -1340,6 +1340,10 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
 
   @Override public void act(Action a) {
+    // by email: the opponent's moves since the last visit are still being played back (receive(), not here); an action
+    // now would land on a half-replayed game, the next move would fall out of step and resync would drop it (Neptune's
+    // two-copy test, 31 Dec 2026)
+    if (server.playingBack()) { panelFlash(I18n.t("ui.server.playBackWait")); return; }
     Decision d = game.decision();
     boolean concede = a.type == Action.Type.CONCEDE && canAct(Side.valueOf(a.arg(0)));
     if (a.type != Action.Type.OVERRIDE && !concede && (d == null || !canAct(d.side))) throw new IllegalArgumentException(I18n.t("ui.module.notYourDecision"));
