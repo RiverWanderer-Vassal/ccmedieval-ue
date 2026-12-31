@@ -2569,7 +2569,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Show tour [ui.panel.showTour]
 - Shower Shooting +2 on the next shot [ui.panel.showerNext]
 - Stand; skip reactions until further notice [ui.panel.skipAlways]
-- You are asked every time a First Strike could be in your hand, so that your opponent learns nothing from the pause. These choices answer Stand for you whatever you hold (an Evade or feigned retreat still asks). [ui.panel.skipTip]
+- You are asked every time a First Strike could be in your hand, so that your opponent learns nothing from the pause. These choices answer Stand for you while you hold no First Strike; with one in your hand you are always asked (an Evade or feigned retreat still asks too). [ui.panel.skipTip]
 - Stand; skip reactions this turn [ui.panel.skipTurn]
 - Solo: the defender plays First Strike! [ui.panel.soloFirstStrike]
 - Turn up slot {0} [ui.panel.soloFlipSlot]
