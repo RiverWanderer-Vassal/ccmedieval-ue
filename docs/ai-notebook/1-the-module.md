@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.146: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.147: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.201.0 (8a3c284)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.0 (cdf53e0)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.146; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.201.0 (8a3c284))
+- **Version:** 0.0.147; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.0 (cdf53e0))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.146
+### What is new in 0.0.147
 
 ```
-0.0.146 (31 Dec 2026) - First Strike always offered while it is in your hand (report #216)
-- "Stand; skip reactions this turn" and "until further notice" no longer answer for you when you hold a First Strike: with one in your hand you are always asked, and the skip buttons are not shown then (Mark, 31 Dec 2026: "It should be granted automatically whilst First Strike is in hand"). Their hover says so.
+0.0.147 (31 Dec 2026) - A press on a unit beside the dice reaches the unit (core v0.202.0)
+- Dice on the battlefield take a press (to move or clear them) only on a roll's dice or its caption: a unit beside or between the rolls now gets your click or drag, where before one box round all the rolls caught it.
 ```
 
 ### Materials in the module
