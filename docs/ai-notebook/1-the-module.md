@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.150: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.151: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.202.3 (714d28b)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.204.0 (9e093b4)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.150; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.202.3 (714d28b))
+- **Version:** 0.0.151; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.204.0 (9e093b4))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.150
+### What is new in 0.0.151
 
 ```
-0.0.150 (31 Dec 2026) - The Ambush pause tells nothing (core v0.203.0, "Known and unknown cards")
-- New games without hidden hands (against the bot, for one): after a Momentum Advance, the side next to it is asked about Ambush whenever an Ambush could be in its hand (not every copy discarded or in play), not only when it holds one, so the pause no longer tells the advancing player what the other hand holds. Without the card, the only answer is "No ambush" (or none at all with "Only ask when I hold a reaction card").
+0.0.151 (31 Dec 2026) - Played cards larger and cleared at a turn's end (core v0.204.0)
+- A played card lands on the battlefield about twice its old size, never smaller than readable on a laptop (Mark, 31 Dec 2026: "so hard to read on a laptop").
+- Played cards clear from every screen when a turn ends, the other player's too; Varrobot waits up to 5 seconds before ending its turn while its card still shows.
 ```
 
 ### Materials in the module
