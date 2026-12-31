@@ -33,7 +33,8 @@ import javax.swing.*;
  * with stop 0 and -Dresume=true: the host opens its save in the room, the other joins, and they play to the end, where
  * both must show every card; then every card a player could not see at the stop is looked for, by its salt, in that
  * player's memory and save of that moment: none may be there, while the player's own cards must be.
- * -Dmail=true: by email, one visit of one player at a time (run host and join in turn with the same out).
+ * -Dmail=true: by email, one visit of one player at a time (run host and join in turn with the same out); with
+ * -Dconcede=N the side to move once N actions are in the game concedes, and the next visits must show every card.
  */
 public final class HiddenOnlineCheck {
   static PrintStream log; static String out, role; static int fails;
@@ -205,6 +206,8 @@ public final class HiddenOnlineCheck {
         Decision d = g.decision(); if (d == null || !m.canAct(d.side) || m.serviceBusy || !m.rollPending.isEmpty() || !m.awaitingCommit.isEmpty()) return;
         for (Card c : g.hand(me)) if (c.isHidden()) return;
         Action x = null; for (int i = 0; i < 20 && x == null; i++) { Action y = i < 3 ? bot.choose(g, r) : rp.choose(g); if (y != null && y.type != Action.Type.CONCEDE && y.type != Action.Type.OVERRIDE) x = y; }
+        int cAt = Integer.getInteger("concede", 0);   // -Dconcede=N: past N actions this side concedes at its next move (the by-email end, as Samurai Battles)
+        if (cAt > 0 && g.historySize() >= cAt) x = new Action(Action.Type.CONCEDE, me.name());
         if (x != null) try { int h0 = g.historySize(); m.act(x); n[0]++; did[0] = true; } catch (IllegalArgumentException e) { n[1]++; log.println("REFUSED " + x.core() + " at " + d + ": " + e.getMessage()); }
       });
       if (did[0]) quiet = System.currentTimeMillis(); Thread.sleep(60);
