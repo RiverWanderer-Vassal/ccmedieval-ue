@@ -1745,8 +1745,8 @@ public final class GamePanel extends JPanel {
       // the hand sits at that side's edge of the battlefield: the side at the top from the top down, the side at the
       // bottom from the bottom up, nearest card first
       boolean fromBottom = s == (board.flipped ? Side.TOP : Side.BOTTOM);
-      k = inWin ? Math.max(1, Math.min(getWidth() / (double) W, getHeight() / 400.0))
-          : ccue.ui.CardSizes.columnCardW(getWidth(), getHeight(), CW, CH, 2.3, 96) / (double) CW;   // docked: cards fill the column's width (core CardSizes, as CCN)
+      if (inWin) { paintWindow(gr, g, s, h, d, playable); gr.dispose(); return; }
+      k = ccue.ui.CardSizes.columnCardW(getWidth(), getHeight(), CW, CH, 2.3, 96) / (double) CW;   // docked: cards fill the column's width (core CardSizes, as CCN)
       off = k > 1 ? (getWidth() - W * k) / 2 : 0;
       if (k > 1) { gr.translate(off, 0); gr.scale(k, k); }
       int H = (int) (getHeight() / k), x = (W - CW) / 2, y = 6;
@@ -1784,6 +1784,29 @@ public final class GamePanel extends JPanel {
         rects.add(r); cards.add(cd); slotOf.add(-1); upOf.add(up);
       }
       gr.dispose();
+    }
+    /** The hand in its own window: the cards as large as the window allows both ways, side by side in as many rows as
+     *  suit its shape (core CardSizes.winFit, as Napoleonics; Mark, 31 Dec 2026: "the CCM detached hand does not auto
+     *  scale like the CCN one does"). Drawn at card scale k, so hits and hovers work as in the column. */
+    void paintWindow(Graphics2D gr, Game g, Side s, List<Card> h, Decision d, boolean playable) {
+      int n = h.size();
+      final int rowExtra = 12, gapX = 6, gapY = 8;
+      int[] f = ccue.ui.CardSizes.winFit(n, getWidth() - 16, getHeight() - 14, 0, rowExtra, gapX, gapY, CW, CH);
+      int ch = f[0], rows = f[1], cols = f[2], step = f[3], cw = ch * CW / CH;
+      k = ch / (double) CH; off = 0;
+      int blockW = (Math.min(cols, Math.max(1, n)) - 1) * step + cw, blockH = rows * (ch + rowExtra) + (rows - 1) * gapY;
+      int bx = 8 + Math.max(0, (getWidth() - 16 - blockW) / 2), by = 7 + Math.max(0, (getHeight() - 14 - blockH) / 2) + rowExtra;
+      gr.scale(k, k);
+      List<Boolean> ups = new ArrayList<>(); for (int j = 0; j < n; j++) ups.add(shown(g, s, h.get(j), j));
+      for (int i = 0; i < n; i++) {
+        Card cd = h.get(i); int row = i / cols, col = i % cols;
+        int lift = cd == selectedCard ? RAISE : 0;   // the activated card stands up out of the row
+        Rectangle r = new Rectangle((int) Math.round((bx + col * step) / k), (int) Math.round((by + row * (ch + rowExtra + gapY)) / k) - lift, CW, CH);
+        boolean hot = playable && d.cards.contains(cd), up = ups.get(i);
+        drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, cd == selectedCard);
+        if (playable && (!d.cards.contains(cd) || selectedCard != null && cd != selectedCard)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, CW, CH, 7, 7); }
+        rects.add(r); cards.add(cd); slotOf.add(-1); upOf.add(up);
+      }
     }
     /** Whether the hand's k-th card is drawn face up: Power of Three keeps the cards drawn unseen until the side's turn
      *  (the card kept stays known); otherwise as faceUp. */
