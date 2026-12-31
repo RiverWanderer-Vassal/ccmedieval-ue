@@ -394,6 +394,8 @@ public final class Game {
   public Card played() { return played; }
   public Card effectiveCard() { return effective; }
   public int command(Side s) { return solo != null ? solo.level.get(s) : hands.get(s).size(); }
+  /** A reaction pause no card could answer (Combat.noReactionCard): the screen answers it at once. */
+  public boolean noReactionCard(Decision d) { return Combat.noReactionCard(this, d); }
   public List<Card> hand(Side s) { return Collections.unmodifiableList(hh == null ? hands.get(s) : hh.seen(hands.get(s))); }   // (hidden hands: this computer's own cards as they are)
   public int deckSize() { return deck.size(); }
   public int discardSize() { return discard.size(); }
