@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.157: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.158: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.211.2 (c504f0c)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.157; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.158; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.211.2 (c504f0c))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,12 +18,10 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.157
+### What is new in 0.0.158
 
 ```
-0.0.157 (31 Dec 2026) - King Henry VI: Leader block and Royalty marker
-- Wars of the Roses (St Albans, Northampton): King Henry VI is a Leader block, drawn as every other Leader, with the Royalty marker at the front point of his hex, the size of Napoleonics' square marker (Mark, 31 Dec 2026). His rules are unchanged: no other Leader of either side may enter his hex.
-- His objective icon on the side bar shows the crown, and its hover and his hex's hover give the rule.
+(no change-log entry for 0.0.158 yet)
 ```
 
 ### Materials in the module

@@ -2,6 +2,9 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+Next build
+- Privacy notice (Mark, 31 Dec 2026): a game's data is deleted 12 months after the game ends, and a by-email game nobody plays after 90 days instead of 60, with Discord warnings a week and 24 hours before. In every language.
+
 0.0.157 (31 Dec 2026) - King Henry VI: Leader block and Royalty marker
 - Wars of the Roses (St Albans, Northampton): King Henry VI is a Leader block, drawn as every other Leader, with the Royalty marker at the front point of his hex, the size of Napoleonics' square marker (Mark, 31 Dec 2026). His rules are unchanged: no other Leader of either side may enter his hex.
 - His objective icon on the side bar shows the crown, and its hover and his hex's hover give the rule.
