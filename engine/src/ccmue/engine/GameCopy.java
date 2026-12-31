@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class GameCopy {
   private GameCopy() {}
   /** Fields of Game that are not copied: set by the constructor, or per computer. */
-  private static final Set<String> SKIP = new HashSet<>(Arrays.asList("scenario", "board", "rng", "current", "logListener"));
+  private static final Set<String> SKIP = new HashSet<>(Arrays.asList("scenario", "board", "rng", "current", "logListener", "hh", "hhBefore"));
   private static volatile List<Field> GAME_FIELDS;
 
   static Game of(Game g) { return of(g, new SecureRandom()); }
@@ -47,6 +47,9 @@ final class GameCopy {
       Object[] copied;
       try (In in = new In(new java.io.ByteArrayInputStream(bytes.toByteArray()), g, c, shared)) { copied = (Object[]) in.readObject(); }
       for (int i = 0; i < copied.length; i++) put(fs.get(i), c, flat[i] != null ? (flat[i] == NULL ? null : flat[i]) : copied[i]);
+      // hidden hands: copied by their own copy (this computer's view kept), not by serialization; before 0.0.156 a hidden
+      // game could never be copied and every check replayed the whole game (Napoleonics' bot test, 31 Dec 2026)
+      c.hh = g.hh == null ? null : g.hh.copy(); c.hhBefore = g.hhBefore == null ? null : g.hhBefore.copy();
       return c;
     } catch (Exception | LinkageError e) { return null; }   // the caller replays instead
   }

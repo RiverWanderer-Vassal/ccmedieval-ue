@@ -153,6 +153,8 @@ public final class ViewOptions {
   /** How units are shown: one block with the 2.2 module's strength number (0.0.70's look); one block with a small block
    *  icon up its side for each block of strength; a block for each block of strength; the classic module's labels. */
   public enum Pieces { BLOCK_NUMBER, BLOCK_ICONS, BLOCKS, LABELS, FIGURES }
+  /** The Pieces choices in the order of core's row "Pieces choices" (v0.210.0; Mark, 31 Dec 2026). */
+  public static final Pieces[] PIECE_CHOICES = { Pieces.BLOCKS, Pieces.FIGURES, Pieces.BLOCK_NUMBER, Pieces.BLOCK_ICONS, Pieces.LABELS };
   private static Pieces pieces = Pieces.BLOCK_NUMBER;
   private static java.util.function.Consumer<Pieces> pcSaver;
   public static Pieces pieces() { return pieces; }

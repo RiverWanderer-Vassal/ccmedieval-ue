@@ -38,8 +38,10 @@ final class Combat {
     for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p) || Jaffa.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses; JB04
     for (Piece p : g.units(g.active)) if (Jaffa.canMount(g, p)) g.decision.options.add("MOUNT:" + p.id);   // JB04
     for (Piece p : g.pieces) if (!p.isLeader() && p.kind != null && p.kind.wagon() && Arsuf.campPartner(g, p) != null) g.decision.options.add("WAGONCAMP:" + p.id);   // JB01
-    // no (more) battles: the turn ends at once only if there was no battle; after one the player ends the turn (Done)
-    if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && !anyBattled(g)) finish(g);
+    // no (more) battles: the phase ends at once. Games before 0.0.156 (no COMBAT_ENDS) did so only if there was no
+    // battle; after one the player pressed Finish combat. Mark, 31 Dec 2026: "if the combat phase is completely over,
+    // don't ask to end it" (core combat.endsItself): the turn still waits for End turn, and Back goes to the last move
+    if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && (!anyBattled(g) || g.options.contains("COMBAT_ENDS"))) finish(g);
   }
   static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled || p.fires > 0) return true; return false; }
 

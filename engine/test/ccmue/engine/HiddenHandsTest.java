@@ -109,7 +109,7 @@ public class HiddenHandsTest {
   public static void main(String[] args) throws Exception {
     Fair.SERVICE_MODULE = "CCMue";
     int games = Integer.parseInt(args[0]), steps = Integer.parseInt(args[1]);
-    int played = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
+    int played = 0, copies = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
     String first = null;
     for (int ai = 2; ai < args.length; ai++) {
       String t = new String(Files.readAllBytes(Paths.get(args[ai])), "UTF-8");
@@ -141,6 +141,11 @@ public class HiddenHandsTest {
             catch (IllegalArgumentException e) { if (e instanceof HiddenHands.Need) throw e; if ("bound must be positive".equals(e.getMessage())) { e.printStackTrace(System.out); throw e; } n--; if (++refused > 3000) throw new IllegalStateException("stuck at " + d + ": " + e.getMessage()); continue; }
             actions++; deals += sent.hiddenDeals().size(); reveals += sent.hiddenReveals().size(); if (sent.hiddenBack() != null) backs++;
             String da = state(A), db = state(B);
+            if (n % 7 == 0) {   // 0.0.156: a hidden game copies quickly, as this computer sees it, the same as a replay so (Napoleonics' bot test)
+              Game cp = A.copy(), rp = Game.replayHidden(A.scenario, A.encodedHistory(), k -> dl.open(k, Side.TOP), Side.TOP, false);
+              check(cp != null, w + " step " + n + ": a hidden game can be copied");
+              if (cp != null) { check(state(cp).equals(state(rp)) && cp.hand(Side.TOP).equals(rp.hand(Side.TOP)), w + " step " + n + ": the copy matches the replay"); copies++; }
+            }
             check(da.equals(db), w + " step " + n + ": both computers agree" + (da.equals(db) ? "" : "\n A " + da + "\n B " + db + "\n last " + sent));
             for (Game g : new Game[] { A, B }) {
               Side mine = g == A ? Side.TOP : Side.BOTTOM, theirs = mine.other();
@@ -180,7 +185,7 @@ public class HiddenHandsTest {
       }
     }
     wire(); tamper(first); attacks(first); plain(first);
-    System.out.println(skipped + " battles skipped (not supported), " + played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + "0 cards drawn face up, " + published + " finished games published");
+    System.out.println(skipped + " battles skipped (not supported), " + played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + "0 cards drawn face up, " + published + " finished games published, " + copies + " copies checked");
     System.out.println(fail == 0 ? "HiddenHandsTest ALL OK (" + pass + ")" : "HiddenHandsTest FAILURES: " + fail);
     if (fail > 0) System.exit(1);
   }
