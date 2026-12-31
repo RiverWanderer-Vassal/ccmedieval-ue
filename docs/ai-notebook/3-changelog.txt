@@ -2,6 +2,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.153 (31 Dec 2026) - Played card hint on hover; Battle Back buttons (core v0.207.0)
+- Settings: "Played card: how to put it away" is On hover (the default: shown when you point at the card, and for your first 3 cards) / Always / Off. A played card too small to read is drawn enlarged when you point at it, with the note below it.
+- Battle Back with a token to spend: "Battle Back (+1 die)" with the token icon, or plain "Battle Back" (Mark, 31 Dec 2026).
+- Translations: one form of address and one word for each game term in every language.
+
 0.0.152 (31 Dec 2026) - Napoleonics' 12 Days features in Medieval (core v0.205.0 and v0.206.0)
 - F8 holds both clocks for a break and starts them again (online games); Ctrl/Cmd+J (or Shift+F8) comments on the last action.
 - Hover cards are drawn inside their own window (no more blank white boxes on some Windows computers); problem reports say how they were drawn.

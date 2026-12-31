@@ -1541,6 +1541,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
 
+## ui.cardHint
+
+- Always [ui.cardHint.ALWAYS]
+- On hover [ui.cardHint.HOVER]
+- Off [ui.cardHint.OFF]
+- Played card: how to put it away [ui.cardHint.label]
+- The note under a played card saying how to put it away. On hover shows it when you point at the card, and for your first few cards. [ui.cardHint.tip]
+
 ## ui.cardZoom
 
 - Always [ui.cardZoom.ALWAYS]
@@ -2447,6 +2455,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Take back your last step. [ui.panel.backPhaseTip]
 - −1 {0} [ui.panel.bannerMinus]
 - +1 {0} [ui.panel.bannerPlus]
+- Battle Back [ui.panel.battleBack]
+- Battle Back ({0|one:+# die|other:+# dice}) [ui.panel.battleBackBonus]
+- Spends this turn's Inspired Action token on Battle Bonus: the unit rolls {0|one:# more die|other:# more dice} as it battles back. [ui.panel.battleBackBonusTip]
 - Battle Bonus +{0} on the next attack [ui.panel.battleBonusNext]
 - Battle log [ui.panel.battleLog]
 - Battle notes [ui.panel.battleNotes]
