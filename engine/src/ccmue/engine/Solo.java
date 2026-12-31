@@ -433,7 +433,7 @@ public final class Solo implements java.io.Serializable {
     int diff = level.get(s) - level.get(s.other());
     Set<Integer> want = new TreeSet<>(); for (int i : extraSlots(Math.max(0, diff))) want.add(i);
     Set<Integer> other = new TreeSet<>(); for (int i : extraSlots(Math.max(0, -diff))) other.add(i);
-    for (int i : want) if (doubled.get(s).add(i)) display.get(s).get(i).add(new Slotted(g.drawCard(s), false));
+    for (int i : want) if (doubled.get(s).add(i) && display.get(s).get(i).size() < 2) display.get(s).get(i).add(new Slotted(g.drawCard(s), false));   // a slot still holding its second card gets no third
     doubled.get(s).retainAll(want);
     doubled.get(s.other()).retainAll(other);
     sync(g);
