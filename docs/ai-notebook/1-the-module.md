@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.143: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.144: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.199.8 (dca13a7)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.200.0 (5efee4f)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.143; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.8 (dca13a7))
+- **Version:** 0.0.144; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.200.0 (5efee4f))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,11 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.143
+### What is new in 0.0.144
 
 ```
-0.0.143 (31 Dec 2026) - Battle Bonus only for a Close Combat
-- The Battle Bonus button stays greyed in the combat phase until you pick a unit that can battle an enemy next to it; its hover says so. It never goes with fire (rule book: "when attacking in a Close Combat or when battling back"; Mark, 31 Dec 2026: "BB should only be active when a melee is set up").
+0.0.144 (31 Dec 2026) - The hand's own window scales its cards (core v0.200.0)
+- In its own window the hand's cards grow and shrink with the window, side by side in as many rows as suit its shape, as Napoleonics (core CardSizes.winFit; Mark, 31 Dec 2026: "the CCM detached hand does not auto scale like the CCN one does").
 ```
 
 ### Materials in the module
