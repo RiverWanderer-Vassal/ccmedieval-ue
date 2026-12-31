@@ -1772,7 +1772,7 @@ public final class GamePanel extends JPanel {
         boolean hot = playable && d.cards.contains(cd), up = ups.get(k);
         drawCard(gr, r, up ? CardFaces.image(cd) : CardFaces.back(), hot, cd == selectedCard);
         if (playable && (!d.cards.contains(cd) || selectedCard != null && cd != selectedCard)) { gr.setColor(new Color(0, 0, 0, 110)); gr.fillRoundRect(r.x, r.y, CW, CH, 7, 7); }   // the raised card is the only one offered
-        if (up && howTo(cd) != null) howRects.put(drawHow(gr, r), cd);
+        // no "?" on Command cards (Mark, 31 Dec 2026, core rule: "there is no requirement for "?" tips on command cards of any type")
         rects.add(r); cards.add(cd); slotOf.add(-1); upOf.add(up);
       }
       gr.dispose();
