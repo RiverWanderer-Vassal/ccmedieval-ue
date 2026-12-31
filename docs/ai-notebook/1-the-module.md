@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.151: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.152: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.204.0 (9e093b4)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.206.0 (6b5e9c5)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.151; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.204.0 (9e093b4))
+- **Version:** 0.0.152; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.206.0 (6b5e9c5))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,12 +18,15 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.151
+### What is new in 0.0.152
 
 ```
-0.0.151 (31 Dec 2026) - Played cards larger and cleared at a turn's end (core v0.204.0)
-- A played card lands on the battlefield about twice its old size, never smaller than readable on a laptop (Mark, 31 Dec 2026: "so hard to read on a laptop").
-- Played cards clear from every screen when a turn ends, the other player's too; Varrobot waits up to 5 seconds before ending its turn while its card still shows.
+0.0.152 (31 Dec 2026) - Napoleonics' 12 Days features in Medieval (core v0.205.0 and v0.206.0)
+- F8 holds both clocks for a break and starts them again (online games); Ctrl/Cmd+J (or Shift+F8) comments on the last action.
+- Hover cards are drawn inside their own window (no more blank white boxes on some Windows computers); problem reports say how they were drawn.
+- Clicking an ordered unit that can't battle says why (it already battled, moved too far, no enemy in reach...); a unit whose every target gives it no battle dice says so.
+- One click on Ambush in the hand plays it when only one unit can ambush (First Strike already played with one click).
+- Settings: "Enlarge cards on hover" is now Automatic (the default: only cards too small to read) / Always / Never, in place of the old tick.
 ```
 
 ### Materials in the module
@@ -74,7 +77,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2624, de 2624, en 2595, es 2624, fr 2624, it 2624, ja 2624, ko 2624, nl 2624, pl 2624, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2624
+**Translations (keys per language):** da 2631, de 2631, en 2602, es 2631, fr 2631, it 2631, ja 2631, ko 2631, nl 2631, pl 2631, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2631
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
