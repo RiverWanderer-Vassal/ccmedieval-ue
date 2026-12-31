@@ -705,7 +705,9 @@ final class Combat {
       if (!g.options.contains("FS_PAUSE") || g.hands.get(d.side).isEmpty()) return false;
       int fs = Card.FIRST_STRIKE.count;
       for (Card c : g.discard) if (c == Card.FIRST_STRIKE) fs--;
-      for (Card c : g.hands.get(a.side)) if (c == Card.FIRST_STRIKE) fs--;
+      // copies in the attacker's hand stay unknown to the defender: counting them would tell him where they are
+      // (core standards v0.202.3: "no card could answer" counts only the asked player's own hand, the discards and face-up cards)
+      if (!g.options.contains("FS_SEEN")) for (Card c : g.hands.get(a.side)) if (c == Card.FIRST_STRIKE) fs--;
       if (g.played == Card.FIRST_STRIKE) fs--;
       return fs > 0;
     }
