@@ -526,7 +526,7 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final ccue.ui.TiltView tilt = new ccue.ui.TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && !film && (previewTilt || panel != null && ViewOptions.on(Opt.TILT)); }
+  boolean tilting() { return g() != null && !film && !shared() && (previewTilt || panel != null && ViewOptions.on(Opt.TILT)); }   // no tilted view in Labels or One block (core v0.215.0)
   /** A browser preview drawn tilted (the chooser's tilted / flat button), whatever the game's own setting. */
   boolean previewTilt;
   void tiltSetup() { tilt.setup(boardW(), boardH(), R * 1.3, R); }
@@ -1012,7 +1012,7 @@ public final class BoardCanvas extends JComponent {
       if (shared()) {   // Labels and One block: a flat 13 mm marker at the upper left, clear of the unit and its Leader (core PieceSizes, v0.195.0)
         Piece u = gm.unitAt(e.getKey());
         Point2D o = u == null && drawnLeader(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
-        double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm * UPM, mh = mw * 96 / 88;
+        double mw = wMm(ccue.ui.PieceSizes.Kind.MARKER) * UPM, mh = mw * 96 / 88;
         ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh));
         continue;
       }
@@ -1336,7 +1336,7 @@ public final class BoardCanvas extends JComponent {
   boolean leaderShows(Piece u, Point2D hex, Point2D b) {
     ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER, uk = sizeKind(u);
     Point2D lc = leaderSpot(hex, u), uc = sharedUnitAt(u, hex);
-    double lw = lk.wMm * UPM / 2, lh = lk.hMm * UPM / 2, uw = uk.wMm * UPM / 2;
+    double lw = wMm(lk) * UPM / 2, lh = hMm(lk) * UPM / 2, uw = wMm(uk) * UPM / 2;
     boolean onL = Math.abs(b.getX() - lc.getX()) <= lw && Math.abs(b.getY() - lc.getY()) <= lh;
     boolean onU = Math.abs(b.getX() - uc.getX()) <= uw && Math.abs(b.getY() - uc.getY()) <= uw;
     return onL && !onU;
@@ -1773,7 +1773,14 @@ public final class BoardCanvas extends JComponent {
     return u.isLeader() ? ccue.ui.PieceSizes.Kind.LEADER : u.kind == null || u.kind.foot ? ccue.ui.PieceSizes.Kind.FOOT : ccue.ui.PieceSizes.Kind.MOUNTED;
   }
   /** The places of a unit, its Leader and a marker in the unit's hex (core PieceSizes.places, v0.195.0). */
-  ccue.ui.PieceSizes.Places places(Piece u) { return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, !labels()); }
+  ccue.ui.PieceSizes.Places places(Piece u) {
+    if (labels()) return ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER);   // Labels: the Labels sizes, the Leader closer in (core v0.215.0)
+    return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, true);
+  }
+  /** A piece's width and height (mm) in the shared views: Labels at the Labels sizes (core PieceSizes.Kind.labelW,
+   *  Mark 31 Dec 2026 22:29: foot 24 mm, mounted 25.5 mm, the rest in proportion), One block at GMT's block sizes. */
+  static double wMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelW() : k.wMm; }
+  static double hMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelH() : k.hMm; }
   /** The Leader block drawn in this hex: its Leader, or King Henry VI, whose block stands where any Leader's would
    *  (Mark, 31 Dec 2026: "Henry's block should be displayed in the same position as any other leader block"). */
   Piece drawnLeader(Hex h) { Game gm = g(); if (gm == null || h == null) return null; Piece l = gm.leaderAt(h); return l != null ? l : gm.royalAt(h); }
@@ -2017,14 +2024,14 @@ public final class BoardCanvas extends JComponent {
    *  too"). */
   void paintLabel(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im) {
     p = sharedUnitAt(u, p);   // the shared label size and place (core PieceSizes)
-    double w = sizeKind(u).wMm * UPM, h = w, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;
+    double w = wMm(sizeKind(u)) * UPM, h = hMm(sizeKind(u)) * UPM, x = p.getX() - w / 2, y = p.getY() - h / 2, band = h * 0.2, side = h * 0.06;   // the Labels sizes (core v0.215.0)
     base(g, u, new Point2D.Double(p.getX(), p.getY() + h * 0.5), w * 1.25, R * 0.4, d);
     BufferedImage face = face(im);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
     ccue.ui.PieceLook.labelCounter(g, face, sideColor(u.side), x, y, w, h, side, band, null);
     g.setComposite(old);
-    ccue.ui.PieceLook.labelTag(g, u.kind == null ? null : u.kind.name(), p.getX(), y, band);
+    ccue.ui.PieceSizes.codeMm(g, u.kind == null ? null : u.kind.name(), p.getX(), y + band / 2 + side / 2, UPM);   // the code in the numeral's form, one size on every label (core v0.215.0)
     double mx = x + side + 1, my = y + band + 1;
     if (u.special != null) { star(g, mx + 8, my + 8, 8); mx += 16; }
     for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
@@ -2044,7 +2051,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = art(l);
     if ((shared() && !standards() || leaderBlock()) && !standingNow && im != null) {   // a tall Leader block (core PieceSizes)
       ccue.ui.PieceSizes.Kind k = ccue.ui.PieceSizes.Kind.LEADER;
-      double w = (labels() ? k.wMm : k.blockMm()) * UPM, h = w * k.hMm / k.wMm;
+      double w = (labels() ? k.labelW() : k.blockMm()) * UPM, h = w * k.hMm / k.wMm;   // Labels: the Labels size (core v0.215.0)
       if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.6, R * 0.4, d);
       else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
         base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
