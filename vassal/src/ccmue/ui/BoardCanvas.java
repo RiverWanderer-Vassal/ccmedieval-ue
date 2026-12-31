@@ -1315,6 +1315,7 @@ public final class BoardCanvas extends JComponent {
       Piece l = drawnLeader(u.hex); double dia = standardDia(l != null && art(l) != null ? art(l) : im, true);
       return new Point2D.Double(p.getX() + minX + bw * 0.45, p.getY() + minY - dia / 2 - 2);
     }
+    if (figures() && art(u) != null) return new Point2D.Double(p.getX(), p.getY() - R * 0.58);   // figures: his standard in the centre, at the hex's apex behind his unit (as CCA; Mark, 30 Dec 2026: "centre for figures (in the apex)")
     if (standards() && art(u) != null) return new Point2D.Double(p.getX() - R * 0.58, p.getY() - R * 0.50);   // his standard above the unit, to the left (CCA UE)
     Point2D o = leaderOffset(u);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
@@ -1440,13 +1441,13 @@ public final class BoardCanvas extends JComponent {
       Point2D p = centre(h);
       Point2D mv = u != null ? movingAt(u.id) : movingAt(l.id);
       if (mv != null) p = mv;
-      if (!stand && u != null && l != null && (shared() || !standard(l, u) || leaderBehind(l, u))) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks
+      if (!stand && u != null && l != null && (shared() || !standard(l, u) || leaderBehind(l, u) || figures())) paintLeader(g, l, leaderSpot(p, u), true, d);   // behind the unit's blocks (figures: his standard at the apex, behind them; Mark, 31 Dec 2026: "figures in front of the standard/leader")
       if (u != null) {
         Point2D pu = p;
         for (CombatAnim a : anims) if (a.shooterId == u.id) { Point2D o = a.lunge(); pu = new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY()); }
         standLeader = withUnit;
         try { paintUnit(g, u, pu, d); } finally { standLeader = null; }
-        if (!stand && l != null && !shared() && standard(l, u) && !leaderBehind(l, u)) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
+        if (!stand && l != null && !shared() && standard(l, u) && !leaderBehind(l, u) && !figures()) paintLeader(g, l, leaderSpot(p, u), true, d);   // his standard above the unit
       } else {
         if (l.royal && !standingNow && mv == null) p = new Point2D.Double(p.getX(), p.getY() - R * 0.2);   // King Henry alone: up a little, clear of the Royalty marker
         paintLeader(g, l, p, false, d);
@@ -1915,6 +1916,19 @@ public final class BoardCanvas extends JComponent {
     double minX = 0, maxX = 0; for (double[] o : f) { minX = Math.min(minX, o[0]); maxX = Math.max(maxX, o[0]); }
     double bw = Math.min(R * 1.62, (maxX - minX) + fw * 0.90), bh = R * 0.66;
     base(g, u, new Point2D.Double(p.getX(), p.getY() + R * 0.22), bw + 8, bh + 8, d);
+    double oy0 = 1e9, oy1 = -1e9; for (double[] o : f) { oy0 = Math.min(oy0, o[1]); oy1 = Math.max(oy1, o[1]); }
+    double gx0 = p.getX() + minX - fw * 0.42, gx1 = p.getX() + maxX + fw * 0.42, backFoot = p.getY() + oy0 + fh * 0.47, frontFoot = p.getY() + oy1 + fh * 0.47;
+    double dd0 = ccue.ui.PieceSizes.STRENGTH_MM * UPM;
+    if (u.kind != Types.Kind.WAGON) {   // the army's pennant behind the group, the GMT type symbol on it (Mark, 31 Dec 2026: "try C", "pennant reversed")
+      // its pole at the group's back left, flying to the right over the back row, below the Leader's standard at the apex
+      Color sc = sideColor(u.side); double fl = dd0 * 2.0, fhh = dd0 * 1.25, sx = Math.max(gx0 + fw * 0.12, p.getX() - R * 0.78), top = p.getY() + oy0 - fh * 0.55, bot = backFoot;
+      Piece ld = drawnLeader(u.hex); BufferedImage lim0 = ld == null ? null : art(ld);
+      if (lim0 != null && movingAt(u.id) == null) fl = Math.max(dd0 * 1.5, Math.min(fl, p.getX() - standardDia(lim0, true) / 2 - UPM - sx));   // clear of his standard at the apex
+      g.setStroke(new BasicStroke((float) Math.max(1.5, dd0 * 0.10))); g.setColor(new Color(0x5a3a1a)); g.draw(new java.awt.geom.Line2D.Double(sx, top - dd0 * 0.15, sx, bot));
+      Path2D fl2 = new Path2D.Double(); fl2.moveTo(sx, top); fl2.lineTo(sx + fl, top); fl2.lineTo(sx + fl * 0.78, top + fhh / 2); fl2.lineTo(sx + fl, top + fhh); fl2.lineTo(sx, top + fhh); fl2.closePath();
+      g.setColor(sc); g.fill(fl2); g.setColor(new Color(0, 0, 0, 120)); g.setStroke(new BasicStroke(1f)); g.draw(fl2);
+      typeSymbol(g, u.kind, sx + fl * 0.38, top + fhh / 2, fhh * 0.70);
+    }
     List<Shape> feet = new ArrayList<>();
     for (double[] o : f) feet.add(ccue.ui.GroupShadow.foot(p.getX() + o[0], p.getY() + o[1] + fh * 0.47, fw * 0.87));
     ccue.ui.GroupShadow.paint(g, feet);
@@ -1945,11 +1959,59 @@ public final class BoardCanvas extends JComponent {
     double mx = right - 19 * marks.size() - (u.special != null ? 18 : 0);
     if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
     for (BufferedImage m : marks) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
-    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count at the front figure's bottom right (CCA UE)
-      double dd = ccue.ui.PieceSizes.STRENGTH_MM * UPM, px = frontX + fw / 2 - dd / 2, py = frontY + fh / 2 - dd / 2;
-      ccue.ui.PieceSizes.strengthDisc(g, String.valueOf(u.blocks), px, py, dd);   // the small black disc (core v0.196.0)
+    if (ViewOptions.on(Opt.STRENGTH) && !Double.isNaN(frontX)) {   // the block count
+      // the blocks view's large numeral in a cream circle, below the front of the group (Mark, 31 Dec 2026: "circled
+      // number good", "circle further down"; pinned below the front figures' feet, "without impinging on the edge of the hex")
+      double nh = ccue.ui.PieceSizes.NUMERAL_MM * UPM, cd = nh * 1.45, cx = frontX + fw * 0.30, cy = frontFoot + cd * 0.30;
+      Point2D hc = p; double vx = cx - hc.getX(), vy = cy - hc.getY(), lim = R * 0.866 - cd / 2 - UPM, len = Math.hypot(vx, vy);
+      if (len > lim) { cx = hc.getX() + vx * lim / len; cy = hc.getY() + vy * lim / len; }
+      java.awt.geom.Ellipse2D e = new java.awt.geom.Ellipse2D.Double(cx - cd / 2, cy - cd / 2, cd, cd);
+      g.setColor(new Color(0xf4ead2)); g.fill(e); g.setColor(new Color(20, 20, 20)); g.setStroke(new BasicStroke((float) Math.max(1.2, nh * 0.09))); g.draw(e);
+      double gap = ccue.ui.PieceSizes.NUMERAL_GAP_MM * UPM;
+      ccue.ui.PieceSizes.numeralMm(g, u.blocks, cx + gap, cy + gap + 0.2 * UPM, 0, 0, UPM);
     }
   }
+  /** The GMT unit-type symbol printed on the unit's sticker (rule books, "Unit Symbols and Colors"): Light a green
+   *  circle, Medium a blue triangle, Heavy a red square; Heavy Knights the red square with crossed swords. A WHITE
+   *  BORDER is part of the type (Mark, 31 Dec 2026: "the edging matters"): Auxilia, Auxilia Bow, Turcopole Light Bow
+   *  Cavalry, Warrior, Medium Crossbow Infantry, Super Heavy Cataphract and every Knight. Every symbol has a thin dark
+   *  outline, so a plain one stands out and a white border shows, on any army's pennant. */
+  static void typeSymbol(Graphics2D g0, Types.Kind k, double cx, double cy, double sz) {
+    if (k == null) return;
+    Graphics2D g = (Graphics2D) g0.create(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    boolean edged = whiteBorder(k), knight = k.armour == Types.Armour.KNIGHT;
+    Color c = k.weight == Types.Weight.LIGHT ? new Color(0x2f9e3f) : k.weight == Types.Weight.MEDIUM ? new Color(0x2f86d0) : new Color(0xc62a2f);
+    double band = edged ? sz * 0.15 : 0, q = sz - 2 * band;   // the coloured shape inside its white border
+    java.util.function.DoubleFunction<Shape> shape = w -> {
+      if (k.weight == Types.Weight.LIGHT) return new java.awt.geom.Ellipse2D.Double(cx - w / 2, cy - w / 2, w, w);
+      if (k.weight == Types.Weight.MEDIUM) { Path2D t = new Path2D.Double(); t.moveTo(cx - w * 0.58, cy - w * 0.45); t.lineTo(cx + w * 0.58, cy - w * 0.45); t.lineTo(cx, cy + w * 0.55); t.closePath(); return t; }
+      return new Rectangle2D.Double(cx - w * 0.45, cy - w * 0.45, w * 0.9, w * 0.9);
+    };
+    Shape outer = shape.apply(sz), inner = shape.apply(q);
+    if (k.weight == Types.Weight.MEDIUM && edged) { inner = shape.apply(q * 0.86); java.awt.geom.AffineTransform t = java.awt.geom.AffineTransform.getTranslateInstance(0, -sz * 0.02); inner = t.createTransformedShape(inner); }
+    float hair = (float) Math.max(1.0, sz * 0.06);
+    g.setColor(new Color(0, 0, 0, 150)); g.setStroke(new BasicStroke(hair * 2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)); g.draw(outer);   // the dark outline
+    if (edged) { g.setColor(Color.WHITE); g.fill(outer); }
+    g.setColor(c); g.fill(edged ? inner : outer);
+    if (knight) {   // crossed swords in white
+      double a = q * 0.30; Rectangle2D b = inner.getBounds2D(); double mx = b.getCenterX(), my = b.getCenterY();
+      g.setColor(Color.WHITE); g.setStroke(new BasicStroke((float) Math.max(1.2, sz * 0.09), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+      g.draw(new java.awt.geom.Line2D.Double(mx - a, my - a, mx + a, my + a)); g.draw(new java.awt.geom.Line2D.Double(mx - a, my + a, mx + a, my - a));
+      double hl = a * 0.45;   // the hilts' cross-guards
+      g.draw(new java.awt.geom.Line2D.Double(mx + a * 0.55 - hl / 2, my + a * 0.55 + hl / 2, mx + a * 0.55 + hl / 2, my + a * 0.55 - hl / 2));
+      g.draw(new java.awt.geom.Line2D.Double(mx - a * 0.55 - hl / 2, my + a * 0.55 - hl / 2, mx - a * 0.55 + hl / 2, my + a * 0.55 + hl / 2));
+    }
+    g.dispose();
+  }
+  /** Whether the type's printed symbol has a white border (Medieval rule book and Crusades expansion, "Unit Symbols and
+   *  Colors"; checked against the stickers). */
+  static boolean whiteBorder(Types.Kind k) {
+    switch (k) {
+      case A: case AB: case TLBC: case W: case MXB: case SHC: case K: case TK: case HK: case HKC: case THKC: case HHKC: return true;
+      default: return false;
+    }
+  }
+
   /** The classic module's label (core PieceLook): a counter framed in the army's colour, the unit's picture, its
    *  mnemonic in the top band and its strength on a white disc (Mark, 29 Dec 2026: "I would like the label ... options
    *  too"). */
