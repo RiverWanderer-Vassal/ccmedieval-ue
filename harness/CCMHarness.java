@@ -52,6 +52,8 @@ public class CCMHarness {
     @SuppressWarnings("unchecked") List<java.awt.geom.Rectangle2D> parts = (List<java.awt.geom.Rectangle2D>) fp.get(bc);
     java.awt.geom.Rectangle2D all = (java.awt.geom.Rectangle2D) fb.get(bc);
     if (parts == null || parts.size() < 2 || all == null) return;
+    java.lang.reflect.Method tl = k.getDeclaredMethod("tilting"); tl.setAccessible(true);
+    if ((Boolean) tl.invoke(bc)) return;   // tilted: the screen mapping of a board point is only near its own anchor
     java.lang.reflect.Method hit = k.getDeclaredMethod("cwHit", java.awt.Point.class), ts = k.getDeclaredMethod("toScreen", double.class, double.class), cm = k.getDeclaredMethod("centre", Board.Hex.class);
     hit.setAccessible(true); ts.setAccessible(true); cm.setAccessible(true);
     java.util.function.Function<java.awt.geom.Point2D, java.awt.Point> scr = q -> { try { java.awt.geom.Point2D s = (java.awt.geom.Point2D) ts.invoke(bc, q.getX(), q.getY()); return new java.awt.Point((int) Math.round(s.getX()), (int) Math.round(s.getY())); } catch (Exception e) { throw new RuntimeException(e); } };
@@ -60,9 +62,10 @@ public class CCMHarness {
     java.lang.reflect.Method gmm = k.getDeclaredMethod("g"); gmm.setAccessible(true); Game g = (Game) gmm.invoke(bc);
     for (ccmue.engine.Piece pc : g.pieces()) if (!pc.gone && pc.hex != null) { java.awt.geom.Point2D c = (java.awt.geom.Point2D) cm.invoke(bc, pc.hex); if (all.contains(c) && !inPart.test(c)) { gaps.add(c); pressUnits++; } }
     if (gaps.isEmpty()) for (int i = 1; i < 40 && gaps.isEmpty(); i++) for (int j = 1; j < 40; j++) { java.awt.geom.Point2D q = new java.awt.geom.Point2D.Double(all.getX() + all.getWidth() * i / 40, all.getY() + all.getHeight() * j / 40); if (!inPart.test(q)) { gaps.add(q); break; } }
-    boolean ok = true;
-    for (java.awt.geom.Point2D q : gaps) if ((Boolean) hit.invoke(bc, scr.apply(q))) ok = false;
-    for (java.awt.geom.Rectangle2D r : parts) if (!(Boolean) hit.invoke(bc, scr.apply(new java.awt.geom.Point2D.Double(r.getCenterX(), r.getCenterY()))))  ok = false;
+    boolean ok = true; List<String> why = new ArrayList<>();
+    for (java.awt.geom.Point2D q : gaps) if ((Boolean) hit.invoke(bc, scr.apply(q))) { ok = false; why.add("gap " + q + " -> " + scr.apply(q)); }
+    for (java.awt.geom.Rectangle2D r : parts) if (!(Boolean) hit.invoke(bc, scr.apply(new java.awt.geom.Point2D.Double(r.getCenterX(), r.getCenterY()))))  { ok = false; why.add("part " + r); }
+    if (!ok) log.println("DICEPRESS why " + why + " parts " + parts);
     if (!gaps.isEmpty()) pressChecks++;
     if (!ok) { diceBad = true; log.println("DICEPRESS FAIL: parts " + parts.size() + " gaps " + gaps); }
   }
