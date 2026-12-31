@@ -2630,9 +2630,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.pieces
 
-- A block for each block of strength [ui.pieces.BLOCKS]
-- One block, its strength as small blocks up its side [ui.pieces.BLOCK_ICONS]
-- One block, its strength as a number [ui.pieces.BLOCK_NUMBER]
+- Blocks, one for each block of strength [ui.pieces.BLOCKS]
+- One block, with strength icons [ui.pieces.BLOCK_ICONS]
+- One block, with a number [ui.pieces.BLOCK_NUMBER]
 - Figures, a figure for each block [ui.pieces.FIGURES]
 - Labels, as the classic module [ui.pieces.LABELS]
 - {0} × {1} [ui.pieces.count]
