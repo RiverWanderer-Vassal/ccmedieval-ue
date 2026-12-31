@@ -1281,7 +1281,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     String initial = labels.get(cur != null && opts.contains(cur) ? opts.indexOf(cur) : 0);
     Object pick = JOptionPane.showInputDialog(holder, I18n.t("ui.module.playAs"), I18n.t("ui.panel.changeSide"), JOptionPane.QUESTION_MESSAGE, null, labels.toArray(), initial);
     if (pick == null) return;
-    claimSide(opts.get(labels.indexOf(pick.toString())));
+    Runnable left = hidden.leaving(); claimSide(opts.get(labels.indexOf(pick.toString()))); left.run();   // hidden hands: the seat left is free for another player
     if (rec != null && game != null) seatsNow(game.historySize());
     if (panel != null) { Side m = mySide(); panel.board().setFlipped(m == Side.TOP); panel.refresh(); }
   }
