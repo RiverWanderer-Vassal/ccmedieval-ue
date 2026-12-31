@@ -249,7 +249,8 @@ public final class Game {
     o.add("FS_PAUSE");   // games from 0.0.6: the First Strike pause keeps hands hidden
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.98: the fewest free flags that save blocks (Mark's ruling; was AUTO_IGNORE from 0.0.69)
     o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
-    o.add("FS_SEEN");    // games from 0.0.149: the First Strike pause counts only the copies the defender can see (core standards, v0.202.3)
+    o.add("FS_SEEN");
+    o.add("AMB_PAUSE");  // games from 0.0.150: the Ambush pause whenever an Ambush could be held, not only when it is (core standards, v0.203.0)    // games from 0.0.149: the First Strike pause counts only the copies the defender can see (core standards, v0.202.3)
     o.add(CARD_OR);      // games from 0.0.140: a card's printed "Or order one unit of your choice" may be taken at any time (Mark, 30 Dec 2026)
     o.add(ROYAL_ALONE);  // games from 0.0.119: no other leader in King Henry VI's hex (Mark, 30 Dec 2026)
     o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
@@ -374,6 +375,9 @@ public final class Game {
       if (decision.kind == Kind.AMBUSH && !hh.seen(hands.get(decision.side)).contains(Card.AMBUSH)) {   // an Ambush only with the card: decline only
         Decision d = decision.copyWithCards(decision.cards); d.pieces.clear(); return d;
       }
+    }
+    if (hh == null && decision != null && decision.kind == Kind.AMBUSH && options.contains("AMB_PAUSE") && solo == null && !hands.get(decision.side).contains(Card.AMBUSH)) {
+      Decision d = decision.copyWithCards(decision.cards); d.pieces.clear(); return d;   // open hands: asked, but only "No ambush" without the card
     }
     if (hh == null || decision == null || hh.seen(decision.cards) == decision.cards) return decision;
     Decision d = decision.copyWithCards(hh.seen(decision.cards));   // hidden hands: this computer's own cards as they are

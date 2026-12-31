@@ -767,10 +767,18 @@ final class Combat {
     try { return Jaffa.ferocious(g, g.piece(((Msg.P) d.msg.args[1]).id)); } catch (RuntimeException e) { return false; }
   }
 
+  /** Open hands, new games (AMB_PAUSE, from 0.0.150; core standards "Known and unknown cards", v0.203.0): the Ambush
+   *  pause comes whenever an Ambush could be held as both players see it (the side has cards, and not every copy is in
+   *  the discards or in play), never only when it is held, so the pause tells the advancing player nothing. */
+  static boolean ambushPossible(Game g, Side s) {
+    if (g.hands.get(s).isEmpty()) return false;
+    int n = Card.AMBUSH.count - java.util.Collections.frequency(g.discard, Card.AMBUSH) - (g.played == Card.AMBUSH ? 1 : 0);
+    return n > 0;
+  }
   /** Units that may answer a Momentum Advance with the Ambush card: those next to the advanced unit. */
   static List<Integer> ambushers(Game g, Piece a) {
     List<Integer> l = new ArrayList<>();
-    if (a.gone || !g.mayHold(a.side.other(), Card.AMBUSH) || Jaffa.ferocious(g, a)) return l;   // JB04: never against Richard's unit   // (hidden hands: while a hidden card may be one)
+    if (a.gone || !(g.options.contains("AMB_PAUSE") && !g.hiddenHands() && g.solo == null ? ambushPossible(g, a.side.other()) : g.mayHold(a.side.other(), Card.AMBUSH)) || Jaffa.ferocious(g, a)) return l;   // JB04: never against Richard's unit   // (hidden hands: while a hidden card may be one)
     for (Hex n : g.board.neighbours(a.hex)) { Piece u = g.unitAt(n); if (u != null && u.side != a.side) l.add(u.id); }
     return l;
   }
