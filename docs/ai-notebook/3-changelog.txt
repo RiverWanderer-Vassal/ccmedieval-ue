@@ -2,6 +2,11 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.160 (31 Dec 2026) - Hidden hands on; Figures show army and troop type
+- Hidden hands are on for new games between two players, live or by email, as in Napoleonics: each player's Command cards are known only to their own computer until the game is over, when both see every card. Untick it in the battle browser for a casual game. Not in games against Varrobot. Tested today with two real copies of the module playing whole games, in one room (with a save and reopen part-way, no card of the other side found anywhere on either computer) and by email.
+- Fixed (found by that test): the player who joined a room never saw their own cards.
+- Figures view (Mark, 31 Dec 2026): each unit carries a pennant in its army's colour with the GMT troop type symbol as printed on its sticker (green circle Light, blue triangle Medium, red square Heavy, crossed swords for Knights; with the white border where the sticker has one: Auxilia, Auxilia Bow, Turcopoles, Warriors, Medium Crossbow, Super Heavy Cataphracts and Knights), so armies with the same figures, as in the Wars of the Roses, stay apart. The pennant always shows. The strength is the blocks view's large number in a cream circle, under the front figures, inside the hex (Settings › Pieces, "Block counts on units", on by default). The Leader's standard stands at the top of the hex, behind the figures.
+
 0.0.159 (31 Dec 2026) - Turn-based games: wait for the replay
 - Turn-based games: while the moves made since you last had the game are still being shown, the module asks you to wait a moment instead of taking your action. Before, an action made then (a concession, say) could vanish from your screen although it reached the game (found by Neptune's two-copy test).
 
