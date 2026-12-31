@@ -1088,6 +1088,7 @@
  "ui.battleWin.backTip": "Put the battlefield back in the main window",
  "ui.battleWin.openTip": "The battlefield in a window of its own (F6 switches windows)",
  "ui.bfa.added": "{0|one:+# die|other:+# dice}",
+ "ui.bfa.bbWaits": "Pick a unit next to the enemy first: Battle Bonus goes with a Close Combat.",
  "ui.bfa.inDice": "(with {0|one:# die|other:# dice} from {1})",
  "ui.bfa.recallOn": "on: click a unit",
  "ui.bfa.tip.BATTLE_BONUS": "One Inspired Action token: the unit rolls {0|one:# more die|other:# more dice} in its Close Combat. Choose it, then click the enemy to attack; the dice shown on each target count it.",
