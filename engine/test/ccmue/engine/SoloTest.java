@@ -38,6 +38,8 @@ public final class SoloTest {
             if (cdg) {
               ok(g.hands.get(s).size() == g.solo.displayCount(s), sc.code + " hand mirrors display " + s + " " + g.hands.get(s).size() + "/" + g.solo.displayCount(s) + " after " + x + " turn " + g.turn());
               ok(g.solo.display.get(s).size() == 5, sc.code + " slots stay five");
+              // (Solachon's Cards Remaining table adds a card to A, B, D, E at 4 to 1 left, whatever the slot holds: playsheet)
+              if (g.solo.remaining.get(s) == null) for (int i = 0; i < 5; i++) ok(g.solo.display.get(s).get(i).size() <= 2, sc.code + " " + s + " slot " + i + " holds " + g.solo.display.get(s).get(i).size() + " cards after " + x);
               if (g.decision() != null && g.decision().kind == Decision.Kind.PLAY_CARD && g.decision().side == s)
                 for (Card c : g.decision().cards) ok(g.hands.get(s).contains(c), sc.code + " offered card on display");
             } else ok(g.hands.get(s).size() <= 4, sc.code + " PO3 hand " + g.hands.get(s).size());
@@ -45,6 +47,23 @@ public final class SoloTest {
           if (fails > 20) break;
         }
       }
+    }
+    // A slot doubled, undoubled (its second card still there) and doubled again never holds three cards.
+    for (String f : a) {
+      Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(f)), "UTF-8"));
+      if (!sc.ready()) continue;
+      Game g = new Game(sc, new Random(7));
+      g.start(new TreeSet<>(Collections.singleton("SOLO:CDG")));
+      if (g.solo == null || g.solo.note(g) != null) continue;
+      Side s = Side.values()[0];
+      int base = g.solo.level.get(s), before = g.solo.displayCount(s);
+      for (int k = 0; k < 3; k++) { g.solo.levelChanged(g, s, base + 2); g.solo.levelChanged(g, s, base); }
+      g.solo.levelChanged(g, s, base + 2);
+      for (int i = 0; i < 5; i++) ok(g.solo.display.get(s).get(i).size() <= 2, sc.code + " redoubled slot " + i + " holds " + g.solo.display.get(s).get(i).size());
+      ok(g.solo.displayCount(s) <= before + 2, sc.code + " redoubling drew extra cards: " + before + " -> " + g.solo.displayCount(s));
+      ok(g.hands.get(s).size() == g.solo.displayCount(s), sc.code + " hand mirrors display after redoubling");
+      games++;
+      break;
     }
     System.out.println(fails == 0 ? "SOLO OK (" + games + " games)" : fails + " SOLO FAILURES");
     if (fails > 0) System.exit(1);
