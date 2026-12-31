@@ -1328,6 +1328,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.bfa
 
 - {0|one:+# die|other:+# dice} [ui.bfa.added]
+- Pick a unit next to the enemy first: Battle Bonus goes with a Close Combat. [ui.bfa.bbWaits]
 - (with {0|one:# die|other:# dice} from {1}) [ui.bfa.inDice]
 - on: click a unit [ui.bfa.recallOn]
 - One Inspired Action token: the unit rolls {0|one:# more die|other:# more dice} in its Close Combat. Choose it, then click the enemy to attack; the dice shown on each target count it. [ui.bfa.tip.BATTLE_BONUS]

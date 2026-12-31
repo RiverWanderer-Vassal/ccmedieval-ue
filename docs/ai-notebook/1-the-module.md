@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.142: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.143: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.199.8 (dca13a7)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.142; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.143; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.199.8 (dca13a7))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,13 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.142
+### What is new in 0.0.143
 
 ```
-0.0.142 (31 Dec 2026) - The hand's window button, the hand stays where you left it, no "?" on the cards
-- The hand's heading box has a window button at its top right, as in Ancients and Samurai Battles: a click puts the hand in a window of its own (closing that window brings it back). Right-click on the hand, Esc and More… › Hand layout still do the same.
-- The cards in the hand no longer carry a "?" over their names (Mark, 31 Dec 2026: no "?" tips on Command cards of any type).
-- Whether the hand was left in its own window is kept on this computer: the next game opens with the hand where you left it.
+0.0.143 (31 Dec 2026) - Battle Bonus only for a Close Combat
+- The Battle Bonus button stays greyed in the combat phase until you pick a unit that can battle an enemy next to it; its hover says so. It never goes with fire (rule book: "when attacking in a Close Combat or when battling back"; Mark, 31 Dec 2026: "BB should only be active when a melee is set up").
 ```
 
 ### Materials in the module
@@ -75,7 +73,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2618, de 2618, en 2539, es 2618, fr 2618, it 2618, ja 2618, ko 2618, nl 2618, pl 2618, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2618
+**Translations (keys per language):** da 2619, de 2619, en 2540, es 2619, fr 2619, it 2619, ja 2619, ko 2619, nl 2619, pl 2619, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2619
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
