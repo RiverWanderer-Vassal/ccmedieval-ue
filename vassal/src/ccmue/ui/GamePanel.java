@@ -2011,7 +2011,7 @@ public final class GamePanel extends JPanel {
   private void repaintAll() { repaint(); for (Window w : Window.getWindows()) if (w.isShowing()) w.repaint(); }
 
   /** The card manifest (core CardManifest): only what this player can see (the hands {@link #faceUp} shows them). */
-  public void cardManifest() { if (c.game() != null) CardManifest.toggle(this, c::game, s -> faceUp(s, null), this::manifestViewer); }
+  public void cardManifest() { if (c.game() != null) CardManifest.toggle(this, () -> c.game(), s -> faceUp(s, null), this::manifestViewer); }
   /** Who is looking, for the card manifest: a change (seat, side, observer, pass-and-play side, hands face up) rebuilds it. */
   String manifestViewer() {
     Game g = c.game(); if (g == null) return "";
@@ -2052,7 +2052,7 @@ public final class GamePanel extends JPanel {
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }
     /** The Card manifest button (core CardManifest.button; Mark 31 Dec 2026: "a small button within the played cards/decks
      *  area"): laid over the table at a fixed place right of the discards, so nothing moves. */
-    final JButton manifest = CardManifest.button(c::game, s -> faceUp(s, null), GamePanel.this::manifestViewer, GamePanel.this::cardManifest);
+    final JButton manifest = CardManifest.button(() -> c.game(), s -> faceUp(s, null), () -> manifestViewer(), () -> cardManifest());   // lambdas: c is set after the table is made
     Rectangle manifestR() { Rectangle d = discR(); return new Rectangle(d.x + d.width + 8, d.y + d.height - 22, 22, 22); }
     CardTable() {
       setPreferredSize(new Dimension(EAST_W, H));

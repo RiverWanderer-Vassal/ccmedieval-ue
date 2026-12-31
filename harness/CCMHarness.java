@@ -185,7 +185,7 @@ public class CCMHarness {
         if (b == null) bad.add("no button"); else ((javax.swing.AbstractButton) b).doClick();
       } catch (Exception ex) { bad.add(String.valueOf(ex)); } });
       idle(); Thread.sleep(800); idle();
-      for (Window w : Window.getWindows()) if ("ccue.cardManifest".equals(w.getName()) && w.isShowing()) mw[0] = w;
+      for (Window ww : Window.getWindows()) if ("ccue.cardManifest".equals(ww.getName()) && ww.isShowing()) mw[0] = ww;
       if (mw[0] == null) bad.add("no window");
       else {
         snap(gm, out + "/3m_manifest_button.png"); snapWindow(mw[0], out + "/3m_manifest_open.png");
