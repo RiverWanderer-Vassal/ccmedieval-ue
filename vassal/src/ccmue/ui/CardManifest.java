@@ -5,6 +5,8 @@ import ccmue.engine.Game;
 import ccmue.engine.Solo;
 import ccue.engine.Side;
 import java.awt.Component;
+import java.awt.Window;
+import javax.swing.JButton;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,12 +26,24 @@ import java.util.function.Supplier;
 public final class CardManifest {
   private CardManifest() {}
 
-  /** Opens the manifest, or closes it when it is open. */
-  public static void toggle(Component near, Supplier<Game> game, Predicate<Side> seen) {
-    ccue.ui.CardManifest.toggle(near, I18n.t("ui.manifest.title"), new ccue.ui.CardManifest.Host() {
+  /** The manifest's host: the deck as this viewer may see it; {@code viewer} changes with seat, side, observer, the
+   *  pass-and-play side and which hands show face up, so a change rebuilds the list at once (core v0.214.0). */
+  public static ccue.ui.CardManifest.Host host(Supplier<Game> game, Predicate<Side> seen, Supplier<String> viewer) {
+    return new ccue.ui.CardManifest.Host() {
       @Override public List<ccue.ui.CardManifest.Deck> decks() { Game g = game.get(); return g == null ? Collections.emptyList() : Collections.singletonList(deck(g, seen)); }
       @Override public String text(String key, Object... args) { String t = I18n.t(key, args); return t == null || t.equals(key) ? null : t; }
-    }, "ccmue/manifest");
+      @Override public String viewer() { String v = viewer.get(); return v == null ? "" : v; }
+    };
+  }
+  /** Opens the manifest (core OwnWindow: minimises like the chat, keeps its size and place), or brings it back. */
+  public static Window toggle(Component near, Supplier<Game> game, Predicate<Side> seen, Supplier<String> viewer) {
+    return ccue.ui.CardManifest.toggle(near, I18n.t("ui.manifest.title"), host(game, seen, viewer), PREFS);
+  }
+  /** One prefs node for the button and the Classic toolbar's button: the same window. */
+  public static final String PREFS = "ccmue/manifest";
+  /** The small list button over the card table (core CardManifest.button). */
+  public static JButton button(Supplier<Game> game, Predicate<Side> seen, Supplier<String> viewer, Runnable open) {
+    return ccue.ui.CardManifest.button(host(game, seen, viewer), 22, open);
   }
 
   /** The deck as this player may see it. */

@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.163 (31 Dec 2026) - Card manifest button and window as in every game; CDG solo display fix
+- Card manifest: a small list button beside the discards opens it, the same button as in the other C&C games. Its window can be minimised like the chat and keeps its size and place. It changes at once when the player looking changes (pass and play's hand-over, Choose side), still showing only what that player can see.
+- Fixed (CDG Solo System): a slot that got its second card back after losing it could end up with three cards.
+
 0.0.162 (31 Dec 2026) - Card manifest; Classic Vassal look; terrain named by its special rule; one question first in the battle browser; hidden hands tied to the dice
 - Card manifest (Mark, 31 Dec 2026): a "Card manifest" button under the deck and the discards opens a list of every Command card, where each copy is that you can see (in your hand, in play, discarded) and how many are hidden. It shows only what you already know: never the other player's hand or the draw deck, and nothing of any hand to someone watching. In every language.
 - Classic Vassal look: a player who comes from the classic C&C Medieval module can have its toolbar, in its order and with its own icons (Player 1 and Player 2 hands, the dice, Terrain and Units, Notes, Charts, End Turn and the Command Cards Inventory, which opens the card manifest), and a short list of settings. Settings › Look, or "Like the classic Vassal module" in Quick setup. "Ultimate Edition features" brings this module's own toolbar and settings back.
