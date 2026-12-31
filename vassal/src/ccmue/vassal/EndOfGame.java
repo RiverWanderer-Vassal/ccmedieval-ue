@@ -3,7 +3,9 @@ package ccmue.vassal;
 
 import VASSAL.build.GameModule;
 import ccmue.engine.Action;
+import ccmue.engine.Board;
 import ccmue.engine.Game;
+import ccmue.engine.Piece;
 import ccmue.engine.Text;
 import ccmue.results.GameFigures;
 import ccmue.ui.Edition;
@@ -88,21 +90,78 @@ final class EndOfGame implements GameOver.Host {
   }
   /** How the last banner came (core GameOver.finish, v0.199.8; as Napoleonics' GameFlow.finish): three or more banners in
    *  the winner's last round, or an enemy Leader taken; otherwise the log's closing line. */
-  @Override public GameOver.Finish finish() {
-    Game g = m.game; if (g == null || g.winner() == null) return null;
-    Side w = g.winner(); List<Msg> bl = g.bannerLog(w); List<Integer> bt = g.bannerTurns(w);
+  @Override public GameOver.Finish finish() { return m.game == null ? null : finish(m.game); }
+  /** Ranged attacks; any other attack roll is close combat. */
+  static final Set<String> RANGED = new HashSet<>(Arrays.asList("roll.ranged", "roll.parthian", "roll.arrows", "roll.wagonFire"));
+  /** How the last banner came, for the game-over window's first line (core GameOver.Host#finish; as Ancients' GameFlow.finish,
+   *  core v0.201.0: "what fell?"): several banners in the winner's last turn, a Leader lost, a unit that could not retreat,
+   *  a unit down to its last block picked off, or an objective taken or held; the unit lost and the deciding attack with
+   *  its chance. Null when the last banner did not come in the game's final turn. */
+  static GameOver.Finish finish(Game g) {
+    Side w = g.winner(); if (w == null) return null;
+    List<Msg> bl = g.bannerLog(w); List<Integer> bt = g.bannerTurns(w);
     if (bl.isEmpty() || bt.size() != bl.size()) return null;
     int lastT = bt.get(bt.size() - 1), inTurn = 0;
+    if (lastT != (g.turn() + 1) / 2) return null;
     for (int i = bt.size() - 1; i >= 0 && bt.get(i) == lastT; i--) if (!"banner.start".equals(bl.get(i).key)) inTurn++;
-    if (inTurn >= 3) { GameOver.Finish f = new GameOver.Finish(GameOver.Finish.Kind.STORM); f.banners = inTurn; return f; }
     Msg last = bl.get(bl.size() - 1);
-    if ("banner.piece".equals(last.key) && last.args.length > 0 && last.args[0] instanceof Msg.P) {
-      try {
-        ccmue.engine.Piece lost = g.piece(((Msg.P) last.args[0]).id);
-        if (lost.isLeader()) { GameOver.Finish f = new GameOver.Finish(GameOver.Finish.Kind.LEADER); f.unit = I18n.piece(g, lost); return f; }
-      } catch (IllegalArgumentException e) { return null; }
+    GameOver.Finish f;
+    if ("banner.capture".equals(last.key) || "banner.hold".equals(last.key)) {
+      f = new GameOver.Finish(inTurn >= 3 ? GameOver.Finish.Kind.STORM : GameOver.Finish.Kind.OBJECTIVE);
+      f.banners = inTurn; Board.Hex h = last.args.length > 0 && last.args[0] instanceof Board.Hex ? (Board.Hex) last.args[0] : heldHex(g, w);
+      f.place = h == null ? null : I18n.place(g, h);
+      return f.kind == GameOver.Finish.Kind.OBJECTIVE && f.place == null ? null : f;
     }
+    Piece lost = null;
+    if ("banner.piece".equals(last.key) && last.args.length > 0 && last.args[0] instanceof Msg.P) {
+      try { lost = g.piece(((Msg.P) last.args[0]).id); } catch (RuntimeException e) { lost = null; }
+    }
+    int before = 0; boolean noRetreat = false;
+    if (lost != null) {   // the blocks it had before the last hit, and whether that hit was a retreat it could not make
+      List<Msg> l = g.logMsgs(); int e = -1;
+      for (int i = l.size() - 1; i >= 0; i--) if (("log.eliminated".equals(l.get(i).key) || "log.leaderEliminated".equals(l.get(i).key)) && isP(l.get(i), lost)) { e = i; break; }
+      before = lost.startBlocks;
+      for (int i = e - 1; i >= 0; i--) {
+        Msg x = l.get(i); if (!isP(x, lost)) continue;
+        if ("log.retreatBlocked".equals(x.key) && i > e - 4) noRetreat = true;
+        if ("log.loses".equals(x.key) && x.args.length > 2 && x.args[2] instanceof Integer) { before = (Integer) x.args[2]; break; }
+      }
+    }
+    GameOver.Finish.Kind k = inTurn >= 3 ? GameOver.Finish.Kind.STORM
+        : lost == null ? GameOver.Finish.Kind.OTHER
+        : lost.isLeader() ? GameOver.Finish.Kind.LEADER
+        : noRetreat ? GameOver.Finish.Kind.NO_RETREAT
+        : before == 1 ? GameOver.Finish.Kind.PICKED_OFF : GameOver.Finish.Kind.OTHER;
+    f = new GameOver.Finish(k); f.banners = inTurn;
+    if (lost != null) {
+      f.unit = lost.isLeader() ? I18n.piece(g, lost) : unitPhrase(g, lost);
+      for (int i = g.rolls.size() - 1; i >= 0; i--) {   // the deciding attack: the winner's last roll at that unit
+        Game.Roll r = g.rolls.get(i);
+        if (r.side != w || r.targetId != lost.id || r.title == null || !r.title.key.startsWith("roll.") || r.title.args.length < 1 || !(r.title.args[0] instanceof Msg.P)) continue;
+        Piece a; try { a = g.piece(((Msg.P) r.title.args[0]).id); } catch (RuntimeException ex) { break; }
+        if (a.isLeader() || a.kind == null) break;
+        f.attackers = I18n.t(RANGED.contains(r.title.key) ? "ui.flow.lead.byFire" : "ui.flow.lead.byMelee", unitPhrase(g, a));
+        if (!noRetreat && !lost.isLeader() && r.hitFaces != null && !r.hitFaces.isEmpty() && !r.faces.isEmpty()) {
+          double[] d = new double[r.faces.size()]; Arrays.fill(d, r.hitFaces.size() / 6.0);
+          f.chance = ccue.results.LuckShare.atLeast(d, Math.max(1, before));
+        }
+        break;
+      }
+    }
+    return f;
+  }
+  static boolean isP(Msg x, Piece p) { return x.args.length > 0 && x.args[0] instanceof Msg.P && ((Msg.P) x.args[0]).id == p.id; }
+  /** A hex of an objective the winner holds now (hold banners name no hex). */
+  static Board.Hex heldHex(Game g, Side w) {
+    for (ccmue.engine.Scenario.Hold hd : g.scenario.holds)
+      for (Board.Hex h : hd.hexes) for (Piece p : g.pieces()) if (!p.gone && p.side == w && h.equals(p.hex)) return h;
     return null;
+  }
+  /** "a Byzantine Heavy Infantry unit": the game's formal unit name with its article (Mark, 30 Dec 2026). */
+  static String unitPhrase(Game g, Piece p) {
+    String n = I18n.piece(g, p);   // the formal name, wagons and named units as the log has them
+    boolean vowel = !n.isEmpty() && "AEIOUaeiou".indexOf(n.charAt(0)) >= 0;
+    return I18n.t(vowel ? "ui.flow.lead.unitAn" : "ui.flow.lead.unit", n);
   }
   @Override public int turns() { return m.game == null ? 0 : m.game.turn(); }
   @Override public int actions() { return m.game == null ? 0 : m.game.historySize(); }
