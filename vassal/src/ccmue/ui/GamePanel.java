@@ -1617,11 +1617,13 @@ public final class GamePanel extends JPanel {
           Scenario.Hold hd = g.scenario.holds.get(k); boolean mineNow = held.get(k) == s;
           Board.Hex h0 = hd.hexes.isEmpty() ? null : hd.hexes.get(0);
           BufferedImage tile = null;
-          if (h0 != null) { String[] ot = g.scenario.tiles.get(h0); String tn = ot != null ? ot[0] + ".png" : BoardCanvas.tileFor(g.board.terrain(h0)); tile = tn == null ? null : Art.get(tn); }
+          Piece rk = h0 == null ? null : g.royalAt(h0);   // King Henry's hex: the Royalty marker in the hex (Mark, 31 Dec 2026)
+          if (rk != null) tile = Art.get("King.png");
+          else if (h0 != null) { String[] ot = g.scenario.tiles.get(h0); String tn = ot != null ? ot[0] + ".png" : BoardCanvas.tileFor(g.board.terrain(h0)); tile = tn == null ? null : Art.get(tn); }
           Color back = mineNow ? sc : new Color(110, 110, 110);
           ccue.ui.ObjectiveIcons.paint(gr, ox, by, iw, tile, back, true, ccue.ui.ObjectiveIcons.tag(false, false, true, hd.hexes.size()), g.turn() == 0 ? 0.45f : 1f);
           String place = BattleNotes.esc(BannerTrackCcm.holdName(g, hd));
-          objTips.put(new Rectangle(ox, by - 2, iw, ih + 2), "<html>" + ccue.ui.ObjectiveIcons.tip(place, false, true, mineNow ? hd.banners : 0, I18n::t, n -> I18n.t("ui.panel.objNow", n)) + "</html>");
+          objTips.put(new Rectangle(ox, by - 2, iw, ih + 2), "<html>" + (rk != null ? BattleNotes.esc(I18n.t("ui.hold.royal", I18n.side(g, s), I18n.piece(g, rk))) + "<br>" : "") + ccue.ui.ObjectiveIcons.tip(place, false, true, mineNow ? hd.banners : 0, I18n::t, n -> I18n.t("ui.panel.objNow", n)) + "</html>");
           ox += os;
         }
       }
