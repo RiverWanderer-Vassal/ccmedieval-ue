@@ -34,6 +34,9 @@ import java.util.function.IntFunction;
  * hidden (the choice names its stand-in), the other is shown as it goes to the discards.
  * Off in bot, solo, hot-seat and offline games, and in battles whose special rules look at a hand's cards or put a card
  * back in the deck ({@link #supported}). Older games never carry the option and replay as they were.
+ * <p>Every hidden card is protected (core standards "Hidden hands protect every card", register hands.allCards): the
+ * Command deck is Medieval's only deck with hidden cards, all of it dealt locked. Checked by engine/test HiddenCardsCheck
+ * (no held card in a command, save, by-email copy, log line or hand view, for each player and a watcher).
  */
 public final class HiddenHands {
   /** The start option. */
