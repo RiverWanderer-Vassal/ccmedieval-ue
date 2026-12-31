@@ -2051,9 +2051,9 @@ public final class GamePanel extends JPanel {
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }
     /** The Card manifest button (core CardManifest.button; Mark 31 Dec 2026: "a small button within the played cards/decks
-     *  area"): laid over the table at a fixed place right of the discards, so nothing moves. */
+     *  area"): laid over the table at a fixed place under the deck, so nothing moves. */
     final JButton manifest = CardManifest.button(() -> c.game(), s -> faceUp(s, null), () -> manifestViewer(), () -> cardManifest());   // lambdas: c is set after the table is made
-    Rectangle manifestR() { Rectangle d = discR(); return new Rectangle(d.x + d.width + 8, d.y + d.height - 22, 22, 22); }
+    Rectangle manifestR() { Rectangle d = deckR(); return new Rectangle(d.x, d.y + d.height + 4, 22, 22); }
     CardTable() {
       setPreferredSize(new Dimension(EAST_W, H));
       setLayout(null); add(manifest);
@@ -2081,7 +2081,7 @@ public final class GamePanel extends JPanel {
       return null;
     }
     @Override public void doLayout() { manifest.setBounds(manifestR()); }
-    Rectangle diceArea() { return new Rectangle(px - 2, 86, getWidth() - px - 6, H - 94); }
+    Rectangle diceArea() { return new Rectangle(px - 2, 110, getWidth() - px - 6, H - 118); }
     @Override protected void paintComponent(Graphics g0) {
       Graphics2D gr = (Graphics2D) g0.create();
       gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -2111,7 +2111,7 @@ public final class GamePanel extends JPanel {
         Rectangle a = diceArea();
         gr.setColor(Color.WHITE); label(gr, I18n.t("ui.panel.cardDice"), a.x, a.y + 10, a.width);
         int[] left = g.symbolsLeft(); int[] seen = new int[4];
-        int dz = Math.min(26, (a.width - 4) / 3), col = 0, row = 0;
+        int dz = Math.min(Math.min(26, (a.width - 4) / 3), (a.height - 16) / 3 - 3), col = 0, row = 0;   // three rows fit under the manifest button
         for (Face f : cd) {
           int x = a.x + col * (dz + 3), y = a.y + 16 + row * (dz + 3);
           BufferedImage im = BoardCanvas.face(f);

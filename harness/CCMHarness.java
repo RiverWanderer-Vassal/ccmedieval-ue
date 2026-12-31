@@ -181,6 +181,11 @@ public class CCMHarness {
       final Window[] mw = new Window[1];
       SwingUtilities.invokeAndWait(() -> { try {
         ccmue.ui.ViewOptions.setQuiet(ccmue.ui.ViewOptions.Opt.PASS_AND_PLAY, true);
+        Component gp0 = findC(gm.getPlayerWindow(), "GamePanel"); gp0.getClass().getMethod("refresh").invoke(gp0);
+      } catch (Exception ex) { bad.add(String.valueOf(ex)); } });
+      idle(); Thread.sleep(600); idle(); pressShow();
+      idle(); Thread.sleep(600); idle();
+      SwingUtilities.invokeAndWait(() -> { try {
         Component b = findName(gm.getPlayerWindow(), "ccue.cardManifest.button");
         if (b == null) bad.add("no button"); else ((javax.swing.AbstractButton) b).doClick();
       } catch (Exception ex) { bad.add(String.valueOf(ex)); } });
@@ -200,18 +205,20 @@ public class CCMHarness {
         idle(); Thread.sleep(800); idle();
         boolean back = mw[0].isShowing() && !(mw[0] instanceof Frame && (((Frame) mw[0]).getExtendedState() & Frame.ICONIFIED) != 0);
         if (!back) bad.add("not brought back from minimised");
+        snapWindow(mw[0], out + "/3m_manifest_covered.png"); snap(gm, out + "/3m_covered.png");
+        pressShow(); idle(); Thread.sleep(800); idle();
         snapWindow(mw[0], out + "/3m_manifest_after_handover.png"); snap(gm, out + "/3m_after_handover.png");
         final String[] want = new String[1];
         SwingUtilities.invokeAndWait(() -> { try {
           Component gp = findC(gm.getPlayerWindow(), "GamePanel");
           java.lang.reflect.Method fu = gp.getClass().getMethod("faceUp", ccue.engine.Side.class, ccmue.engine.Card.class);
           ccue.ui.CardManifest.Deck d = ccmue.ui.CardManifest.deck(m.game(), sd -> { try { return (Boolean) fu.invoke(gp, sd, null); } catch (Exception ex) { return false; } });
-          List<String> rows = new ArrayList<>(); for (ccue.ui.CardManifest.Line l : ccue.ui.CardManifest.build(() -> Collections.singletonList(d))) if (l.level == 0) rows.add(l.text);
+          List<String> rows = new ArrayList<>(); for (ccue.ui.CardManifest.Line l : ccue.ui.CardManifest.build(() -> Collections.singletonList(d))) rows.add(l.text);
           want[0] = String.valueOf(rows);
         } catch (Exception ex) { bad.add(String.valueOf(ex)); } });
         String got = manifestRows(mw[0]);
         log.println("MANIFEST rows after hand-over (" + m.game().active() + "): " + got);
-        if (want[0] != null && !got.startsWith(want[0].substring(0, Math.min(want[0].length(), 30)))) bad.add("rows differ from this viewer's: " + want[0]);
+        if (want[0] != null && !got.equals(want[0])) bad.add("rows differ from this viewer's: " + want[0]);
         SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setQuiet(ccmue.ui.ViewOptions.Opt.PASS_AND_PLAY, false));
       }
       log.println("MANIFESTCHECK " + (bad.isEmpty() ? "OK" : "FAIL " + bad));
@@ -560,8 +567,14 @@ public class CCMHarness {
   static boolean find(Container c, String cls) { for (Component k : c.getComponents()) { if (k.getClass().getSimpleName().equals(cls) && k.isShowing()) return true; if (k instanceof Container && find((Container) k, cls)) return true; } return false; }
   static void idle() throws Exception { for (int i = 0; i < 6; i++) { SwingUtilities.invokeAndWait(() -> { }); Thread.sleep(150); } }
   static boolean handBad;
+  static void pressShow() throws Exception {
+    SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) if (w.isShowing() && w instanceof RootPaneContainer) {
+      Component b = findText(((RootPaneContainer) w).getLayeredPane(), "Show the"); if (b != null) { ((AbstractButton) b).doClick(); return; } } });
+  }
+  static Component findText(Container c, String pre) { for (Component x : c.getComponents()) { if (x instanceof AbstractButton && x.isShowing() && String.valueOf(((AbstractButton) x).getText()).startsWith(pre)) return x; if (x instanceof Container) { Component f = findText((Container) x, pre); if (f != null) return f; } } return null; }
   static String manifestRows(Window w) {
     javax.swing.JTree t = (javax.swing.JTree) findType(w, javax.swing.JTree.class); if (t == null) return "no tree";
+    final javax.swing.JTree tt = t; try { SwingUtilities.invokeAndWait(() -> { for (int i = 0; i < tt.getRowCount(); i++) tt.expandRow(i); }); } catch (Exception e) { }
     List<String> out = new ArrayList<>(); for (int i = 0; i < t.getRowCount(); i++) out.add(String.valueOf(t.getPathForRow(i).getLastPathComponent())); return out.toString();
   }
   static Component findType(Container c, Class<?> k) { for (Component x : c.getComponents()) { if (k.isInstance(x)) return x; if (x instanceof Container) { Component f = findType((Container) x, k); if (f != null) return f; } } return null; }
