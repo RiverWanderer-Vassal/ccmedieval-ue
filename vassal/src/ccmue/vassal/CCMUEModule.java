@@ -452,6 +452,20 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
           (k, v) -> { if (k.equals(ccue.ui.CardZoom.MOVED)) moved.setValue(v); else zc.setValue(labels[java.util.Arrays.asList(modes).indexOf(v)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
       zc.addPropertyChangeListener(ev -> ccue.ui.CardZoom.set(ccue.ui.CardZoom.parse(code.apply(zc.getValueString()))));
     }
+    { // Played card: how to put it away: On hover (default) / Always / Off (core v0.207.0 CardLanding.Hint; Mark, 31 Dec 2026);
+      // Medieval had no hint setting before; the count of cards seen with their hint is kept across sessions
+      String[] modes = ccue.ui.CardLanding.HINT_MODES, labels = new String[modes.length];
+      for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.cardHint." + modes[i]);
+      VASSAL.configure.StringEnumConfigurer hc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.CardLanding.HINT_PREF, I18n.t("ui.cardHint.label"), labels);
+      hc.setValue(labels[0]);
+      gm.getPrefs().addOption(UI_TAB, hc);
+      Runnable ap = () -> { String v = hc.getValueString(); for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) ccue.ui.CardLanding.hint = ccue.ui.CardLanding.parseHint(modes[i]); };
+      ap.run(); hc.addPropertyChangeListener(ev -> ap.run());
+      VASSAL.configure.IntConfigurer seen = new VASSAL.configure.IntConfigurer("ccmue." + ccue.ui.CardLanding.HINT_SEEN_PREF, null, 0);
+      gm.getPrefs().addOption(null, seen);
+      ccue.ui.CardLanding.hintSeen = () -> seen.getIntValue(0);
+      ccue.ui.CardLanding.hintSeenSet = n -> { seen.setValue(n); try { gm.getPrefs().save(); } catch (IOException ignored) { } };
+    }
     { // answer buttons at the strip's left end (core standard "Answer buttons on the left or right", v0.140.0; as CCN)
       VASSAL.configure.BooleanConfigurer al = new VASSAL.configure.BooleanConfigurer("ccmue.ANSWERS_LEFT", I18n.t("ui.answersLeft"), false);
       gm.getPrefs().addOption(UI_TAB, al);
