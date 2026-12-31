@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.155: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.156: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.209.3 (8698161)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.211.2 (c504f0c)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.155; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.209.3 (8698161))
+- **Version:** 0.0.156; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.211.2 (c504f0c))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,14 +18,17 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.155
+### What is new in 0.0.156
 
 ```
-0.0.155 (31 Dec 2026) - Battle Back or Decline; Unit details with the Shift key (core v0.209.3)
-- New games ask at every Battle Back: "Battle Back (+1 die)" with the Inspired Action token icon (greyed, still readable, when this turn's token is spent), "Battle Back", or a red "Decline" (Mark, 31 Dec 2026: "Ability to decline battle back is an important tactical decision"). The prompt is short: "Heavy Infantry against Medium Cavalry". Varrobot always battles back. Games started earlier replay as played.
-- Every player text says "Inspired Action token", not just "token", in every language.
-- Settings: "Unit details" is With Shift key (the default: a small label with the unit's name and strength, the full details while Shift is held) / On hover / Off, in place of the two hover ticks. The full details sit beside the unit's hex, clear of it and its neighbours. Your old "no hover" stays Off.
-- Not yet in Medieval: the Card manifest and Classic Vassal look in core (next build).
+0.0.156 (31 Dec 2026) - Combat ends by itself; greyed buttons; Pieces choices (core v0.211.2)
+- New games: when no ordered unit can battle and nothing else is left in a combat step, the game moves on without a Finish combat press, Fire and Close's opening fire included; the turn still waits for End turn. Back after a move no longer lands on an empty fire step (Mark, 31 Dec 2026).
+- Fixed: ordering could stall when the Leadership leader was still off the battlefield (Pharas at Dara).
+- Greyed buttons are under a 60% grey veil, and still say why when you point at them (Mark, 31 Dec 2026).
+- Settings > Pieces: Blocks / Figures / One block, with a number / One block, with strength icons / Labels, in that order. Labels and One block always show the strength; "Block counts on units" is for Blocks and Figures.
+- Blocks in a strong colour (the red armies) now show a lit top and a shaded side like every other block; before, they looked flat, like labels (Mark, 31 Dec 2026).
+- Wars of the Roses: King Henry VI is shown by the Royalty marker alone, as St Albans and Northampton say, no longer by a Leader block as well (Mark, 31 Dec 2026).
+- Hidden hands (not yet switched on): quick copies with this computer's own view, a card drawn and lost in the same step (Battle of the Chains' fatigue), and the end of a game by email, from Napoleonics' bot test.
 ```
 
 ### Materials in the module
