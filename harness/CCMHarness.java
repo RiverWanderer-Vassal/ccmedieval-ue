@@ -155,6 +155,8 @@ public class CCMHarness {
       for (ccmue.ui.ViewOptions.Pieces pv : ccmue.ui.ViewOptions.Pieces.values()) {
         SwingUtilities.invokeAndWait(() -> { ccmue.ui.ViewOptions.setPieces(pv, false); gm.getPlayerWindow().repaint(); });
         idle(); Thread.sleep(500); idle(); snap(gm, out + "/3_pieces_" + pv.name() + ".png");
+        { final Component bc = findC(gm.getPlayerWindow(), "BoardCanvas"); final BufferedImage big = new BufferedImage(bc.getWidth() * 3, bc.getHeight() * 3, BufferedImage.TYPE_INT_RGB);
+          SwingUtilities.invokeAndWait(() -> { Graphics2D g3 = big.createGraphics(); g3.scale(3, 3); bc.paint(g3); g3.dispose(); }); ImageIO.write(big, "png", new File(out + "/3_pieces_" + pv.name() + "_x3.png")); }
       }
       SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setPieces(ccmue.ui.ViewOptions.Pieces.BLOCK_NUMBER, false));
     }

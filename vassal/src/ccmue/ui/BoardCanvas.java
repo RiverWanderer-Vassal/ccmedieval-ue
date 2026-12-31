@@ -2032,7 +2032,7 @@ public final class BoardCanvas extends JComponent {
     ccue.ui.PieceLook.labelCounter(g, face, sideColor(u.side), x, y, w, h, side, band, null);
     g.setComposite(old);
     ccue.ui.PieceSizes.codeMm(g, u.kind == null ? null : u.kind.name(), p.getX(), y + band / 2 + side / 2, UPM);   // the code in the numeral's form, one size on every label (core v0.215.0)
-    double mx = x + side + 1, my = y + band + 1;
+    double mx = x + side + 1, my = Math.max(y + band + 1, y + band / 2 + side / 2 + ccue.ui.PieceSizes.CODE_MM * UPM / 2 + 2);   // under the code
     if (u.special != null) { star(g, mx + 8, my + 8, 8); mx += 16; }
     for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null }) {
       BufferedImage m = mk == null ? null : Art.get(mk);
