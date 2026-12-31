@@ -2483,6 +2483,14 @@ public final class BoardCanvas extends JComponent {
           if (rn != null) { panel.flash(rn); return; }
         }
         selected = (u != null && (d.pieces.contains(u.id) || gm.canUnorder(u)) && !Objects.equals(selected, u.id)) ? u.id : null;   // an ordered unit may be picked to take its order back
+        // a unit that can't battle says why (core battle.whyNot, v0.206.0; CCN #195): an ordered unit of the side in combat
+        // with no battle, or one whose every target gives no battle dice
+        if (u != null && selected != null && selected == u.id && u.side == d.side) {
+          if (!d.pieces.contains(u.id)) { String why = RuleNotes.rule(gm.whyNoBattle(u)); if (why != null) panel.flash(why); }
+          else if (gm.noDiceAnywhere(u)) panel.flash(I18n.t("ui.board.noDiceAll", I18n.piece(gm, u)));
+        } else if (u != null && selected == null && u.side == d.side && u.ordered && !d.pieces.contains(u.id) && !gm.canUnorder(u)) {
+          String why = RuleNotes.rule(gm.whyNoBattle(u)); if (why != null) panel.flash(why);
+        }
         repaint(); panel.refresh(); return;
       }
       case RESPOND: {
