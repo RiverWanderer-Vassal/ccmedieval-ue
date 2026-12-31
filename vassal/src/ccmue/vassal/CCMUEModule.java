@@ -755,7 +755,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   @Override public void setup(boolean gameStarting) {
     resetSecure();
     if (!gameStarting) {
-      ccue.ui.BannerTrack.closeAll();   // the Victory Banner track windows go with the game
+      ccue.ui.BannerTrack.closeAll(); ccue.ui.CardManifest.closeAll();   // the card manifest too (core v0.214.0)
+      // the Victory Banner track windows go with the game
       if (panel != null) panel.closeWindows();   // the dice tray and the hand's own window too
       end.battleLog();   // <log> battle.txt (core GameFiles), at close as at the game's end
       AutoLog.flush();   // the game closed: its log written at once, as CCA (the last action's background write may not have landed)

@@ -534,6 +534,7 @@ public final class GamePanel extends JPanel {
     if (g.historySize() < passPlaySeen) handOver().reset();   // pass and play: a new or loaded game is covered for the side to decide
     passPlaySeen = g.historySize();
     handOver().refresh();
+    { String v = manifestViewer(); if (!v.equals(manifestViewerShown)) { manifestViewerShown = v; ccue.ui.CardManifest.refreshAll(); } }   // hand-over, side, Choose side
     if (!handDetached() && HAND_PREFS.getBoolean("detached", false) && isShowing()) SwingUtilities.invokeLater(() -> { if (!handDetached() && isShowing() && c.game() != null) openHandWindow(); });   // left in its own window last time
     {   // a step taken: a hand card's enlargement goes, as the card may have left the hand under a pointer that has not
         // moved (core standard "A card's enlargement goes with the card"; CCN UE #310); moving the pointer brings it back
@@ -2010,9 +2011,18 @@ public final class GamePanel extends JPanel {
   private void repaintAll() { repaint(); for (Window w : Window.getWindows()) if (w.isShowing()) w.repaint(); }
 
   /** The card manifest (core CardManifest): only what this player can see (the hands {@link #faceUp} shows them). */
-  public void cardManifest() { CardManifest.toggle(this, c::game, s -> faceUp(s, null)); }
+  public void cardManifest() { if (c.game() != null) CardManifest.toggle(this, c::game, s -> faceUp(s, null), this::manifestViewer); }
+  /** Who is looking, for the card manifest: a change (seat, side, observer, pass-and-play side, hands face up) rebuilds it. */
+  String manifestViewer() {
+    Game g = c.game(); if (g == null) return "";
+    StringBuilder b = new StringBuilder();
+    for (Side s : Side.values()) b.append(s.name()).append(faceUp(s, null) ? "+" : "-").append(' ');
+    b.append(passPlay() ? "pp" : "").append(c.canAct(Side.TOP) ? "T" : "").append(c.canAct(Side.BOTTOM) ? "B" : "");
+    return b.toString();
+  }
+  private String manifestViewerShown = "";
 
-  boolean faceUp(Side s, Card cd) {
+  public boolean faceUp(Side s, Card cd) {
     Game g = c.game(); if (g == null || !c.canAct(s)) return false;
     boolean pp = passPlay();
     return faceUp(g, s, cd, c::canAct, pp, pp && handOver().mayShow(s.name()), ViewOptions.on(ViewOptions.Opt.SOLO_SHOW_HANDS));
@@ -2040,10 +2050,13 @@ public final class GamePanel extends JPanel {
     final int px = 140, mw = 36, mh = 53;
     Rectangle deckR() { return new Rectangle(px, 26, mw, mh); }
     Rectangle discR() { return new Rectangle(px + mw + 8, 26, mw, mh); }
-    /** The Card manifest button, under the deck and the discards (Mark 31 Dec 2026: in the played-cards and decks area). */
-    Rectangle manifestR() { return new Rectangle(px, 83, getWidth() - px - 10, 15); }
+    /** The Card manifest button (core CardManifest.button; Mark 31 Dec 2026: "a small button within the played cards/decks
+     *  area"): laid over the table at a fixed place right of the discards, so nothing moves. */
+    final JButton manifest = CardManifest.button(c::game, s -> faceUp(s, null), GamePanel.this::manifestViewer, GamePanel.this::cardManifest);
+    Rectangle manifestR() { Rectangle d = discR(); return new Rectangle(d.x + d.width + 8, d.y + d.height - 22, 22, 22); }
     CardTable() {
       setPreferredSize(new Dimension(EAST_W, H));
+      setLayout(null); add(manifest);
       setToolTipText("");
       MouseAdapter zoom = new MouseAdapter() {
         @Override public void mouseMoved(MouseEvent e) {
@@ -2057,7 +2070,6 @@ public final class GamePanel extends JPanel {
           Magnifier.show(CardTable.this, "table" + cd, Magnifier.card(im, 280), new Point(p.x - 310, p.y));
         }
         @Override public void mouseExited(MouseEvent e) { Magnifier.hide(); }
-        @Override public void mouseClicked(MouseEvent e) { if (c.game() != null && manifestR().contains(e.getPoint())) cardManifest(); }
       };
       addMouseMotionListener(zoom); addMouseListener(zoom);
     }
@@ -2065,11 +2077,11 @@ public final class GamePanel extends JPanel {
       Game g = c.game(); if (g == null) return null;
       if (deckR().contains(e.getPoint())) return I18n.t("ui.panel.deck", g.deckSize());
       if (discR().contains(e.getPoint())) return I18n.t("ui.panel.discards", g.discardSize());
-      if (manifestR().contains(e.getPoint())) return I18n.t("ui.manifest.title");
       if (diceArea().contains(e.getPoint()) && !g.cardDice().isEmpty()) return I18n.t("ui.panel.cardDiceTip");
       return null;
     }
-    Rectangle diceArea() { return new Rectangle(px - 2, 100, getWidth() - px - 6, H - 108); }
+    @Override public void doLayout() { manifest.setBounds(manifestR()); }
+    Rectangle diceArea() { return new Rectangle(px - 2, 86, getWidth() - px - 6, H - 94); }
     @Override protected void paintComponent(Graphics g0) {
       Graphics2D gr = (Graphics2D) g0.create();
       gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -2093,10 +2105,6 @@ public final class GamePanel extends JPanel {
       List<Card> disc = g.discardPile();
       pile(gr, deckR(), CardFaces.back(), g.deckSize(), true);
       pile(gr, discR(), disc.isEmpty() ? null : CardFaces.image(disc.get(disc.size() - 1)), g.discardSize(), false);
-      Rectangle mr = manifestR();
-      gr.setColor(new Color(0x8c7a52)); gr.fillRoundRect(mr.x, mr.y, mr.width, mr.height, 7, 7);
-      gr.setColor(Color.WHITE); gr.setFont(new Font("SansSerif", Font.BOLD, 10));
-      label(gr, I18n.t("ui.manifest.title"), mr.x + 5, mr.y + 11, mr.width - 10);
       // I Am Spartacus and Rally: the dice rolled, those used dimmed
       List<Face> cd = g.cardDice();
       if (!cd.isEmpty()) {
