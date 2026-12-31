@@ -40,6 +40,8 @@ final class HiddenPlay {
     /** Something the player must see (a window of its own). */
     void warn(String s);
     void refresh();
+    /** This computer's side now (the roster), or null. */
+    default Side mySide() { return null; }
     /** Applies an action here and sends it to everyone. */
     void act(Action a);
   }
@@ -62,6 +64,7 @@ final class HiddenPlay {
         javax.swing.JDialog d = p.createDialog(m.holder, ccmue.ui.I18n.t("ui.browser.hiddenHands")); d.setModal(false); d.setVisible(true);
       }
       @Override public void refresh() { if (m.panel != null) m.panel.refresh(); }
+      @Override public Side mySide() { return m.mySide(); }
       @Override public void act(Action a) { m.actLocal(a); }
     };
   }
@@ -70,7 +73,7 @@ final class HiddenPlay {
   private String gid; private Side side; private volatile Hands.SeatKey key;
   /** This player's cards opened so far (and every card once published): k to {card, salt}. Memory only. */
   private final Map<Integer, String[]> open = new ConcurrentHashMap<>();
-  private volatile boolean published, claiming, fetching, finishing;
+  private volatile boolean published, claiming, fetching, finishing, reseating;
   /** Why the seat could not be claimed (another computer has it), or null. */
   volatile String claimRefused;
 
@@ -89,10 +92,10 @@ final class HiddenPlay {
       return HiddenHands.supported(probe);
     } catch (RuntimeException e) { return false; }
   }
-  /** Whether hidden hands are offered (the browser's tick box) and used. Off by default until a game has been played
-   *  between two real computers, as CCN UE keeps them (hidden-hands review, 27-28 Dec 2026); a tester turns them on with
-   *  {@code -Dccmue.hiddenHands=true}. */
-  static final boolean OFFERED = "true".equals(System.getProperty("ccmue.hiddenHands"));
+  /** Whether hidden hands are offered (the browser's tick box) and used: on for new games between two players from
+   *  0.0.160, after the two-copy test passed (live, save and reopen, by email; 31 Dec 2026), as CCN, CCSB and Neptune;
+   *  never in the Guest edition (join only). {@code -Dccmue.hiddenHands=false} turns them off for a test. */
+  static final boolean OFFERED = !ccmue.ui.Edition.GUEST && !"false".equals(System.getProperty("ccmue.hiddenHands"));
   /** The start option a player ticks off for a casual game (Mark, 22 Nov 2026: on by default with the service's dice). */
   static final String NO_OPTION = "NO_HIDDEN_HANDS";
 
@@ -141,6 +144,11 @@ final class HiddenPlay {
     String[] o = open.get(k);
     if (o != null) return o;
     Game g = m.game(); Hands.SeatKey sk = key;
+    Side now = m.mySide();
+    if (now != null && now != side && g != null && !reseating) {   // the seat was taken since the last refresh (Vassal's own Choose side when joining a room, or a seat changed): take it up, claim and refresh (two-copy test, 31 Dec 2026: the joining computer never opened its cards)
+      reseating = true; SwingUtilities.invokeLater(() -> { reseating = false; Game gg = m.game(); if (gg != null) { attach(gg, m.mySide()); m.refresh(); } });
+      return null;
+    }
     if (g == null || sk == null || !g.hiddenHands() || g.hiddenOwner(k) != side) return null;
     Hands.Slot s = g.hiddenSlot(k);
     if (s == null) return null;

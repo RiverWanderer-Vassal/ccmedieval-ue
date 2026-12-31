@@ -22,6 +22,7 @@ final class Versions {
     OPTION.put("CONFIRM_ROLLS", "0.0.85");
     OPTION.put("FEWEST_IGNORE", "0.0.99");   // the fewest free flags that save blocks
     OPTION.put("ROYAL_ALONE", "0.0.119");    // no other leader in King Henry VI's hex
+    OPTION.put("HIDDEN_HANDS", "0.0.160");   // hidden hands: the joining computer takes up its seat (two-copy test)
   }
   /** The oldest version that can play a game started with these options. */
   static String needs(Set<String> options) {

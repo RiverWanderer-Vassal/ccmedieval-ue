@@ -1257,6 +1257,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (!seats.equals(seatNames)) c = c.append(new SeatsCmd(seats));
     c.execute();
     sendAndLogEach(c);
+    if (game != null && game.hiddenHands()) { hidden.attach(game, mySide()); if (panel != null) panel.refresh(); }   // hidden hands: the new seat claimed at once
   }
   /**
    * Sends and logs a compound command one part at a time. Core's LogSaver (v0.119.0) keeps only the first part of a
