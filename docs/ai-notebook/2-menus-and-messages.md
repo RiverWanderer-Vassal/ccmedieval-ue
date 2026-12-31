@@ -1137,6 +1137,20 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - River [terrain.RIVER]
 - Water [terrain.WATER]
 
+## terrain.rule
+
+- Abyss and crags [terrain.rule.abyss]
+- Baggage Train wall [terrain.rule.baggageWall]
+- Mediterranean coast [terrain.rule.coast]
+- Ford [terrain.rule.ford]
+- Lake shore [terrain.rule.lakeShore]
+- Moat [terrain.rule.moat]
+- Rugged hill [terrain.rule.ruggedHill]
+- Stream [terrain.rule.stream]
+- Town buildings [terrain.rule.townBuildings]
+- Town ditch [terrain.rule.townDitch]
+- Wadi Stream [terrain.rule.wadiStream]
+
 ## tools
 
 - Make a Game Report… [tools.gameReport]
@@ -1238,6 +1252,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Impassable. [ui.aid.terrain.RIVER]
 - Impassable. [ui.aid.terrain.SEACOAST]
 - Impassable. [ui.aid.terrain.WATER]
+- Horse caltrops: {0} cavalry entering it roll 2 dice and lose a block for each sword. Otherwise open ground. [ui.aid.terrainRule.caltrops]
+- Impassable. [ui.aid.terrainRule.impassable]
+- Rugged: Broken Ground that also blocks line of sight. [ui.aid.terrainRule.ruggedSight]
+- Rugged: a unit or Leader moving onto it must stop and may move no further that turn. [ui.aid.terrainRule.ruggedStop]
+- Foot units may scale it, as the scalable city walls of C&C: Ancients: see the Battle notes. [ui.aid.terrainRule.scalable]
+- Changed in this battle: see the Battle notes. [ui.aid.terrainRule.seeNotes]
+- Defensive stakes: {0} archers here ignore one sword hit in close combat and one flag. [ui.aid.terrainRule.stakes]
+- Does not stop movement, but a unit that starts, ends or moves through it gets no charge bonus dice. [ui.aid.terrainRule.stream]
 - Under a treacherous noble ({0}) [ui.aid.treachery]
 - Under Oxford: may turn on its own side when it attacks [ui.aid.treason]
 - Not a unit: never battles and is never attacked. A unit sharing its hex rolls one die fewer; entering its hex ends a move. Blocks line of sight. [ui.aid.wagon]
@@ -1454,6 +1476,15 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Up to 90 min (6–8 banners) [ui.browser.len.90]
 - Any [ui.browser.len.all]
 - Show only scenarios of about this length, judged by the banners needed to win. [ui.browser.lenTip]
+- Against Varrobot [ui.browser.mode.COMPUTER]
+- Choose your army and Varrobot's level. [ui.browser.mode.COMPUTER.tip]
+- Solo [ui.browser.mode.SOLO]
+- Play both armies, with a solo card system if you like. [ui.browser.mode.SOLO.tip]
+- Against another player [ui.browser.mode.TWO]
+- At this computer, or online in real time or turn by turn. [ui.browser.mode.TWO.tip]
+- Watch [ui.browser.mode.WATCH]
+- Set the battle out and look on while others play. [ui.browser.mode.WATCH.tip]
+- How do you want to play? [ui.browser.mode.ask]
 - My scenarios [ui.browser.myScenarios]
 - An empty battlefield [ui.browser.newBlank]
 - A copy of {0} [ui.browser.newCopy]
@@ -1605,17 +1636,36 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.classic
 
+- Charts (F1): the player aids [ui.classic.charts]
 - Close [ui.classic.close]
+- {0|one:# die|other:# dice} (rolled by hand in Manual) [ui.classic.dice]
+- The module rolls each battle's dice when you pick the target. These buttons roll by hand in Manual. [ui.classic.diceRules]
 - {0}: {1} turns imported, {2} played by the rules as logged and {3} with {4} corrections where the old game was not. Saved as {5}, beside the log: it opens, replays and can be played on here. [ui.classic.done]
+- End turn (F12): the phase's finish button [ui.classic.endTurn]
 - The log could not be imported: {0} [ui.classic.failed]
 - Vassal game logs (.vlog) [ui.classic.filter]
+- Bottom army: show or hide its hand [ui.classic.handBottom]
+- Top army: show or hide its hand [ui.classic.handTop]
+- Player aid: card manifest [ui.classic.manifest]
 - Import a classic game log… [ui.classic.menu]
 - Pick a game log of the classic Commands & Colors: Medieval module: it is played again as an Ultimate Edition game, saved beside the log, and made into a video if you want. [ui.classic.menuTip]
+- Notes: the battle's notes [ui.classic.notes]
 - Open the game [ui.classic.open]
+- The pieces off the battlefield are a palette in Manual (More… › Manual). [ui.classic.paletteManual]
+- Terrain: the pieces off the battlefield (Manual) [ui.classic.terrain]
 - Import a classic game log [ui.classic.title]
+- Units: the pieces off the battlefield (Manual) [ui.classic.units]
 - The battle in this log ({0}) is not one this module has. [ui.classic.unknown]
 - Make the video [ui.classic.video]
 - Playing {0} again as an Ultimate Edition game… [ui.classic.working]
+
+## ui.classicLook
+
+- Classic Vassal (as {0}) [ui.classicLook.classic]
+- Look [ui.classicLook.label]
+- The settings list follows the new look when the module next opens. [ui.classicLook.next]
+- Ultimate Edition [ui.classicLook.ue]
+- Ultimate Edition features (this module's own toolbar and settings) [ui.classicLook.ueFeatures]
 
 ## ui.clock
 
@@ -2162,15 +2212,17 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.hidden
 
 - Another computer already holds your side's cards in this game, so your hand can't be shown here. [ui.hidden.claimRefused]
+- The card deck in this game is not the deck this battle should have. Stop this game, ask your opponent about it, and start a new one. [ui.hidden.deck]
+- The card deck in this game is not the deck this battle should have. [ui.hidden.deckLine]
+- A card was asked for before it was due, and then never dealt. This can happen when a turn is taken back, when an older save is opened, or when both players act at the same moment. It also happens when someone looks at their next card early. If none of the first three fits, ask your opponent about it. [ui.hidden.early]
 - Hidden hands could not be set up just now, so this game shows both hands as before. [ui.hidden.notUsed]
+- Another computer now holds {0}'s hand in this game. [ui.hidden.seatLine]
 - Another computer now holds your hand in this game, so new cards are sent there and not here. If that was not you, stop the game and ask your opponent. [ui.hidden.seatTaken]
+- The player on the other side held your seat earlier in this game, so they have seen some of your cards. [ui.hidden.seen]
+- The player on the other side held {0}'s seat earlier in this game and has seen some of those cards. [ui.hidden.seenLine]
 - The cards could not be dealt just now ({0}). Try the step again in a moment. [ui.hidden.serviceDown]
 - Your opponent's computer had one of your cards shown ({0}), and nothing in the game called for it. Ask your opponent about it. [ui.hidden.shownEarly]
 - A card of {0}'s ({1}) was shown to the opponent's computer, and nothing in the game called for it. [ui.hidden.shownLine]
-- Another computer now holds {0}'s hand in this game. [ui.hidden.seatLine]
-- A card was asked for before it was due, and then never dealt. This can happen when a turn is taken back, when an older save is opened, or when both players act at the same moment. It also happens when someone looks at their next card early. If none of the first three fits, ask your opponent about it. [ui.hidden.early]
-- The card deck in this game is not the deck this battle should have. Stop this game, ask your opponent about it, and start a new one. [ui.hidden.deck]
-- The card deck in this game is not the deck this battle should have. [ui.hidden.deckLine]
 - Sign in with Discord to see your hand in this game. [ui.hidden.signIn]
 
 ## ui.hold
@@ -2228,6 +2280,18 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0}'s line of sight [ui.los.from]
 - Line of sight off [ui.los.off]
 - Line of sight: drag from hex to hex; hold {0} as you drag to show it to the other player. The button again to finish. [ui.los.on]
+
+## ui.manifest
+
+- Discarded [ui.manifest.DISCARDED]
+- Hidden [ui.manifest.HIDDEN]
+- In hand [ui.manifest.IN_HAND]
+- In play [ui.manifest.IN_PLAY]
+- Elsewhere [ui.manifest.OTHER]
+- Set aside [ui.manifest.SET_ASIDE]
+- {0} ({1}) [ui.manifest.count]
+- {0}: {1} [ui.manifest.line]
+- Card manifest [ui.manifest.title]
 
 ## ui.manual
 
@@ -2930,16 +2994,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Sign in with Discord [ui.signin.link]
 - Sign in with Discord… [ui.signin.menu]
 - Sign in with Discord: online dice know who started a game, as the Vassal Integration Services rules need. [ui.signin.menuTip]
+- Not now [ui.signin.notNow]
 - Discord sign-in is not available yet. [ui.signin.notSetUp]
 - Not signed in with Discord. [ui.signin.notSignedIn]
 - Approve in your browser. This window sees it by itself and closes. [ui.signin.opened]
 - Refresh [ui.signin.refresh]
 - Signed in with Discord as {0}. [ui.signin.signedInAs]
 - Sign in with Discord [ui.signin.title]
+- To play other people, sign in with Discord first. Solo games and games against the computer don't need it. [ui.signin.twoPlayers]
 - Unlink [ui.signin.unlink]
 - Online dice use your Discord account to know who started a game. Only your Discord name and id are kept, never your Vassal name or password. Unlink signs this account out on every computer. [ui.signin.why]
-- To play other people, sign in with Discord first. Solo games and games against the computer don't need it. [ui.signin.twoPlayers]
-- Not now [ui.signin.notNow]
 
 ## ui.submit
 
@@ -2956,6 +3020,12 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Waiting [ui.tag.waiting]
 - Your choice [ui.tag.yourChoice]
 - Your move [ui.tag.yourMove]
+
+## ui.terrainRule
+
+- Plays as {0} [ui.terrainRule.playsAs]
+- Plays as {0}, changed in this battle [ui.terrainRule.playsAsChanged]
+- In this battle [ui.terrainRule.thisBattle]
 
 ## ui.testPrompt
 
