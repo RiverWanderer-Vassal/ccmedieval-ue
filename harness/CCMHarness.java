@@ -37,9 +37,34 @@ public class CCMHarness {
       boolean ok = ccue.ui.DiceLanding.clear(pos, fight, ((Number) fr.get(bc)).doubleValue());
       diceChecks++; if (keep.size() >= 3) { diceCrowded++; crowded[0] = pos.length - 1 >= 3; }
       if (!ok) { diceBad = true; log.println("DICECHECK FAIL: " + (pos.length - 1) + " dice over " + keep); }
+      pressCheck(bc, k);
       fd.set(bc, null);
     } catch (Exception ex) { log.println("DICECHECK " + ex); } });
     if (crowded[0] && !diceShot) { Thread.sleep(2500); idle(); snap(gm, out + "/4c_dice_crowded.png"); diceShot = true; log.println("DICE SHOT"); }
+  }
+
+  /** Dice on the battlefield take a press only on a roll's dice or its caption (core v0.202.0): a unit inside the box round
+   *  every roll but outside each part (between two rolls, or between dice and caption) gets the press; a part's centre does
+   *  not. Units are taken from the game; when none stands in such a gap, a free point there stands in for one. */
+  static int pressChecks, pressUnits; static boolean pressLogged;
+  static void pressCheck(Component bc, Class<?> k) throws Exception {
+    java.lang.reflect.Field fp = k.getDeclaredField("cwParts"), fb = k.getDeclaredField("cwBounds"); fp.setAccessible(true); fb.setAccessible(true);
+    @SuppressWarnings("unchecked") List<java.awt.geom.Rectangle2D> parts = (List<java.awt.geom.Rectangle2D>) fp.get(bc);
+    java.awt.geom.Rectangle2D all = (java.awt.geom.Rectangle2D) fb.get(bc);
+    if (parts == null || parts.size() < 2 || all == null) return;
+    java.lang.reflect.Method hit = k.getDeclaredMethod("cwHit", java.awt.Point.class), ts = k.getDeclaredMethod("toScreen", double.class, double.class), cm = k.getDeclaredMethod("centre", Board.Hex.class);
+    hit.setAccessible(true); ts.setAccessible(true); cm.setAccessible(true);
+    java.util.function.Function<java.awt.geom.Point2D, java.awt.Point> scr = q -> { try { java.awt.geom.Point2D s = (java.awt.geom.Point2D) ts.invoke(bc, q.getX(), q.getY()); return new java.awt.Point((int) Math.round(s.getX()), (int) Math.round(s.getY())); } catch (Exception e) { throw new RuntimeException(e); } };
+    java.util.function.Predicate<java.awt.geom.Point2D> inPart = q -> { for (java.awt.geom.Rectangle2D r : parts) if (r.contains(q)) return true; return false; };
+    List<java.awt.geom.Point2D> gaps = new ArrayList<>();
+    java.lang.reflect.Method gmm = k.getDeclaredMethod("g"); gmm.setAccessible(true); Game g = (Game) gmm.invoke(bc);
+    for (ccmue.engine.Piece pc : g.pieces()) if (!pc.gone && pc.hex != null) { java.awt.geom.Point2D c = (java.awt.geom.Point2D) cm.invoke(bc, pc.hex); if (all.contains(c) && !inPart.test(c)) { gaps.add(c); pressUnits++; } }
+    if (gaps.isEmpty()) for (int i = 1; i < 40 && gaps.isEmpty(); i++) for (int j = 1; j < 40; j++) { java.awt.geom.Point2D q = new java.awt.geom.Point2D.Double(all.getX() + all.getWidth() * i / 40, all.getY() + all.getHeight() * j / 40); if (!inPart.test(q)) { gaps.add(q); break; } }
+    boolean ok = true;
+    for (java.awt.geom.Point2D q : gaps) if ((Boolean) hit.invoke(bc, scr.apply(q))) ok = false;
+    for (java.awt.geom.Rectangle2D r : parts) if (!(Boolean) hit.invoke(bc, scr.apply(new java.awt.geom.Point2D.Double(r.getCenterX(), r.getCenterY()))))  ok = false;
+    if (!gaps.isEmpty()) pressChecks++;
+    if (!ok) { diceBad = true; log.println("DICEPRESS FAIL: parts " + parts.size() + " gaps " + gaps); }
   }
 
   static PrintStream log; static String OUT;
@@ -189,6 +214,7 @@ public class CCMHarness {
     }
     idle(); Thread.sleep(1500); idle();
     log.println("DICECHECK " + (diceBad ? "FAIL" : "OK") + ": " + diceChecks + " throws checked, " + diceCrowded + " beside a crowded fight");
+    log.println("DICEPRESS " + (diceBad ? "FAIL" : "OK") + ": " + pressChecks + " gaps between rolls checked, " + pressUnits + " with a unit in them");
     snap(gm, out + "/5_after_play.png");
     {   // the dice tray window (core DiceTrayWindow, v0.138.0): opened by the battlefield's dice button, shows the last roll
       final Object[] tr = new Object[3];
