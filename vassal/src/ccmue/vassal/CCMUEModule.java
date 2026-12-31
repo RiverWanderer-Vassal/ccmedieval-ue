@@ -370,7 +370,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       }
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.pref(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
-      gm.getPrefs().addOption(UI_TAB, cfg);
+      // the two hover ticks are kept unseen: Unit details (below) takes their place (core v0.208.0)
+      gm.getPrefs().addOption(o == ViewOptions.Opt.TOOLTIPS || o == ViewOptions.Opt.HOVER_SUMMARY ? null : UI_TAB, cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
       optCfgs.put(o, cfg);
@@ -437,6 +438,22 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       apply.accept(pc.getValueString());
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
       ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[p.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+    }
+    { // Unit details: With Shift key (default) / On hover / Off (core v0.208.0 UnitDetails; Mark, 31 Dec 2026, "Build as
+      // shown"), in place of the hover ticks; once, Full and Summary move to With Shift key and None stays Off
+      String[] modes = ccue.ui.UnitDetails.MODES, labels = new String[modes.length];
+      for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.unitDetails." + modes[i]);
+      VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccmue." + ccue.ui.UnitDetails.MOVED, null, "");
+      gm.getPrefs().addOption(null, moved);
+      VASSAL.configure.StringEnumConfigurer uc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.UnitDetails.PREF, I18n.t("ui.unitDetails.label"), labels);
+      uc.setValue(labels[0]);
+      gm.getPrefs().addOption(UI_TAB, uc);
+      java.util.function.Function<String, String> code = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) return modes[i]; return modes[0]; };
+      String old = !ViewOptions.on(ViewOptions.Opt.TOOLTIPS) ? "NONE" : ViewOptions.on(ViewOptions.Opt.HOVER_SUMMARY) ? "SUMMARY" : "FULL";
+      ccue.ui.UnitDetails.migrateOnce(k -> k.equals(ccue.ui.UnitDetails.MOVED) ? moved.getValueString() : code.apply(uc.getValueString()),
+          (k, v) -> { if (k.equals(ccue.ui.UnitDetails.MOVED)) moved.setValue(v); else uc.setValue(labels[java.util.Arrays.asList(modes).indexOf(v)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } }, old);
+      uc.addPropertyChangeListener(ev -> ccue.ui.UnitDetails.set(ccue.ui.UnitDetails.parse(code.apply(uc.getValueString()))));
+      ViewOptions.setUnitDetailsSaver(md -> { uc.setValue(labels[md.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
     { // Enlarge cards on hover: Automatic / Always / Never (core v0.205.0 CardZoom; Mark, 31 Dec 2026: "zoom - yes happy"),
       // in place of the old tick; everyone moved to Automatic once

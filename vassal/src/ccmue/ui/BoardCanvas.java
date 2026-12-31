@@ -373,6 +373,8 @@ public final class BoardCanvas extends JComponent {
         catch (Exception e) { return false; }
       }
     });
+    ccue.ui.UnitDetails.install();   // Unit details: Shift on its own shows the full details (core v0.208.0)
+    if (panel != null) ccue.ui.UnitDetails.listen(() -> SwingUtilities.invokeLater(() -> { if (hover != null && isShowing()) { Magnifier.hide(); hoverTimer.stop(); showHover(); } }));
     MouseAdapter m = new MouseAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
         cards.pointer(e.getPoint());   // the played card's put-away hint and its enlargement follow the pointer (core v0.207.0)
@@ -392,6 +394,7 @@ public final class BoardCanvas extends JComponent {
       }
       @Override public void mouseExited(MouseEvent e) { cards.pointer(null); if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
       @Override public void mousePressed(MouseEvent e) {
+        if (e.isShiftDown()) ccue.ui.UnitDetails.used();   // Shift-click keeps its job: not the details
         hoverTimer.stop(); Magnifier.hide();
         cwPress = null;
         if (SwingUtilities.isLeftMouseButton(e) && panel != null && onRulesStrip(e.getPoint())) { pressAt = null; panel.offerRulesBack(); return; }   // the rules back on
@@ -439,6 +442,7 @@ public final class BoardCanvas extends JComponent {
       Point drag;
       boolean panButton(MouseEvent e) { return SwingUtilities.isMiddleMouseButton(e) || (e.isAltDown() && SwingUtilities.isLeftMouseButton(e)); }
       @Override public void mouseWheelMoved(MouseWheelEvent e) {
+        if (e.isShiftDown()) ccue.ui.UnitDetails.used();   // Shift + wheel keeps its job: not the details
         if (g() != null && e.isAltDown() && tilting()) {   // Alt/Option + scroll turns the tilted view's camera (core TiltView)
           if (tilt.setElevation(tilt.elevation() - e.getPreciseWheelRotation() * 3)) { layoutView(); repaint(); }
           return;
@@ -2366,13 +2370,15 @@ public final class BoardCanvas extends JComponent {
     return sb.append("</html>").toString();
   }
 
-  /** The hover: Full (the enlarged pieces and every detail), Summary (army, type and strength) or None (core HoverLevel,
-   *  v0.139.0); an objective's hex gives its own short hover while HOVER_OBJECTIVES is on, whatever the pieces' level. */
+  /** The hover, by Unit details (core UnitDetails, v0.208.0; Mark, 31 Dec 2026, "Build as shown"): With Shift key, the
+   *  small label (army, type and strength) at rest and the full card (enlarged pieces, every detail) while Shift is held;
+   *  On hover, the full card at once; Off, none. The full card for a unit sits beside its hex and its neighbours. An
+   *  objective's hex gives its own short hover while HOVER_OBJECTIVES is on, whatever Unit details says. */
   void showHover() {
     if (hover == null || g() == null || !isShowing()) return;
     Game gm = g();
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
-    ccue.ui.HoverLevel lv = ViewOptions.hoverLevel();
+    ccue.ui.HoverLevel lv = !ccue.ui.UnitDetails.any() ? ccue.ui.HoverLevel.NONE : ccue.ui.UnitDetails.full() ? ccue.ui.HoverLevel.FULL : ccue.ui.HoverLevel.SUMMARY;
     String html;
     if (lv == ccue.ui.HoverLevel.FULL) { html = hoverHtml(hover); if (html == null) return; }
     else {
@@ -2390,7 +2396,15 @@ public final class BoardCanvas extends JComponent {
       u = null; l = null;   // the summary and the objective's hover are words only
     }
     Point sp = new Point(lastMouse); SwingUtilities.convertPointToScreen(sp, this);
-    Magnifier.show(this, hover, Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html), new Point(sp.x + 22, sp.y + 22), buttonsLeft());
+    JComponent card = Magnifier.piece(u == null ? null : art(u), l == null ? null : art(l), html);
+    Window w = SwingUtilities.getWindowAncestor(this);
+    if ((u != null || l != null) && w != null && w.isShowing()) {   // a unit's full details: beside its hex and its neighbours (core UnitDetails.place)
+      Point2D cc = centre(hover), ts = toScreen(cc.getX(), cc.getY());
+      Point us = new Point((int) Math.round(ts.getX()), (int) Math.round(ts.getY())); SwingUtilities.convertPointToScreen(us, this);
+      Magnifier.show(this, "full" + hover, card, ccue.ui.UnitDetails.place(card.getPreferredSize(), us, R * scaleAt(cc), new Rectangle(w.getLocationOnScreen(), w.getSize())));
+      return;
+    }
+    Magnifier.show(this, hover, card, new Point(sp.x + 22, sp.y + 22), buttonsLeft());
   }
   /** A hold objective's place, banners and holder, or "". */
   String objectiveHover(Game gm, Hex at) {

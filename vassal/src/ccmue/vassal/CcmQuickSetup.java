@@ -29,7 +29,7 @@ final class CcmQuickSetup implements QuickSetupGame {
     p.automation = "NONE".equals(dc) ? Profile.Automation.HANDS_ON
         : "ALWAYS".equals(dc) ? Profile.Automation.FULL   // core v0.101.0: Assisted is gone, double-click always reads as Full auto
         : Profile.Automation.STANDARD;
-    p.help = !on(Opt.ORDER_HINTS) && !on(Opt.TOOLTIPS) ? Profile.BoardHelp.CLEAN : !on(Opt.ARROWS) ? Profile.BoardHelp.LIGHT : Profile.BoardHelp.FULL;
+    p.help = !on(Opt.ORDER_HINTS) && !ccue.ui.UnitDetails.any() ? Profile.BoardHelp.CLEAN : !on(Opt.ARROWS) ? Profile.BoardHelp.LIGHT : Profile.BoardHelp.FULL;
     p.show = on(Opt.DICE_ON_BOARD) && on(Opt.MOVE_ANIM) ? (p.show == Profile.Show.CINEMATIC ? Profile.Show.CINEMATIC : Profile.Show.STANDARD)
         : Profile.Show.BRISK;   // core v0.101.0: None is gone, Brisk is the light one
     p.sound = on(Opt.SOUND) ? Profile.Sound.ON : Profile.Sound.OFF;
@@ -51,7 +51,8 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.DICE_PREVIEW, !clean && !table);
     set(Opt.CLICK_TO_ROLL, hands && !table);   // Click to Roll at Hands on (core v0.82.0); at the board game's pace the player does the sums
     set(Opt.ARROWS, full);
-    set(Opt.TOOLTIPS, !clean);
+    if (clean) ViewOptions.setUnitDetails(ccue.ui.UnitDetails.Mode.OFF);   // Unit details (core v0.208.0) in place of the hover tick
+    else if (!ccue.ui.UnitDetails.any()) ViewOptions.setUnitDetails(ccue.ui.UnitDetails.Mode.SHIFT);
     Profile.Show s = p.show;
     // core v0.101.0: Brisk is light on any computer: dice in the tray, no combat animation, each unit placed straight on
     // its new hex; the results window stays

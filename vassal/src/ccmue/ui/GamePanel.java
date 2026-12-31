@@ -1129,13 +1129,18 @@ public final class GamePanel extends JPanel {
           button(I18n.t("ui.panel.takeHit"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
           break;
         }
-        if (d.options.size() == 1 && d.options.contains("BATTLE_BONUS") && d.msg != null && "prompt.bonusBack".equals(d.msg.key)) {
-          // Battle Back: [token "Battle Back (+1 die)"] [Battle Back] (Mark, 31 Dec 2026: "offer buttons in the form [Icon:
-          // Battle Back (+1 die)] [Battle Back]"); the game asks only while a token can be spent
+        if (d.msg != null && "prompt.bonusBack".equals(d.msg.key)) {
+          // Battle Back: [token "Battle Back (+1 die)"] [Battle Back] [Decline] (Mark, 31 Dec 2026: "offer buttons in the form
+          // [Icon: Battle Back (+1 die)] [Battle Back]"; "Ability to decline battle back is an important tactical decision").
+          // The +1 die button greyed, still readable, when this turn's token is spent; Decline in games from 0.0.155 (BB_ASK)
           int k = g.sheet(d.side).battleBonus;
-          button(I18n.t("ui.panel.battleBackBonus", k), () -> act(new Action(Action.Type.SPEND, "BATTLE_BONUS")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1))
-              .setToolTipText(I18n.t("ui.panel.battleBackBonusTip", k));
+          if (d.options.contains("BATTLE_BONUS") || d.spent.contains("BATTLE_BONUS")) {
+            JButton bb = button(I18n.t("ui.panel.battleBackBonus", k), () -> act(new Action(Action.Type.SPEND, "BATTLE_BONUS")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1));
+            bb.setToolTipText(I18n.t("ui.panel.battleBackBonusTip", k));
+            if (!d.options.contains("BATTLE_BONUS")) ccue.ui.FrontDoor.available(bb, false, I18n.t("ui.panel.tokenSpent"));
+          }
           button(I18n.t("ui.panel.battleBack"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.GO);
+          if (d.options.contains("NO_BACK")) button(I18n.t("ui.panel.declineBack"), () -> act(new Action(Action.Type.SPEND, "NO_BACK")), ccue.ui.PromptKit.Role.COSTLY).setToolTipText(I18n.t("ui.panel.declineBackTip"));
           break;
         }
         for (String o : d.options) tile(o, g.sheet(d.side).battleBonus, null).addActionListener(e -> act(new Action(Action.Type.SPEND, o)));

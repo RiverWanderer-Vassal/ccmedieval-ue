@@ -483,9 +483,11 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
       if (near < 2 || g.tokens(d.side) < 2) { reason = "keeps its token"; return new Action(Action.Type.DECLINE); }
       reason = "forms a shield wall"; return new Action(Action.Type.SPEND, "SHIELD_WALL");
     }
+    // Battle Back (games from 0.0.155 also offer NO_BACK): always battles back; a token only with tokens to spare
+    if (!d.options.contains("BATTLE_BONUS") && d.options.contains("NO_BACK")) { reason = "battles back"; return new Action(Action.Type.DECLINE); }
     if (d.options.isEmpty() || g.tokens(d.side) < 2) { reason = "keeps its token"; return new Action(Action.Type.DECLINE); }
     reason = "spends a token for an extra die";
-    return new Action(Action.Type.SPEND, d.options.get(0));
+    return new Action(Action.Type.SPEND, d.options.contains("BATTLE_BONUS") ? "BATTLE_BONUS" : d.options.get(0));
   }
 
   Action retreat(Game g, Decision d) {
