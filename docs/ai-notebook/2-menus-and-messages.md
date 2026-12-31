@@ -2895,6 +2895,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Open which game? [ui.server.pick]
 - Playing back {0} moves made since you last had this game. [ui.server.playBack]
 - Playing back 1 move made since you last had this game. [ui.server.playBack1]
+- One moment: the moves made since you last had this game are still being shown. [ui.server.playBackWait]
 - A move was not accepted ({0}). This game is brought back in line with the game kept online. [ui.server.refused]
 - This game was removed after a long time with no move, so it has left your list. [ui.server.removed]
 - Removed after a long time with no move, and from your list: {0}. [ui.server.removedChat]
