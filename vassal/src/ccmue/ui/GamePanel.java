@@ -1129,6 +1129,15 @@ public final class GamePanel extends JPanel {
           button(I18n.t("ui.panel.takeHit"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
           break;
         }
+        if (d.options.size() == 1 && d.options.contains("BATTLE_BONUS") && d.msg != null && "prompt.bonusBack".equals(d.msg.key)) {
+          // Battle Back: [token "Battle Back (+1 die)"] [Battle Back] (Mark, 31 Dec 2026: "offer buttons in the form [Icon:
+          // Battle Back (+1 die)] [Battle Back]"); the game asks only while a token can be spent
+          int k = g.sheet(d.side).battleBonus;
+          button(I18n.t("ui.panel.battleBackBonus", k), () -> act(new Action(Action.Type.SPEND, "BATTLE_BONUS")), ccue.ui.PromptKit.Role.OPTIONAL, tokenIcon(1))
+              .setToolTipText(I18n.t("ui.panel.battleBackBonusTip", k));
+          button(I18n.t("ui.panel.battleBack"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.GO);
+          break;
+        }
         for (String o : d.options) tile(o, g.sheet(d.side).battleBonus, null).addActionListener(e -> act(new Action(Action.Type.SPEND, o)));
         button(I18n.t("ui.panel.noToken"), () -> act(new Action(Action.Type.DECLINE)), ccue.ui.PromptKit.Role.DECLINE);
         break;

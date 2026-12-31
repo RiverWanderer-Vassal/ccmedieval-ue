@@ -375,6 +375,7 @@ public final class BoardCanvas extends JComponent {
     });
     MouseAdapter m = new MouseAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
+        cards.pointer(e.getPoint());   // the played card's put-away hint and its enlargement follow the pointer (core v0.207.0)
         lastMouse = e.getPoint();
         if (onRulesStrip(e.getPoint())) {   // the Rules OFF strip: a hand, and its hover
           setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); setToolTipText(I18n.t("ui.rulesOff.stripTip"));
@@ -389,7 +390,7 @@ public final class BoardCanvas extends JComponent {
         Hex h = hexAt(e.getPoint());
         if (!Objects.equals(h, hover)) { hover = h; Magnifier.hide(); hoverTimer.setInitialDelay(ViewOptions.hoverDelay()); hoverTimer.restart(); repaint(); }
       }
-      @Override public void mouseExited(MouseEvent e) { if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
+      @Override public void mouseExited(MouseEvent e) { cards.pointer(null); if (Magnifier.dodge()) return; hover = null; hoverTimer.stop(); Magnifier.hide(); repaint(); }
       @Override public void mousePressed(MouseEvent e) {
         hoverTimer.stop(); Magnifier.hide();
         cwPress = null;
