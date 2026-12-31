@@ -626,8 +626,15 @@ final class Combat {
 
     /** Before the Battle Back roll the defender may spend a token for Battle Bonus. */
     private Decision backBonus(Game g, Piece d, Piece a) {
+      if (g.options.contains("BB_ASK") && !g.steering) {   // games from 0.0.155: always asked; DECLINE battles back without a token, NO_BACK does not battle back
+        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.kind.name()), Msg.k("kind." + a.kind.name()));
+        if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) dd.options.add("BATTLE_BONUS");
+        else if (g.waived(d.side, () -> g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS))) dd.spent.add("BATTLE_BONUS");
+        dd.options.add("NO_BACK"); dd.canDecline = true; dd.subject = d.id;
+        return dd;
+      }
       if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) {
-        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.p(d), g.sheet(d.side).battleBonus);
+        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.kind.name()), Msg.k("kind." + a.kind.name()));   // "Heavy Infantry against Medium Cavalry" (Mark, 31 Dec 2026: the buttons say the rest)
         dd.options.add("BATTLE_BONUS"); dd.canDecline = true; dd.subject = d.id;
         return dd;
       }
@@ -692,6 +699,7 @@ final class Combat {
         }
         case 11: {
           if (a.type == Action.Type.DECLINE) { stage = 12; return true; }
+          if (a.type == Action.Type.SPEND && "NO_BACK".equals(a.arg(0)) && g.options.contains("BB_ASK")) { g.log("log.noBattleBack", Msg.p(g.piece(defId))); stage = 8; return true; }
           if (a.type != Action.Type.SPEND || !"BATTLE_BONUS".equals(a.arg(0))) return false;
           Piece d = g.piece(defId);
           if (!g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) return false;

@@ -250,6 +250,7 @@ public final class Game {
     o.add(Combat.FEWEST_IGNORE);   // games from 0.0.98: the fewest free flags that save blocks (Mark's ruling; was AUTO_IGNORE from 0.0.69)
     o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
     o.add("FS_SEEN");
+    o.add("BB_ASK");     // games from 0.0.155: every Battle Back is asked, with a Decline (Mark, 31 Dec 2026; rule book "may Battle Back")
     o.add("AMB_PAUSE");  // games from 0.0.150: the Ambush pause whenever an Ambush could be held, not only when it is (core standards, v0.203.0)    // games from 0.0.149: the First Strike pause counts only the copies the defender can see (core standards, v0.202.3)
     o.add(CARD_OR);      // games from 0.0.140: a card's printed "Or order one unit of your choice" may be taken at any time (Mark, 30 Dec 2026)
     o.add(ROYAL_ALONE);  // games from 0.0.119: no other leader in King Henry VI's hex (Mark, 30 Dec 2026)
