@@ -1,5 +1,9 @@
 # CCM UE glossary: one word per game term
 
+**One voice, one word** (core standard, 31 Dec 2026): this table is the overview. Each language's full list, with the
+shared terms, the address form and the words never to use, is `glossary_<lang>.md` beside it; `TRANSLATOR_BRIEF.md` says
+how to translate new texts. English is definitive.
+
 Terms shared with Commands & Colors: Napoleonics follow CCN's glossaries (ccnapoleonics-ue `tools/i18n/glossary_<lang>.md`,
 settled in the December 2026 review). Medieval's own terms are below. Card names are as printed on GMT's cards in each
 language where one exists; otherwise the term here.
