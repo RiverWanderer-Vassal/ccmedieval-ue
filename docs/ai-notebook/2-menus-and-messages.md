@@ -1351,6 +1351,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} (alone) [ui.board.hover.leaderAlone]
 - — ordered [ui.board.hover.leaderOrdered]
 - Ordered [ui.board.hover.ordered]
+- {0} (Royalty marker) [ui.board.hover.royal]
+- Never ordered, attacked or removed. He does not allow hits on leader symbols; otherwise he counts as a normal Leader, so no other Leader of either side may enter his hex. [ui.board.hover.royalRule]
 - No dice to roll [ui.board.noDice]
 - {0} would roll no battle dice at any target it can reach: an attack rolls nothing. Click a target to attack anyway, or click the unit again to put it down. [ui.board.noDiceAll]
 - None of your ordered units can battle {0}. [ui.board.noneCanBattle]
@@ -2171,6 +2173,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Held by {0} from the set-up: counted on the banner bar before the battle begins [ui.hold.heldFromSetUp]
 - Not held [ui.hold.notHeld]
 - Objective: hold the group ({0|one:# Victory Banner|other:# Victory Banners}) at the start of a turn [ui.hold.objective]
+- {0} gains this banner while one of its units is in {1}'s hex. [ui.hold.royal]
 
 ## ui.hover
 

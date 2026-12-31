@@ -1,13 +1,13 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.156: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.157: module description and reuse guide
 
 Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.211.2 (c504f0c)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.156; **library description:** Taking Medieval fun to another level!
+- **Version:** 0.0.157; **library description:** Taking Medieval fun to another level!
 - **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.211.2 (c504f0c))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
@@ -18,17 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.156
+### What is new in 0.0.157
 
 ```
-0.0.156 (31 Dec 2026) - Combat ends by itself; greyed buttons; Pieces choices (core v0.211.2)
-- New games: when no ordered unit can battle and nothing else is left in a combat step, the game moves on without a Finish combat press, Fire and Close's opening fire included; the turn still waits for End turn. Back after a move no longer lands on an empty fire step (Mark, 31 Dec 2026).
-- Fixed: ordering could stall when the Leadership leader was still off the battlefield (Pharas at Dara).
-- Greyed buttons are under a 60% grey veil, and still say why when you point at them (Mark, 31 Dec 2026).
-- Settings > Pieces: Blocks / Figures / One block, with a number / One block, with strength icons / Labels, in that order. Labels and One block always show the strength; "Block counts on units" is for Blocks and Figures.
-- Blocks in a strong colour (the red armies) now show a lit top and a shaded side like every other block; before, they looked flat, like labels (Mark, 31 Dec 2026).
-- Wars of the Roses: King Henry VI is shown by the Royalty marker alone, as St Albans and Northampton say, no longer by a Leader block as well (Mark, 31 Dec 2026).
-- Hidden hands (not yet switched on): quick copies with this computer's own view, a card drawn and lost in the same step (Battle of the Chains' fatigue), and the end of a game by email, from Napoleonics' bot test.
+0.0.157 (31 Dec 2026) - King Henry VI: Leader block and Royalty marker
+- Wars of the Roses (St Albans, Northampton): King Henry VI is a Leader block, drawn as every other Leader, with the Royalty marker at the front point of his hex, the size of Napoleonics' square marker (Mark, 31 Dec 2026). His rules are unchanged: no other Leader of either side may enter his hex.
+- His objective icon on the side bar shows the crown, and its hover and his hex's hover give the rule.
 ```
 
 ### Materials in the module
@@ -79,7 +74,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2647, de 2647, en 2618, es 2647, fr 2647, it 2647, ja 2647, ko 2647, nl 2647, pl 2647, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2647
+**Translations (keys per language):** da 2650, de 2650, en 2621, es 2650, fr 2650, it 2650, ja 2650, ko 2650, nl 2650, pl 2650, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2650
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
