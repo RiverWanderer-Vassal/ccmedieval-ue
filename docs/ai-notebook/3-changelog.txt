@@ -2,8 +2,12 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.161 (31 Dec 2026) - Discord sign-in for two-player games; hidden-hands warnings (core v0.212.0)
+- Sign in with Discord to play other people (Mark, 31 Dec 2026: "make it mandatory"): a two-player game starts, and is joined, only by players signed in with Discord. The module offers the sign-in when it is needed. Solo games and games against the computer need none, and games already under way go on as they were. In every language.
+- Hidden hands, warnings (Mark, 31 Dec 2026: "a popup as well as to the log"): both players see a window, and the log a line, when a card was asked for before it was due or the cards are not dealt from this battle's deck; you see one, and the log a line, when the other computer looks at a card of yours that no rule shows, or takes your seat. New card draws are held to a tighter limit.
+
 0.0.160 (31 Dec 2026) - Hidden hands on; Figures show army and troop type
-- Hidden hands are on for new games between two players, live or by email, as in Napoleonics: each player's Command cards are known only to their own computer until the game is over, when both see every card. Untick it in the battle browser for a casual game. Not in games against Varrobot. Tested today with two real copies of the module playing whole games, in one room (with a save and reopen part-way, no card of the other side found anywhere on either computer) and by email.
+- Hidden hands are on for new games between two players, live or by email, as in Napoleonics: each player's Command cards are known only to their own computer until the game is over, when both see every card. Untick it in the battle browser for a casual game. Not in games against Varrobot. Tested today with two real copies of the module playing whole games, in one room (with a save and reopen part-way, no card of the other side found anywhere on either computer) and by email (60 visits without a fault; that game was not played to its end).
 - Fixed (found by that test): the player who joined a room never saw their own cards.
 - Figures view (Mark, 31 Dec 2026): each unit carries a pennant in its army's colour with the GMT troop type symbol as printed on its sticker (green circle Light, blue triangle Medium, red square Heavy, crossed swords for Knights; with the white border where the sticker has one: Auxilia, Auxilia Bow, Turcopoles, Warriors, Medium Crossbow, Super Heavy Cataphracts and Knights), so armies with the same figures, as in the Wars of the Roses, stay apart. The pennant always shows. The strength is the blocks view's large number in a cream circle, under the front figures, inside the hex (Settings › Pieces, "Block counts on units", on by default). The Leader's standard stands at the top of the hex, behind the figures.
 
@@ -403,7 +407,6 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 - Command hesitation: the Turks roll a die each turn; unless it is a sword or helmet, only one unit may start a Close
   Combat. No feigned retreat or Light Cavalry Swarm for the Turks; Crusader crossbows reach 3 hexes; no Crusader Close
   Combat in their first turn.
-
 
 0.0.99 (29 Dec 2026) - Retreat flags: the fewest that save blocks; quicker first start
 - Mark's rule for flags a unit may ignore for free (support, a leader, the unit itself, terrain): where retreating in

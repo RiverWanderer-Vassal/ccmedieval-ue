@@ -54,6 +54,13 @@ public final class HiddenOnlineCheck {
 
   static ChatServerConnection server() { return OnlineOffer.server(); }
 
+  /** Signed in with Discord, the service's stand-in for it (-Ddiscord=its code), as if in the browser (as Samurai Battles). */
+  static void signIn() throws Exception {
+    String url = ccue.vassal.DiceService.url, state = ccue.vassal.RoomLink.Notes.linkUrl(url, ServerPlay.playerSecret()).replaceAll(".*[?&]state=([0-9a-f]+).*", "$1");
+    int sc = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "/discord/callback?code=" + System.getProperty("discord") + "&state=" + state)).build(), java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode();
+    ccue.vassal.AccountIdentity.get().refresh(url);
+    check(sc == 200 && ccue.vassal.AccountIdentity.get().signedIn(), "signed in with Discord");
+  }
   static void run(String vmod, int port, String code, int stop, boolean resume, boolean host, boolean mail) throws Exception {
     dialogs();
     new Thread(() -> { try { VASSAL.launch.Player.main(new String[] { "--load", vmod }); } catch (Throwable t) { t.printStackTrace(log); } }).start();
@@ -67,6 +74,7 @@ public final class HiddenOnlineCheck {
       VASSAL.chat.ServerAddressBook.getInstance().setCurrentServer(p); });
     idle();
     File save = new File(out, role + ".vsav");
+    if (System.getProperty("discord") != null && !ccue.vassal.AccountIdentity.get().signedIn()) signIn();   // two-player games need Discord (0.0.161)
     if (mail) { mail(gm, m, code, host); return; }
     if (host) {
       if (resume) { SwingUtilities.invokeAndWait(() -> gm.getGameState().loadGameInBackground(save)); for (int i = 0; i < 240 && (m.game == null || m.game.historySize() == 0); i++) Thread.sleep(250); }
