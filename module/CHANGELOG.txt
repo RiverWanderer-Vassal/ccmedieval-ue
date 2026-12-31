@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.164 (31 Dec 2026) - Labels view: bigger labels, the unit code like the strength number
+- Labels view (Mark, 31 Dec 2026: "fix that label formatting approach"): foot labels are 24 mm and mounted 29.3 mm against the 54 mm hex, a Leader in proportion and tucked in behind his unit, everything inside the hex. The unit's code (LI, HC...) is written like the strength number, the same size on every label, in place of the small boxed code. One block and Blocks are unchanged; the tilted view is offered with Blocks and Figures only.
+- "How do you want to play?" tiles grow to fit their words.
+
 0.0.163 (31 Dec 2026) - Card manifest button and window as in every game; CDG solo display fix
 - Card manifest: a small list button beside the discards opens it, the same button as in the other C&C games. Its window can be minimised like the chat and keeps its size and place. It changes at once when the player looking changes (pass and play's hand-over, Choose side), still showing only what that player can see.
 - Fixed (CDG Solo System): a slot that got its second card back after losing it could end up with three cards.
