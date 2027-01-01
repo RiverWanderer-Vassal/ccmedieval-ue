@@ -56,7 +56,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCMUEI\t";
-  public static final String VERSION = "0.0.170";
+  public static final String VERSION = "0.0.171";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval - Ultimate Edition for Vassal";
   /** Names the module had before (Vassal keeps each module's preferences in a file named after it), newest first. */
