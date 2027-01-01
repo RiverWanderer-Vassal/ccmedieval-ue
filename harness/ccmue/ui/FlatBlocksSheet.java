@@ -14,7 +14,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Medieval's hex mixes in the flat Blocks view, laid out by core FlatBlocks (v0.241.0), one hex each on a sheet for Mark:
- * foot and mounted units of 1 to 4 blocks alone and with a Leader, and with a banner marker. Checks every block, Leader
+ * foot and mounted units of 1 to 4 blocks alone and with a Leader, and with a Viking marker. Checks every block, Leader
  * and marker stands inside its hex (1 mm margin for blocks).
  *   FlatBlocksSheet <out.png> [scenario, default 001]     (xvfb; art in ./art or -Dccmue.art)
  */
@@ -47,7 +47,7 @@ public final class FlatBlocksSheet {
       Graphics2D gr = im.createGraphics(); bc.paintComponent(gr); gr.dispose();
       Point2D c = bc.centre(H), q0 = bc.toScreen(c.getX() - BoardCanvas.R * 1.02, c.getY() - BoardCanvas.R * 1.05), q1 = bc.toScreen(c.getX() + BoardCanvas.R * 1.02, c.getY() + BoardCanvas.R * 1.05);
       shots.add(im.getSubimage((int) q0.getX(), (int) q0.getY(), (int) (q1.getX() - q0.getX()), (int) (q1.getY() - q0.getY())));
-      caps.add((mnt ? "Mounted " : "Foot ") + n + (mode == 0 ? "" : mode == 1 ? " + Leader" : " + Leader + banner marker"));
+      caps.add((mnt ? "Mounted " : "Foot ") + n + (mode == 0 ? "" : mode == 1 ? " + Leader" : " + Leader + Viking marker"));
       ccue.ui.FlatBlocks.Layout lay = bc.flatLayout(u);
       double R = BoardCanvas.R, upm = BoardCanvas.UPM;
       BufferedImage art = BoardCanvas.relabelled(bc.art(u), BoardCanvas.sizeKind(u)); double sc0 = BoardCanvas.blockScale(u, art), bw = art.getWidth() * sc0 / upm, bh = art.getHeight() * sc0 / upm;

@@ -14,7 +14,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Medieval's hex mixes in the One block view, placed by core OneBlockLayout (v0.243.0), one hex each on a sheet for Mark:
- * foot and mounted units alone, with a Leader, with a banner marker and with both, on the flat and the tilted board.
+ * foot and mounted units alone, with a Leader, with a Viking marker and with both, on the flat and the tilted board.
  * Checks each piece takes core's place for its mix.
  *   OneBlockSheet <out.png> [scenario, default 001]     (xvfb; art in ./art or -Dccmue.art)
  */
@@ -35,7 +35,7 @@ public final class OneBlockSheet {
     hs.sort(Comparator.comparingDouble(h -> bc0.centre(h).distance(mx, my)));
     Hex H = hs.get(0);
     Map<Hex, Side> markers = sc.bannerMarkers;
-    String[] modes = { "alone", "+ Leader", "+ banner marker", "+ Leader + banner marker" };
+    String[] modes = { "alone", "+ Leader", "+ Viking marker", "+ Leader + Viking marker" };
     List<String> caps = new ArrayList<>(); List<BufferedImage> shots = new ArrayList<>();
     for (boolean tilt : new boolean[] { false, true }) for (boolean mnt : new boolean[] { false, true }) for (int mode = 0; mode < 4; mode++) {
       Piece u = mnt ? mounted : foot;
@@ -57,6 +57,19 @@ public final class OneBlockSheet {
       Point2D pu = bc.places(u).unit; double foot0 = tilt ? uk.oneH() / 2 : 0;
       check(op != null && Math.abs(pu.getX() - op.unit[0]) < 1e-9 && Math.abs(pu.getY() + foot0 - op.unit[1]) < 1e-9, caps.get(caps.size() - 1) + ": the unit at core's place");
       if (op != null && op.marker != null) { Point2D pm = bc.places(u).marker; check(Math.abs(pm.getX() - op.marker[0]) < 1e-9 && Math.abs(pm.getY() - op.marker[1]) < 1e-9, caps.get(caps.size() - 1) + ": the marker at core's place"); }
+    }
+    for (boolean tilt : new boolean[] { false, true }) {   // a Leader alone (core v0.243.4: tilted, no further forward than a mounted block)
+      for (Piece p : g.pieces()) p.hex = null;
+      leader.hex = H; markers.clear();
+      BoardCanvas bc = BoardCanvas.previewCanvas(g, false, tilt);
+      int w = 4000, h = (int) Math.round(w * bc.viewH() / bc.viewW()); bc.setSize(w, h);
+      BufferedImage im = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+      Graphics2D gr = im.createGraphics(); bc.paintComponent(gr); gr.dispose();
+      double R = BoardCanvas.R; Point2D c = bc.centre(H);
+      Point2D q0 = bc.toScreen(c.getX() - R * 1.05, c.getY() - R * 1.05), q1 = bc.toScreen(c.getX() + R * 1.05, c.getY() + R * 1.05);
+      double top = q0.getY() - (q1.getY() - q0.getY()) * (tilt ? 0.55 : 0.0);
+      int cx = (int) Math.max(0, q0.getX()), cy = (int) Math.max(0, top), cw0 = (int) Math.min(w - cx, q1.getX() - q0.getX()), ch0 = (int) Math.min(h - cy, q1.getY() - top);
+      shots.add(im.getSubimage(cx, cy, cw0, ch0)); caps.add("Leader alone" + (tilt ? ", tilted" : ", flat"));
     }
     int cols = 4, cw = 0, ch = 0; for (BufferedImage b : shots) { cw = Math.max(cw, b.getWidth()); ch = Math.max(ch, b.getHeight()); }
     double k = Math.min(1, 300.0 / cw); int pw = (int) (cw * k), ph = (int) (ch * k), cap = 26, rows = (shots.size() + cols - 1) / cols;

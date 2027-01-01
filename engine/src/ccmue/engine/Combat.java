@@ -593,9 +593,9 @@ final class Combat {
           stage = 6; return run(g);
         }
         case 15: {  // after the Ambush: the ambushed unit may still bonus combat, against the ambusher only
-          if (a.gone || !a.hex.equals(lastHex)) return null;   // eliminated or retreated by the Ambush
+          if (a.gone || a.hex == null || !a.hex.equals(lastHex)) return null;   // eliminated, off the board or retreated by the Ambush
           Piece amb = g.piece(ambusherId);
-          if (amb.gone || !g.board.adjacent(a.hex, amb.hex)) return null;
+          if (amb.gone || amb.hex == null || !g.board.adjacent(a.hex, amb.hex)) return null;
           onlyTarget = amb.id;
           stage = 6; return run(g);
         }
@@ -629,14 +629,14 @@ final class Combat {
     /** Before the Battle Back roll the defender may spend a token for Battle Bonus. */
     private Decision backBonus(Game g, Piece d, Piece a) {
       if (g.options.contains("BB_ASK") && !g.steering) {   // games from 0.0.155: always asked; DECLINE battles back without a token, NO_BACK does not battle back
-        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.kind.name()), Msg.k("kind." + a.kind.name()));
+        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.typeCode()), Msg.k("kind." + a.typeCode()));
         if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) dd.options.add("BATTLE_BONUS");
         else if (g.waived(d.side, () -> g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS))) dd.spent.add("BATTLE_BONUS");
         dd.options.add("NO_BACK"); dd.canDecline = true; dd.subject = d.id;
         return dd;
       }
       if (g.canBattlefield(d.side, Inspired.Battlefield.BATTLE_BONUS)) {
-        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.kind.name()), Msg.k("kind." + a.kind.name()));   // "Heavy Infantry against Medium Cavalry" (Mark, 31 Dec 2026: the buttons say the rest)
+        Decision dd = g.dec(Decision.Kind.BONUS_DIE, d.side, "prompt.bonusBack", Msg.k("kind." + d.typeCode()), Msg.k("kind." + a.typeCode()));   // "Heavy Infantry against Medium Cavalry" (Mark, 31 Dec 2026: the buttons say the rest)
         dd.options.add("BATTLE_BONUS"); dd.canDecline = true; dd.subject = d.id;
         return dd;
       }
