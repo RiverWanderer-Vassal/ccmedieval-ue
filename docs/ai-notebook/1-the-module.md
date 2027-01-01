@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.168: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.169: module description and reuse guide
 
-Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.243.1 (ad8672a)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.243.4 (084b342)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.168; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.243.1 (ad8672a))
+- **Version:** 0.0.169; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.243.4 (084b342))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,24 +18,16 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.168
+### What is new in 0.0.169
 
 ```
-0.0.168 (1 Jan 2027) - One block as approved, Blocks view marker fix, Catch-up, hand window, taking back a card play (core v0.243.1)
-(0.0.167 was never released: its changes are listed here too.)
-- One block: each unit, its Leader and a banner marker stand where the shared C&C layout puts them for that hex, on the flat board and on the tilted board, the same in every C&C game. Markers there have the same bevelled edge as on the flat board.
-- Blocks view: the blocks of a unit and its Leader are placed as in the other C&C games. When a banner marker shares the hex, the unit and its Leader move aside so that most of the marker shows; with a mounted unit of 3 or 4 blocks and a Leader, the marker goes below and to the right. Everything stays inside the hex.
-- Markers on the flat board have a bevelled edge in place of a shadow.
-- Fixed: in the Blocks view a Leader's block was drawn at the One block size.
-- Games by email: they now use the same shared code as the other C&C games. Nothing changes in how you play them, and armies keep the names the scenario gives them.
-- One block: every unit and Leader is bigger, at the same sizes as Napoleonics (85% of the Labels sizes), with its block thickness in proportion, so the pieces make fuller use of the hex. Each block's bottom edge sits on the board and there are no shadows.
-- The tilted board can now be used with One block (both kinds). Labels always stay on the flat board: the tilt choice is greyed there, and says why.
-- Labels: the Leader's label no longer has a shadow (no shadows on the flat board).
-- The hand window: closing it only closes it; the hand no longer docks back into the battlefield. Click the card count on your army's bar to open it again, or press Escape, which opens and closes it. It also opens again by itself when a prompt needs a card from your hand. Escape no longer opens the Player Aids.
-- Back right after playing a Command card puts the card back in your hand (Touch move off), also with hidden hands: the card goes back and is hidden again. A play that rolled dice or drew a card stays.
-- Hidden hands: Back can no longer take back a step that dealt you cards (such as a Scout's draw).
-- Catch-up (new games only): if a player forgot something on their last turn, More… › "Catch-up: <army> completes its last turn" lets them order, move and battle with what their last card still allowed, until the other side plays its Command card. No unit is ordered, moves or battles twice, nothing is drawn again and no token is gained again. Cards whose orders come from dice, are automatic or go with a Leader (Cry Havoc, Rally, Clash of Shields, Leaders, the Leadership cards), and a turn that took an Inspired Leadership Action, give no further orders: only units already ordered may still act. Online the other player agrees first, as with any override. Not in solo play.
-- Fixed (Beamfloet): Hastein's family is captured when a unit moves in with a Leader attached (it was left in the hex with the Leader).
+0.0.169 (1 Jan 2027) - Bow Cavalry named as in the rule book, Viking markers standing, the approved One block layout (core v0.243.4)
+(0.0.167 and 0.0.168 were never installed: their changes are listed below too.)
+- Unit names: Medium and Heavy Cavalry armed with bows are called Medium Bow Cavalry and Heavy Bow Cavalry, as in the rule book, in the unit details, the battle log and the prompts, in every language.
+- Tempsford (Community): a Viking marker standing in front of a unit's blocks is now drawn in front of them, whole.
+- Tempsford (Community): on the tilted board a Viking marker stands upright on its pole, as the blocks do, in place of lying flat.
+- One block: a Leader alone in his hex stands where the shared layout puts him; on the tilted board a little further back than before.
+- Ambush: the game no longer stops when the ambushed unit has already left the board before its bonus combat (found by the automatic tests).
 ```
 
 ### Materials in the module
@@ -87,7 +79,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2742, de 2742, en 2713, es 2742, fr 2742, it 2742, ja 2742, ko 2742, nl 2742, pl 2742, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2742
+**Translations (keys per language):** da 2744, de 2744, en 2715, es 2744, fr 2744, it 2744, ja 2744, ko 2744, nl 2744, pl 2744, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2744
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 
