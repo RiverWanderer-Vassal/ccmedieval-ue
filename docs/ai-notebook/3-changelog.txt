@@ -2,6 +2,14 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.169 (1 Jan 2027) - Bow Cavalry named as in the rule book, Viking markers standing, the approved One block layout (core v0.243.4)
+(0.0.167 and 0.0.168 were never installed: their changes are listed below too.)
+- Unit names: Medium and Heavy Cavalry armed with bows are called Medium Bow Cavalry and Heavy Bow Cavalry, as in the rule book, in the unit details, the battle log and the prompts, in every language.
+- Tempsford (Community): a Viking marker standing in front of a unit's blocks is now drawn in front of them, whole.
+- Tempsford (Community): on the tilted board a Viking marker stands upright on its pole, as the blocks do, in place of lying flat.
+- One block: a Leader alone in his hex stands where the shared layout puts him; on the tilted board a little further back than before.
+- Ambush: the game no longer stops when the ambushed unit has already left the board before its bonus combat (found by the automatic tests).
+
 0.0.168 (1 Jan 2027) - One block as approved, Blocks view marker fix, Catch-up, hand window, taking back a card play (core v0.243.1)
 (0.0.167 was never released: its changes are listed here too.)
 - One block: each unit, its Leader and a banner marker stand where the shared C&C layout puts them for that hex, on the flat board and on the tilted board, the same in every C&C game. Markers there have the same bevelled edge as on the flat board.
