@@ -248,7 +248,7 @@ public final class BoardCanvas extends JComponent {
   public boolean cardShowing(Side s) { return cards.showing(x -> x == s); }
   public boolean busy() { return !film && stepsWaiting.getAsBoolean() || animating(); }
   /** What is still being animated (moves, combat volleys, lost blocks), received steps waiting aside. */
-  public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving && ccue.show.Clock.now() < diceUntil; }
+  public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceFlight.inAir(); }
   /** What is being shown now, for the harness: anims, moving, losses, pending combat animations, dice. */
   public String showingWhy() { return "anims=" + anims.size() + " moving=" + moving.size() + " losses=" + losses.size() + " pending=" + pendingAnims + " dice=" + diceMoving + " sound=" + Sounds.pending(); }
   /** Received steps are waiting their turn (CCMUEModule.showQueue): the board counts as busy meanwhile. */
@@ -257,9 +257,10 @@ public final class BoardCanvas extends JComponent {
   public boolean caughtUp() { Game gm = g(); return gm == null || lastPosHistory == gm.historySize(); }
   /** Dice still flying or tumbling on the battlefield (as last drawn). */
   boolean diceMoving;
-  /** When the dice last drawn in flight will have landed (ms, core Clock): past it they never count as moving, even
-   *  if the board was not drawn again (hidden or minimised), as Napoleonics' diceUntil. */
-  long diceUntil;
+  /** Dice in the air from the throw's own times (core DiceFlight, v0.245.0), never from the dice being painted: light
+   *  graphics coming on mid-throw, the dice clicked away or a hidden board cannot leave them "in the air" (Ancients,
+   *  1 Jan 2027: every choice after dice waited its full hold). */
+  final ccue.ui.DiceFlight diceFlight = new ccue.ui.DiceFlight();
   /** A film's frame (core FilmRun.Host.tick): the animations moved on to the film clock's now, what has ended let go, as
    *  the table's timers do; true while anything still moves (dice included). */
   public boolean filmTick() {
@@ -431,7 +432,7 @@ public final class BoardCanvas extends JComponent {
           else { Hex h = hexAt(e.getPoint()); if (h != null && !moved) click(h, e); else repaint(); }
           return;
         }
-        if (cwPress != null) { if (!cwMoved) cwClosedAt = rollsKey(); cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
+        if (cwPress != null) { if (!cwMoved) { cwClosedAt = rollsKey(); diceFlight.landed(); } cwPress = null; setCursor(Cursor.getDefaultCursor()); repaint(); return; }
         if (losDragging) { losDragging = false; losReleased(e); return; }
         if (pressAt == null || !SwingUtilities.isLeftMouseButton(e) || e.isAltDown()) { pressAt = null; return; }
         boolean was = dragged; pressAt = null; dragged = false;
@@ -797,10 +798,9 @@ public final class BoardCanvas extends JComponent {
     // as Napoleonics and Ancients from 18 Dec 2026 (Mark: his 8-core iMac had been judged slow)
     boolean timed = !film && panel != null && busy() && !tilting();
     long t0 = timed ? System.nanoTime() : 0;
-    diceMoving = false;   // dice count as in the air only while this paint draws them in flight (paintBoardDice sets it): light
-                          // graphics coming on mid-throw, or the dice clicked away, must not leave every choice waiting (Ancients, 1 Jan 2027)
+    diceMoving = false;   // set by paintBoardDice while this paint draws dice in flight
     try { paintComponent0(g0); } finally {
-      if (!diceMoving) diceTimer.stop();
+      if (!diceMoving && !film) { diceFlight.landed(); diceTimer.stop(); }   // no dice drawn in flight (light graphics, clicked away, cleared): landed
       String vk = scale + "," + ox + "," + oy + "," + getWidth() + "x" + getHeight(); boolean still = vk.equals(timedView); timedView = vk;
       if (timed && still) ccue.ui.GraphicsPower.frame(System.nanoTime() - t0);
     }
@@ -2328,7 +2328,7 @@ public final class BoardCanvas extends JComponent {
   /** When each roll was first shown (roll index -> ms), for the throw; a roll already on show when the game was drawn
    *  (a load, a replay) lies at rest. */
   private final Map<Integer, Long> thrownAt = new HashMap<>(); private Game thrownGame;
-  private final javax.swing.Timer diceTimer = new javax.swing.Timer(33, e -> repaint());
+  private final javax.swing.Timer diceTimer = new javax.swing.Timer(33, e -> { repaint(); diceFlight.stopWhenDown((javax.swing.Timer) e.getSource()); });
   /**
    * The battle's dice thrown onto the battlefield instead of the dice tray (Opt.DICE_ON_BOARD; CCN UE #189, CCA UE,
    * CCSB UE): each roll flies from the unit that rolled it, tumbles and settles beside its target with the rolled faces
@@ -2425,7 +2425,8 @@ public final class BoardCanvas extends JComponent {
     }
     cwParts = parts;   // a press counts only on a roll's dice or its caption (core v0.202.0), never on a unit between them
     cwBounds = all;   // a click clears them (until the next roll), a drag moves them, as the combat window
-    diceMoving = moving; diceUntil = until;
+    diceMoving = moving;
+    if (moving && !film && until > 0) diceFlight.thrown(until - ccue.show.Clock.now());   // lands at the last die's landing time
     if (moving && !film) { if (!diceTimer.isRunning()) diceTimer.start(); } else diceTimer.stop();
   }
   /** The hex of the piece that rolled (the roll's title names it first), or null. */
