@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.167: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.168: module description and reuse guide
 
-Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.238.0 (1dce23e)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.243.1 (ad8672a)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.167; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.238.0 (1dce23e))
+- **Version:** 0.0.168; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.243.1 (ad8672a))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,10 +18,16 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.167
+### What is new in 0.0.168
 
 ```
-0.0.167 (1 Jan 2027) - Catch-up, bigger One block pieces, hand window, taking back a card play (core v0.238.0)
+0.0.168 (1 Jan 2027) - One block as approved, Blocks view marker fix, Catch-up, hand window, taking back a card play (core v0.243.1)
+(0.0.167 was never released: its changes are listed here too.)
+- One block: each unit, its Leader and a banner marker stand where the shared C&C layout puts them for that hex, on the flat board and on the tilted board, the same in every C&C game. Markers there have the same bevelled edge as on the flat board.
+- Blocks view: the blocks of a unit and its Leader are placed as in the other C&C games. When a banner marker shares the hex, the unit and its Leader move aside so that most of the marker shows; with a mounted unit of 3 or 4 blocks and a Leader, the marker goes below and to the right. Everything stays inside the hex.
+- Markers on the flat board have a bevelled edge in place of a shadow.
+- Fixed: in the Blocks view a Leader's block was drawn at the One block size.
+- Games by email: they now use the same shared code as the other C&C games. Nothing changes in how you play them, and armies keep the names the scenario gives them.
 - One block: every unit and Leader is bigger, at the same sizes as Napoleonics (85% of the Labels sizes), with its block thickness in proportion, so the pieces make fuller use of the hex. Each block's bottom edge sits on the board and there are no shadows.
 - The tilted board can now be used with One block (both kinds). Labels always stay on the flat board: the tilt choice is greyed there, and says why.
 - Labels: the Leader's label no longer has a shadow (no shadows on the flat board).
