@@ -674,6 +674,7 @@ public final class ScenarioBrowser extends JPanel {
         if (selected == null) return k == ccue.ui.MapButtons.Kind.WINDOW;
         if (k == ccue.ui.MapButtons.Kind.VIEW) return !listShown() && selected != null;
         if (listShown()) return k != ccue.ui.MapButtons.Kind.TERRAIN_ONLY && k != ccue.ui.MapButtons.Kind.SWAP && k != ccue.ui.MapButtons.Kind.TILT;
+        if (k == ccue.ui.MapButtons.Kind.TILT && !ViewOptions.tiltView()) return false;   // Labels: always flat (core PieceSizes.tiltFor)
         if (sheetShown() && (k == ccue.ui.MapButtons.Kind.SWAP || k == ccue.ui.MapButtons.Kind.TILT || k == ccue.ui.MapButtons.Kind.TERRAIN_ONLY)) return false;   // the sheet stays as printed
         return k != ccue.ui.MapButtons.Kind.SAVE_LIST;
       }

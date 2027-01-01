@@ -526,7 +526,7 @@ public final class BoardCanvas extends JComponent {
   /** The tilted view's camera and board pictures. */
   final ccue.ui.TiltView tilt = new ccue.ui.TiltView();
   /** Drawing tilted now: the option is on, in a game window (never the scenario browser's preview or a film). */
-  boolean tilting() { return g() != null && !film && !shared() && (previewTilt || panel != null && ViewOptions.on(Opt.TILT)); }   // no tilted view in Labels or One block (core v0.215.0)
+  boolean tilting() { return g() != null && !film && ViewOptions.tiltView() && (previewTilt || panel != null && ViewOptions.on(Opt.TILT)); }   // Blocks, Figures and One block; Labels always flat (core PieceSizes.tiltFor, v0.237.0)
   /** A browser preview drawn tilted (the chooser's tilted / flat button), whatever the game's own setting. */
   boolean previewTilt;
   void tiltSetup() { tilt.setup(boardW(), boardH(), R * 1.3, R); }
@@ -1336,9 +1336,10 @@ public final class BoardCanvas extends JComponent {
   boolean leaderShows(Piece u, Point2D hex, Point2D b) {
     ccue.ui.PieceSizes.Kind lk = ccue.ui.PieceSizes.Kind.LEADER, uk = sizeKind(u);
     Point2D lc = leaderSpot(hex, u), uc = sharedUnitAt(u, hex);
-    double lw = wMm(lk) * UPM / 2, lh = hMm(lk) * UPM / 2, uw = wMm(uk) * UPM / 2;
+    double lw = wMm(lk) * UPM / 2, lh = hMm(lk) * UPM / 2, uw = wMm(uk) * UPM / 2, uh = hMm(uk) * UPM / 2;
+    if (!labels()) { lc = oneGround(lc, lh * 2, hex); uc = oneGround(uc, uh * 2, hex); }   // as drawn (tilted: standing on the ground)
     boolean onL = Math.abs(b.getX() - lc.getX()) <= lw && Math.abs(b.getY() - lc.getY()) <= lh;
-    boolean onU = Math.abs(b.getX() - uc.getX()) <= uw && Math.abs(b.getY() - uc.getY()) <= uw;
+    boolean onU = Math.abs(b.getX() - uc.getX()) <= uw && Math.abs(b.getY() - uc.getY()) <= uh;
     return onL && !onU;
   }
   /** The hex of an attached leader whose block is under the point, or null. */
@@ -1349,7 +1350,7 @@ public final class BoardCanvas extends JComponent {
       Point2D c0 = leaderSpot(centre(l.hex), u);
       Point2D b0 = toBoardUpright(pt.x, pt.y, centre(l.hex)); double x = b0.getX(), y = b0.getY();
       BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2;
-      if (shared() && !tilting()) { if (leaderShows(u, centre(l.hex), b0)) return l.hex; continue; }
+      if (shared()) { if (leaderShows(u, centre(l.hex), b0)) return l.hex; continue; }
       if (leaderBlock() && !tilting()) { if (multiLeaderShows(u, centre(l.hex), b0)) return l.hex; continue; }
       if (standard(l, u)) { if (b0.distance(c0) < half * 1.25) return l.hex; continue; }   // figures: the whole standard shows
       if (Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1) return l.hex;   // the leader's visible top only: the rest is the unit
@@ -1364,7 +1365,7 @@ public final class BoardCanvas extends JComponent {
     Point2D c0 = leaderSpot(centre(h), u);
     BufferedImage im = art(l); double half = (im == null ? 57 : im.getWidth()) * leaderScale(im, true) / 2 + 3;
     Point2D b0 = toBoardUpright(e.getX(), e.getY(), centre(h)); double x = b0.getX(), y = b0.getY();
-    if (shared() && !tilting()) return leaderShows(u, centre(h), b0);
+    if (shared()) return leaderShows(u, centre(h), b0);
     if (leaderBlock() && !tilting()) return multiLeaderShows(u, centre(h), b0);
     if (standard(l, u)) return b0.distance(c0) < half * 1.25;   // figures: the whole standard shows
     return Math.abs(x - c0.getX()) < half && y > c0.getY() - half && y < c0.getY() - half * 0.1;
@@ -1411,7 +1412,7 @@ public final class BoardCanvas extends JComponent {
     List<Hex> hexes = new ArrayList<>(gm.board.allHexes());
     hexes.sort(Comparator.comparingDouble(h -> centre(h).getY()));
     boolean tilted = tilting();
-    standingNow = tilted && !labels() && !figures();
+    standingNow = tilted && multi();   // One block on the tilted board keeps its drawn block, its bottom edge on the ground (oneGround)
     Graphics2D g = g0;
     try {
     for (Hex h : hexes) {
@@ -1500,6 +1501,7 @@ public final class BoardCanvas extends JComponent {
     int n = u.blocks;
     if (labels()) { paintLabel(g, u, p, d, im); return; }
     if (ViewOptions.pieces() == ViewOptions.Pieces.FIGURES) { BufferedImage fig = figure(u); if (fig != null) { paintFigures(g, u, p, d, fig); return; } }
+    if (shared()) { paintOneBlock(g, u, sharedUnitAt(u, p), d, im); return; }   // One block (core v0.238.0)
     if (im != null && (multi() || tilting() && uprightAt != null)) im = relabelled(im, sizeKind(u));   // the label fills the face less 1 mm (core v0.198.1)
     if (im != null && tilting() && uprightAt != null) { paintStanding(g, u, p, d, im); return; }
     if (shared()) p = sharedUnitAt(u, p);   // One block: to the right and low beside its Leader (core PieceSizes)
@@ -1719,7 +1721,7 @@ public final class BoardCanvas extends JComponent {
     return sideColor(l.side);
   }
   /** The in-game Leader name plate (core LeaderName, v0.199.0), when Leader names is on (off by default). */
-  void namePlate(Graphics2D g, Piece l, double cx, double pieceTop) { namePlate(g, l, cx, pieceTop, standingNow || l.hex == null ? null : hexPath(centre(l.hex), R)); }
+  void namePlate(Graphics2D g, Piece l, double cx, double pieceTop) { namePlate(g, l, cx, pieceTop, standingNow || tilting() || l.hex == null ? null : hexPath(centre(l.hex), R)); }
   /** Kept inside room, his own hex, so it never reaches another hex's pieces (core v0.199.2; Mark, 30 Dec 2026, 19:56:
    *  "those leader label are too big. they should not impinge on other pieces"). */
   void namePlate(Graphics2D g, Piece l, double cx, double pieceTop, Shape room) {
@@ -1775,12 +1777,52 @@ public final class BoardCanvas extends JComponent {
   /** The places of a unit, its Leader and a marker in the unit's hex (core PieceSizes.places, v0.195.0). */
   ccue.ui.PieceSizes.Places places(Piece u) {
     if (labels()) return ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER);   // Labels: the Labels sizes, the Leader closer in (core v0.215.0)
+    if (shared()) return ccue.ui.PieceSizes.onePlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER);   // One block: 85% of the Labels sizes, thickness counted (core v0.238.0)
     return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, true);
   }
   /** A piece's width and height (mm) in the shared views: Labels at the Labels sizes (core PieceSizes.Kind.labelW,
    *  Mark 31 Dec 2026 22:29: foot 24 mm, mounted 25.5 mm, the rest in proportion), One block at GMT's block sizes. */
-  static double wMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelW() : k.wMm; }
-  static double hMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelH() : k.hMm; }
+  static double wMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelW() : one(k) ? k.oneW() : k.wMm; }
+  static double hMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelH() : one(k) ? k.oneH() : k.hMm; }
+  /** A piece drawn at the One block sizes: every unit and Leader in the One block view (the marker keeps its size). */
+  static boolean one(ccue.ui.PieceSizes.Kind k) { return shared() && !labels() && k != ccue.ui.PieceSizes.Kind.MARKER; }
+  /** The face centre c (h high) of a One block piece as drawn: on the tilted board its bottom edge stands on the ground
+   *  under it, in the upright picture drawn at anchor (core v0.237.0: "keeps its thickness and stands with its bottom
+   *  edge on the board"); flat, c itself. */
+  Point2D oneGround(Point2D c, double h, Point2D anchor) {
+    if (anchor == null || !tilting()) return c;
+    tiltSetup();
+    Point2D ta = tilt.toTilt(anchor.getX(), anchor.getY()), tb = tilt.toTilt(c.getX(), c.getY() + h / 2);
+    double k = tilt.scaleAt(anchor.getX(), anchor.getY());
+    return new Point2D.Double(anchor.getX() + (tb.getX() - ta.getX()) / k, anchor.getY() + (tb.getY() - ta.getY()) / k - h / 2);
+  }
+  /** One block (core v0.238.0; Mark, 1 Jan 2027, 11:09-12:16): the unit's block at 85% of its Labels size, face
+   *  {@code Kind.oneW x oneH}, its top and right side {@code Kind.oneD} deep, the face centred on p, its bottom edge on the
+   *  board (no shadow), the label filling the face less 1 mm; the strength as a number or as icons up the side. */
+  void paintOneBlock(Graphics2D g, Piece u, Point2D p, Decision d, BufferedImage im) {
+    ccue.ui.PieceSizes.Kind k = sizeKind(u);
+    double fw = k.oneW() * UPM, fh = k.oneH() * UPM, dep = k.oneD() * UPM;
+    p = oneGround(p, fh, uprightAt);
+    double fx = p.getX() - fw / 2, fy = p.getY() - fh / 2;
+    base(g, u, new Point2D.Double(p.getX() + dep / 2, fy + fh), fw * 1.6, R * 0.5, d);
+    Composite old = g.getComposite();
+    if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
+    if (im != null && im.getWidth() >= 40) paintBlockFace(g, sideColor(u.side), oneFace(im, k), fx, fy, fw, fh, dep);
+    else paintBlockFace(g, sideColor(u.side), null, fx, fy, fw, fh, dep);
+    g.setComposite(old);
+    double mx = fx + 2, my = fy + 2;   // markers on the face: special unit (gold star), relic, bows, Wars of the Roses
+    if (u.special != null) { star(g, mx + 9, my + 9, 9); mx += 18; }
+    String wm = u.mark == null ? null : u.mark.length() == 1 ? "Treachery" + u.mark + ".png" : u.mark.equals("AMBUSH") ? "Ambush-Morale.png" : u.mark.equals("PRINCE") ? "King.png" : null;
+    for (String mk : new String[] { u.relic ? "relic_sm.png" : null, u.bow ? "marker-bow-circle.png" : null, wm }) {
+      BufferedImage m = mk == null ? null : Art.get(mk);
+      if (m != null) { g.drawImage(m, (int) mx, (int) my, 18, 18, null); mx += 19; }
+    }
+    if (ViewOptions.pieces() == ViewOptions.Pieces.BLOCK_ICONS) ccue.ui.PieceLook.strengthIcons(g, u.blocks, fx + fw, fy, fh, fh, dep);   // up the block's side (core PieceLook, the side oneD deep)
+    else { double[] r = ccue.ui.PieceSizes.labelOnBlock(fx, fy, fw, fh, UPM); ccue.ui.PieceSizes.numeralMm(g, u.blocks, r[0], r[1], r[2], r[3], UPM); }
+  }
+  /** A sticker made ready for a One block face of its kind (core PieceSizes.onBlock at Kind.oneW x oneH), once per picture. */
+  BufferedImage oneFace(BufferedImage art, ccue.ui.PieceSizes.Kind k) { return oneFaces.computeIfAbsent(art, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.oneW(), k.oneH())); }
+  private final Map<BufferedImage, BufferedImage> oneFaces = new IdentityHashMap<>();
   /** The Leader block drawn in this hex: its Leader, or King Henry VI, whose block stands where any Leader's would
    *  (Mark, 31 Dec 2026: "Henry's block should be displayed in the same position as any other leader block"). */
   Piece drawnLeader(Hex h) { Game gm = g(); if (gm == null || h == null) return null; Piece l = gm.leaderAt(h); return l != null ? l : gm.royalAt(h); }
@@ -2051,16 +2093,16 @@ public final class BoardCanvas extends JComponent {
     BufferedImage im = art(l);
     if ((shared() && !standards() || leaderBlock()) && !standingNow && im != null) {   // a tall Leader block (core PieceSizes)
       ccue.ui.PieceSizes.Kind k = ccue.ui.PieceSizes.Kind.LEADER;
-      double w = (labels() ? k.labelW() : k.blockMm()) * UPM, h = w * k.hMm / k.wMm;   // Labels: the Labels size (core v0.215.0)
+      double w = (labels() ? k.labelW() : k.oneW()) * UPM, h = (labels() ? k.labelH() : k.oneH()) * UPM, dep = k.oneD() * UPM;   // Labels: the Labels size (core v0.215.0); One block 85% of it (core v0.238.0)
+      if (!labels()) p = oneGround(p, h, uprightAt);   // his bottom edge on the board, flat or tilted
       if (!attached) base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.6, R * 0.4, d);
       else if (l.detached || (selected != null && selected == l.id) || (d != null && d.pieces.contains(l.id) && c.canAct(d.side) && d.kind != Kind.ORDER && ViewOptions.on(Opt.ORDER_HINTS)))
         base(g, l, new Point2D.Double(p.getX(), p.getY() + h * 0.42), w * 1.4, 16, d);
       double x = p.getX() - w / 2, y = p.getY() - h / 2;
-      if (labels()) { g.setColor(new Color(0, 0, 0, 55)); g.fill(new Rectangle2D.Double(x + 2, y + 3, w, h)); }
-      else if (FLAT_SHADOWS) { BufferedImage la = standLeaderArt(l); double s0 = w / (la.getWidth() - STAND_PAD); STANDING.shadow(g, la, x, y - STAND_PAD * s0, s0); }   // his block's shadow from its back right corner
-      if (!labels()) {   // One block: a block in his army's colour, the portrait filling its face less 1 mm (core v0.198.0)
-        paintBlockFace(g, leaderBlockColour(l), onBlockFaces.computeIfAbsent(im, i -> ccue.ui.PieceSizes.onBlock(stickerFace(i), k.wMm, k.hMm)), x, y, w, h, w * (1 - FACE_SHARE));
-        namePlate(g, l, p.getX() + w * (1 - FACE_SHARE) / 2, y - w * (1 - FACE_SHARE));
+      // no shadow in the flat views, Labels included (core "no shadows for flat views"; Mark, 30 Dec 2026, 21:56)
+      if (!labels()) {   // One block: a block in his army's colour, the portrait filling its face less 1 mm (core v0.198.0), oneD deep (v0.238.0)
+        paintBlockFace(g, leaderBlockColour(l), oneFace(im, k), x, y, w, h, dep);
+        namePlate(g, l, p.getX() + dep / 2, y - dep);
         return;
       }
       AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im, l.side); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());

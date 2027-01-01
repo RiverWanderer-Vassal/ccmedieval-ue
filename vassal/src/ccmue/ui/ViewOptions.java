@@ -163,6 +163,9 @@ public final class ViewOptions {
     pieces = p; if (save && pcSaver != null) pcSaver.accept(p);
     for (Runnable r : new ArrayList<>(listeners)) r.run();
   }
+  /** Whether the chosen Pieces view has the tilted board (core PieceSizes.tiltFor; Mark, 1 Jan 2027, 11:34 and 12:06):
+   *  Blocks, Figures and One block; Labels are always on the flat board. */
+  public static boolean tiltView() { return ccue.ui.PieceSizes.tiltFor(pieces.name()); }
   public static void setPiecesSaver(java.util.function.Consumer<Pieces> s) { pcSaver = s; }
 
   /** Accessibility defaults follow the operating system's high-contrast setting. */

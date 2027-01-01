@@ -308,6 +308,18 @@ public final class GamePanel extends JPanel {
     } catch (RuntimeException ignored) { }
   }
   boolean handDetached() { return handWin.isOpen(); }
+  /** Whether the prompt now wants a card from the hand this player holds: a card to play, a reaction card (First Strike,
+   *  Ambush) or a card to keep (Scout, Power of Three). */
+  boolean cardNeeded() {
+    Game g = c.game(); Decision d = g == null ? null : g.decision();
+    if (d == null || d.side == null || !c.canAct(d.side) || g.hand(d.side).isEmpty()) return false;
+    switch (d.kind) {
+      case PLAY_CARD: case SCOUT_PICK: case SOLO_KEEP: return true;
+      case RESPOND: return d.options.contains("FIRST_STRIKE");
+      case AMBUSH: return !d.pieces.isEmpty();
+      default: return false;
+    }
+  }
   /** The hand's window, or null (tests). */
   public Window handWindow() { return handWin.window(); }
   /** Esc and the menus: the hand into its window, or back where it was docked. */
@@ -330,7 +342,7 @@ public final class GamePanel extends JPanel {
   /** The hand where its layout puts it (or in its window). */
   void placeHand() {
     if (left == null) return;
-    String lay = handWin.isOpen() ? "WINDOW" : handLayout();
+    String lay = handWin.away() ? "WINDOW" : handLayout();   // closed by the player: still out, the strip left as it was (core HandWin.away, v0.230.0)
     if (!"COLUMN".equals(lay) && left.getLeftComponent() == hand) leftDivider = Math.max(HandBar.W, left.getDividerLocation());
     if ("COLUMN".equals(lay)) {
       if (left.getLeftComponent() != hand) { Magnifier.hide(); left.setLeftComponent(hand); left.setDividerLocation(Math.max(HandBar.W, leftDivider)); }
@@ -407,7 +419,7 @@ public final class GamePanel extends JPanel {
         .bind(KeyEvent.VK_F4, ccue.ui.KeyRouter.Scope.MODULE, ccue.ui.ChatPlace::focus)
         .bind(KeyEvent.VK_F6, ccue.ui.KeyRouter.Scope.MODULE, () -> { Window w = SwingUtilities.getWindowAncestor(this); if (ccue.ui.BattlefieldWindow.isOpen()) ccue.ui.BattlefieldWindow.swap(w); else toggleBattleWindow(); })
         .bind(KeyEvent.VK_F12, ccue.ui.KeyRouter.Scope.MODULE, this::finishKey)
-        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } if (PlayerAids.close()) return; toggleHandWindow(); });
+        .bind(KeyEvent.VK_ESCAPE, ccue.ui.KeyRouter.Scope.GAME, () -> { if (board.losMode) { board.setLosMode(false); return; } ccue.ui.HandWin.escape(c.game() == null ? null : handWin); });   // lowest priority: opens or closes the hand's window, never docks, never the Player Aids (core HandWin.escape, v0.230.0)
     // Ctrl+Z (Cmd+Z) undo; Ctrl+Y or Ctrl+Shift+Z (Cmd+Shift+Z) and Page Down (when there is something to redo) redo;
     // F8 holds the clocks, Ctrl/Cmd+J (or Shift+F8) comments on the last action (core UndoRedo.keys, v0.206.0: as 12 Days)
     undoKeys = undoRedo.keys(this, () -> c.game() == null, w -> ccue.ui.KeyRouter.ownedBy(w, SwingUtilities.getWindowAncestor(this)) || ccue.ui.BattlefieldWindow.isActive(),
@@ -534,6 +546,7 @@ public final class GamePanel extends JPanel {
         JCheckBoxMenuItem it = new JCheckBoxMenuItem((sub ? "    " + ViewOptions.SUB_MARK : "") + o.text(), ViewOptions.raw(o));
         it.setEnabled(ViewOptions.parentOn(o) && !light);
         if (light) it.setToolTipText(ViewOptions.lightTip());
+        if (o == ViewOptions.Opt.TILT && !ViewOptions.tiltView()) { it.setEnabled(false); it.setToolTipText(I18n.t("ui.tilt.notThisView")); }   // Blocks, Figures and One block only (core v0.237.0)
         it.addActionListener(ev -> ViewOptions.set(o, it.isSelected())); opts.add(it);
       }
       m.add(opts);
@@ -648,8 +661,9 @@ public final class GamePanel extends JPanel {
     handOver().refresh();
     { String v = manifestViewer(); if (!v.equals(manifestViewerShown)) { manifestViewerShown = v; ccue.ui.CardManifest.refreshAll(); } }   // hand-over, side, Choose side
     handWin.sync(true, false);   // left in its own window last time: out again (core HandWin)
-    if (!handWin.isOpen() && !handLayout().equals(placedLayout)) placeHand();   // first placing, or the CDG display came or went
-    placedLayout = handWin.isOpen() ? null : handLayout();
+    handWin.cardNeeded(cardNeeded());   // a prompt that needs a card from the hand reopens a window the player closed (core v0.230.0)
+    if (!handWin.away() && !handLayout().equals(placedLayout)) placeHand();   // first placing, or the CDG display came or went
+    placedLayout = handWin.away() ? null : handLayout();
     rulesOff.refresh();   // off / waiting / on (core RulesOffButton)
     if (!logWindow.out() && logWindow.wasOut() && isShowing()) SwingUtilities.invokeLater(() -> { if (!logWindow.out() && isShowing() && c.game() != null) logWindow.detach(); });   // left out last time   // left in its own window last time: out again (core HandWin)
     {   // a step taken: a hand card's enlargement goes, as the card may have left the hand under a pointer that has not
@@ -1644,6 +1658,8 @@ public final class GamePanel extends JPanel {
     Rectangle clockArea;
     /** Where the Victory Banner count and slots were drawn: a click opens the track. */
     Rectangle vbArea;
+    /** Where the Command card count was drawn: a click opens the hand's window (core HandWin.open, v0.230.0). */
+    Rectangle cmdArea;
     /** Laid out right to left (emblem at the right edge); the banners still fill left to right. */
     boolean mirror;
     StatusBar() {
@@ -1653,6 +1669,7 @@ public final class GamePanel extends JPanel {
           if (g == null) return;
           if (clockArea != null && clockArea.contains(e.getPoint())) { c.toggleClocks(); leftBar.repaint(); rightBar.repaint(); return; }   // Pause / Resume
           if (vbArea != null && vbArea.contains(e.getPoint())) { BannerTrackCcm.toggle(StatusBar.this, GamePanel.this, s); return; }   // the Victory Banner track (core BannerTrack)
+          if (cmdArea != null && cmdArea.contains(e.getPoint()) && handWin.away()) { pinnedHand = s; pinnedTurn = g.turn(); hand.repaint(); handWin.open(); return; }   // the hand's window again, closed or minimised
           if (pinnedHand == s) pinnedHand = null; else { pinnedHand = s; pinnedTurn = g.turn(); }
           hand.repaint();
         }
@@ -1729,6 +1746,7 @@ public final class GamePanel extends JPanel {
       int cw = countsWidth(counts, compact), base = compact ? 38 : 42;
       int cx0 = mirror ? textEdge - sw - 10 - cw : textEdge + sw + 10;
       paintCounts(gr, counts, cx0, base, compact);
+      { int cih = ccue.ui.CountIcons.iconH(compact); cmdArea = new Rectangle(cx0 - 2, base - cih, ccue.ui.CountIcons.iconW(counts.get(0), compact) + 6 + numeralW(counts.get(0).n, cih), cih + 4); }
       textW = Math.max(textW, sw + 10 + cw);
       // Victory Banners: a slot for each banner needed, filled with the army's banner block as they are won
       int gap = compact ? 12 : 20;

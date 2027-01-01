@@ -109,7 +109,7 @@ public class HiddenHandsTest {
   public static void main(String[] args) throws Exception {
     Fair.SERVICE_MODULE = "CCMue";
     int games = Integer.parseInt(args[0]), steps = Integer.parseInt(args[1]);
-    int played = 0, copies = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
+    int played = 0, copies = 0, takenBack = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
     String first = null;
     for (int ai = 2; ai < args.length; ai++) {
       if (args[ai].endsWith(".notes.txt") || args[ai].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
@@ -141,6 +141,24 @@ public class HiddenHandsTest {
             try { sent = play(me, them, dl, a); }
             catch (IllegalArgumentException e) { if (e instanceof HiddenHands.Need) throw e; if ("bound must be positive".equals(e.getMessage())) { e.printStackTrace(System.out); throw e; } n--; if (++refused > 3000) throw new IllegalStateException("stuck at " + d + ": " + e.getMessage()); continue; }
             actions++; deals += sent.hiddenDeals().size(); reveals += sent.hiddenReveals().size(); if (sent.hiddenBack() != null) backs++;
+            if (sent.type == Action.Type.PLAY_CARD && d.kind == Decision.Kind.PLAY_CARD && r.nextInt(3) == 0) {   // Back right after a card play (core v0.237.0)
+              boolean mayBack = !me.lastStepRevealed();
+              Action last = me.history.get(me.history.size() - 1); boolean random = !last.rolls.isEmpty() || last.seed() != null;
+              check(mayBack == (!random && (sent.onlyPlayedCardShown() || !sent.hiddenParts())), w + " step " + n + ": Back allowed exactly for a play that only shows its card: " + mayBack + " " + sent.encode() + " / " + me.encodedHistory().get(me.historySize() - 1));
+              if (mayBack) {
+                List<String> h = A.encodedHistory(); List<String> back = new ArrayList<>(h.subList(0, h.size() - 1));
+                Card playedCard = Card.valueOf(sent.arg(0));
+                Game A2 = Game.replayHidden(A.scenario, back, k -> dl.open(k, Side.TOP), Side.TOP, false), B2 = Game.replayHidden(B.scenario, back, k -> dl.open(k, Side.BOTTOM), Side.BOTTOM, false);
+                for (String rv : sent.hiddenReveals()) dl.held.add(Integer.parseInt(rv.split("!")[0]));   // the dealer was never told of the play: the card is held again
+                Game meB = me == A ? A2 : B2, themB = me == A ? B2 : A2;
+                check(meB.decision() != null && meB.decision().kind == Decision.Kind.PLAY_CARD && meB.decision().side == d.side, w + " step " + n + ": taken back, the card play is asked again");
+                check(meB.hand(d.side).contains(playedCard), w + " step " + n + ": taken back, " + playedCard + " is in the hand again");
+                check(!sent.hiddenParts() || standIns(themB, d.side) == standIns(them, d.side) + 1 && !themB.hand(d.side).contains(playedCard), w + " step " + n + ": taken back, the other computer sees a stand-in again");
+                check(state(A2).equals(state(B2)), w + " step " + n + ": taken back, both computers agree");
+                A = A2; B = B2; takenBack++;
+                continue;
+              }
+            }
             String da = state(A), db = state(B);
             if (n % 7 == 0) {   // 0.0.156: a hidden game copies quickly, as this computer sees it, the same as a replay so (Napoleonics' bot test)
               Game cp = A.copy(), rp = Game.replayHidden(A.scenario, A.encodedHistory(), k -> dl.open(k, Side.TOP), Side.TOP, false);
@@ -186,7 +204,7 @@ public class HiddenHandsTest {
       }
     }
     wire(); tamper(first); attacks(first); plain(first);
-    System.out.println(skipped + " battles skipped (not supported), " + played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + "0 cards drawn face up, " + published + " finished games published, " + copies + " copies checked");
+    System.out.println(skipped + " battles skipped (not supported), " + played + " games, " + actions + " actions, " + deals + " deals, " + reveals + " reveals, " + backs + " reshuffles, " + "0 cards drawn face up, " + published + " finished games published, " + copies + " copies checked, " + takenBack + " card plays taken back");
     System.out.println(fail == 0 ? "HiddenHandsTest ALL OK (" + pass + ")" : "HiddenHandsTest FAILURES: " + fail);
     if (fail > 0) System.exit(1);
   }

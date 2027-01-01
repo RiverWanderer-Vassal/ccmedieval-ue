@@ -63,7 +63,7 @@ done < "$LIST"
 # every test class with a main is listed, run or "# not run:"
 if [ -z "$PAT" ]; then
   for f in $(grep -rlE 'static void main' --include='*Test.java' --include='*Check.java' $(ls -d */test harness 2>/dev/null | sort -u) 2>/dev/null); do
-    c=$(sed -n 's/^package \(.*\);/\1/p' "$f" | head -1).$(basename "$f" .java)
+    pk=$(sed -n 's/^package \(.*\);/\1/p' "$f" | head -1); c=${pk:+$pk.}$(basename "$f" .java)   # (no package: the bare name)
     grep -qE "^[#[:space:]]*(not run: )?$c\b" "$LIST" || grep -qE "^$c\b" "$LIST" || { fail=$((fail+1)); failed+=("$c: not in $LIST"); echo "FAIL $c: not in $LIST"; }
   done
 fi
