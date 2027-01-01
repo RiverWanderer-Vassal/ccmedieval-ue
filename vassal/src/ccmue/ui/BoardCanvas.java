@@ -1046,7 +1046,8 @@ public final class BoardCanvas extends JComponent {
     for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) if (pennantInFront(e.getKey()) == front) paintPennant(g, e.getKey(), e.getValue());
   }
   boolean pennantInFront(Hex h) {
-    Game gm = g(); if (gm == null || labels()) return false;
+    Game gm = g(); if (gm == null) return false;
+    if (labels()) return gm.unitAt(h) != null;   // Labels (core LabelLayout, v0.244.0): a standing marker stays in front of the labels, whole
     if (tilting()) {   // standing: in front where its foot is nearer the player than the block's and they overlap across
       Piece u = gm.unitAt(h); if (u == null || !shared()) return false;
       Spots sp = places(u); if (sp.marker == null) return false;
@@ -1372,8 +1373,9 @@ public final class BoardCanvas extends JComponent {
   boolean leaderBehind(Piece l, Piece u) { return multi() && u != null && (u.kind == null || u.kind.foot) && standard(l, u); }
   Point2D leaderSpot(Point2D p, Piece u) {
     if (u == null) {   // a Leader alone: One block stands him where core OneBlockLayout says (tilted: no further forward than a mounted block, core v0.243.4)
-      if (!shared() || labels()) return p;
-      ccue.ui.OneBlockLayout.Places lp = ccue.ui.OneBlockLayout.get(new ccue.ui.OneBlockLayout.Mix(null, true, ccue.ui.OneBlockLayout.Marker.NONE, false, false, tilting()));
+      if (!shared()) return p;
+      ccue.ui.OneBlockLayout.Mix lm = new ccue.ui.OneBlockLayout.Mix(null, true, ccue.ui.OneBlockLayout.Marker.NONE, false, false, tilting());
+      ccue.ui.OneBlockLayout.Places lp = labels() ? ccue.ui.LabelLayout.get(lm) : ccue.ui.OneBlockLayout.get(lm);   // Labels: core LabelLayout (v0.244.0)
       if (lp == null || lp.leader == null) return p;
       Point2D f = face(lp.leader, tilting() ? ccue.ui.PieceSizes.Kind.LEADER.oneH() : 0);
       return new Point2D.Double(p.getX() + f.getX() * UPM, p.getY() + f.getY() * UPM);
@@ -1886,7 +1888,7 @@ public final class BoardCanvas extends JComponent {
     Point2D marker(double upm) { return at(marker, upm); }
   }
   Spots places(Piece u) {
-    if (labels()) return Spots.of(ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER));   // Labels: the Labels sizes, the Leader closer in (core v0.215.0)
+    if (labels()) { Spots o = onePlaces(u); if (o != null) return o; return Spots.of(ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER)); }   // Labels: core LabelLayout (v0.244.0), else the older Labels places
     if (shared()) { Spots o = onePlaces(u); if (o != null) return o; return Spots.of(ccue.ui.PieceSizes.onePlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER)); }
     return Spots.of(ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, true));
   }
@@ -1901,7 +1903,8 @@ public final class BoardCanvas extends JComponent {
     boolean king2 = gm.leaderAt(u.hex) != null && gm.royalAt(u.hex) != null, mk = king2 || gm.bannerMarkers().containsKey(u.hex);
     boolean tl = tilting();
     ccue.ui.PieceSizes.Kind uk = sizeKind(u), lk = ccue.ui.PieceSizes.Kind.LEADER;
-    ccue.ui.OneBlockLayout.Places p = ccue.ui.OneBlockLayout.get(new ccue.ui.OneBlockLayout.Mix(uk, l != null, mk ? ccue.ui.OneBlockLayout.Marker.SQUARE : ccue.ui.OneBlockLayout.Marker.NONE, false, false, tl));
+    ccue.ui.OneBlockLayout.Mix mix = new ccue.ui.OneBlockLayout.Mix(uk, l != null, mk ? ccue.ui.OneBlockLayout.Marker.SQUARE : ccue.ui.OneBlockLayout.Marker.NONE, false, false, tl);
+    ccue.ui.OneBlockLayout.Places p = labels() ? ccue.ui.LabelLayout.get(mix) : ccue.ui.OneBlockLayout.get(mix);   // Labels: core LabelLayout, the same mix (v0.244.0; Mark 21:48 "Yes to the labels sheet")
     if (p == null || p.unit == null) return null;
     return new Spots(face(p.unit, tl ? uk.oneH() : 0), p.leader == null ? null : face(p.leader, tl ? lk.oneH() : 0), p.marker == null ? null : new Point2D.Double(p.marker[0], p.marker[1]));
   }
@@ -1960,7 +1963,7 @@ public final class BoardCanvas extends JComponent {
   /** Where a unit stands in its hex in the shared-size views: in front of its Leader, low and left; alone, the middle
    *  (Mark, 30 Dec 2026: "put the leader behind the unit. and scale to match GMT relative dimensions"). */
   Point2D sharedUnitAt(Piece u, Point2D p) {
-    if (!crowded(u) && (labels() || onePlaces(u) == null)) return p;   // (One block: core OneBlockLayout places a unit alone too)
+    if (!crowded(u) && onePlaces(u) == null) return p;   // (One block: core OneBlockLayout places a unit alone too)
     Point2D o = places(u).unit(UPM);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
@@ -2197,7 +2200,7 @@ public final class BoardCanvas extends JComponent {
     BufferedImage face = face(im);
     Composite old = g.getComposite();
     if (u.battled) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.85f));
-    ccue.ui.PieceLook.labelCounter(g, face, sideColor(u.side), x, y, w, h, side, band, null);
+    ccue.ui.PieceLook.labelCounterBevelled(g, face, sideColor(u.side), x, y, w, h, side, band, null);   // face-on, bevelled (core v0.244.0)
     g.setComposite(old);
     ccue.ui.PieceSizes.codeMm(g, u.kind == null ? null : u.kind.name(), p.getX(), y + band / 2 + side / 2, UPM);   // the code in the numeral's form, one size on every label (core v0.215.0)
     double mx = x + side + 1, my = Math.max(y + band + 1, y + band / 2 + side / 2 + ccue.ui.PieceSizes.CODE_MM * UPM / 2 + 2);   // under the code
@@ -2232,7 +2235,7 @@ public final class BoardCanvas extends JComponent {
         namePlate(g, l, p.getX() + dep / 2, y - dep);
         return;
       }
-      AffineTransform at = new AffineTransform(); BufferedImage f = tallFace(im, l.side); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
+      AffineTransform at = new AffineTransform(); BufferedImage f = ccue.ui.Bevel.of(tallFace(im, l.side)); at.translate(x, y); at.scale(w / f.getWidth(), h / f.getHeight());
       Object hint = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION); g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
       g.drawImage(f, at, null);
       if (hint != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, hint);
