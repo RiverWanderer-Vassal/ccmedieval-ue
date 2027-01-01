@@ -14,7 +14,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Medieval's hex mixes in the One block view, placed by core OneBlockLayout (v0.243.0), one hex each on a sheet for Mark:
- * foot and mounted units alone, with a Leader, with a banner marker and with both, on the flat and the tilted board.
+ * foot and mounted units alone, with a Leader, with a Viking marker and with both, on the flat and the tilted board.
  * Checks each piece takes core's place for its mix.
  *   OneBlockSheet <out.png> [scenario, default 001]     (xvfb; art in ./art or -Dccmue.art)
  */
@@ -35,7 +35,7 @@ public final class OneBlockSheet {
     hs.sort(Comparator.comparingDouble(h -> bc0.centre(h).distance(mx, my)));
     Hex H = hs.get(0);
     Map<Hex, Side> markers = sc.bannerMarkers;
-    String[] modes = { "alone", "+ Leader", "+ banner marker", "+ Leader + banner marker" };
+    String[] modes = { "alone", "+ Leader", "+ Viking marker", "+ Leader + Viking marker" };
     List<String> caps = new ArrayList<>(); List<BufferedImage> shots = new ArrayList<>();
     for (boolean tilt : new boolean[] { false, true }) for (boolean mnt : new boolean[] { false, true }) for (int mode = 0; mode < 4; mode++) {
       Piece u = mnt ? mounted : foot;
