@@ -52,6 +52,11 @@ final class Overrides {
     if (k == null) throw g.err("err.override");
     g.overrides++;
     switch (k) {
+      case "CATCHUP": {   // the side whose turn has just ended completes what its last card still allowed (CatchUp): OVERRIDE|CATCHUP|reason
+        g.need(CatchUp.available(g), "err.notLegalNow");
+        CatchUp.start(g, a.args.size() > 1 ? a.arg(a.args.size() - 1) : "");
+        break;
+      }
       case "BLOCKS": { Piece p = g.piece(Integer.parseInt(a.arg(1))); int n = Integer.parseInt(a.arg(2)); g.need(!p.isLeader() && n >= 1 && n <= Math.max(p.kind.blocks, p.startBlocks), "err.override"); p.blocks = n; g.log("log.overrideBlocks", Msg.p(p), n); break; }
       case "PLACE": { Piece p = g.piece(Integer.parseInt(a.arg(1))); Hex h = Board.parse(a.arg(2)); g.need(g.board.onBoard(h), "err.override"); Hex from = p.hex; p.hex = h; p.gone = false; g.log("log.overridePlace", Msg.p(p), h);
         if (g.supervised(p.side)) {   // the rules monitor (Supervised Manual): could the piece have got there?

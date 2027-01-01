@@ -109,6 +109,23 @@ public final class Game {
   public int sideTurns(Side s) { return sideTurns.getOrDefault(s, 0); }
 
   Side active; int turn; Phase phase = Phase.CARD; Side winner; boolean draw;
+  /** Catch-up (CatchUp): the last turn as it ended, whether a catch-up is under way, the pieces it may not order or
+   *  un-order, and the banners before the current turn's start (null: its start scored or brought an event). */
+  CatchUp.TurnRecord lastTurn; boolean catchUp; final Set<Integer> catchUpLocked = new TreeSet<>(); int[] turnStartMark;
+  /** A catch-up is in progress (the side catching up is the active side). */
+  public boolean catchingUp() { return catchUp; }
+  /** The side that may catch up now, or null. */
+  public Side catchUpSide() { return CatchUp.available(this) ? lastTurn.side : null; }
+  /** A catch-up now would leave something to do: a unit to order, move or battle (tried on a copy of the game). */
+  public boolean catchUpUseful() {
+    if (!CatchUp.available(this)) return false;
+    try {
+      Game g = copyOrReplay(); g.apply(new Action(Action.Type.OVERRIDE, "CATCHUP", "?"));
+      return g.catchUp && g.decision != null && (!g.decision.pieces.isEmpty() || !g.decision.options.isEmpty());
+    } catch (RuntimeException e) { return false; }
+  }
+  /** The side that would catch up (its last turn), whether or not it may now; null with Catch-up off or no turn ended. */
+  public Side catchUpCandidate() { return option(CatchUp.OPTION) && lastTurn != null && solo == null && phase != Phase.OVER ? lastTurn.side : null; }
   /** Why the game ended (results summary; shared words banners, sudden-death, surrender, concession, draw); null while it goes on. */
   String endReason;
   public String endReason() { return endReason; }
@@ -253,6 +270,7 @@ public final class Game {
     o.add("BB_ASK");     // games from 0.0.155: every Battle Back is asked, with a Decline (Mark, 31 Dec 2026; rule book "may Battle Back")
     o.add("COMBAT_ENDS");   // games from 0.0.156: a combat phase with nothing left ends without a Finish combat press (Mark, 31 Dec 2026; core combat.endsItself)
     o.add("AMB_PAUSE");  // games from 0.0.150: the Ambush pause whenever an Ambush could be held, not only when it is (core standards, v0.203.0)
+    o.add(CatchUp.OPTION);   // games from 0.0.167: Catch-up in More… (provisional picks, CatchUp)
     o.add(CARD_OR);      // games from 0.0.140: a card's printed "Or order one unit of your choice" may be taken at any time (Mark, 30 Dec 2026)
     o.add(ROYAL_ALONE);  // games from 0.0.119: no other leader in King Henry VI's hex (Mark, 30 Dec 2026)
     o.add(LR1);          // games from 0.0.30: a leader evades by the way he is least likely to be lost (Mark, 7 Dec 2026)
@@ -831,12 +849,14 @@ public final class Game {
     skirmishLimited = false; skirmishUnit = 0; boxTokenPaid = false;
     for (Side s : Side.values()) spentThisTurn.put(s, 0);
     log("log.turn", active, turnLabel());
+    int[] mark = CatchUp.startMark(this);
     turnStartRules();
     if (phase == Phase.OVER) { decision = draw ? dec(Kind.GAME_OVER, null, "prompt.draw") : dec(Kind.GAME_OVER, null, "prompt.wins", winner); return; }
     cardDecision();
     if (Byzantine.diceReinforce(this)) push(new Byzantine.DiceReinforce());
     if (Walaja.arrivalDue(this)) push(new Walaja.Arrive());   // MS02: the Arab cavalry come round behind the Sassanids
     if (Byzantine.woodsAmbush(this)) push(new Byzantine.WoodsAmbush());   // BYZ04: the hidden horsemen may come out of the woods   // BYZ06: the Sassanid die before the card
+    turnStartMark = procs.isEmpty() && Arrays.equals(mark, CatchUp.startMark(this)) ? mark : null;   // a catch-up only after a quiet start (CatchUp pick 6)
   }
   void cardDecision() {
     if (solo != null) { solo.cardDecision(this); return; }
@@ -918,6 +938,8 @@ public final class Game {
   /** End of turn: a Battlefield Action to move a leader, then the card is discarded and new cards drawn. */
   void endTurn() {
     phase = Phase.END; procs.clear();
+    if (catchUp) { CatchUp.end(this); return; }   // a catch-up's turn: no end actions, no draw, the other side's turn again
+    if (option(CatchUp.OPTION) && solo == null) lastTurn = new CatchUp.TurnRecord(this);
     push(new EndTurn());
   }
   final class EndTurn implements Proc {

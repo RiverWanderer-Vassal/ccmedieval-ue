@@ -99,6 +99,13 @@ public final class Piece implements ccue.engine.Msg.Ref, java.io.Serializable {
     fires = 0; extraDice = 0; secondMoveDone = false; firstMove = 0; enteredMarshThisMove = false;
     moveOnly = false; freeOrder = false; closeTarget = 0; closeHex = null; initialDone = false; passedThrough = false; ilaUnit = false; noCharge = false;
   }
+  /** The per-turn state of another copy of this piece (a catch-up puts back the turn as it ended). */
+  void copyTurn(Piece q) {
+    ordered = q.ordered; moved = q.moved; moveDone = q.moveDone; battled = q.battled; noBattle = q.noBattle; mustBattle = q.mustBattle;
+    detached = q.detached; leaderJoined = q.leaderJoined; fires = q.fires; extraDice = q.extraDice; secondMoveDone = q.secondMoveDone;
+    firstMove = q.firstMove; enteredMarshThisMove = q.enteredMarshThisMove; moveOnly = q.moveOnly; freeOrder = q.freeOrder;
+    closeTarget = q.closeTarget; closeHex = q.closeHex; initialDone = q.initialDone; passedThrough = q.passedThrough; ilaUnit = q.ilaUnit; noCharge = q.noCharge;
+  }
   Piece copy() {
     Piece p = new Piece(id, side, kind, name, art, hex);
     p.kind = kind; p.blocks = blocks; p.startBlocks = startBlocks; p.gone = gone; p.reserve = reserve; p.noRanged = noRanged; p.bow = bow; p.special = special; p.relic = relic;

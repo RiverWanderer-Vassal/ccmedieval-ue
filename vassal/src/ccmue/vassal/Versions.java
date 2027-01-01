@@ -23,7 +23,8 @@ final class Versions {
     OPTION.put("FEWEST_IGNORE", "0.0.99");   // the fewest free flags that save blocks
     OPTION.put("ROYAL_ALONE", "0.0.119");    // no other leader in King Henry VI's hex
     OPTION.put("HIDDEN_HANDS", "0.0.160");   // hidden hands: the joining computer takes up its seat (two-copy test)
-    OPTION.put("HANDS_ROLLS", "0.0.162");   // hidden hands: each card tied to the dice rolled so far
+    OPTION.put("HANDS_ROLLS", "0.0.162");
+    OPTION.put("CATCH_UP", "0.0.167");   // More… › Catch-up (engine CatchUp)   // hidden hands: each card tied to the dice rolled so far
   }
   /** The oldest version that can play a game started with these options. */
   static String needs(Set<String> options) {

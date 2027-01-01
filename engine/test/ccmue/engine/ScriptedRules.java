@@ -29,6 +29,7 @@ public final class ScriptedRules {
     mountedCharge();
     tokens();
     cardOr();
+    catchUp();
     bravery();
     scoutAndCryHavoc();
     gateStorm();
@@ -748,6 +749,44 @@ public final class ScriptedRules {
    *  of your choice" (the Leadership cards, Fire and Close) is offered at any time; "If you do not have any ..." only when the
    *  side has none on the board; no printed alternative, none. Leadership: none with an Inspired Leadership Action, and the
    *  token is still gained. */
+  /** Catch-up (core InGameRules; provisional Medieval picks in CatchUp, coordinator 1 Jan 2027): the side whose turn just
+   *  ended completes what its card still allowed, until the other side plays; no draw, the moved unit stays moved. */
+  static void catchUp() {
+    String[] army = { "option: CATCH_UP", "unit: BOTTOM M 6,8", "unit: BOTTOM M 7,8", "unit: BOTTOM M 5,8", "unit: TOP M 6,1" };
+    Game g = game(army);
+    Piece a = at(g, "6,8"), b = at(g, "7,8");
+    eq("Catch-up: nothing to catch up before any turn ended", null, g.catchUpSide());
+    play(g, Card.ORDER_2_CENTER); order1(g, a); if (g.phase() == Game.Phase.ORDER) act(g, "ORDERS_DONE"); move(g, a, "6,7"); endTurn(g);
+    eq("Catch-up: the other side's turn has begun", Side.TOP, g.active());
+    eq("Catch-up: offered to the side whose turn ended", Side.BOTTOM, g.catchUpSide());
+    yes("Catch-up: something left to do (an order unused)", g.catchUpUseful());
+    int hand = g.hands.get(Side.BOTTOM).size(), disc = g.discard.size(), deck = g.deck.size(), tokens = g.tokens(Side.BOTTOM);
+    act(g, "OVERRIDE|CATCHUP|forgot a unit");
+    yes("Catch-up: under way", g.catchingUp());
+    eq("Catch-up: the side catching up is on", Side.BOTTOM, g.active());
+    eq("Catch-up: the unused order can be given", Game.Phase.ORDER, g.phase());
+    eq("Catch-up: the unit already ordered stays ordered", false, Orders.canUnorder(g, a));
+    yes("Catch-up: the unit that moved doesn't move again", !Moves.canMove(g, a));
+    order(g, b); move(g, b, "7,7"); endTurn(g);
+    eq("Catch-up ended: the other side's turn again", Side.TOP, g.active());
+    eq("Catch-up ended: no longer catching up", false, g.catchingUp());
+    eq("Catch-up ended: no card drawn (pick 4)", hand, g.hands.get(Side.BOTTOM).size());
+    eq("Catch-up ended: discards as they were", disc, g.discard.size());
+    eq("Catch-up ended: deck as it was", deck, g.deck.size());
+    eq("Catch-up ended: no token gained", tokens, g.tokens(Side.BOTTOM));
+    eq("Catch-up ended: the caught-up unit moved", "7,7", String.valueOf(b.hex));
+    Game old = game(Arrays.copyOfRange(army, 1, army.length));
+    play(old, Card.ORDER_2_CENTER); order1(old, at(old, "6,8")); if (old.phase() == Game.Phase.ORDER) act(old, "ORDERS_DONE"); endTurn(old);
+    eq("Catch-up: not in games started without it", null, old.catchUpSide());
+    Game r = game(army);
+    play(r, Card.CLASH_OF_SHIELDS);
+    for (int i = 0; i < 6 && r.active() == Side.BOTTOM && r.decision() != null; i++) endTurn(r);
+    if (r.active() == Side.TOP) eq("Catch-up after Clash of Shields: no further orders, nothing to do (pick 2)", false, r.catchUpUseful());
+    Game p = game(army);
+    play(p, Card.ORDER_2_CENTER); order1(p, at(p, "6,8")); if (p.phase() == Game.Phase.ORDER) act(p, "ORDERS_DONE"); endTurn(p);
+    play(p, Card.ORDER_2_CENTER);
+    eq("Catch-up: gone once the other side has played its card", null, p.catchUpSide());
+  }
   static void cardOr() {
     String[] army = { "option: CARD_OR", "unit: BOTTOM M 6,7", "leader: BOTTOM Bouzes 6,7", "unit: BOTTOM LB 1,7", "unit: TOP M 6,2" };
     Game g = game(army);
