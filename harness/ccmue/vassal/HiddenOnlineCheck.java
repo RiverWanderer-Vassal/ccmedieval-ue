@@ -57,7 +57,7 @@ public final class HiddenOnlineCheck {
 
   /** Signed in with Discord, the service's stand-in for it (-Ddiscord=its code), as if in the browser (as Samurai Battles). */
   static void signIn() throws Exception {
-    String url = ccue.vassal.DiceService.url, state = ccue.vassal.RoomLink.Notes.linkUrl(url, ServerPlay.playerSecret()).replaceAll(".*[?&]state=([0-9a-f]+).*", "$1");
+    String url = ccue.vassal.DiceService.url, state = ccue.vassal.RoomLink.Notes.linkUrl(url, ccue.vassal.ServerPlay.playerSecret()).replaceAll(".*[?&]state=([0-9a-f]+).*", "$1");
     int sc = java.net.http.HttpClient.newHttpClient().send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url + "/discord/callback?code=" + System.getProperty("discord") + "&state=" + state)).build(), java.net.http.HttpResponse.BodyHandlers.ofString()).statusCode();
     ccue.vassal.AccountIdentity.get().refresh(url);
     check(sc == 200 && ccue.vassal.AccountIdentity.get().signedIn(), "signed in with Discord");
@@ -192,9 +192,9 @@ public final class HiddenOnlineCheck {
       setOut(gm, m, code); SwingUtilities.invokeAndWait(() -> m.server.wanted = true);
       SwingUtilities.invokeLater(m::startGame);
     } else { String id = read("room"); SwingUtilities.invokeLater(() -> m.server.open(id, gm.getPlayerWindow(), host ? "BOTTOM" : "TOP", false)); }
-    for (int i = 0; i < 300 && (m.game == null || m.game.historySize() == 0 || m.server.link == null); i++) Thread.sleep(200);
-    check(m.game != null && m.server.link != null && m.game.hiddenHands(), "the by-email game is open, with hidden hands"); if (m.game == null || m.server.link == null) return;
-    if (first) write("room", new StringBuilder(m.server.link.game));
+    for (int i = 0; i < 300 && (m.game == null || m.game.historySize() == 0 || m.server.link() == null); i++) Thread.sleep(200);
+    check(m.game != null && m.server.link() != null && m.game.hiddenHands(), "the by-email game is open, with hidden hands"); if (m.game == null || m.server.link() == null) return;
+    if (first) write("room", new StringBuilder(m.server.link().game));
     for (int i = 0; i < 100 && m.server.playingBack(); i++) Thread.sleep(200);
     Thread.sleep(2500);
     Side me = m.mySide();

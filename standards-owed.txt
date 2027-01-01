@@ -1,2 +1,1 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
-services.serverPlay   # core v0.240.0: ServerPlay, RoomText, RoomFlag into core with a Host; next, its own change with the by-email and room checks

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Fan-Module-1.0 (see LICENSE): Commands & Colors: Medieval game code, not LGPL.
 package ccmue.vassal;
+import ccue.vassal.ServerPlay;
 import ccue.engine.Side;
 import ccue.engine.Fair;
 import ccue.vassal.DiceService;
@@ -100,7 +101,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   /** Turn-based games held on the server, with Discord notes and game channels (ServerPlay, from CCN UE; Mark,
    *  29 Dec 2026: "the same level of integration as 12 days"). */
-  final ServerPlay server = new ServerPlay(this);
+  final ccue.vassal.ServerPlay server = new ccue.vassal.ServerPlay(new ServerHost(this));
   /** Why the last action received failed this computer's rules check, or null; and why the last loadState could not
    *  rebuild its history. A turn-based game reports another seat's refused move to the server's audit page. */
   volatile String refusedWhy, rebuildWhy;
