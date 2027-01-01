@@ -55,7 +55,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCMUEI\t";
-  public static final String VERSION = "0.0.62";
+  public static final String VERSION = "0.0.166";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval - Ultimate Edition for Vassal";
   /** Names the module had before (Vassal keeps each module's preferences in a file named after it), newest first. */
@@ -312,6 +312,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     I18n.setLanguage(VASSAL.i18n.Resources.getLocale().getLanguage());
     PREFS_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SETUP, I18n::t); UI_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.DISPLAY, I18n::t);
     SYSTEM_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.SYSTEM, I18n::t); MANUAL_TAB = ccue.ui.SettingsTabs.name(ccue.ui.SettingsTabs.Tab.MANUAL, I18n::t);
+    // the tabs in the standard order before any setting (core SettingsOrder, v0.226.0): Medieval has no Manual play, so no Manual tab
+    ccue.vassal.SettingsOrder.open(gm.getPrefs(), I18n::t, ccue.ui.SettingsTabs.Tab.DISPLAY, ccue.ui.SettingsTabs.Tab.SETUP, ccue.ui.SettingsTabs.Tab.SYSTEM);
     end.prefs(gm, PREFS_TAB);   // the Match tie-breaks; the diagnostic files follow the log (core GameOver, GameFiles)
     gm.addCommandEncoder(this);
     gm.getGameState().addGameComponent(this);
@@ -371,7 +373,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       // a sub-option directly under its parent with the branch mark (core standard of 14 Dec 2026); keys unchanged
       VASSAL.configure.BooleanConfigurer cfg = new VASSAL.configure.BooleanConfigurer("ccmue." + o.pref(), (ViewOptions.PARENT.containsKey(o) ? PREF_SUB_MARK : "") + o.text(), o.def);
       // the two hover ticks are kept unseen: Unit details (below) takes their place (core v0.208.0)
-      addOpt(gm, o == ViewOptions.Opt.TOOLTIPS || o == ViewOptions.Opt.HOVER_SUMMARY ? null : UI_TAB, cfg);
+      addOpt(gm, o == ViewOptions.Opt.TOOLTIPS || o == ViewOptions.Opt.HOVER_SUMMARY ? null : optTab(o), cfg);
       ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue()));
       cfg.addPropertyChangeListener(e -> ViewOptions.setQuiet(o, Boolean.TRUE.equals(cfg.booleanValue())));
       optCfgs.put(o, cfg);
@@ -513,9 +515,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     AutoLog.quietPrompts();   // games are logged automatically: no "Start new logfile?" question
     if (!Edition.GUEST) quickStart(gm);   // the Guest opens on its welcome and Start Screen, never on a new game
     SwingUtilities.invokeLater(() -> {
-      VASSAL.build.module.ServerConnection sv = gm.getServer();
-      if (sv != null) sv.addPropertyChangeListener(VASSAL.build.module.ServerConnection.CONNECTED, ev -> SwingUtilities.invokeLater(this::updateRetire));
-      updateRetire();
+      ccue.vassal.RetireHidden.keep();   // Vassal's Retire stays hidden, also after a game starts (core v0.225.0): the module's own side button does its job
+      hookOnline();
     });
     ccue.ui.GraphicsCards.start();   // the graphics card(s) for reports, read in the background (core v0.141.0)
     ccue.vassal.VassalHooks.guard("Help menu", this::addHelpMenu);   // optional start-up steps never stop the module loading (core v0.91.0)
@@ -559,6 +560,15 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   }
   /** A setting in its tab, or kept unseen in the Classic Vassal look when it is not one of the classic few. */
   void addOpt(GameModule gm, String tab, VASSAL.configure.Configurer c) { look(gm).add(tab, c); }
+  /** The Settings tab of one of the game's ticks (core SettingsTabs.SHARED, v0.226.0; overnight review, 1 Jan 2027):
+   *  start-up, hands and reactions on Game Setup, the automatic log on Game System, the rest on Game Display. */
+  static String optTab(ViewOptions.Opt o) {
+    switch (o) {
+      case QUICK_START: case SOLO_SHOW_HANDS: case PASS_AND_PLAY: case SOLO_RANDOM_FIRST_STRIKE: case ASK_ONLY_HOLDING: case TEST_REPORTS: return PREFS_TAB;
+      case AUTO_LOG: return SYSTEM_TAB;
+      default: return UI_TAB;
+    }
+  }
   /** The Classic Vassal look this session: the classic toolbar, unless "Ultimate Edition features" is on. */
   static boolean CLASSIC;
   JButton aidsButton;
@@ -734,20 +744,24 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     t.start();
   }
 
-  /** VASSAL's Retire button is hidden: the module's own side button does the same job, solo, hot-seat and online. */
-  void updateRetire() {
-    GameModule gm = GameModule.getGameModule();
-    try {
-      for (PlayerRoster r : gm.getComponentsOf(PlayerRoster.class)) {
-        Object b = ccue.vassal.VassalHooks.retireButton(r);   // core's one door to Vassal's internals (v0.91.0)
-        if (b instanceof JComponent && ((JComponent) b).isVisible()) { ((JComponent) b).setVisible(false); gm.getToolBar().revalidate(); gm.getToolBar().repaint(); }
-      }
-    } catch (Exception e) { /* leave it as VASSAL shows it */ }
+  /** The toolbar's Online button is core's (ccue.vassal.OnlineButton, v0.225.0, as Napoleonics and Ancients), in place of
+   *  Vassal's server panel button: connect or disconnect, Join a game…, leave this game's room, and the rooms and players
+   *  in a window of their own. Tried again until Vassal's button exists. */
+  void hookOnline() {
+    ccue.vassal.OnlineButton.pinToolbar();
+    boolean done = ccue.vassal.OnlineButton.hook(new ccue.vassal.OnlineButton.Host() {
+      @Override public String t(String key, Object... args) { return I18n.t(key, args); }
+      @Override public String joinLabel() { return I18n.t("ui.browser.joinGame"); }
+      @Override public void joinGame() { playOnline(); }
+    });
+    if (!done && ++onlineTries < 20) { javax.swing.Timer t = new javax.swing.Timer(500, e -> hookOnline()); t.setRepeats(false); t.start(); }
   }
+  private int onlineTries;
 
   // ---------------------------------------------------------------- GameComponent
 
   @Override public void setup(boolean gameStarting) {
+    if (gameStarting) SwingUtilities.invokeLater(ccue.vassal.RetireHidden::keep);   // Vassal shows Retire again as a game starts (core v0.225.0)
     resetSecure();
     if (!gameStarting) {
       ccue.ui.BannerTrack.closeAll(); ccue.ui.CardManifest.closeAll();   // the card manifest too (core v0.214.0)
@@ -1641,6 +1655,14 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     pendingOverrides.put(id, a);
     GameModule.getGameModule().getServer().sendToOthers(new RequestCmd(id, "OVERRIDE", mySide().name(), a.encode()));
     panelFlash(I18n.t("ui.module.overrideProposed"));
+    if (panel != null) panel.refresh();   // Turn rules off… now says whom it waits for
+  }
+
+  /** A request to turn the rules off for the whole battle is waiting for the other player (core RulesOffButton's "Waiting for…"). */
+  @Override public boolean manualAsked() { for (Action a : pendingOverrides.values()) if (a.args.size() > 2 && "MANUAL".equals(a.arg(0)) && !"0".equals(a.arg(2))) return true; return false; }
+  @Override public void withdrawManual() {
+    pendingOverrides.values().removeIf(a -> a.args.size() > 2 && "MANUAL".equals(a.arg(0)) && !"0".equals(a.arg(2)));
+    if (panel != null) panel.refresh();
   }
 
   void onRequest(RequestCmd r) {
@@ -1677,7 +1699,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     if (!pendingOverrides.containsKey(r.id)) return;
     Action a = pendingOverrides.remove(r.id);
     SwingUtilities.invokeLater(() -> {
-      if (!r.accepted) { panelFlash(I18n.t("ui.module.declined")); return; }
+      if (!r.accepted) { panelFlash(I18n.t("ui.module.declined")); if (panel != null) panel.refresh(); return; }
       try { act(Action.decode(a.encode())); } catch (IllegalArgumentException ex) { panelFlash(I18n.err(game, ex)); }
       if (panel != null) panel.refresh();
     });
@@ -1868,6 +1890,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       // line, once, with Vassal's unused entries hidden. No Play online… or Resync (as Napoleonics): the browser's Join an
       // open game… and Find an opponent… cover playing online
       ccue.vassal.ModuleMenus.Tools tl = new ccue.vassal.ModuleMenus.Tools();
+      if (!Edition.GUEST) tl.startHereAsNew(I18n::t, () -> FirstBattle.preview(this));   // core v0.225.0: the Start Screen as a new player sees it, this session only
       tl.item(StartScreen.st("start.title"), null, () -> StartScreen.show(this));
       // Find an opponent… (core v0.145.0 Offer and Join): the battle on the board in a room of its own on the Vassal server
       javax.swing.JMenuItem offer = tl.item(I18n.t("ui.offer.menu"), ccue.ui.BrowserLook.tip(I18n.t("ui.offer.menuTip")),

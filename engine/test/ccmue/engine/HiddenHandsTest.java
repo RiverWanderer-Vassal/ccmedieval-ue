@@ -112,6 +112,7 @@ public class HiddenHandsTest {
     int played = 0, copies = 0, actions = 0, reveals = 0, backs = 0, deals = 0, weather = 0, published = 0;
     String first = null;
     for (int ai = 2; ai < args.length; ai++) {
+      if (args[ai].endsWith(".notes.txt") || args[ai].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       String t = new String(Files.readAllBytes(Paths.get(args[ai])), "UTF-8");
       Scenario sc0 = Scenario.parse(t);
       { Game probe = new Game(Scenario.parse(t)); probe.start(); if (!HiddenHands.supported(probe)) { skipped++; continue; } }

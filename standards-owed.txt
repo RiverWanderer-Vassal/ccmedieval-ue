@@ -1,1 +1,2 @@
 # Medieval's standards not yet caught up (core v0.163.0 register; only shrinks)
+more.inGameRules  # core v0.225.0 Optional rules ▸ and Catch-up: Medieval has no rule options that may change mid-game and no catch-up of a missed step in its engine yet; engine work, a later build

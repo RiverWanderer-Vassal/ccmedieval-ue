@@ -13,6 +13,7 @@ public final class SoloTest {
   public static void main(String[] a) throws Exception {
     int games = 0;
     for (String f : a) {
+      if (f.endsWith(".notes.txt") || f.contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(f)), "UTF-8"));
       if (!sc.ready()) continue;
       for (String mode : new String[] { "SOLO:CDG", "SOLO:PO3" }) {
@@ -50,6 +51,7 @@ public final class SoloTest {
     }
     // A slot doubled, undoubled (its second card still there) and doubled again never holds three cards.
     for (String f : a) {
+      if (f.endsWith(".notes.txt") || f.contains("tournaments")) continue;
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(f)), "UTF-8"));
       if (!sc.ready()) continue;
       Game g = new Game(sc, new Random(7));
@@ -65,7 +67,7 @@ public final class SoloTest {
       games++;
       break;
     }
-    System.out.println(fails == 0 ? "SOLO OK (" + games + " games)" : fails + " SOLO FAILURES");
+    System.out.println(fails == 0 ? "SOLO OK (" + games + " games)\nALL OK" : fails + " SOLO FAILURES");
     if (fails > 0) System.exit(1);
   }
 }

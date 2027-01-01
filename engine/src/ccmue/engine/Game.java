@@ -220,7 +220,7 @@ public final class Game {
   int tokenBudget(Side s) { return hasRelic(s) ? 2 : 1; }
   /** May this side spend an Inspired Action token now? */
   /** canSpend ignores the turn's allowance while set (waived): what would be offered with a token still to spend. */
-  private boolean waiveBudget;
+  boolean waiveBudget;
   /** The side holds a token it may otherwise spend, but the turn's allowance is used. */
   public boolean budgetSpent(Side s) { return tokens.get(s) > 0 && spentThisTurn.get(s) >= tokenBudget(s) && (solo == null || solo.tokenAllowed(this, s)); }
   /** Would test pass with the turn's allowance not yet used? Only when the allowance is all that stops a spend. */
@@ -595,7 +595,6 @@ public final class Game {
         String n = f.getName();
         if (n.equals("scenario") || n.equals("board") || n.equals("rng") || n.equals("current") || n.equals("logListener") || n.startsWith("steer")) continue;
         if (n.equals("this$0")) continue;
-        f.setAccessible(true);
         Object v = f.get(g);
         if (!Modifier.isFinal(m)) { f.set(this, v); continue; }
         Object mine = f.get(this);
@@ -808,7 +807,7 @@ public final class Game {
   Card drawCard(Side s) { return drawCard(s, 1); }
   /** The discards go back into the Command deck (hidden hands: back to the service's deck first). */
   void reshuffleDiscards(String logKey) { if (hh != null) hh.reshuffle(this); deck.addAll(discard); discard.clear(); if (logKey != null) log(logKey); if (solo != null && !reshuffling) { reshuffling = true; try { solo.reshuffle(this); } finally { reshuffling = false; } } }
-  private transient boolean reshuffling;
+  transient boolean reshuffling;
 
   /** Results recording (as CCA UE, "Orders used"): units ordered in the turns finished, and those of them that then
    *  moved or battled, by side (TOP 0, BOTTOM 1). A recording only: replays are unchanged. */
@@ -1202,7 +1201,7 @@ public final class Game {
       if (phase == Phase.OVER) return;
     }
   }
-  private boolean setUpHolds;
+  boolean setUpHolds;
   /** Holds lost the instant their unit leaves (side= with instant or keep), and instant holds also gained at once (MM01):
    *  checked after every action. */
   void liveHolds() {

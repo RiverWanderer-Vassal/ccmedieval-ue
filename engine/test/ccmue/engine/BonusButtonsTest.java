@@ -11,6 +11,7 @@ public final class BonusButtonsTest {
   public static void main(String[] a) throws Exception {
     int checks = 0, bad = 0, shown = 0, hidden = 0;
     for (int i = 0; i < a.length; i++) {
+      if (a[i].endsWith(".notes.txt") || a[i].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(a[i])), "UTF-8"));
       if (!sc.ready()) continue;
       Random r = new Random(17L * i + 3);

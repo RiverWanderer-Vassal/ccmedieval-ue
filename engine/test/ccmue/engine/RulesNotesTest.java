@@ -10,6 +10,7 @@ public final class RulesNotesTest {
   public static void main(String[] a) throws Exception {
     Map<String, Integer> seen = new TreeMap<>(); int checks = 0;
     for (int i = 0; i < a.length; i++) {
+      if (a[i].endsWith(".notes.txt") || a[i].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(a[i])), "UTF-8"));
       if (!sc.ready()) continue;
       Random r = new Random(31L * i + 7);
