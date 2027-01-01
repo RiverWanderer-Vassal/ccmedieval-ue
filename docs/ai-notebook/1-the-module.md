@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.169: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.170: module description and reuse guide
 
-Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.243.4 (084b342)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.244.0 (080ffc9)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.169; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.243.4 (084b342))
+- **Version:** 0.0.170; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.244.0 (080ffc9))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,16 +18,11 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.169
+### What is new in 0.0.170
 
 ```
-0.0.169 (1 Jan 2027) - Bow Cavalry named as in the rule book, Viking markers standing, the approved One block layout (core v0.243.4)
-(0.0.167 and 0.0.168 were never installed: their changes are listed below too.)
-- Unit names: Medium and Heavy Cavalry armed with bows are called Medium Bow Cavalry and Heavy Bow Cavalry, as in the rule book, in the unit details, the battle log and the prompts, in every language.
-- Tempsford (Community): a Viking marker standing in front of a unit's blocks is now drawn in front of them, whole.
-- Tempsford (Community): on the tilted board a Viking marker stands upright on its pole, as the blocks do, in place of lying flat.
-- One block: a Leader alone in his hex stands where the shared layout puts him; on the tilted board a little further back than before.
-- Ambush: the game no longer stops when the ambushed unit has already left the board before its bonus combat (found by the automatic tests).
+0.0.170 (1 Jan 2027) - the shared Labels layout, bevelled
+- Labels view: every label, Leader and marker takes its place from the shared Labels layout, the same in every Commands & Colors module, and the labels are drawn face-on with a bevelled edge. A Viking marker stays in front of the labels, whole.
 ```
 
 ### Materials in the module
