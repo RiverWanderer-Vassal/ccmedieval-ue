@@ -90,6 +90,9 @@ public final class Piece implements ccue.engine.Msg.Ref, java.io.Serializable {
   /** Hexes retreated for each flag not ignored. */
   public int retreat() { return retreatPerFlag > 0 ? retreatPerFlag : kind.retreat; }
   public boolean full() { return kind != null && blocks >= startBlocks; }
+  /** The unit's type as the rule book names it: Medium and Heavy Cavalry with a bow marker are Medium Bow Cavalry (MBC)
+   *  and Heavy Bow Cavalry (HBC) (Crusader rules, Bow/Non-Bow Weapon Markers; Mark's rule: the game's formal unit names). */
+  public String typeCode() { return kind == null ? null : bow && (kind == Kind.MC || kind == Kind.HC) ? kind.name().charAt(0) + "BC" : kind.name(); }
   /** Ranged weapons (scenario flags may take them away, or add them to auxilia bows). */
   public boolean missile() { return range() > 0; }
   /** Fire range: the unit type's, or 3 hexes for medium, heavy and super heavy cavalry the scenario arms with bows. */
