@@ -52,7 +52,7 @@ public final class OneBlockShot {
     check(BoardCanvas.previewCanvas(g, false, true).tilting(), "One block: tilted preview tilts");
     double upm = BoardCanvas.UPM;
     check(Math.abs(BoardCanvas.wMm(ccue.ui.PieceSizes.Kind.FOOT) - ccue.ui.PieceSizes.Kind.FOOT.oneW()) < 1e-9 && Math.abs(BoardCanvas.wMm(ccue.ui.PieceSizes.Kind.MOUNTED) - ccue.ui.PieceSizes.Kind.MOUNTED.oneW()) < 1e-9 && Math.abs(BoardCanvas.hMm(ccue.ui.PieceSizes.Kind.LEADER) - ccue.ui.PieceSizes.Kind.LEADER.oneH()) < 1e-9, "One block: faces at Kind.oneW x oneH");
-    check(bc0.places(foot.get(0)).unit.equals(ccue.ui.PieceSizes.onePlaces(ccue.ui.PieceSizes.Kind.FOOT, ccue.ui.PieceSizes.Kind.LEADER).unit), "One block: placed by onePlaces");
+    { ccue.ui.OneBlockLayout.Places op = ccue.ui.OneBlockLayout.get(new ccue.ui.OneBlockLayout.Mix(ccue.ui.PieceSizes.Kind.FOOT, true, ccue.ui.OneBlockLayout.Marker.NONE, false, false, false)); java.awt.geom.Point2D pu = bc0.places(foot.get(0)).unit; check(Math.abs(pu.getX() - op.unit[0]) < 1e-9 && Math.abs(pu.getY() - op.unit[1]) < 1e-9, "One block: placed by core OneBlockLayout"); }
 
     String[][] panels = { { "BLOCK_NUMBER", "f", "One block with a number, flat board" }, { "BLOCK_NUMBER", "t", "One block with a number, tilted board" },
       { "BLOCK_ICONS", "f", "One block with strength icons, flat board" }, { "BLOCK_ICONS", "t", "One block with strength icons, tilted board" } };
