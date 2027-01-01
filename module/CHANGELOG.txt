@@ -6,6 +6,7 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 - Tempsford (Community): a Viking marker standing in front of a unit's blocks is now drawn in front of them, whole.
 - Tempsford (Community): on the tilted board a Viking marker stands upright on its pole, as the blocks do, in place of lying flat.
 - One block: a Leader alone in his hex stands where the shared layout puts him; on the tilted board a little further back than before.
+- Ambush: the game no longer stops when the ambushed unit has already left the board before its bonus combat (found by the automatic tests).
 
 0.0.168 (1 Jan 2027) - One block as approved, Blocks view marker fix, Catch-up, hand window, taking back a card play (core v0.243.1)
 (0.0.167 was never released: its changes are listed here too.)

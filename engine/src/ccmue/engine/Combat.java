@@ -593,9 +593,9 @@ final class Combat {
           stage = 6; return run(g);
         }
         case 15: {  // after the Ambush: the ambushed unit may still bonus combat, against the ambusher only
-          if (a.gone || !a.hex.equals(lastHex)) return null;   // eliminated or retreated by the Ambush
+          if (a.gone || a.hex == null || !a.hex.equals(lastHex)) return null;   // eliminated, off the board or retreated by the Ambush
           Piece amb = g.piece(ambusherId);
-          if (amb.gone || !g.board.adjacent(a.hex, amb.hex)) return null;
+          if (amb.gone || amb.hex == null || !g.board.adjacent(a.hex, amb.hex)) return null;
           onlyTarget = amb.id;
           stage = 6; return run(g);
         }
