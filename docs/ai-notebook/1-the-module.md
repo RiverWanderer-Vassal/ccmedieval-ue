@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.159: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.167: module description and reuse guide
 
-Generated from the source at packaging (31 Dec 2026, cc-ue-core v0.211.2 (c504f0c)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.238.0 (1dce23e)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.159; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.211.2 (c504f0c))
+- **Version:** 0.0.167; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.238.0 (1dce23e))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,18 +18,25 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.159
+### What is new in 0.0.167
 
 ```
-0.0.159 (31 Dec 2026) - Turn-based games: wait for the replay
-- Turn-based games: while the moves made since you last had the game are still being shown, the module asks you to wait a moment instead of taking your action. Before, an action made then (a concession, say) could vanish from your screen although it reached the game (found by Neptune's two-copy test).
+0.0.167 (1 Jan 2027) - Catch-up, bigger One block pieces, hand window, taking back a card play (core v0.238.0)
+- One block: every unit and Leader is bigger, at the same sizes as Napoleonics (85% of the Labels sizes), with its block thickness in proportion, so the pieces make fuller use of the hex. Each block's bottom edge sits on the board and there are no shadows.
+- The tilted board can now be used with One block (both kinds). Labels always stay on the flat board: the tilt choice is greyed there, and says why.
+- Labels: the Leader's label no longer has a shadow (no shadows on the flat board).
+- The hand window: closing it only closes it; the hand no longer docks back into the battlefield. Click the card count on your army's bar to open it again, or press Escape, which opens and closes it. It also opens again by itself when a prompt needs a card from your hand. Escape no longer opens the Player Aids.
+- Back right after playing a Command card puts the card back in your hand (Touch move off), also with hidden hands: the card goes back and is hidden again. A play that rolled dice or drew a card stays.
+- Hidden hands: Back can no longer take back a step that dealt you cards (such as a Scout's draw).
+- Catch-up (new games only): if a player forgot something on their last turn, More… › "Catch-up: <army> completes its last turn" lets them order, move and battle with what their last card still allowed, until the other side plays its Command card. No unit is ordered, moves or battles twice, nothing is drawn again and no token is gained again. Cards whose orders come from dice, are automatic or go with a Leader (Cry Havoc, Rally, Clash of Shields, Leaders, the Leadership cards), and a turn that took an Inspired Leadership Action, give no further orders: only units already ordered may still act. Online the other player agrees first, as with any override. Not in solo play.
+- Fixed (Beamfloet): Hastein's family is captured when a unit moves in with a Leader attached (it was left in the hex with the Leader).
 ```
 
 ### Materials in the module
 
 Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-name prefix before the first `_`.
 
-**Images:** 491 files, 41.5 MB
+**Images:** 503 files, 41.5 MB
 
 | Family | Files | MB | Examples |
 |---|---:|---:|---|
@@ -44,6 +51,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 | `aid` | 16 | 15.25 | `aid_ia_ayy.jpg`, `aid_ia_byz.jpg`, `aid_ia_crus.jpg` |
 | `terrain` | 16 | 0.74 | `terrain-bridge-corner.png`, `terrain-bridge.png`, `terrain-brokenground.png` |
 | `byz` | 12 | 0.16 | `byz_cav_hc.png`, `byz_cav_lbc.png`, `byz_cav_lc.png` |
+| `cl` | 12 | 0.02 | `cl_icn_camera_black.png`, `cl_icn_card.png`, `cl_icn_clipboard_invoice.png` |
 | `hits` | 12 | 0.01 | `hits-0-blocks.png`, `hits-0.png`, `hits-1-blocks.png` |
 | `hun` | 12 | 0.16 | `hun_cav_hc.png`, `hun_cav_lbc.png`, `hun_cav_lc.png` |
 | `sar` | 11 | 0.17 | `sar_LBC.png`, `sar_cav_hc.png`, `sar_cav_lbc.png` |
@@ -73,7 +81,7 @@ Counted from the built module `CCMedievalUltimate.vmod`. Families are the file-n
 
 **Data resources:** `ccmue/i18n (.properties)` 32; `ccmue/scenarios (.json)` 1; `ccmue/scenarios (.tsv)` 2; `ccmue/scenarios (.txt)` 233
 
-**Translations (keys per language):** da 2651, de 2651, en 2622, es 2651, fr 2651, it 2651, ja 2651, ko 2651, nl 2651, pl 2651, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2651
+**Translations (keys per language):** da 2742, de 2742, en 2713, es 2742, fr 2742, it 2742, ja 2742, ko 2742, nl 2742, pl 2742, scen_da 1447, scen_de 1447, scen_es 1447, scen_fr 1447, scen_it 1447, scen_ja 1447, scen_ko 1447, scen_nl 1447, scen_pl 1447, scen_zh 1447, zh 2742
 
 **Scenario catalogue** (`scenarios/catalogue.tsv`): 124 scenarios; columns: `code`, `collection`, `name`, `date`, `top`, `bottom`, `banners`, `units_top`, `units_bottom`, `todo`, `skipped`, `warnings`
 

@@ -345,6 +345,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0} loses a Command card: its Max Hand Size is now {1}. [log.cardFewer]
 - {0} loses a Command card. [log.cardLost]
 - {0} rolls for {1}: {2}. [log.cardRoll]
+- {0}: catch-up ended; play resumes. [log.catchUpEnd]
+- Catch-up: {0} completes its last turn under {1} ({2}). [log.catchUpStart]
 - {0} moves one more hex, from {1} to {2}. [log.cavExtra]
 - !! on the Fate Die: {0} may use one Inspired Action token this turn. [log.cdgBang]
 - CDG Solo System: the Card Displays are dealt (Max Hand Size: {0} {1}, {2} {3}); slots A and B are face up. [log.cdgDeal]
@@ -2565,6 +2567,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - {0}: play it for its orders, or as a Scout? [ui.panel.cardChoose]
 - CARD DICE [ui.panel.cardDice]
 - The dice rolled for Cry Havoc or Rally (used ones dimmed) [ui.panel.cardDiceTip]
+- Catch-up: {0} completes its last turn [ui.panel.catchUp]
+- Until the other side plays its Command card: order, move and battle with what {0} was still entitled to under its last card (no unit ordered, moved or battling twice). Online your opponent must agree. [ui.panel.catchUpTip]
 - CDG · Command {0} [ui.panel.cdgCommand]
 - Change side… [ui.panel.changeSide]
 - Click to show this army's hand [ui.panel.clickArmy]
@@ -2634,6 +2638,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Order 1 unit of your choice [ui.panel.oneUnit]
 - The card's own alternative: order any 1 unit instead. [ui.panel.oneUnitTip]
 - The card's own alternative: order any 1 unit instead. No Inspired Leadership Action with it; you still gain an Inspired Action token. [ui.panel.oneUnitTipLeadership]
+- Optional rules [ui.panel.optionalRules]
+- Change an optional rule during the game. It is logged as an override, with your reason, and online your opponent must agree. [ui.panel.optionalRulesTip]
 - Order a Leader [ui.panel.orderLeader]
 - Which Leader (with the unit he is attached to) is ordered? [ui.panel.orderLeaderWho]
 - Override banners… [ui.panel.overrideBanners]
@@ -2849,7 +2855,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Report an issue [ui.report.title]
 - Title (optional): [ui.report.titleLabel]
 - {0} is larger than GitHub accepts ({1} MB): leave it out, or send it another way. [ui.report.tooBig]
-- {0} is larger than the report service takes ({1} MB), so it was left out. [ui.report.tooBigRelay]
+- {0} is larger than a report can carry ({1} MB), so it was left out. [ui.report.tooBigRelay]
 - What happened? (and what you expected) [ui.report.whatHappened]
 
 ## ui.reset
@@ -3062,7 +3068,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Not now [ui.testPrompt.notNow]
 - You can turn test reports off in Preferences › Game Setup. [ui.testPrompt.off]
 - You are closing a game that is over. [ui.testPrompt.over]
-- No connection to the report service just now ({0}): your test report is kept on this computer and goes by itself the next time the module is online. [ui.testPrompt.queued]
+- No connection just now ({0}): your test report is kept on this computer and goes by itself the next time the module is online. [ui.testPrompt.queued]
 - Send [ui.testPrompt.send]
 - Sending the test report… [ui.testPrompt.sending]
 - Test report sent: issue {0} on the tracker ({1}). [ui.testPrompt.sent]
@@ -3070,6 +3076,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Your summary and any further comments on the play test (optional): [ui.testPrompt.summary]
 - Send a test report? [ui.testPrompt.title]
 - , with the error's details [ui.testPrompt.withError]
+
+## ui.tilt
+
+- Labels are always shown on the flat board. The tilted board is for the Blocks, Figures and One block views. [ui.tilt.notThisView]
 
 ## ui.tour
 
