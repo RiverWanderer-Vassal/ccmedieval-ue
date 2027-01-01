@@ -51,10 +51,21 @@ public final class FlatBlocksSheet {
       ccue.ui.FlatBlocks.Layout lay = bc.flatLayout(u);
       double R = BoardCanvas.R, upm = BoardCanvas.UPM;
       BufferedImage art = BoardCanvas.relabelled(bc.art(u), BoardCanvas.sizeKind(u)); double sc0 = BoardCanvas.blockScale(u, art), bw = art.getWidth() * sc0 / upm, bh = art.getHeight() * sc0 / upm;
-      for (double[] o : lay.blocks) check(BoardCanvas.FLAT.inside(o[0], o[1], bw / 2, bh / 2, 0.99), caps.get(caps.size() - 1) + ": a block inside the hex");
+      for (double[] o : lay.blocks) check(BoardCanvas.FLAT.inside(o[0], o[1], bw / 2, bh / 2, mode == 2 ? 0 : 0.99), caps.get(caps.size() - 1) + ": a block inside the hex");   // a marked group may move to the hex edge (core v0.242.0)
       if (lay.marker != null && !BoardCanvas.FLAT.inside(lay.marker[0], lay.marker[1], 6.5, 6.5, 0.99)) System.out.println(caps.get(caps.size() - 1) + " marker at " + lay.marker[0] + "," + lay.marker[1] + " leader " + java.util.Arrays.toString(lay.leader));
       if (lay.marker != null) check(BoardCanvas.FLAT.inside(lay.marker[0], lay.marker[1], 6.5, 6.5, 0.99), caps.get(caps.size() - 1) + ": the marker inside the hex");
       check(mode == 0 || lay.leader != null, caps.get(caps.size() - 1) + ": the Leader placed by FlatBlocks");
+      if (lay.marker != null) {   // Mark, 1 Jan 2027, 18:35: "the unit should shift down to reveal more of the marker" (core v0.242.0 markerShowShare)
+        double lw = 21 * (2 - BoardCanvas.FACE_SHARE), lh = 26 + 21 * (1 - BoardCanvas.FACE_SHARE), hm = 6.5; int in = 0, all = 0;
+        for (double x = -hm; x <= hm; x += 0.5) for (double y = -hm; y <= hm; y += 0.5) {
+          double px = lay.marker[0] + x, py = lay.marker[1] + y; boolean hid = false; all++;
+          for (double[] o2 : lay.blocks) if (Math.abs(px - o2[0]) <= bw / 2 && Math.abs(py - o2[1]) <= bh / 2) { hid = true; break; }
+          if (!hid && lay.leader != null && Math.abs(px - lay.leader[0]) <= lw / 2 && Math.abs(py - lay.leader[1]) <= lh / 2) hid = true;
+          if (!hid) in++;
+        }
+        double share = in / (double) all; System.out.printf("%s: marker shows %.0f%%%n", caps.get(caps.size() - 1), share * 100);
+        check(share >= 0.75, caps.get(caps.size() - 1) + ": at least three quarters of the marker shows");
+      }
     }
     int cols = 4, cw = 0, ch = 0; for (BufferedImage b : shots) { cw = Math.max(cw, b.getWidth()); ch = Math.max(ch, b.getHeight()); }
     double k = Math.min(1, 300.0 / cw); int pw = (int) (cw * k), ph = (int) (ch * k), cap = 26, rows = (shots.size() + cols - 1) / cols;

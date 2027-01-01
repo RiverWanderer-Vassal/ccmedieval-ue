@@ -1014,8 +1014,8 @@ public final class BoardCanvas extends JComponent {
         Point2D o = u == null && drawnLeader(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
         double mw = wMm(ccue.ui.PieceSizes.Kind.MARKER) * UPM, mh = mw * 96 / 88;
         Rectangle2D mr = new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh);
-        if (tilting()) ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), mr);
-        else g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(e.getValue()), false, 1)), (int) Math.round(mr.getX()), (int) Math.round(mr.getY()), (int) Math.round(mw), (int) Math.round(mh), null);   // flat: the bevel (core Bevel)
+        if (tilting() && labels()) ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), mr);
+        else g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(e.getValue()), false, 1)), (int) Math.round(mr.getX()), (int) Math.round(mr.getY()), (int) Math.round(mw), (int) Math.round(mh), null);   // the bevel (core Bevel; One block flat or on the tilted board, core v0.243.0)
         continue;
       }
       ccue.ui.FlatBlocks.Layout lay = multi() && !tilting() ? flatLayout(gm.unitAt(e.getKey())) : null;
@@ -1697,15 +1697,13 @@ public final class BoardCanvas extends JComponent {
    *  of 7 and 8 mm per 21 mm of face, as far as 2 steps while the hex allows; foot two up with 2.5 mm between the files,
    *  mounted in a single file; the Leader's block tucked in behind at the left; a banner marker behind them. */
   static final ccue.ui.FlatBlocks FLAT = new ccue.ui.FlatBlocks(flatSpec());
-  /** With a marker in the hex, a file may close up to its plain step (no spread), so the marker behind shows. */
-  static final ccue.ui.FlatBlocks FLAT_MARKED = new ccue.ui.FlatBlocks(flatSpec(1.0));
-  static ccue.ui.FlatBlocks.Spec flatSpec() { return flatSpec(2); }
-  static ccue.ui.FlatBlocks.Spec flatSpec(double kMax) {
+  static ccue.ui.FlatBlocks.Spec flatSpec() {
     ccue.ui.FlatBlocks.Spec s = new ccue.ui.FlatBlocks.Spec();
     s.stepXmm = 0; s.stepYmm = 0; s.stepXshare = FACE_SHARE * STEP_X / 2; s.stepYshare = FACE_SHARE * STEP_Y / 2;
-    s.kMax = kMax; s.kMaxMounted = kMax;
+    s.kMax = 2; s.kMaxMounted = 2;
     s.twoUpGapFace = 0; s.twoUpGapShare = 1; s.twoUpGapMm = 2.5;
     s.markerMm = ccue.ui.PieceSizes.Kind.MARKER.wMm; s.markerRefMm = s.markerMm; s.markerUp = 0.2;   // (a mounted file puts its Leader high: from 0.35 up the marker would start past the hex's top)
+    s.markerShowShare = 0.8;   // a hidden marker: the group moves down and left, or the marker finds a clear spot (core v0.242.0; Mark, 1 Jan 2027, 18:35: "the unit should shift down to reveal more of the marker")
     return s;
   }
   /** The layout of u's hex in the Blocks view (mm from the hex centre, picture centres), or null (no art, not Blocks). */
@@ -1717,50 +1715,7 @@ public final class BoardCanvas extends JComponent {
     a.mounted = u.kind != null && !u.kind.foot; a.twoUp = !a.mounted && a.n >= 2;
     if (leaderBlock() && u.hex != null && drawnLeader(u.hex) != null) { ccue.ui.PieceSizes.Kind k = ccue.ui.PieceSizes.Kind.LEADER; double dep = k.wMm * (1 - FACE_SHARE); a.leaderW = k.wMm + dep; a.leaderH = k.hMm + dep; }
     a.marker = u.hex != null && g() != null && g().bannerMarkers().containsKey(u.hex);
-    ccue.ui.FlatBlocks.Layout lay = FLAT.solve(a);
-    if (lay.marker == null) return lay;
-    ccue.ui.FlatBlocks.Layout l1 = MARKED.computeIfAbsent(lay, l0 -> revealMarker(l0, a)), close = FLAT_MARKED.solve(a), l2 = MARKED.computeIfAbsent(close, l0 -> revealMarker(l0, a));
-    return markerShows(l2, a, 0, 0) > markerShows(l1, a, 0, 0) + 0.15 ? l2 : l1;   // a file closed up where spreading out would hide the marker
-  }
-  private static final Map<ccue.ui.FlatBlocks.Layout, ccue.ui.FlatBlocks.Layout> MARKED = java.util.Collections.synchronizedMap(new IdentityHashMap<>());
-  /** A hex with a marker: the unit and its Leader shift down into the spare room, as far as the hex allows (1 mm inside),
-   *  so more of the marker behind them shows (Mark, 1 Jan 2027, 18:35, on the Ancients sheet: "the unit should shift down
-   *  to reveal more of the marker"). The marker stays where core FlatBlocks put it. */
-  static ccue.ui.FlatBlocks.Layout revealMarker(ccue.ui.FlatBlocks.Layout l, ccue.ui.FlatBlocks.Ask a) {
-    double bx = 0, best = 0, shown0 = markerShows(l, a, 0, 0), bestShown = shown0;
-    for (double dx = 0; dx >= -10; dx -= 0.5) for (double dy = 0; dy <= 12; dy += 0.5) {   // down, and left where the hex's lower sides leave no room below
-      boolean ok = true;
-      for (double[] o : l.blocks) if (!FLAT.inside(o[0] + dx, o[1] + dy, a.picW / 2, a.picH / 2, 1.0)) { ok = false; break; }
-      if (ok && l.leader != null && !FLAT.inside(l.leader[0] + dx, l.leader[1] + dy, a.leaderW / 2, a.leaderH / 2, 1.0)) ok = false;
-      if (!ok) continue;
-      double sh = markerShows(l, a, dx, dy);
-      if (sh > bestShown + 0.02 || sh >= bestShown - 1e-9 && sh > shown0 && Math.hypot(dx, dy) < Math.hypot(bx, best)) { bestShown = sh; bx = dx; best = dy; }
-    }
-    if (bestShown >= 0.999) {   // all of it shows: the least move that does it
-      for (double r = 0; r <= 16; r += 0.5) for (double dx = 0; dx >= -r; dx -= 0.5) { double dy = Math.sqrt(Math.max(0, r * r - dx * dx)); dy = Math.round(dy * 2) / 2.0;
-        boolean ok = true;
-        for (double[] o : l.blocks) if (!FLAT.inside(o[0] + dx, o[1] + dy, a.picW / 2, a.picH / 2, 1.0)) { ok = false; break; }
-        if (ok && l.leader != null && !FLAT.inside(l.leader[0] + dx, l.leader[1] + dy, a.leaderW / 2, a.leaderH / 2, 1.0)) ok = false;
-        if (ok && markerShows(l, a, dx, dy) >= 0.999) { bx = dx; best = dy; r = 99; break; } }
-    }
-    final double sx = bx;
-    ccue.ui.FlatBlocks.Layout o = new ccue.ui.FlatBlocks.Layout();
-    o.blocks = new double[l.blocks.length][];
-    for (int i = 0; i < l.blocks.length; i++) o.blocks[i] = new double[] { l.blocks[i][0] + sx, l.blocks[i][1] + best };
-    o.leader = l.leader == null ? null : new double[] { l.leader[0] + sx, l.leader[1] + best };
-    o.marker = l.marker; o.base = l.base; o.k = l.k;
-    return o;
-  }
-  /** The share of the marker (13 mm square) not under the blocks or the Leader when they move by dx, dy (mm). */
-  static double markerShows(ccue.ui.FlatBlocks.Layout l, ccue.ui.FlatBlocks.Ask a, double dx, double dy) {
-    double h = ccue.ui.PieceSizes.Kind.MARKER.wMm / 2; int in = 0, all = 0;
-    for (double x = -h; x <= h; x += 0.5) for (double y = -h; y <= h; y += 0.5) {
-      double px = l.marker[0] + x, py = l.marker[1] + y; boolean hid = false; all++;
-      for (double[] o : l.blocks) if (Math.abs(px - o[0] - dx) <= a.picW / 2 && Math.abs(py - o[1] - dy) <= a.picH / 2) { hid = true; break; }
-      if (!hid && l.leader != null && Math.abs(px - l.leader[0] - dx) <= a.leaderW / 2 && Math.abs(py - l.leader[1] - dy) <= a.leaderH / 2) hid = true;
-      if (!hid) in++;
-    }
-    return in / (double) all;
+    return FLAT.solve(a);
   }
   /** Multi-block with a Leader block: the unit's blocks move down and right as far as the hex allows (at most 9 mm), so
    *  more of him shows above and beside them. */
@@ -1856,12 +1811,37 @@ public final class BoardCanvas extends JComponent {
   static ccue.ui.PieceSizes.Kind sizeKind(Piece u) {
     return u.isLeader() ? ccue.ui.PieceSizes.Kind.LEADER : u.kind == null || u.kind.foot ? ccue.ui.PieceSizes.Kind.FOOT : ccue.ui.PieceSizes.Kind.MOUNTED;
   }
-  /** The places of a unit, its Leader and a marker in the unit's hex (core PieceSizes.places, v0.195.0). */
-  ccue.ui.PieceSizes.Places places(Piece u) {
-    if (labels()) return ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER);   // Labels: the Labels sizes, the Leader closer in (core v0.215.0)
-    if (shared()) return ccue.ui.PieceSizes.onePlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER);   // One block: 85% of the Labels sizes, thickness counted (core v0.238.0)
-    return ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, true);
+  /** The places of a unit, its Leader and a marker in the unit's hex, mm from the hex centre, scaled by unit(UPM) etc. */
+  static final class Spots {
+    final Point2D unit, leader, marker;
+    Spots(Point2D u, Point2D l, Point2D m) { unit = u; leader = l; marker = m; }
+    static Spots of(ccue.ui.PieceSizes.Places p) { return new Spots(p.unit, p.leader, p.marker); }
+    static Point2D at(Point2D p, double upm) { return p == null ? new Point2D.Double() : new Point2D.Double(p.getX() * upm, p.getY() * upm); }
+    Point2D unit(double upm) { return at(unit, upm); }
+    Point2D leader(double upm) { return at(leader, upm); }
+    Point2D marker(double upm) { return at(marker, upm); }
   }
+  Spots places(Piece u) {
+    if (labels()) return Spots.of(ccue.ui.PieceSizes.labelPlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER));   // Labels: the Labels sizes, the Leader closer in (core v0.215.0)
+    if (shared()) { Spots o = onePlaces(u); if (o != null) return o; return Spots.of(ccue.ui.PieceSizes.onePlaces(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER)); }
+    return Spots.of(ccue.ui.PieceSizes.places(u == null ? null : sizeKind(u), ccue.ui.PieceSizes.Kind.LEADER, true));
+  }
+  /** One block: the places core OneBlockLayout (v0.243.0; standards "One block layout", Mark approved 15:51 and 17:15,
+   *  1 Jan 2027) gives the hex's mix: the unit, its Leader (or King Henry, drawn as a Leader) and a banner marker (the
+   *  square marker; King Henry beside another Leader takes the marker's place). Flat: face centres; tilted: the places
+   *  are a block's x and its foot on the ground, made face centres here (oneGround then stands each block on its foot).
+   *  Null when the table has no answer (the older PieceSizes places then). */
+  Spots onePlaces(Piece u) {
+    if (u == null || u.hex == null || g() == null) return null;
+    Game gm = g(); Piece l = drawnLeader(u.hex);
+    boolean king2 = gm.leaderAt(u.hex) != null && gm.royalAt(u.hex) != null, mk = king2 || gm.bannerMarkers().containsKey(u.hex);
+    boolean tl = tilting();
+    ccue.ui.PieceSizes.Kind uk = sizeKind(u), lk = ccue.ui.PieceSizes.Kind.LEADER;
+    ccue.ui.OneBlockLayout.Places p = ccue.ui.OneBlockLayout.get(new ccue.ui.OneBlockLayout.Mix(uk, l != null, mk ? ccue.ui.OneBlockLayout.Marker.SQUARE : ccue.ui.OneBlockLayout.Marker.NONE, false, false, tl));
+    if (p == null || p.unit == null) return null;
+    return new Spots(face(p.unit, tl ? uk.oneH() : 0), p.leader == null ? null : face(p.leader, tl ? lk.oneH() : 0), p.marker == null ? null : new Point2D.Double(p.marker[0], p.marker[1]));
+  }
+  private static Point2D face(double[] at, double h) { return new Point2D.Double(at[0], at[1] - h / 2); }
   /** A piece's width and height (mm) in the shared views: Labels at the Labels sizes (core PieceSizes.Kind.labelW,
    *  Mark 31 Dec 2026 22:29: foot 24 mm, mounted 25.5 mm, the rest in proportion), One block at GMT's block sizes. */
   static double wMm(ccue.ui.PieceSizes.Kind k) { return labels() ? k.labelW() : one(k) ? k.oneW() : k.wMm; }
@@ -1916,7 +1896,7 @@ public final class BoardCanvas extends JComponent {
   /** Where a unit stands in its hex in the shared-size views: in front of its Leader, low and left; alone, the middle
    *  (Mark, 30 Dec 2026: "put the leader behind the unit. and scale to match GMT relative dimensions"). */
   Point2D sharedUnitAt(Piece u, Point2D p) {
-    if (!crowded(u)) return p;
+    if (!crowded(u) && (labels() || onePlaces(u) == null)) return p;   // (One block: core OneBlockLayout places a unit alone too)
     Point2D o = places(u).unit(UPM);
     return new Point2D.Double(p.getX() + o.getX(), p.getY() + o.getY());
   }
