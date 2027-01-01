@@ -176,6 +176,9 @@ public class CCMHarness {
         res[0] = findC(gm.getPlayerWindow(), "HandBar"); } catch (Exception ex) { res[2] = ex; } });
       boolean backOk = res[0] != null && res[2] == null;
       log.println("HANDWINDOW " + (outOk && backOk ? "OK" : "FAIL out=" + outOk + " back=" + backOk + " " + res[2]));
+      { JButton[] ob = { null };   // core OnlineButton on Vassal's server button, with its menu (v0.225.0)
+        SwingUtilities.invokeAndWait(() -> { try { ob[0] = ccue.vassal.VassalHooks.chatLaunch(GameModule.getGameModule().getServerControls()); } catch (RuntimeException e) { } });
+        log.println("ONLINE " + (ccue.vassal.OnlineButton.hooked() && ob[0] != null && ob[0].isShowing() ? "OK" : "FAIL hooked=" + ccue.vassal.OnlineButton.hooked() + " button=" + (ob[0] == null ? null : ob[0].isShowing() + " " + ob[0].getToolTipText()))); }
       if (!(outOk && backOk)) handBad = true;
     }
     if (Boolean.getBoolean("manifestCheck")) {   // core v0.214.0: the manifest button opens the window; minimised and back across a hand-over, it shows only what the viewer sees
