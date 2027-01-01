@@ -69,3 +69,5 @@ if [ -n "$GUEST" ]; then   # the Guest Module can set up nothing
   exit 0
 fi
 (cd $ROOT && git bundle create -q $ROOT/build/ccmue-src.bundle --all) && ls -la $ROOT/build/ccmue-src.bundle
+# The release guide beside the module (cc-ue-core docs/release-guide.md): written at every packaging, never a stale copy
+python3 -I $ROOT/tools/release_guide.py "$VER" --vmod $ROOT/build/$OUT
