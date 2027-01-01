@@ -27,6 +27,7 @@ public final class BonusButtonsTest {
               if (only != null && only != id || can) continue;
               Piece p = g.piece(id);
               for (Board.Hex t : g.targets(p)) {
+                if (t.equals(p.hex)) continue;   // MS05's Break the Siege (a storm of the unit's own hex) takes no bonus: declare ignores it
                 Game c = g.copyOrReplay();
                 try { c.apply(new Action(Action.Type.ATTACK, String.valueOf(id), t.toString(), bonus)); can = true; break; } catch (IllegalArgumentException | IllegalStateException e) { }
               }

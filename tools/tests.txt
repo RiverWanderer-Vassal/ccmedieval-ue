@@ -5,7 +5,7 @@ ccmue.engine.TextBundlesTest
 ccmue.engine.TerrainRuleTest
 ccmue.engine.RulesNotesTest engine/src/ccmue/scenarios/*.txt
 ccmue.engine.BoxesTest
-ccmue.engine.BonusButtonsTest engine/src/ccmue/scenarios/00[1-8].txt | timeout: 900
+ccmue.engine.BonusButtonsTest engine/src/ccmue/scenarios/00[1-8].txt engine/src/ccmue/scenarios/MS05.txt | timeout: 900
 ccmue.engine.RoyalHexTest
 ccmue.engine.ManifestLeakTest | timeout: 900
 ccmue.engine.ScriptedRules
