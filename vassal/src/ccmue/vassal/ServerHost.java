@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Medieval's side of turn-based games on the server (core {@link ServerPlay}, v0.240.0; shared services, step 2): its
+ * Medieval's side of turn-based games on the server (core {@link ServerPlay}, v0.240.0, armyName v0.241.1; shared services, step 2): its
  * words, the game open now and its window. The core class is the same lineage as Medieval's old copy (from CCN UE);
  * these are the parts it asks the game for. The rooms know a scenario by its code (the scenario name here), as before.
  */
@@ -76,6 +76,8 @@ final class ServerHost implements ServerPlay.Host {
     for (Side s : Side.values()) seats.put(s.name(), m.game.scenario.sideName.get(s));
     return seats;
   }
+  /** Medieval's armies read as the scenario names them ("Sassanid Persian"), never re-cased (core v0.241.1). */
+  @Override public String armyName(String army) { return army; }
   @Override public String rosterName(String seat) { return CCMUEModule.rosterName(Side.valueOf(seat)); }
   @Override public String scenarioName() { return m.scenarioName; }
   @Override public String scenarioText(String scenario) { return m.textFor(scenario); }
