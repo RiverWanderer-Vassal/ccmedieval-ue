@@ -1571,7 +1571,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Copy details [ui.bug.copy]
 - (The debug details are on your clipboard: paste them here.) [ui.bug.debugOnClipboard]
 - The module hit an error. Please report it so that it can be fixed. Your game log is saved here, and it replays the game exactly: {0} [ui.bug.message]
-- The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit Vassal and start it again; your game log reopens the game. [ui.bug.moduleReplaced]
+- The module file was replaced while Vassal had it open (a new version was installed), so parts of the game can no longer load and rules may be skipped. Please save, quit the module and open it again; your game log reopens the game. [ui.bug.moduleReplaced]
 - Report on GitHub… [ui.bug.report]
 - Something went wrong [ui.bug.title]
 
@@ -1998,6 +1998,8 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Hints [ui.first.hintsTitle]
 - Three steps to your first battle against Varrobot, the computer opponent. Take them in order, or go straight to step 3. [ui.first.intro]
 - Don't show Start here again [ui.first.never]
+- Start here as a new player [ui.first.preview]
+- The Start Screen as a new player sees it, with Start here open, for this session only. Nothing is saved. [ui.first.previewTip]
 - first to {0} banners [ui.first.scenario]
 - Open the Player Aids [ui.first.startModule]
 - Open the rules [ui.first.startRules]
@@ -2199,7 +2201,10 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.handLayout
 
+- Auto [ui.handLayout.AUTO]
+- Above the battlefield [ui.handLayout.BAND]
 - Column [ui.handLayout.COLUMN]
+- Row below the battlefield [ui.handLayout.ROW]
 - In its own window [ui.handLayout.WINDOW]
 
 ## ui.handOver
@@ -2273,6 +2278,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.log
 
+- Take the battle log out into a window of its own (move and size it as you like); the same button, or closing the window, puts it back on the right. [ui.log.detach]
 - Your games have moved from {0} to {1} (one folder for every C&C Ultimate Edition game). [ui.log.moved]
 - {0} item(s) were already in the new folder under the same name, so they stay in {1}. [ui.log.movedLeft]
 
@@ -2366,7 +2372,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Competitive game: a hand correction needs your opponent's agreement; make it with them connected. [ui.module.competitiveHandFix]
 - Competitive game: the dice can't be rolled on one player's computer alone. Try again when your opponent is connected or the online dice can be reached. [ui.module.competitiveSecureOnly]
 - Your opponent declined. [ui.module.declined]
-- Dice service address (leave as it is) [ui.module.diceUrl]
+- Online dice address (leave as it is) [ui.module.diceUrl]
 - CCMue: {0} [ui.module.flash]
 - Battle notes of this game [ui.module.menuBattleNotes]
 - Community [ui.module.menuCommunity]
@@ -2481,6 +2487,14 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - Looking for an opponent… [ui.offer.waiting]
 - Stop looking [ui.offer.withdraw]
 - Not looking [ui.offer.withdrawn]
+
+## ui.online
+
+- Online: connect or disconnect, join a game, leave this game's room, rooms and players [ui.online.buttonTip]
+- Connect to the Vassal server [ui.online.connect]
+- Disconnect from the Vassal server [ui.online.disconnect]
+- Leave the room {0} (back to the Main Room) [ui.online.leaveRoom]
+- Rooms and players… [ui.online.rooms]
 
 ## ui.opt
 
@@ -2687,7 +2701,7 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 - End tour [ui.panel.tourEnd]
 - Next ▶ [ui.panel.tourNext]
 - Tour {0}/{1}: {2} [ui.panel.tourStep]
-- Undo [ui.panel.undo]
+- Undo last step [ui.panel.undo]
 - Undo your last step [ui.panel.undoTip]
 - VICTORY BANNERS {0}/{1} [ui.panel.victoryBanners]
 - Form a fortified camp [ui.panel.wagonCamp]
@@ -2920,13 +2934,19 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.rulesOff
 
+- Turn rules off… [ui.rulesOff.off]
 - Off the battlefield… [ui.rulesOff.offBoard]
 - Drag a piece onto a hex to bring it back: a unit comes back at full strength, a Leader onto a hex without a Leader. [ui.rulesOff.offBoardHow]
 - No unit or Leader has left the battlefield. [ui.rulesOff.offBoardNone]
 - That hex is taken: drop the piece on a free hex. [ui.rulesOff.offBoardTaken]
 - The units and Leaders that have left the battlefield: drag one onto a hex to bring it back. [ui.rulesOff.offBoardTip]
+- Turn the rules off to correct the battlefield by hand (Manual): the other player is asked first. [ui.rulesOff.offTip]
+- Turn rules on… [ui.rulesOff.on]
+- The rules are off. Press to turn them back on: the battlefield is checked, then one OK, and play goes on as it stands. [ui.rulesOff.onTip]
 - RULES OFF: Manual, changes are made by hand [ui.rulesOff.strip]
 - Click to turn the rules back on [ui.rulesOff.stripTip]
+- Waiting for {0}… [ui.rulesOff.waiting]
+- The other player has been asked to turn the rules off. Click to take the request back. [ui.rulesOff.waitingTip]
 
 ## ui.scenario
 
