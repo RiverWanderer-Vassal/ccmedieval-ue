@@ -1,5 +1,17 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.166 (1 Jan 2027) - Turn rules off… button, Online button, battle log window, more hand layouts (core v0.226.0)
+- Turn rules off…: a button in the commands panel, above Back and Reset. Against another player it asks them first, shows "Waiting for …" while it waits (press it again to take the request back), and once the rules are off it reads "Turn rules on…".
+- Online: a button on the toolbar to connect to or disconnect from the Vassal server, join an open game, leave this game's room and see the rooms and players.
+- Battle log: a small button on its heading takes it out into a window of its own, to move and size as you like; the same button, or closing the window, puts it back.
+- Hand layout: besides the column and its own window, the hand can sit in a band above the battlefield or in a row below it, or Auto. Holding Shift and dragging the hand window to the top or bottom edge docks it there.
+- Tools › Start here as a new player: shows the Start Screen as a new player sees it, for this session only; nothing is saved.
+- More… has "Comment on the last action…" (as Ctrl/Cmd+J).
+- Settings: the tabs come in the same order as in the other C&C games; start-up, hands and reactions moved from Display to Setup.
+- Words: "Online dice address" in Settings, "Undo last step" on the Undo button, and the same "Quit the module before replacing the file" message as the other games, in every language.
+- The Retire button stays hidden, as in the other games.
+- Not yet in Medieval: More… › Optional rules and Catch-up (they need work in Medieval's rules engine first).
+
 0.0.165 (1 Jan 2027) - The hand's strip and window as in every C&C game; unit summary on hover with Shift for the details
 - The hand (Mark, 1 Jan 2027: "do make the hand window / panel handling absolutely core"): the hand's column and its own window now work exactly as in the other C&C games. The small window button on the hand's heading box opens the window, or brings it back when it is minimised; it is now also on the solo Card Display, which had none. The window has a normal title bar, can be minimised, fits its cards as it opens until you size it, and keeps its place. To put the hand back, close the window, or hold Shift and drag it to an edge of the battlefield. Cards always stay inside the column, however many you hold.
 - Hand layout now names the docked layout "Column".

@@ -76,6 +76,26 @@ public final class HandStripCheck {
             });
           }
       }
+      if (!cdg) for (String lay : new String[] { "BAND", "ROW" }) {   // docked above and below the battlefield (core v0.226.0 hand layouts)
+        for (Dimension size : new Dimension[] { new Dimension(1024, 700), new Dimension(1440, 875), new Dimension(2560, 1400) }) {
+          SwingUtilities.invokeAndWait(() -> { f[0].setSize(size); p.board.flipped = false; p.setHandLayout(lay); p.refresh(); p.revalidate(); p.validate(); });
+          Thread.sleep(300);
+          String tag = lay.toLowerCase() + "-12cards-" + size.width + "x" + size.height;
+          SwingUtilities.invokeAndWait(() -> {
+            p.hand.paintImmediately(0, 0, p.hand.getWidth(), p.hand.getHeight());
+            shot(p, out, tag);
+            check(tag + " hand showing", p.hand.isShowing() && p.hand.getWidth() > 0);
+            check(tag + " in its place", p.hand.getParent() == (lay.equals("BAND") ? p.bandSlot : p.rowSlot));
+            check(tag + " hand across the battlefield " + p.hand.getWidth() + " of " + p.board.getWidth(), p.hand.getWidth() >= p.board.getWidth() - 2);
+            check(tag + " battlefield keeps its room " + p.board.getHeight(), p.board.getHeight() > size.height / 2);
+            check(tag + " all 12 cards drawn", p.hand.rects.size() == 12);
+            strip(tag, p.hand, true);
+          });
+        }
+        SwingUtilities.invokeAndWait(() -> { p.setHandLayout("COLUMN"); p.refresh(); p.validate(); });
+        Thread.sleep(300);
+        SwingUtilities.invokeAndWait(() -> check(lay.toLowerCase() + ": back in the column", p.hand.getParent() != p.bandSlot && p.hand.getParent() != p.rowSlot));
+      }
       // the detach button opens the window; in it, no button and every card inside; closing puts the hand back with its button
       SwingUtilities.invokeAndWait(() -> { f[0].setSize(1440, 875); p.board.flipped = false; p.refresh(); p.validate(); p.hand.paintImmediately(0, 0, p.hand.getWidth(), p.hand.getHeight()); });
       Thread.sleep(300);

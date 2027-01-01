@@ -56,6 +56,7 @@ public final class CopyCheck {
     }
     System.out.println("games " + games + ", copies checked " + checks + " (null " + nulls + "), played on " + playOn + ", mismatches " + bad);
     if (bad > 0) System.exit(1);
+    System.out.println("ALL OK");
   }
 
   static void playOut(Game c, Random r) {

@@ -11,6 +11,7 @@ public final class BonusButtonsTest {
   public static void main(String[] a) throws Exception {
     int checks = 0, bad = 0, shown = 0, hidden = 0;
     for (int i = 0; i < a.length; i++) {
+      if (a[i].endsWith(".notes.txt") || a[i].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(a[i])), "UTF-8"));
       if (!sc.ready()) continue;
       Random r = new Random(17L * i + 3);
@@ -26,6 +27,7 @@ public final class BonusButtonsTest {
               if (only != null && only != id || can) continue;
               Piece p = g.piece(id);
               for (Board.Hex t : g.targets(p)) {
+                if (t.equals(p.hex)) continue;   // MS05's Break the Siege (a storm of the unit's own hex) takes no bonus: declare ignores it
                 Game c = g.copyOrReplay();
                 try { c.apply(new Action(Action.Type.ATTACK, String.valueOf(id), t.toString(), bonus)); can = true; break; } catch (IllegalArgumentException | IllegalStateException e) { }
               }

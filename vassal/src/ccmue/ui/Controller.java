@@ -24,6 +24,10 @@ public interface Controller {
   default boolean canCorrect(Side s) { Game g = game(); return g != null && g.manual(s) && canAct(s); }
   /** Propose an umpire override (the host gets the opponent's agreement when one is present). */
   void requestOverride(Action overrideAction);
+  /** Whether this player's request to turn the rules off waits for the other player's answer (core RulesOffButton). */
+  default boolean manualAsked() { return false; }
+  /** Takes that request back (a later yes from the other player is then ignored). */
+  default void withdrawManual() { }
   /** Take back this turn's card play (core standard "Card activation": Cancel returns the card to the hand). */
   default void cancelPlay() { }
   /** Before the panel draws the game: hidden hands' view of this computer's own cards brought up to date. */

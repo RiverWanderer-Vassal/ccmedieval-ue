@@ -60,7 +60,7 @@ final class GameCopy {
     l = new ArrayList<>();
     for (Field f : Game.class.getDeclaredFields()) {
       if (Modifier.isStatic(f.getModifiers()) || SKIP.contains(f.getName()) || f.getName().startsWith("steer")) continue;   // steering (log import, the Yuki relay): never the copy's
-      f.setAccessible(true); l.add(f);
+      l.add(f);   // Game's copied fields are package-private: no setAccessible (core S12, one door)
     }
     return GAME_FIELDS = l;
   }

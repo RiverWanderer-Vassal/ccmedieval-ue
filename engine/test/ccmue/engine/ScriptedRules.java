@@ -57,7 +57,7 @@ public final class ScriptedRules {
     ophlimus();
     siteBattles1();
     siteBattles2();
-    System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS" : fail + " FAILED, " + pass + " passed");
+    System.out.println(fail == 0 ? "ALL " + pass + " RULE CHECKS PASS\nALL OK" : fail + " FAILED, " + pass + " passed");
     if (fail > 0) System.exit(1);
   }
 

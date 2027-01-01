@@ -54,6 +54,7 @@ public final class HiddenCardsCheck {
     int played = 0, actions = 0, looks = 0, mailVisits = 0;
     String first = null;
     for (int ai = 2; ai < args.length; ai++) {
+      if (args[ai].endsWith(".notes.txt") || args[ai].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       String t = new String(Files.readAllBytes(Paths.get(args[ai])), "UTF-8");
       Scenario sc0 = Scenario.parse(t);
       { Game probe = new Game(Scenario.parse(t)); probe.start(); if (!HiddenHands.supported(probe)) continue; }

@@ -1,0 +1,28 @@
+# Medieval's tests for tools/test-all.sh (cc-ue-core docs/workflow.md, "Tests"). Run from the repo root.
+build: javac -Xlint:-options -nowarn --release 11 -cp "$V/*" -d "$OUT" $(find engine/src engine/test core vassal/src -name '*.java')
+classpath: $V/*:engine/src:vassal/src
+ccmue.engine.TextBundlesTest
+ccmue.engine.TerrainRuleTest
+ccmue.engine.RulesNotesTest engine/src/ccmue/scenarios/*.txt
+ccmue.engine.BoxesTest
+ccmue.engine.BonusButtonsTest engine/src/ccmue/scenarios/00[1-8].txt engine/src/ccmue/scenarios/MS05.txt | timeout: 900
+ccmue.engine.RoyalHexTest
+ccmue.engine.ManifestLeakTest | timeout: 900
+ccmue.engine.ScriptedRules
+ccmue.engine.SoloTest engine/src/ccmue/scenarios/*.txt | timeout: 900
+ccmue.engine.HiddenHandsTest 3 400 engine/src/ccmue/scenarios/001.txt engine/src/ccmue/scenarios/WOTR01.txt | timeout: 600 may-skip: counts battles it skips (none are)
+ccmue.engine.HiddenCardsCheck 3 400 engine/src/ccmue/scenarios/*.txt | timeout: 1200
+ccmue.engine.CopyCheck | timeout: 900
+# not run: ccmue.engine.NoiseCheck (a measurement of the bot's planner, no pass or fail)
+# not run: .TestReportPromptCheck (harness: needs the packaged module, build/mod)
+# not run: .ServerPlayCheck (harness: needs the packaged module and a local Vassal server)
+# not run: ccmue.ui.HandStripCheck (harness: needs the GMT art in ./art; see its header)
+# not run: ccmue.ui.FilmEndCheck (harness: needs the packaged module)
+# not run: ccmue.ui.EditorCheck (harness: needs the packaged module)
+# not run: ccmue.ui.FlipCheck (harness: needs the packaged module)
+# not run: ccmue.ui.TournamentCheck (harness: needs the packaged module)
+# not run: ccmue.ui.CombatWindowCheck (harness: needs the packaged module)
+# not run: ccmue.vassal.HiddenServiceCheck (needs a local copy of the online service)
+# not run: ccmue.vassal.HiddenOnlineCheck (needs a local Vassal server and the online service)
+# not run: .LoadCheck (harness: needs real Vassal and the .vmod)
+# not run: ccmue.legacy.ClassicImportCheck (needs classic Vassal logs)

@@ -34,12 +34,21 @@ final class FirstBattle {
   static BooleanConfigurer pref(GameModule gm, String key, boolean def) {
     BooleanConfigurer c = new BooleanConfigurer(key, null, def); gm.getPrefs().addOption(null, c); return c;
   }
-  static boolean on(BooleanConfigurer c) { return c != null && Boolean.TRUE.equals(c.getValue()); }
-  static void set(BooleanConfigurer c, boolean v) { if (c != null) { c.setValue(v); CCMUEModule.savePrefs(); } }
+  static boolean on(BooleanConfigurer c) { return !asNew && c != null && Boolean.TRUE.equals(c.getValue()); }
+  static void set(BooleanConfigurer c, boolean v) { if (asNew) { if (c == neverPref && v) asNew = false; return; } if (c != null) { c.setValue(v); CCMUEModule.savePrefs(); } }
+  /** Tools › Start here as a new player (core ModuleMenus.Tools.startHereAsNew, v0.225.0): until the module closes the
+   *  player counts as new (nothing ticked, Start here offered, the board game not known) and nothing is saved. */
+  static boolean asNew;
+  static void preview(CCMUEModule m) {
+    asNew = true;
+    StartScreen.show(m);
+    SwingUtilities.invokeLater(() -> { if (StartScreen.showing()) show(m); });
+  }
 
   /** The Start Screen shows Start here (framed in gold) until a battle against the computer is done or it is turned off. */
   static boolean offered() { return !on(neverPref) && !on(donePref); }
   static boolean knowsBoardGame() {
+    if (asNew) return false;
     try { return CCMUEModule.quickSetup != null && CCMUEModule.quickSetup.stored().experience != ccue.setup.Profile.Experience.NEW; } catch (RuntimeException e) { return false; }
   }
   static int step() { return StartHere.suggested(on(rulesPref), on(aidsPref), knowsBoardGame()); }
