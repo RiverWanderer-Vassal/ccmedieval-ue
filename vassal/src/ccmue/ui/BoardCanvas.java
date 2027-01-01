@@ -813,6 +813,7 @@ public final class BoardCanvas extends JComponent {
     if (ViewOptions.on(Opt.ARROWS)) paintArrows(g);
     paintRoyalMarkers(g);   // on the ground, under the pieces
     paintPieces(g);
+    paintFrontPennants(g);   // a standing pennant in front of a block, whole
     if (ViewOptions.on(Opt.MOVE_SIGNS)) paintMoveSigns(g);
     paintLosses(g);
     if (film) paintFilmArrows(g);
@@ -1001,32 +1002,65 @@ public final class BoardCanvas extends JComponent {
     for (Scenario.Hold hd : g().scenario.holds) if (!hd.hexes.isEmpty()) out.add(pennantHex(hd));
     return out;
   }
+  /** A Viking marker (VIK14) in the hex: a pennant on its pole in its owner's colour, worth 1. */
+  void paintPennant(Graphics2D g, Hex h, Side side) {
+    Game gm = g();
+    Point2D p = centre(h);
+    if (shared()) {   // Labels and One block: a flat 13 mm marker at the upper left, clear of the unit and its Leader (core PieceSizes, v0.195.0)
+      Piece u = gm.unitAt(h);
+      Point2D o = u == null && drawnLeader(h) == null ? new Point2D.Double() : places(u).marker(UPM);
+      double mw = wMm(ccue.ui.PieceSizes.Kind.MARKER) * UPM, mh = mw * 96 / 88;
+      Rectangle2D mr = new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh);
+      if (tilting() && labels()) ccue.ui.MarkerContrast.draw(g, pennant(sideColor(side), false, 1), mr);
+      else g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(side), false, 1)), (int) Math.round(mr.getX()), (int) Math.round(mr.getY()), (int) Math.round(mw), (int) Math.round(mh), null);   // the bevel (core Bevel; One block flat or on the tilted board, core v0.243.0)
+      return;
+    }
+    ccue.ui.FlatBlocks.Layout lay = multi() && !tilting() ? flatLayout(gm.unitAt(h)) : null;
+    if (lay != null && lay.marker != null) {   // the Blocks view: behind the blocks and the Leader (core FlatBlocks), bevelled (core Bevel)
+      double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm * UPM, mh = mw * 96 / 88;
+      g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(side), false, 1)), (int) Math.round(p.getX() + lay.marker[0] * UPM - mw / 2), (int) Math.round(p.getY() + lay.marker[1] * UPM - mh / 2), (int) Math.round(mw), (int) Math.round(mh), null);
+      return;
+    }
+    double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
+    if (!tilting()) { g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(side), false, 1)), (int) Math.round(x - 2 * k), (int) Math.round(y - 2 * k), (int) Math.round(44 * k), (int) Math.round(48 * k), null); return; }   // flat: the bevel, no shadow
+    ccue.ui.MarkerContrast.draw(g, pennant(sideColor(side), false, 1), new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
+  }
+  /** The Viking marker's pennant stands up (it is not laid flat), so where it stands in front of a block of its hex it is
+   *  drawn over the pieces, whole (Mark, 1 Jan 2027, 21:29, on the Blocks sheet: "this pennant marker - ie in front of
+   *  block and 'flying' something (ie not laid down flat) needs to be shown in front"). Flat board, Blocks and One block. */
+  boolean pennantInFront(Hex h) {
+    Game gm = g(); if (gm == null || tilting() || labels()) return false;
+    Piece u = gm.unitAt(h); if (u == null) return false;
+    double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm, mh = mw * 96 / 88, mx, my; List<double[]> boxes = new ArrayList<>();   // mm: centre x, y, half w, half h
+    if (multi()) {
+      ccue.ui.FlatBlocks.Layout lay = flatLayout(u); if (lay == null || lay.marker == null) return false;
+      BufferedImage im = relabelled(art(u), sizeKind(u)); double sc = blockScale(u, im), bw = im.getWidth() * sc / UPM / 2, bh = im.getHeight() * sc / UPM / 2;
+      for (double[] b : lay.blocks) boxes.add(new double[] { b[0], b[1], bw, bh });
+      mx = lay.marker[0]; my = lay.marker[1];
+    } else if (shared()) {
+      Spots sp = places(u); if (sp.marker == null) return false;
+      ccue.ui.PieceSizes.Kind uk = sizeKind(u); double dep = uk.oneD();
+      boxes.add(new double[] { sp.unit.getX() + dep / 2, sp.unit.getY() - dep / 2, uk.oneW() / 2 + dep / 2, uk.oneH() / 2 + dep / 2 });
+      mx = sp.marker.getX(); my = sp.marker.getY();
+    } else return false;
+    for (double[] b : boxes)   // overlapping a block that stands behind it (the block's centre higher up the board)
+      if (Math.abs(mx - b[0]) < mw / 2 + b[2] && Math.abs(my - b[1]) < mh / 2 + b[3] && my > b[1]) return true;
+    return false;
+  }
+  /** The Viking markers standing in front of a block, over the pieces. */
+  void paintFrontPennants(Graphics2D g) {
+    Game gm = g(); if (gm == null) return;
+    for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) if (pennantInFront(e.getKey())) paintPennant(g, e.getKey(), e.getValue());
+  }
   /** Hold objectives (a group of hexes worth banners at the start of a turn): each hex ringed (under the highlights), and
    *  on the group's top-left hex a pennant in the holder's colour with the banners it is worth, pale while nobody holds
    *  it, drawn over the highlights with core MarkerContrast's outline and shadow. Before the battle begins the holder is
    *  the set-up's (core standard "The set-up shows the banners held at the start"). */
   void paintHoldObjectives(Graphics2D g, boolean pennants) {
     Game gm = g(); Scenario sc = gm.scenario;
-    if (pennants) for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) {   // VIK14: a banner marker, a pennant in its owner's colour worth 1
-      Point2D p = centre(e.getKey());
-      if (shared()) {   // Labels and One block: a flat 13 mm marker at the upper left, clear of the unit and its Leader (core PieceSizes, v0.195.0)
-        Piece u = gm.unitAt(e.getKey());
-        Point2D o = u == null && drawnLeader(e.getKey()) == null ? new Point2D.Double() : places(u).marker(UPM);
-        double mw = wMm(ccue.ui.PieceSizes.Kind.MARKER) * UPM, mh = mw * 96 / 88;
-        Rectangle2D mr = new Rectangle2D.Double(p.getX() + o.getX() - mw / 2, p.getY() + o.getY() - mh / 2, mw, mh);
-        if (tilting() && labels()) ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), mr);
-        else g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(e.getValue()), false, 1)), (int) Math.round(mr.getX()), (int) Math.round(mr.getY()), (int) Math.round(mw), (int) Math.round(mh), null);   // the bevel (core Bevel; One block flat or on the tilted board, core v0.243.0)
-        continue;
-      }
-      ccue.ui.FlatBlocks.Layout lay = multi() && !tilting() ? flatLayout(gm.unitAt(e.getKey())) : null;
-      if (lay != null && lay.marker != null) {   // the Blocks view: behind the blocks and the Leader (core FlatBlocks), bevelled (core Bevel)
-        double mw = ccue.ui.PieceSizes.Kind.MARKER.wMm * UPM, mh = mw * 96 / 88;
-        g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(e.getValue()), false, 1)), (int) Math.round(p.getX() + lay.marker[0] * UPM - mw / 2), (int) Math.round(p.getY() + lay.marker[1] * UPM - mh / 2), (int) Math.round(mw), (int) Math.round(mh), null);
-        continue;
-      }
-      double k = R / 40.0, x = p.getX() - R * 0.62, y = p.getY() - R * 0.85;
-      if (!tilting()) { g.drawImage(ccue.ui.Bevel.of(pennant(sideColor(e.getValue()), false, 1)), (int) Math.round(x - 2 * k), (int) Math.round(y - 2 * k), (int) Math.round(44 * k), (int) Math.round(48 * k), null); continue; }   // flat: the bevel, no shadow
-      ccue.ui.MarkerContrast.draw(g, pennant(sideColor(e.getValue()), false, 1), new Rectangle2D.Double(x - 2 * k, y - 2 * k, 44 * k, 48 * k));
+    if (pennants) for (Map.Entry<Hex, Side> e : gm.bannerMarkers().entrySet()) {   // VIK14: a Viking marker, a pennant in its owner's colour worth 1
+      if (pennantInFront(e.getKey())) continue;   // drawn over the pieces (paintFrontPennants)
+      paintPennant(g, e.getKey(), e.getValue());
     }
     if (sc.holds.isEmpty()) return;
     Map<Integer, Side> held = gm.heldView();
