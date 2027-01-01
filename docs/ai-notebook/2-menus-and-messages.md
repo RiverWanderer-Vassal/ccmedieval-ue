@@ -2190,13 +2190,16 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 ## ui.hand
 
 - Hand in its own window [ui.hand.detach]
+- Put your hand in a window of its own. To put it back, close the window, or hold Shift and drag the window to an edge of the battlefield. [ui.hand.detachTip]
 - Hand back in the game's window [ui.hand.dock]
+- Let go with Shift held to dock: {0} [ui.hand.dockShift]
 - {0} hand [ui.hand.title]
 - Hand [ui.hand.window]
+- Hold Shift and drag this window to an edge of the battlefield to put the hand back there, or close it. [ui.hand.windowTip]
 
 ## ui.handLayout
 
-- Above the battlefield [ui.handLayout.BAND]
+- Column [ui.handLayout.COLUMN]
 - In its own window [ui.handLayout.WINDOW]
 
 ## ui.handOver
@@ -3153,11 +3156,9 @@ Each line is the text the module shows, with its internal key in brackets; keys 
 
 ## ui.unitDetails
 
-- On hover [ui.unitDetails.HOVER]
-- Off [ui.unitDetails.OFF]
-- With Shift key [ui.unitDetails.SHIFT]
-- Unit details [ui.unitDetails.label]
-- Rest the pointer on a unit for its name and strength; hold Shift for its full details. On hover shows the full details at once. [ui.unitDetails.tip]
+- Hold Shift for details [ui.unitDetails.hint]
+- Unit summary on hover [ui.unitDetails.summary]
+- Rest the pointer on a unit for its name and strength. Hold Shift at any time for its full details. [ui.unitDetails.summaryTip]
 
 ## ui.where
 
