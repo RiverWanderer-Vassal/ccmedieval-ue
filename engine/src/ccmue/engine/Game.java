@@ -382,7 +382,9 @@ public final class Game {
   public int serviceNAt(int step) { if (step < 0 || step >= history.size()) return 0; Action a = history.get(step); return a.prov == 'S' ? a.serviceN() : 0; }
   /** How a history step's dice or draw were made: ' ' none, 'S' secured (online dice or both players), 'L' on one computer. */
   public char randomAt(int step) { if (!stepRevealed(step)) return ' '; return history.get(step).secured() ? 'S' : 'L'; }
-  public boolean stepRevealed(int i) { return i >= 0 && i < history.size() && (!history.get(i).rolls.isEmpty() || history.get(i).seed != null || history.get(i).hiddenParts()); }
+  /** A step Back and Reset never take back: dice rolled, cards drawn, or hidden cards dealt or shown; a card play that
+   *  only shows the played card is taken back, the card hidden again (core v0.237.0). */
+  public boolean stepRevealed(int i) { if (i < 0 || i >= history.size()) return false; Action a = history.get(i); return !a.rolls.isEmpty() || a.seed != null || a.hiddenParts() && !a.onlyPlayedCardShown(); }
   public Side stepActor(int step) { return step >= 0 && step < stepActor.size() ? stepActor.get(step) : null; }
   Side actorOf(Action a) {
     if (a.type == Action.Type.OVERRIDE && !a.args.isEmpty()) { try { return Side.valueOf(a.args.get(0)); } catch (RuntimeException e) { } }
@@ -477,7 +479,7 @@ public final class Game {
   }
   /** The hexes of the last retreat made (for the board's point-and-click retreat and forced-retreat notice). */
   public List<Hex> lastRetreatPath() { return Collections.unmodifiableList(lastRetreatPath); }
-  public boolean lastStepRevealed() { return !history.isEmpty() && (!history.get(history.size() - 1).rolls.isEmpty() || history.get(history.size() - 1).seed != null); }
+  public boolean lastStepRevealed() { return stepRevealed(history.size() - 1); }   // (hidden hands: a deal or a shown card counts too, a card play that only shows its card not; core v0.237.0)
 
   public Piece unitAt(Hex h) { if (h == null) return null; for (Piece p : pieces) if (!p.gone && !p.isLeader() && p.kind != Types.Kind.WAGON && h.equals(p.hex)) return p; return null; }
   /** 2C05: the baggage wagon in this hex (it may share the hex with a unit), or null. */

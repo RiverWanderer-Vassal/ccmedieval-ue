@@ -55,7 +55,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  being written, kept current, so one log holds the whole game with its times. Older modules skip it and the actions are
    *  untouched. Never rename it. */
   static final String P_TIMES = "CCMUEI\t";
-  public static final String VERSION = "0.0.166";
+  public static final String VERSION = "0.0.167";
   /** The module's full name, as the version messages give it. */
   static final String MODULE_NAME = "Commands & Colors: Medieval - Ultimate Edition for Vassal";
   /** Names the module had before (Vassal keeps each module's preferences in a file named after it), newest first. */
@@ -383,6 +383,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       if (child == null || !(up instanceof VASSAL.configure.BooleanConfigurer)) continue;
       VASSAL.configure.BooleanConfigurer pc = (VASSAL.configure.BooleanConfigurer) up;
       subOf(child, () -> Boolean.TRUE.equals(pc.booleanValue()), pc);
+    }
+    { VASSAL.configure.Configurer tc = optCfgs.get(ViewOptions.Opt.TILT);   // the tilted board: greyed while Labels is chosen (core PieceSizes.tiltFor, v0.237.0)
+      if (tc != null) {
+        Runnable grey = () -> SwingUtilities.invokeLater(() -> { boolean ok = ViewOptions.tiltView(); for (java.awt.Component x : all(tc.getControls())) if (x instanceof JComponent) { ((JComponent) x).setEnabled(ok); ((JComponent) x).setToolTipText(ok ? null : I18n.t("ui.tilt.notThisView")); } });
+        grey.run(); ViewOptions.addListener(grey);
+      }
     }
     // ---- Graphics (core v0.97.0 GraphicsPower; standard "Light graphics on slow computers"; Mark, 17 Dec 2026: "not just
     // allow - actually turn off and grey out the option to switch it on"): Automatic (light on a computer measured as

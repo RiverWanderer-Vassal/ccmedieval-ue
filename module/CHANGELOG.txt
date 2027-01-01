@@ -1,6 +1,12 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
-0.0.167 (not built yet) - Catch-up
+0.0.167 (1 Jan 2027) - Catch-up, bigger One block pieces, hand window, taking back a card play (core v0.238.0)
+- One block: every unit and Leader is bigger, at the same sizes as Napoleonics (85% of the Labels sizes), with its block thickness in proportion, so the pieces make fuller use of the hex. Each block's bottom edge sits on the board and there are no shadows.
+- The tilted board can now be used with One block (both kinds). Labels always stay on the flat board: the tilt choice is greyed there, and says why.
+- Labels: the Leader's label no longer has a shadow (no shadows on the flat board).
+- The hand window: closing it only closes it; the hand no longer docks back into the battlefield. Click the card count on your army's bar to open it again, or press Escape, which opens and closes it. It also opens again by itself when a prompt needs a card from your hand. Escape no longer opens the Player Aids.
+- Back right after playing a Command card puts the card back in your hand (Touch move off), also with hidden hands: the card goes back and is hidden again. A play that rolled dice or drew a card stays.
+- Hidden hands: Back can no longer take back a step that dealt you cards (such as a Scout's draw).
 - Catch-up (new games only): if a player forgot something on their last turn, More… › "Catch-up: <army> completes its last turn" lets them order, move and battle with what their last card still allowed, until the other side plays its Command card. No unit is ordered, moves or battles twice, nothing is drawn again and no token is gained again. Cards whose orders come from dice, are automatic or go with a Leader (Cry Havoc, Rally, Clash of Shields, Leaders, the Leadership cards), and a turn that took an Inspired Leadership Action, give no further orders: only units already ordered may still act. Online the other player agrees first, as with any override. Not in solo play.
 - Fixed (Beamfloet): Hastein's family is captured when a unit moves in with a Leader attached (it was left in the hex with the Leader).
 
