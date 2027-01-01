@@ -793,20 +793,13 @@ public final class BoardCanvas extends JComponent {
     if (afterPaint != null && !film) afterPaint.run();
   }
   void paintTimed(Graphics g0) {
-    // light graphics (core v0.97.0 GraphicsPower): real frames timed while something moves, never in a film, never in the
-    // tilted view, and never a frame whose view moved since the last (a zoom step of the close-up, a wheel zoom, a resize):
-    // as Napoleonics and Ancients from 18 Dec 2026 (Mark: his 8-core iMac had been judged slow)
-    boolean timed = !film && panel != null && busy() && !tilting();
-    long t0 = timed ? System.nanoTime() : 0;
+    // (no frame timing: core v0.246.0 checks the computer's speed once, the first time a module opens on it; Mark, 23:25,
+    // 1 Jan 2027: "this decision was never intended to be a dynamic one")
     diceMoving = false;   // set by paintBoardDice while this paint draws dice in flight
     try { paintComponent0(g0); } finally {
       if (!diceMoving && !film) { diceFlight.landed(); diceTimer.stop(); }   // no dice drawn in flight (light graphics, clicked away, cleared): landed
-      String vk = scale + "," + ox + "," + oy + "," + getWidth() + "x" + getHeight(); boolean still = vk.equals(timedView); timedView = vk;
-      if (timed && still) ccue.ui.GraphicsPower.frame(System.nanoTime() - t0);
     }
   }
-  /** The view (scale, offset, size) of the last frame drawn: a frame is timed only when it is the same. */
-  String timedView;
   void paintComponent0(Graphics g0) {
     Graphics2D g = (Graphics2D) g0.create();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
