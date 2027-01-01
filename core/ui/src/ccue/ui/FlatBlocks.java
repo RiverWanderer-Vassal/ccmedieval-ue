@@ -73,6 +73,13 @@ public final class FlatBlocks {
     public double baseLeaderAloneX = -7, baseLeaderAloneY = -7, baseLeaderAloneDx = 6;
     /** A marked unit on a base block with no Leader stands this much lower, so its marker shows (Mark 18:35). */
     public double markedDropMm = 4;
+    /** Off (NaN), or the share of a marker that must show (Mark 18:35: "the unit should shift down to reveal more of the
+     *  marker"): a marked hex whose marker is hidden more than this moves its blocks and Leader down and left, by up to
+     *  {@link #markerShiftMaxMm}, keeping them as far inside the hex as before; where no such move shows it, the marker
+     *  takes the nearest spot inside the hex where it shows (below or left of a Leader behind a mounted file). Asked by
+     *  Medieval, 1 Jan 2027. */
+    public double markerShowShare = Double.NaN;
+    public double markerShiftMaxMm = 6;
   }
 
   /** One hex's pieces. Sizes in mm; a piece's picture is its face plus its drawn depth. */
@@ -162,7 +169,60 @@ public final class FlatBlocks {
       out.base = new double[] { cx - spec.baseW / 2, front - spec.baseD, spec.baseW, spec.baseD };
     }
     if (a.marker) out.marker = markerSpot(a, out, dy);
+    if (a.marker && !Double.isNaN(spec.markerShowShare) && shows(a, out, out.marker, spec.markerMm) < spec.markerShowShare) reveal(a, out);
     return out;
+  }
+
+  /** How far a piece of this half size at (cx, cy) reaches past the hex's edge (mm; 0 or less: inside). */
+  private double over(double cx, double cy, double hw, double hh) {
+    double rr = rr(), half = rr * Math.cos(Math.PI / 6), o = -1e9;
+    for (double x : new double[] { cx - hw, cx + hw }) for (double y : new double[] { cy - hh, cy + hh })
+      o = Math.max(o, Math.max(Math.abs(x) - half, (Math.abs(x) / Math.sqrt(3) + Math.abs(y) - rr) * Math.cos(Math.PI / 6)));
+    return o;
+  }
+  /** True when, moved by (sx, sy), no block and not the Leader reaches further past the hex's edge than it stood (each
+   *  piece measured on its own: a Leader already over the edge gives the blocks no leave to follow him). */
+  private boolean noFurtherOut(Ask a, Layout l, double sx, double sy) {
+    for (double[] b : l.blocks) if (over(b[0] + sx, b[1] + sy, a.picW / 2, a.picH / 2) > Math.max(0, over(b[0], b[1], a.picW / 2, a.picH / 2)) + 1e-9) return false;
+    return l.leader == null || over(l.leader[0] + sx, l.leader[1] + sy, a.leaderW / 2, a.leaderH / 2) <= Math.max(0, over(l.leader[0], l.leader[1], a.leaderW / 2, a.leaderH / 2)) + 1e-9;
+  }
+
+  /** The share of a marker at m that shows past the blocks' and the Leader's pictures (drawn over it). */
+  double shows(Ask a, Layout l, double[] m, double sizeMm) { return shows(a, l, m, sizeMm, 0, 0); }
+  private double shows(Ask a, Layout l, double[] m, double sizeMm, double sx, double sy) {
+    int n = 12, seen = 0; double h = sizeMm / 2;
+    for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
+      double x = m[0] - h + (i + 0.5) * sizeMm / n, y = m[1] - h + (j + 0.5) * sizeMm / n; boolean hid = false;
+      for (double[] b : l.blocks) if (Math.abs(x - b[0] - sx) < a.picW / 2 && Math.abs(y - b[1] - sy) < a.picH / 2) { hid = true; break; }
+      if (!hid && l.leader != null && Math.abs(x - l.leader[0] - sx) < a.leaderW / 2 && Math.abs(y - l.leader[1] - sy) < a.leaderH / 2) hid = true;
+      if (!hid) seen++;
+    }
+    return seen / (double) (n * n);
+  }
+
+  /** Shows a hidden marker ({@link Spec#markerShowShare}): the smallest move of the group down and left, no further out
+   *  of the hex than it stood, that shows it where it is; else the marker's nearest spot in the hex where it shows,
+   *  with the group as small a move as that needs. Nothing changes when neither shows it. */
+  private void reveal(Ask a, Layout l) {
+    double sz = spec.markerMm, half = sz / 2, share = spec.markerShowShare;
+    double[] m0 = l.marker, best = null; double bestCost = 1e18;
+    List<double[]> spots = new ArrayList<>(); spots.add(m0);
+    for (double x = -spec.hexMm / 2; x <= spec.hexMm / 2; x += 1) for (double y = -spec.hexMm / 2; y <= spec.hexMm / 2; y += 1)
+      if (inside(x, y, half, half, spec.markerMarginMm)) spots.add(new double[] { x, y });
+    for (double sy = 0; sy <= spec.markerShiftMaxMm + 1e-9; sy += 0.5) for (double sx = 0; sx >= -spec.markerShiftMaxMm - 1e-9; sx -= 0.5) {
+      double move = Math.hypot(sx, sy); if (move >= bestCost) continue;
+      if (!noFurtherOut(a, l, sx, sy)) continue;
+      for (double[] m : spots) {
+        double cost = move + (m == m0 ? 0 : 3 + 0.7 * Math.hypot(m[0] - m0[0], m[1] - m0[1]));   // the usual spot first
+        if (cost >= bestCost || shows(a, l, m, sz, sx, sy) < share) continue;
+        bestCost = cost; best = new double[] { sx, sy, m[0], m[1] };
+      }
+    }
+    if (best == null) return;
+    for (double[] b : l.blocks) { b[0] += best[0]; b[1] += best[1]; }
+    if (l.leader != null) { l.leader[0] += best[0]; l.leader[1] += best[1]; }
+    if (l.base != null) { l.base[0] += best[0]; l.base[1] += best[1]; }
+    l.marker = new double[] { best[2], best[3] };
   }
 
   private double smallFoot(Ask a) { return !a.mounted && !a.warMachine && a.n <= 4 ? spec.baseSmallFootMm : 0; }

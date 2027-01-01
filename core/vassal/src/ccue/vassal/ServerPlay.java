@@ -39,6 +39,9 @@ public final class ServerPlay {
   public interface Host {
     /** The package-style prefix ("ccnue"): the preference names ({@code <prefix>.serverGames}), threads, the tests' {@code <prefix>.moveDays}. */
     String prefix();
+    /** An army's name as players read it, from the seat's army: by default a Napoleonics-style nation name, "FRENCH" to
+     *  "French"; a game whose armies are the scenario's own side names ("Sassanid Persian") returns it unchanged. */
+    default String armyName(String army) { return army == null || army.isEmpty() ? army : army.charAt(0) + army.substring(1).toLowerCase(); }
     Strings words();
     /** The module's window, for the dialogs. */
     Component holder();
@@ -117,6 +120,12 @@ public final class ServerPlay {
 
   /** The module's host (one module to a Vassal process). */
   static volatile Host HOST;
+  /** An army's name by the module's Host (the default before the module made one). */
+  static String armyOf(String army) {
+    Host h = HOST;
+    if (h != null) return h.armyName(army);
+    return army == null || army.isEmpty() ? army : army.charAt(0) + army.substring(1).toLowerCase();
+  }
   static Strings w() { return HOST.words(); }
   static String t(String key, Object... args) { return HOST.words().t(key, args); }
   /** The preference that lists this computer's games on the server. */
@@ -528,7 +537,7 @@ public final class ServerPlay {
   private final Map<String, String> armies = new java.util.concurrent.ConcurrentHashMap<>();
   private String seatName(String s) {
     String a = s == null ? null : armies.get(s); if (a == null) a = s;
-    return a == null || a.isEmpty() ? "?" : a.charAt(0) + a.substring(1).toLowerCase();
+    return a == null || a.isEmpty() ? "?" : m.armyName(a);
   }
 
   /**
@@ -609,7 +618,7 @@ public final class ServerPlay {
           if (st.open && st.ended == null && st.awaiting != null && !mine.contains(st.awaiting.seat) && holds(e.getKey(), st.awaiting.seat)) {
             // this computer holds the seat to move too (both seats played here; an older module kept only the last
             // seat it opened, Mark's ShinyMac 7 Dec 2026): the room accepts its token, so the list is repaired
-            String army = st.awaiting.seat; for (RoomLink.Seat x : st.seats) if (x.seat.equals(army)) army = x.army.charAt(0) + x.army.substring(1).toLowerCase();
+            String army = st.awaiting.seat; for (RoomLink.Seat x : st.seats) if (x.seat.equals(army)) army = armyOf(x.army);
             remember(e.getKey(), p[0], st.awaiting.seat, army); mine.add(st.awaiting.seat);
           }
           if (st.open && st.ended == null && st.awaiting != null && mine.contains(st.awaiting.seat)) w.add(e.getKey());
@@ -738,7 +747,7 @@ public final class ServerPlay {
       } catch (Exception e) { SwingUtilities.invokeLater(() -> { status.setText(t("ui.discord.failed", reason(e))); link.setEnabled(false); unlink.setEnabled(false); }); }
     }, HOST.prefix() + "-discord").start();
     link.addActionListener(e -> new Thread(() -> {
-      try { String u = RoomLink.Notes.linkUrl(url, secret); SwingUtilities.invokeLater(() -> { VASSAL.tools.BrowserSupport.openURL(u); status.setText(t("ui.discord.linkOpened")); }); }
+      try { String u = RoomLink.Notes.linkUrl(url, secret, ccue.engine.Fair.SERVICE_MODULE); SwingUtilities.invokeLater(() -> { VASSAL.tools.BrowserSupport.openURL(u); status.setText(t("ui.discord.linkOpened")); }); }
       catch (Exception ex) { SwingUtilities.invokeLater(() -> status.setText(t("ui.discord.failed", reason(ex)))); }
     }, HOST.prefix() + "-discord").start());
     unlink.addActionListener(e -> new Thread(() -> { try { RoomLink.Notes.unlink(url, secret); } catch (Exception ex) { LOG.log(Level.INFO, "unlink", ex); } load.run(); }, HOST.prefix() + "-discord").start());
@@ -829,7 +838,7 @@ public final class ServerPlay {
         final List<RoomLink.Action> later = new ArrayList<>(all.subList(Math.min(from, all.size()), all.size()));
         final List<String> upto = new ArrayList<>(h.subList(0, Math.min(from, h.size())));
         final String side = mine, scen = st.scenario; final RoomLink.Action assumed = lastAssumed;
-        String army = side; for (RoomLink.Seat x : st.seats) { if (x.army != null) armies.put(x.seat, x.army); if (x.seat.equals(side)) army = x.army.charAt(0) + x.army.substring(1).toLowerCase(); }
+        String army = side; for (RoomLink.Seat x : st.seats) { if (x.army != null) armies.put(x.seat, x.army); if (x.seat.equals(side)) army = m.armyName(x.army); }
         remember(id, scen, side, army);
         SwingUtilities.invokeLater(() -> {
           close();
