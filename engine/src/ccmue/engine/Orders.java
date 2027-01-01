@@ -526,6 +526,7 @@ final class Orders {
    */
   static boolean canUnorder(Game g, Piece p) {
     if (!(p.ordered || p.detached) || p.side != g.active || p.gone || p.hex == null) return false;
+    if (g.catchUpLocked.contains(p.id)) return false;   // a catch-up keeps the last turn's orders (CatchUp)
     if (p.moved > 0 || p.moveDone || p.secondMoveDone || p.battled || p.fires > 0) return false;
     if (p.id == g.leadershipLeader) { Piece u = g.unitAt(p.hex); if (u != null && (u.moved > 0 || u.moveDone)) return false; }
     Card c = g.effective;

@@ -570,6 +570,24 @@ public final class GamePanel extends JPanel {
       m.add(dbl);
       Game gm = c.game();
       if (ccue.ui.ChatPlace.installed()) m.add(ccue.ui.ChatPlace.submenu());   // where the chat sits (core ChatPlace)
+      // Catch-up: the side whose turn has just ended completes it, until the other side plays its Command card (core
+      // InGameRules, v0.225.0; Medieval's picks in engine CatchUp). Optional rules: not applicable, no Medieval option may
+      // change during a game (CatchUp.CHANGEABLE is empty, so core shows no such item)
+      if (gm != null && !c.isObserver() && !c.replayingLog() && gm.catchUpCandidate() != null) {
+        ccue.ui.InGameRules.addTo(m, new ccue.ui.InGameRules.Host() {
+          public String t(String key, Object... args) { return I18n.t(key, args); }
+          public List<String> changeable() { return new ArrayList<>(ccmue.engine.CatchUp.CHANGEABLE); }
+          public String label(String o) { return o; }
+          public boolean on(String o) { return gm.option(o); }
+          public void change(String o, boolean to) { }
+          public String catchUpSide() { return I18n.side(gm, gm.catchUpCandidate()); }
+          public boolean catchUpPossible() {   // greyed when there is nothing left to complete, or this player doesn't play that side
+            Side cu = gm.catchUpSide(); if (cu == null || !c.canAct(cu)) return false;
+            return gm.catchUpUseful();
+          }
+          public void catchUp() { overrideWithReason("CATCHUP"); }
+        });
+      }
       if (comment != null && gm != null) { JMenuItem ci = new JMenuItem(I18n.t("ui.comment.menu")); ci.setToolTipText(I18n.t("ui.comment.menuTip")); ci.addActionListener(ev -> comment.run()); m.add(ci); }   // as Ctrl/Cmd+J (core standard: also in More…)
       { JMenuItem dr = new JMenuItem(I18n.t("ui.dice.menu")); dr.setEnabled(gm != null); dr.addActionListener(ev -> diceRecord()); m.add(dr); }
       if (gm != null && gm.diceGame() != null) { JMenuItem au = new JMenuItem(I18n.t("ui.panel.diceAudit")); au.addActionListener(ev -> c.openDiceAudit(gm.diceGame())); m.add(au); }

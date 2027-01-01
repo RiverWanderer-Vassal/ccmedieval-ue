@@ -429,7 +429,8 @@ final class Moves {
     if (from == null) g.log("log.enters", Msg.p(p), to); else g.log("log.moves", Msg.p(p), from, to);
     if (from == null) for (Piece q : g.pieces) if (!q.gone && q.hex == null && q.boxWith == p.id) { q.hex = to; q.reserve = null; q.boxWith = 0; q.moveDone = true; g.log("log.leaderAttaches", Msg.p(q), Msg.p(p)); }   // JB06: his leader comes back with him
     if (from == null && p.reserve != null && g.scenario.reserve(p.reserve) != null && g.scenario.reserve(p.reserve).free) { n = Math.max(0, n - 1); p.moved = Math.max(0, p.moved - 1); }   // JB06: the placing is free
-    { Piece fam = g.leaderAt(to); if (fam != null && fam.family && fam.side != p.side) { g.log("log.familyCaptured", Msg.p(p), Msg.p(fam)); g.eliminate(fam, null); if (g.phase == Phase.OVER) return; } }   // VIK11
+    { Piece fam = null; for (Piece q : g.pieces) if (!q.gone && q.family && q.side != p.side && to.equals(q.hex)) fam = q;   // VIK11 (not leaderAt: a leader moving with the unit is there too now)
+      if (fam != null) { g.log("log.familyCaptured", Msg.p(p), Msg.p(fam)); g.eliminate(fam, null); if (g.phase == Phase.OVER) return; } }
     g.takeBannerMarker(p, to);   // VIK14
     if (g.phase == Phase.OVER) return;
     if (g.scenario.option("STREAM") && from != null && crossesStream(g, from, to)) p.noCharge = true;

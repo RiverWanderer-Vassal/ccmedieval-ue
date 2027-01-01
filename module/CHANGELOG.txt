@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.167 (not built yet) - Catch-up
+- Catch-up (new games only): if a player forgot something on their last turn, More… › "Catch-up: <army> completes its last turn" lets them order, move and battle with what their last card still allowed, until the other side plays its Command card. No unit is ordered, moves or battles twice, nothing is drawn again and no token is gained again. Cards whose orders come from dice, are automatic or go with a Leader (Cry Havoc, Rally, Clash of Shields, Leaders, the Leadership cards), and a turn that took an Inspired Leadership Action, give no further orders: only units already ordered may still act. Online the other player agrees first, as with any override. Not in solo play.
+- Fixed (Beamfloet): Hastein's family is captured when a unit moves in with a Leader attached (it was left in the hex with the Leader).
+
 0.0.166 (1 Jan 2027) - Turn rules off… button, Online button, battle log window, more hand layouts (core v0.226.0)
 - Turn rules off…: a button in the commands panel, above Back and Reset. Against another player it asks them first, shows "Waiting for …" while it waits (press it again to take the request back), and once the rules are off it reads "Turn rules on…".
 - Online: a button on the toolbar to connect to or disconnect from the Vassal server, join an open game, leave this game's room and see the rooms and players.

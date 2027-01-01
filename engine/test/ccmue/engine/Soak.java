@@ -13,6 +13,8 @@ public final class Soak {
     Map<String, int[]> results = new TreeMap<>();
     Map<String, Integer> hits = new TreeMap<>();
     for (int i = 1; i < a.length; i++) {
+      if (System.getProperty("only") != null && !a[i].contains(System.getProperty("only"))) continue;   // one scenario, with the seeds it has in the whole list
+      if (a[i].endsWith(".notes.txt") || a[i].contains("tournaments")) continue;   // scenario notes, not scenarios (tools/tests.txt passes *.txt)
       Scenario sc = Scenario.parse(new String(Files.readAllBytes(Paths.get(a[i])), "UTF-8"));
       if (!sc.ready() && !"1".equals(System.getProperty("all"))) { skipped++; continue; }
       for (int k = 0; k < games; k++) {
@@ -25,6 +27,9 @@ public final class Soak {
           if (op != null) g.start(new TreeSet<>(Arrays.asList(op.split(",")))); else g.start();
           int steps = 0, rejects = 0;
           while (g.phase() != Game.Phase.OVER && steps < 20000) {
+            if (g.catchUpSide() != null && r.nextInt(3) == 0 && System.getProperty("nocu") == null) {   // Catch-up now and then (CatchUp): it must start, play out and replay
+              g.apply(new Action(Action.Type.OVERRIDE, "CATCHUP", "soak")); catchUps++; steps++; check(g); continue;
+            }
             Action x = pl.choose(g);
             if (x == null) throw new IllegalStateException("no random action for " + g.decision());
             try { g.apply(x); rejects = 0; }
@@ -50,20 +55,22 @@ public final class Soak {
         } catch (Throwable e) {
           fails++;
           System.out.println("FAIL " + sc.code + " game " + k + ": " + e);
-          if (fails <= 3) { e.printStackTrace(System.out); List<String> l = g.log(); for (int j = Math.max(0, l.size() - 25); j < l.size(); j++) System.out.println("   " + l.get(j)); System.out.println("   decision: " + g.decision()); }
+          if (fails <= 3) { e.printStackTrace(System.out); List<String> l = g.log(); for (int j = Math.max(0, l.size() - Integer.getInteger("tail", 25)); j < l.size(); j++) System.out.println("   " + l.get(j)); System.out.println("   decision: " + g.decision());
+            if (System.getProperty("leaders") != null) for (Piece p : g.pieces) if (p.isLeader() && !p.gone) System.out.println("   LEADER " + p + " " + p.hex + " ordered=" + p.ordered + " detached=" + p.detached + " moved=" + p.moved); }
         }
       }
     }
     for (Map.Entry<String, int[]> e : results.entrySet()) System.out.println(e.getKey() + ": top " + e.getValue()[0] + ", bottom " + e.getValue()[1] + ", draw " + e.getValue()[2]);
     for (Map.Entry<String, Integer> e : hits.entrySet()) System.out.println("  log " + e.getKey() + ": " + e.getValue());
+    System.out.println("Catch-ups played: " + catchUps);
     System.out.println("Scenarios not yet ready (TODOs): " + skipped);
     System.out.println("flags ignored without asking (retreat blocked): " + autoIgnored);
     if (unfinished > 0) System.out.println("unfinished objectives-only games (replays checked): " + unfinished);
     System.out.println("asked for more flags after the automatic ones: " + askedForMore);
-    System.out.println(fails == 0 ? "ALL " + total + " GAMES OK" : fails + " of " + total + " FAILED");
+    System.out.println(fails == 0 ? "ALL " + total + " GAMES OK\nALL OK" : fails + " of " + total + " FAILED");
     if (fails > 0) System.exit(1);
   }
-  static int autoIgnored, unfinished, askedForMore;
+  static int autoIgnored, unfinished, askedForMore, catchUps;
   static void check(Game g) {
     Decision dq = g.decision();   // flags never asked about where ignoring all is allowed and the retreat would cost a block (AUTO_IGNORE)
     if (dq != null && dq.kind == Decision.Kind.IGNORE_FLAGS && g.option(Combat.AUTO_IGNORE) && !Combat.offMap(g, g.piece(dq.subject)) && dq.msg != null && dq.msg.args.length > 1 && dq.msg.args[1] instanceof Integer) {
