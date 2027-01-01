@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.171 (not built yet)
+- Speed: after a roll, choices and the computer's moves no longer wait about 9 seconds each when light graphics switch on while the dice are in the air, or when the dice are clicked away mid-throw. Dice count as in the air only until they land (core v0.245.0).
+- Light graphics: the computer's speed is checked only the first time a module is opened on it, never during a game, so graphics never change mid-game. A computer wrongly judged slow before gets full graphics back by itself. Your own Graphics choice is kept (core v0.246.0).
+
 0.0.170 (1 Jan 2027) - the shared Labels layout, bevelled
 - Labels view: every label, Leader and marker takes its place from the shared Labels layout, the same in every Commands & Colors module, and the labels are drawn face-on with a bevelled edge. A Viking marker stays in front of the labels, whole.
 

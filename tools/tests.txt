@@ -22,6 +22,8 @@ ccmue.engine.Soak 2 engine/src/ccmue/scenarios/*.txt | timeout: 1500
 # not run: ccmue.ui.OneBlockShot (harness: needs the GMT art in ./art; the One block view flat and tilted, see its header)
 # not run: ccmue.ui.FlatBlocksSheet (harness: needs the GMT art in ./art; Medieval's hex mixes in the flat Blocks view, see its header)
 # not run: ccmue.ui.OneBlockSheet (harness: needs the GMT art in ./art; Medieval's hex mixes in the One block view, flat and tilted, see its header)
+# not run: ccmue.ui.LabelsSheet (harness: needs the GMT art in ./art; Medieval's hex mixes in the Labels view, see its header)
+# not run: ccmue.ui.DiceAirCheck (harness: needs the GMT art in ./art; dice never stay "in the air" when light graphics come on mid-throw or the dice are clicked away)
 # not run: ccmue.ui.FilmEndCheck (harness: needs the packaged module)
 # not run: ccmue.ui.EditorCheck (harness: needs the packaged module)
 # not run: ccmue.ui.FlipCheck (harness: needs the packaged module)
