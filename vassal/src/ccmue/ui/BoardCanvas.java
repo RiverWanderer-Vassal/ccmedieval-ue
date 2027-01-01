@@ -248,7 +248,7 @@ public final class BoardCanvas extends JComponent {
   public boolean cardShowing(Side s) { return cards.showing(x -> x == s); }
   public boolean busy() { return !film && stepsWaiting.getAsBoolean() || animating(); }
   /** What is still being animated (moves, combat volleys, lost blocks), received steps waiting aside. */
-  public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving; }
+  public boolean animating() { return !anims.isEmpty() || !moving.isEmpty() || !losses.isEmpty() || pendingAnims > 0 || !film && diceMoving && ccue.show.Clock.now() < diceUntil; }
   /** What is being shown now, for the harness: anims, moving, losses, pending combat animations, dice. */
   public String showingWhy() { return "anims=" + anims.size() + " moving=" + moving.size() + " losses=" + losses.size() + " pending=" + pendingAnims + " dice=" + diceMoving + " sound=" + Sounds.pending(); }
   /** Received steps are waiting their turn (CCMUEModule.showQueue): the board counts as busy meanwhile. */
@@ -257,6 +257,9 @@ public final class BoardCanvas extends JComponent {
   public boolean caughtUp() { Game gm = g(); return gm == null || lastPosHistory == gm.historySize(); }
   /** Dice still flying or tumbling on the battlefield (as last drawn). */
   boolean diceMoving;
+  /** When the dice last drawn in flight will have landed (ms, core Clock): past it they never count as moving, even
+   *  if the board was not drawn again (hidden or minimised), as Napoleonics' diceUntil. */
+  long diceUntil;
   /** A film's frame (core FilmRun.Host.tick): the animations moved on to the film clock's now, what has ended let go, as
    *  the table's timers do; true while anything still moves (dice included). */
   public boolean filmTick() {
@@ -789,11 +792,21 @@ public final class BoardCanvas extends JComponent {
     if (afterPaint != null && !film) afterPaint.run();
   }
   void paintTimed(Graphics g0) {
-    // light graphics (core v0.97.0 GraphicsPower): real frames timed while something moves, never in a film
-    boolean timed = !film && panel != null && busy();
+    // light graphics (core v0.97.0 GraphicsPower): real frames timed while something moves, never in a film, never in the
+    // tilted view, and never a frame whose view moved since the last (a zoom step of the close-up, a wheel zoom, a resize):
+    // as Napoleonics and Ancients from 18 Dec 2026 (Mark: his 8-core iMac had been judged slow)
+    boolean timed = !film && panel != null && busy() && !tilting();
     long t0 = timed ? System.nanoTime() : 0;
-    try { paintComponent0(g0); } finally { if (timed) ccue.ui.GraphicsPower.frame(System.nanoTime() - t0); }
+    diceMoving = false;   // dice count as in the air only while this paint draws them in flight (paintBoardDice sets it): light
+                          // graphics coming on mid-throw, or the dice clicked away, must not leave every choice waiting (Ancients, 1 Jan 2027)
+    try { paintComponent0(g0); } finally {
+      if (!diceMoving) diceTimer.stop();
+      String vk = scale + "," + ox + "," + oy + "," + getWidth() + "x" + getHeight(); boolean still = vk.equals(timedView); timedView = vk;
+      if (timed && still) ccue.ui.GraphicsPower.frame(System.nanoTime() - t0);
+    }
   }
+  /** The view (scale, offset, size) of the last frame drawn: a frame is timed only when it is the same. */
+  String timedView;
   void paintComponent0(Graphics g0) {
     Graphics2D g = (Graphics2D) g0.create();
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -2330,13 +2343,13 @@ public final class BoardCanvas extends JComponent {
     double unitsPerMm = ccue.ui.Dice3D.unitsPerMm(R * SQ3, ccue.ui.Dice3D.GMT_HEX_MM);
     ccue.ui.DiceLanding.Size sz = ccue.ui.DiceLanding.size(DICE.edge(unitsPerMm), scale, false);   // true to scale, never under 30 px
     double dieU = sz.dieU;
-    Rectangle2D all = null; List<Rectangle2D> parts = new ArrayList<>(); boolean moving = false; long prevEnd = 0;
+    Rectangle2D all = null; List<Rectangle2D> parts = new ArrayList<>(); boolean moving = false; long prevEnd = 0, until = 0;
     for (int b = 0; b < show.size(); b++) {
       Game.Roll r = show.get(b); int idx = from + b;
       Long t0 = thrownAt.get(idx);
       if (t0 == null) { t0 = anim ? Math.max(now, prevEnd) : 0L; thrownAt.put(idx, t0); }   // rolls of one step land one after another
       double t = t0 == 0 ? 99 : (now - t0) / 1000.0;
-      if (t < 0) { moving = true; continue; }
+      if (t < 0) { moving = true; until = Math.max(until, t0 + 4000); continue; }
       List<Face> dice = r.faces;
       Hex th = null;
       if (r.targetId > 0) { Piece tp = gm.piece(r.targetId); th = tp.hex != null ? tp.hex : lastPos.get(tp.id); }
@@ -2379,6 +2392,7 @@ public final class BoardCanvas extends JComponent {
         throwsL.add(d); end = Math.max(end, d.end());
       }
       if (t0 > 0) prevEnd = t0 + (long) ((end + 0.4) * 1000);
+      if (t0 > 0) until = Math.max(until, prevEnd);
       List<ccue.ui.Dice3D.Throw<Face>> order = new ArrayList<>(throwsL); final double tt = t; order.sort(Comparator.comparingDouble(d -> d.landed(tt) ? 0 : 1));
       Graphics2D gd = (Graphics2D) g.create();
       gd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -2411,7 +2425,7 @@ public final class BoardCanvas extends JComponent {
     }
     cwParts = parts;   // a press counts only on a roll's dice or its caption (core v0.202.0), never on a unit between them
     cwBounds = all;   // a click clears them (until the next roll), a drag moves them, as the combat window
-    diceMoving = moving;
+    diceMoving = moving; diceUntil = until;
     if (moving && !film) { if (!diceTimer.isRunning()) diceTimer.start(); } else diceTimer.stop();
   }
   /** The hex of the piece that rolled (the roll's title names it first), or null. */
