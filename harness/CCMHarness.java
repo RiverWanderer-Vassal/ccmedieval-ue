@@ -167,7 +167,7 @@ public class CCMHarness {
         gp.getClass().getMethod("toggleHandWindow").invoke(gp);
         Component hb = findC(gm.getPlayerWindow(), "HandBar");
         res[0] = hb == null ? null : SwingUtilities.getWindowAncestor(hb);
-        java.lang.reflect.Field wf = gp.getClass().getDeclaredField("handWin"); wf.setAccessible(true); res[1] = wf.get(gp);
+        res[1] = gp.getClass().getMethod("handWindow").invoke(gp);   // core HandWin's window
       } catch (Exception ex) { res[2] = ex; } });
       idle(); Thread.sleep(600); idle();
       if (res[1] instanceof Window) snapWindow((Window) res[1], out + "/3_hand_window.png");

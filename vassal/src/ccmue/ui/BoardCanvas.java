@@ -2463,17 +2463,18 @@ public final class BoardCanvas extends JComponent {
     return sb.append("</html>").toString();
   }
 
-  /** The hover, by Unit details (core UnitDetails, v0.208.0; Mark, 31 Dec 2026, "Build as shown"): With Shift key, the
-   *  small label (army, type and strength) at rest and the full card (enlarged pieces, every detail) while Shift is held;
-   *  On hover, the full card at once; Off, none. The full card for a unit sits beside its hex and its neighbours. An
+  /** The hover (core UnitDetails, v0.224.0; Mark, 1 Jan 2027: "leave on/off for the simple summary (on by default),
+   *  Shift for the full popup is always on"): the small label (army, type and strength) at rest while Unit summary on
+   *  hover is on, with a faint "Hold Shift for details" until the player has used Shift three times; the full card
+   *  (enlarged pieces, every detail) while Shift is held, whatever the setting; never the full card on hover alone. The full card for a unit sits beside its hex and its neighbours. An
    *  objective's hex gives its own short hover while HOVER_OBJECTIVES is on, whatever Unit details says. */
   void showHover() {
     if (hover == null || g() == null || !isShowing()) return;
     Game gm = g();
     Piece u = gm.unitAt(hover), l = gm.leaderAt(hover);
-    ccue.ui.HoverLevel lv = !ccue.ui.UnitDetails.any() ? ccue.ui.HoverLevel.NONE : ccue.ui.UnitDetails.full() ? ccue.ui.HoverLevel.FULL : ccue.ui.HoverLevel.SUMMARY;
+    ccue.ui.HoverLevel lv = ccue.ui.UnitDetails.full() ? ccue.ui.HoverLevel.FULL : ccue.ui.UnitDetails.any() ? ccue.ui.HoverLevel.SUMMARY : ccue.ui.HoverLevel.NONE;
     String html;
-    if (lv == ccue.ui.HoverLevel.FULL) { html = hoverHtml(hover); if (html == null) return; }
+    if (lv == ccue.ui.HoverLevel.FULL) { html = hoverHtml(hover); if (html == null) return; ccue.ui.UnitDetails.shownFull(); }   // counts toward the Shift hint going (core v0.224.0)
     else {
       StringBuilder sb = new StringBuilder();
       if (lv == ccue.ui.HoverLevel.SUMMARY && (u != null || l != null)) {
@@ -2481,6 +2482,7 @@ public final class BoardCanvas extends JComponent {
         sb.append("<b>").append(BattleNotes.esc(I18n.side(gm, p.side))).append("</b><br>").append(BattleNotes.esc(I18n.piece(gm, p)));
         if (u != null) sb.append(" \u00b7 ").append(I18n.t("ui.hover.blocks", u.blocks));
         if (u != null && l != null) sb.append("<br>").append(BattleNotes.esc(I18n.piece(gm, l)));
+        if (ccue.ui.UnitDetails.hint()) sb.append("<br><span style='color:#8a7f66'><small>").append(BattleNotes.esc(I18n.t("ui.unitDetails.hint"))).append("</small></span>");   // until Shift is found (core v0.224.0)
       }
       String obj = ViewOptions.on(Opt.HOVER_OBJECTIVES) ? objectiveHover(gm, hover) : "";
       if (!obj.isEmpty()) sb.append(sb.length() > 0 ? "<br>" : "").append(obj);
