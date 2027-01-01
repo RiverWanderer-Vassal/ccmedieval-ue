@@ -1,6 +1,6 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
-0.0.170 (not built yet)
+0.0.170 (1 Jan 2027) - the shared Labels layout, bevelled
 - Labels view: every label, Leader and marker takes its place from the shared Labels layout, the same in every Commands & Colors module, and the labels are drawn face-on with a bevelled edge. A Viking marker stays in front of the labels, whole.
 
 0.0.169 (1 Jan 2027) - Bow Cavalry named as in the rule book, Viking markers standing, the approved One block layout (core v0.243.4)
