@@ -51,8 +51,7 @@ final class CcmQuickSetup implements QuickSetupGame {
     set(Opt.DICE_PREVIEW, !clean && !table);
     set(Opt.CLICK_TO_ROLL, hands && !table);   // Click to Roll at Hands on (core v0.82.0); at the board game's pace the player does the sums
     set(Opt.ARROWS, full);
-    if (clean) ViewOptions.setUnitDetails(ccue.ui.UnitDetails.Mode.OFF);   // Unit details (core v0.208.0) in place of the hover tick
-    else if (!ccue.ui.UnitDetails.any()) ViewOptions.setUnitDetails(ccue.ui.UnitDetails.Mode.SHIFT);
+    ViewOptions.setUnitSummary(!clean);   // Unit summary on hover (core v0.224.0): off only on a clean board; Shift always gives the details
     Profile.Show s = p.show;
     // core v0.101.0: Brisk is light on any computer: dice in the tray, no combat animation, each unit placed straight on
     // its new hex; the results window stays

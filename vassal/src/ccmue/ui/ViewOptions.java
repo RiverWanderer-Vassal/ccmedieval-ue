@@ -117,10 +117,10 @@ public final class ViewOptions {
   static { PARENT.put(Opt.DICE_ON_BOARD, Opt.COMBAT_WINDOW); PARENT.put(Opt.RING_DICE, Opt.COMBAT_WINDOW); PARENT.put(Opt.EDGE_BANNER_STRENGTH, Opt.EDGE_BANNERS); PARENT.put(Opt.HOVER_SUMMARY, Opt.TOOLTIPS); }
   /** The hover over pieces now: Full, Summary or None (core HoverLevel; the two ticks TOOLTIPS and HOVER_SUMMARY). */
   public static ccue.ui.HoverLevel hoverLevel() { return ccue.ui.HoverLevel.of(on(Opt.TOOLTIPS), on(Opt.TOOLTIPS) && on(Opt.HOVER_SUMMARY)); }
-  /** Unit details (core UnitDetails, v0.208.0) set from Quick setup, kept in the module's settings. */
-  static java.util.function.Consumer<ccue.ui.UnitDetails.Mode> unitDetailsSaver;
-  public static void setUnitDetailsSaver(java.util.function.Consumer<ccue.ui.UnitDetails.Mode> s) { unitDetailsSaver = s; }
-  public static void setUnitDetails(ccue.ui.UnitDetails.Mode m) { ccue.ui.UnitDetails.set(m); if (unitDetailsSaver != null) unitDetailsSaver.accept(ccue.ui.UnitDetails.mode()); }
+  /** Unit summary on hover (core UnitDetails, v0.224.0) set from Quick setup, kept in the module's settings. */
+  static java.util.function.Consumer<Boolean> unitSummarySaver;
+  public static void setUnitSummarySaver(java.util.function.Consumer<Boolean> s) { unitSummarySaver = s; }
+  public static void setUnitSummary(boolean on) { ccue.ui.UnitDetails.setSummary(on); if (unitSummarySaver != null) unitSummarySaver.accept(on); }
   /** The branch mark in front of a sub-option's label (as Vassal's own Preferences). */
   public static final String SUB_MARK = "\u2514 ";
   /** Is the option's parent (if it has one) on? */

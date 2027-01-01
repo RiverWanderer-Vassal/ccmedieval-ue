@@ -1,5 +1,10 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.165 (1 Jan 2027) - The hand's strip and window as in every C&C game; unit summary on hover with Shift for the details
+- The hand (Mark, 1 Jan 2027: "do make the hand window / panel handling absolutely core"): the hand's column and its own window now work exactly as in the other C&C games. The small window button on the hand's heading box opens the window, or brings it back when it is minimised; it is now also on the solo Card Display, which had none. The window has a normal title bar, can be minimised, fits its cards as it opens until you size it, and keeps its place. To put the hand back, close the window, or hold Shift and drag it to an edge of the battlefield. Cards always stay inside the column, however many you hold.
+- Hand layout now names the docked layout "Column".
+- Unit details (Mark, 1 Jan 2027): one setting, "Unit summary on hover" (on by default), shows a unit's army, type and strength when the pointer rests on it. Holding Shift always shows the full details, whatever the setting. Until you have used Shift a few times, the summary carries a faint "Hold Shift for details". Replaces the three-way Unit details choice.
+
 0.0.164 (31 Dec 2026) - Labels view: bigger labels, the unit code like the strength number
 - Labels view (Mark, 31 Dec 2026: "fix that label formatting approach"): foot labels are 24 mm and mounted 29.3 mm against the 54 mm hex, a Leader in proportion and tucked in behind his unit, everything inside the hex. The unit's code (LI, HC...) is written like the strength number, the same size on every label, in place of the small boxed code. One block and Blocks are unchanged; the tilted view is offered with Blocks and Figures only.
 - "How do you want to play?" tiles grow to fit their words.

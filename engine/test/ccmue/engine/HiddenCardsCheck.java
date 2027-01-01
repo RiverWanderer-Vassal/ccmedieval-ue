@@ -127,10 +127,11 @@ public final class HiddenCardsCheck {
     System.out.println(fail == 0 ? "HiddenCardsCheck ALL OK (" + pass + ")" : "HiddenCardsCheck FAILURES: " + fail);
     if (fail > 0) System.exit(1);
   }
-  /** Whether a log line names the card (its whole title; not an Inspired Action of the same name, such as Rally). */
+  /** Whether a log line names the card (its whole title; not an Inspired Action of the same name, such as Rally, nor a
+   *  place named after it, such as a Rally Point hex). */
   static boolean names(String line, Card c) {
     String t = java.util.regex.Pattern.quote(cardWords(c));
-    if (!java.util.regex.Pattern.compile("(?<![A-Za-z])" + t + "(?![A-Za-z])").matcher(line).find()) return false;
+    if (!java.util.regex.Pattern.compile("(?<![A-Za-z])" + t + "(?![A-Za-z])(?! Point)").matcher(line).find()) return false;
     return !line.matches(".*Inspired Action token: " + t + ".*");
   }
   /** A card's English name as the log writes it. */

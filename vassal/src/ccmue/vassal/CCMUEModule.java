@@ -439,21 +439,16 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       pc.addPropertyChangeListener(ev -> apply.accept(pc.getValueString()));
       ViewOptions.setPiecesSaver(p -> { pc.setValue(labels[java.util.Arrays.asList(ps).indexOf(p)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
-    { // Unit details: With Shift key (default) / On hover / Off (core v0.208.0 UnitDetails; Mark, 31 Dec 2026, "Build as
-      // shown"), in place of the hover ticks; once, Full and Summary move to With Shift key and None stays Off
-      String[] modes = ccue.ui.UnitDetails.MODES, labels = new String[modes.length];
-      for (int i = 0; i < modes.length; i++) labels[i] = I18n.t("ui.unitDetails." + modes[i]);
-      VASSAL.configure.StringConfigurer moved = new VASSAL.configure.StringConfigurer("ccmue." + ccue.ui.UnitDetails.MOVED, null, "");
-      addOpt(gm, null, moved);
-      VASSAL.configure.StringEnumConfigurer uc = new VASSAL.configure.StringEnumConfigurer("ccmue." + ccue.ui.UnitDetails.PREF, I18n.t("ui.unitDetails.label"), labels);
-      uc.setValue(labels[0]);
-      addOpt(gm, UI_TAB, uc);
-      java.util.function.Function<String, String> code = v -> { for (int i = 0; i < modes.length; i++) if (labels[i].equals(v) || modes[i].equals(v)) return modes[i]; return modes[0]; };
-      String old = !ViewOptions.on(ViewOptions.Opt.TOOLTIPS) ? "NONE" : ViewOptions.on(ViewOptions.Opt.HOVER_SUMMARY) ? "SUMMARY" : "FULL";
-      ccue.ui.UnitDetails.migrateOnce(k -> k.equals(ccue.ui.UnitDetails.MOVED) ? moved.getValueString() : code.apply(uc.getValueString()),
-          (k, v) -> { if (k.equals(ccue.ui.UnitDetails.MOVED)) moved.setValue(v); else uc.setValue(labels[java.util.Arrays.asList(modes).indexOf(v)]); try { gm.getPrefs().save(); } catch (IOException ignored) { } }, old);
-      uc.addPropertyChangeListener(ev -> ccue.ui.UnitDetails.set(ccue.ui.UnitDetails.parse(code.apply(uc.getValueString()))));
-      ViewOptions.setUnitDetailsSaver(md -> { uc.setValue(labels[md.ordinal()]); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
+    { // Unit summary on hover: on (default) / off, one setting under a new name so no older choice is read; holding Shift
+      // always gives the full details (core v0.224.0 UnitDetails; Mark, 1 Jan 2027: "leave on/off for the simple summary
+      // (on by default), Shift for the full popup is always on")
+      VASSAL.configure.BooleanConfigurer us = new VASSAL.configure.BooleanConfigurer("ccmue." + ccue.ui.UnitDetails.SUMMARY_PREF, I18n.t("ui.unitDetails.summary"), Boolean.TRUE);
+      addOpt(gm, UI_TAB, us);
+      if (us.getControls() instanceof javax.swing.JComponent) ((javax.swing.JComponent) us.getControls()).setToolTipText(I18n.t("ui.unitDetails.summaryTip"));
+      Runnable apply = () -> ccue.ui.UnitDetails.setSummary(!Boolean.FALSE.equals(us.getValue()));
+      apply.run();
+      us.addPropertyChangeListener(ev -> apply.run());
+      ViewOptions.setUnitSummarySaver(on -> { us.setValue(on); try { gm.getPrefs().save(); } catch (IOException ignored) { } });
     }
     { // Enlarge cards on hover: Automatic / Always / Never (core v0.205.0 CardZoom; Mark, 31 Dec 2026: "zoom - yes happy"),
       // in place of the old tick; everyone moved to Automatic once
@@ -546,7 +541,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
    *  preferences (march sound, block letters/numbers/icons) and habits; every other setting keeps its value and works as
    *  before, unseen. */
   static final java.util.Set<String> CLASSIC_PREFS = new java.util.HashSet<>(Arrays.asList(
-      "ccmue.SOUND", "ccmue.PIECES", "ccmue.STRENGTH", "ccmue." + ccue.ui.UnitDetails.PREF, "ccmue." + ccue.ui.CardZoom.PREF,
+      "ccmue.SOUND", "ccmue.PIECES", "ccmue.STRENGTH", "ccmue." + ccue.ui.UnitDetails.SUMMARY_PREF, "ccmue." + ccue.ui.CardZoom.PREF,
       "ccmue.DOUBLE_CLICK", "ccmue.AUTO_LOG"));
   /** The Classic Vassal look (core ClassicLook): the look setting, the settings filter, the Quick setup bridge. */
   ccue.vassal.ClassicLook look;
