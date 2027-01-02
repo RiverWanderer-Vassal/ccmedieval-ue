@@ -5,13 +5,16 @@ import ccmue.engine.*;
 import ccmue.engine.Action;
 import ccmue.engine.Board.Hex;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Point2D;
 import java.util.*;
 import javax.swing.SwingUtilities;
 
 /**
- * Core v0.250.0 "A click on an ordered unit picks it up" (orderedClick.core; Mark, 2 Jan 2027): in the ordering phase,
- * with orders still left, a single click on a unit that has its order keeps the order, ends the ordering and selects the
- * unit to move; it never takes the order back. The right-click menu offers "Take back this order". Over several battles.
+ * Core v0.251.1 "A click on an ordered unit takes the order back, visibly" (orderedClick.core; Mark, 2 Jan 2027, 09:13 UK,
+ * replacing v0.250.0's pick-up click): in the ordering phase, with orders still left, a single click on a unit that has
+ * its order takes the order back once the double-click time passes (the order stays until then), and the game says so;
+ * the second click of a double-click keeps the order. (With every order given Medieval's engine ends the ordering by itself,
+ * so core's "move on" case never arises here.) The pointer over an ordered unit says "Take back this order". Over several battles.
  *   xvfb-run java -cp <classes> ccmue.ui.OrderedClickCheck
  */
 public final class OrderedClickCheck {
@@ -40,15 +43,25 @@ public final class OrderedClickCheck {
               try { g.apply(new Action(Action.Type.ORDER, String.valueOf(u.id))); } catch (RuntimeException e) { u = null; }
             }
             if (u != null && g.piece(u.id).ordered && g.decision().kind == Decision.Kind.ORDER && g.decision().max >= 1) {
-              int left = g.decision().max; Hex hx = u.hex; int id = u.id;
-              BoardCanvas b = p.board(); b.selected = null; p.refresh();
-              b.click(hx, new MouseEvent(b, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, 10, 10, 1, false, MouseEvent.BUTTON1));
-              Game ng = s.game; Decision nd = ng.decision();
+              Hex hx = u.hex; int id = u.id;
+              BoardCanvas b = p.board(); b.selected = null; p.refresh(); p.flashText = null;
+              long t0 = System.currentTimeMillis();
+              // the pointer says what a click will do
+              Point2D c0 = b.centre(hx); Point2D sc = b.toScreen(c0.getX(), c0.getY());
+              String tip = b.takeBackHint(hx, new MouseEvent(b, MouseEvent.MOUSE_MOVED, t0, 0, (int) sc.getX(), (int) sc.getY(), 0, false));
               cases++;
-              check(ng.piece(id).ordered, code + ": the clicked unit keeps its order (" + left + " order(s) left)");
-              check(nd != null && nd.kind == Decision.Kind.MOVE, code + ": ordering ended, on to movement (" + (nd == null ? null : nd.kind) + ")");
-              check(Objects.equals(b.selected, id), code + ": the unit is selected to move");
-              check(p.flashText != null && p.flashText.contains(String.valueOf(left)), code + ": the note counts the orders left unused: " + p.flashText);
+              check(I18n.t("ui.order.takeBackHint").equals(tip), code + ": the pointer says \"Take back this order\" (" + tip + ")");
+              // a single click: the order waits the double-click time, then goes, and the game says so
+              b.click(hx, new MouseEvent(b, MouseEvent.MOUSE_CLICKED, t0, 0, 10, 10, 1, false, MouseEvent.BUTTON1));
+              check(s.game.piece(id).ordered && b.orderWait.waiting(), code + ": the order stays while the double-click time runs");
+              b.flushUnorder(true);
+              check(!s.game.piece(id).ordered, code + ": then the order is taken back");
+              check(p.flashText != null && p.flashText.contains(I18n.t("ui.order.takenBack", I18n.piece(s.game, s.game.piece(id)))), code + ": and the game says so: " + p.flashText);
+              // a double-click keeps it (and ends the ordering, core DoubleClick)
+              s.game.apply(new Action(Action.Type.ORDER, String.valueOf(id)));
+              b.click(hx, new MouseEvent(b, MouseEvent.MOUSE_CLICKED, t0 + 100, 0, 10, 10, 1, false, MouseEvent.BUTTON1));
+              b.click(hx, new MouseEvent(b, MouseEvent.MOUSE_CLICKED, t0 + 200, 0, 10, 10, 2, false, MouseEvent.BUTTON1));
+              check(s.game.piece(id).ordered && !b.orderWait.waiting(), code + ": a double-click keeps the order");
               tried[0]++;
               return;
             }
@@ -61,10 +74,11 @@ public final class OrderedClickCheck {
       }
     }
     check(cases >= 4, "clicked ordered units in " + cases + " turns");
-    // the right-click menu's take-back (the only way a click gives an order back, with Back)
+    // the right-click menu still offers the take-back too
     String en = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("engine/src/ccmue/i18n/ccmue_en.properties")), "UTF-8");
     check(en.contains("ui.board.takeBackOrder="), "the right-click menu has \"Take back the order\"");
     System.out.println(fails == 0 ? "ALL OK" : fails + " FAILED");
     System.exit(fails == 0 ? 0 : 1);
   }
+
 }
