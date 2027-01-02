@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.172: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.173: module description and reuse guide
 
-Generated from the source at packaging (2 Jan 2027, cc-ue-core v0.248.0 (b254ccd)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (2 Jan 2027, cc-ue-core v0.249.0 (d107865)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.172; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.248.0 (b254ccd))
+- **Version:** 0.0.173; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.249.0 (d107865))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,13 +18,12 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.172
+### What is new in 0.0.173
 
 ```
-0.0.172 (2 Jan 2027) - the hand in its own window by default
-- Hand: the hand now opens in its own window by default, once the cards are dealt, sized just right with the Command cards across its width (a six-card hand's window is one card wider than a five-card one). The battlefield takes the room the hand's column used. The window opens where it hides the fewest of your own units; a place or size you set is kept, and a hand you docked stays docked (core v0.248.0).
-- Hidden hands: opening a game while the dice site was busy could leave your own hand face down until the game was opened again, with an untrue line about another computer holding your cards. The module now simply asks again a few seconds later and your hand shows by itself (core v0.247.0).
-- Light graphics: the one-off speed check counts only the module's own drawing, so a computer busy with other work is no longer judged slow; every computer is checked once more at its next opening (core v0.247.0).
+0.0.173 (2 Jan 2027) - fresh dice after Back, Reset or reopening a game
+- Dice: once a game had been rebuilt from its record (opening a saved game or log, Back, Reset, or a game state arriving), every roll made on this computer afterwards, yours and Varrobot's, came from the same fixed sequence, so games repeated the same dice. Each roll is now fresh. Varrobot's check of whether a step ends its turn (while its card still shows) also no longer leaves its trial dice on the step.
+- Opening games with an older module: five rules that every new game has played for some weeks (the First Strike pause, the Ambush pause, Battle Back or Decline, combat ending by itself, and each Command card's own "or order one unit" wording), and a few set-up choices (solo systems, Manual play, tournaments, Discord sign-in), now count when a game says which module it needs. Games made with this build ask anyone on an older module to update first, instead of playing those rules the old way (core v0.249.0).
 ```
 
 ### Materials in the module
