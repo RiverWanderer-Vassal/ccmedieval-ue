@@ -37,7 +37,8 @@ final class Versions {
       .option("HIDDEN_HANDS", "0.0.160")   // hidden hands: the joining computer takes up its seat (two-copy test)
       .option("SIGNIN", "0.0.161")         // two players signed in with Discord (core FairPlaySignIn)
       .option("HANDS_ROLLS", "0.0.162")    // hidden hands: each card tied to the dice rolled so far
-      .option("CATCH_UP", "0.0.167");      // More… › Catch-up (engine CatchUp)
+      .option("CATCH_UP", "0.0.167")       // More… › Catch-up (engine CatchUp)
+      .option("DARKEN_PAIRS", "0.0.174");  // Darken the Sky: each unit's two shots in turn
   /** The oldest version that can play a game started with these options, never above this module's own. */
   static String needs(Set<String> options) { return LIST.needs(options, null, CCMUEModule.VERSION); }
   static int compare(String a, String b) { return RuleVersions.compare(a, b); }

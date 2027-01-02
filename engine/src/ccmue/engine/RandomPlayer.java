@@ -82,6 +82,7 @@ public final class RandomPlayer {
         for (String o : d.options) if (o.startsWith("DISMOUNT:") && r.nextInt(5) == 0) return new Action(Action.Type.SPEND, "DISMOUNT", o.substring(9));
         for (String o : d.options) if (o.startsWith("MOUNT:") && r.nextInt(3) == 0) return new Action(Action.Type.SPEND, "MOUNT", o.substring(6));
         for (String o : d.options) if (o.startsWith("WAGONCAMP:") && r.nextInt(2) == 0) return new Action(Action.Type.SPEND, "WAGONCAMP", o.substring(10));
+        if (d.canDecline && r.nextInt(4) == 0) return new Action(Action.Type.DECLINE);   // Darken the Sky: the second shot given up
         if (must.isEmpty() && (d.pieces.isEmpty() || r.nextInt(20) == 0)) return new Action(Action.Type.COMBAT_DONE);
         Piece p = must.isEmpty() ? g.piece(d.pieces.get(r.nextInt(d.pieces.size()))) : must.get(0);
         List<Hex> ts = g.targets(p);
