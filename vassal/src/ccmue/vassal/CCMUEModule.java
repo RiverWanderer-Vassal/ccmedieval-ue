@@ -990,6 +990,8 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
   /** The name a scenario's logs are filed under: "Akragas - 406 BC". */
   String logName() { return game == null ? scenarioName : game.scenario.name + (game.scenario.date.isEmpty() ? "" : " - " + game.scenario.date); }
 
+  /** The game to play on, rebuilt from its record: it rolls afresh from here (Game.liveDice), never the replay's fixed dice. */
+  static Game rebuilt(Scenario sc, List<String> history) { return Game.replay(sc, history).liveDice(); }
   void loadState(String scen, List<String> history) { loadState(scen, history, false); }
   /** seatCheck: a game arriving as a save, a log or a join (not a turn-based room's, whose seat is the room's): the seat
    *  Vassal gives this screen by its password is checked against who took it (same-password guard, as Ancients). */
@@ -1006,7 +1008,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
     String text = textFor(scen);
     if (text == null) { GameModule.getGameModule().warn(I18n.t(Edition.GUEST ? "ui.guest.noText" : "ui.module.unknownScenario", scen)); return; }
     try {
-      Game ng = Game.replay(Scenario.parse(text), history);
+      Game ng = rebuilt(Scenario.parse(text), history);
       if (Edition.GUEST && ccue.seat.SeatPlayers.choice(ng.options()) != null) {   // core standard "The Guest Module": no computer player
         GameModule.getGameModule().warn(I18n.t("ui.guest.computerGame")); return;
       }
@@ -1766,8 +1768,7 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public boolean endsTurn(Game g, Action a) {   // on a copy, and only while its card shows
         if (g == null || g.decision() == null || !cardShown(g)) return false;
         try {
-          Game k = g.trial(); Side was = k.active(); int t = k.turn();
-          k.apply(a); return k.turn() != t || k.active() != was || k.phase() == Game.Phase.OVER;
+          return endsTurnOn(g, a);
         } catch (RuntimeException e) { return false; }
       }
       public void reasoned(Game g, Action a, int index, String reason) {   // every move's reason in <log>.why (core GameFiles, v0.123.0)
@@ -1779,6 +1780,12 @@ public final class CCMUEModule extends AbstractConfigurable implements GameCompo
       public void failed(Throwable x) { panelFlash(I18n.t("ui.ai.failed", String.valueOf(x))); }
     }, "ccmue-ai");
     computer.start();
+  }
+  /** Would this step end the turn? Tried on a copy with a fresh copy of the step: what the try rolls stays on the copy,
+   *  never on the step the game then plays (Napoleonics 0.1.545's fixed bot dice; core ComputerSeat.Host.endsTurn). */
+  static boolean endsTurnOn(Game g, Action a) {
+    Game k = g.trial(); Side was = k.active(); int t = k.turn();
+    k.apply(a.fresh()); return k.turn() != t || k.active() != was || k.phase() == Game.Phase.OVER;
   }
   /** The computer's seat when the decision in hand is its to answer here, else null: only the side named in the game's
    *  start option, only on the computer of the person playing the other side, never while a person holds that side, and
