@@ -87,6 +87,8 @@ public final class GamePanel extends JPanel {
   final JTextPane log = new JTextPane() { @Override public boolean getScrollableTracksViewportWidth() { return true; } };
   int logShown = 0;
   int turnSeen = -1;
+  /** The history size at which the unit part-way through its Darken the Sky pair was last picked for the player. */
+  int darkenPickAt = -1;
   Card selectedCard;
   int tourStep = -1; boolean tourShown, wasSetOut;
   final JButton sideButton = new ccue.ui.ReadableButton(I18n.t("ui.panel.changeSide"));
@@ -1394,8 +1396,11 @@ public final class GamePanel extends JPanel {
         for (int id : d.pieces) { Piece r = g.piece(id); if (r.hex == null) button(I18n.t("ui.panel.enter", I18n.piece(g, r)), () -> { board.selected = id; board.repaint(); refresh(); }, ccue.ui.PromptKit.Role.OPTIONAL); }
         break;
       case COMBAT:
-        if (board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected))));
+        { Piece pend = g.darkenPending();   // Darken the Sky: the unit that has fired once stays picked for its second shot (issue 231)
+          if (pend != null && c.canAct(d.side) && darkenPickAt != g.historySize()) { darkenPickAt = g.historySize(); if (board.selected == null) { board.selected = pend.id; board.repaint(); } }
+          if (!(pend != null && Objects.equals(board.selected, pend.id)) && board.selected != null && flashText == null) promptText.setText(I18n.t("ui.panel.combatHint", dp, I18n.piece(g, g.piece(board.selected)))); }
         endButton(I18n.t("ui.panel.finishCombat"), () -> { board.selected = null; board.attackBonus = null; act(new Action(Action.Type.COMBAT_DONE)); }, !d.pieces.isEmpty(), "ui.panel.finishLeftCombat", d.pieces.size());
+        { Piece pend = g.darkenPending(); if (pend != null && d.canDecline) ccue.ui.UnitMenu.forUnit(button(I18n.t("ui.panel.darkenForgo"), () -> { board.selected = null; act(new Action(Action.Type.DECLINE)); }, ccue.ui.PromptKit.Role.DECLINE)); }   // Darken the Sky: give up the second shot (issue 231)
         // Battle Bonus / Shower Shooting: chosen for the next attack; the dice on each target count them (Mark, 29 Dec 2026)
         { Integer sel = board.selected;   // a chosen bonus that no longer fits (another unit picked, the target gone) is dropped; no token is spent until a battle is declared
           if (board.attackBonus != null && (!g.bonusApplies(d.side, board.attackBonus, sel) || "BB".equals(board.attackBonus) && sel == null)) board.attackBonus = null; }
@@ -1778,7 +1783,7 @@ public final class GamePanel extends JPanel {
       // "Inspired tokens should be a visible icon and number - similar to CCN counters like Iron Will"): the Command cards
       // in hand as the deck's back, the Inspired Action tokens as the 2.2 module's token
       List<ccue.ui.CountIcons.Count> counts = new ArrayList<>();
-      counts.add(new ccue.ui.CountIcons.Count("CMD", g.hand(s).size(), I18n.t("ui.panel.cnt.cmd", g.hand(s).size()), true, Art.get("card_00_back.gif"), null, null, null));
+      counts.add(new ccue.ui.CountIcons.Count("CMD", g.commandSize(s), I18n.t("ui.panel.po3Command", g.commandSize(s)), true, Art.get("card_00_back.gif"), null, null, null));
       counts.add(new ccue.ui.CountIcons.Count("IA", g.tokens(s), tokensText, false, tokenImage(), null, null, null));
       int cw = countsWidth(counts, compact), base = compact ? 38 : 42;
       int cx0 = mirror ? textEdge - sw - 10 - cw : textEdge + sw + 10;
@@ -1834,7 +1839,7 @@ public final class GamePanel extends JPanel {
           ox += os;
         }
       }
-      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(I18n.t("ui.panel.cnt.cmd", g.hand(s).size()))).append(" · ").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
+      StringBuilder tip = new StringBuilder("<html><b>").append(BattleNotes.esc(name)).append("</b><br>").append(BattleNotes.esc(sub)).append("<br>").append(BattleNotes.esc(I18n.t("ui.panel.po3Command", g.commandSize(s)))).append(" · ").append(BattleNotes.esc(tokensText)).append("<br>").append(I18n.t("ui.panel.victoryBanners", have, need));
       if (clock != null) tip.append("<br>").append(BattleNotes.esc(c.clocksPaused() ? I18n.t("ui.clock.tipPaused", clock, c.clocksPausedBy() == null ? "" : c.clocksPausedBy()) : I18n.t("ui.clock.tip", clock)));
       for (Msg m : g.bannerLog(s)) tip.append("<br>• ").append(BattleNotes.esc(I18n.r(g, m)));
       setToolTipText(tip.append("<br><i>").append(I18n.t("ui.panel.clickArmy")).append("<br>").append(I18n.t("ui.track.click")).append("</i></html>").toString());

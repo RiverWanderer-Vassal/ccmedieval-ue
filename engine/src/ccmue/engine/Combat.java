@@ -33,8 +33,11 @@ final class Combat {
 
   static void decision(Game g) {
     boolean fire = g.phase == Phase.FIRE;
-    g.decision = g.dec(Decision.Kind.COMBAT, g.active, fire ? "prompt.fireFirst" : "prompt.combat", g.active);
-    for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
+    Piece pair = fire ? null : darkenPending(g);
+    g.decision = pair != null ? g.dec(Decision.Kind.COMBAT, g.active, "prompt.darkenSecond", g.active, Msg.p(pair))
+        : g.dec(Decision.Kind.COMBAT, g.active, fire ? "prompt.fireFirst" : "prompt.combat", g.active);
+    if (pair != null) { g.decision.pieces.add(pair.id); g.decision.canDecline = true; }   // its second shot, or give it up
+    else for (Piece p : g.units(g.active)) if (!targets(g, p).isEmpty()) g.decision.pieces.add(p.id);
     for (Piece p : g.units(g.active)) if (Wotr.canDismount(g, p) || Jaffa.canDismount(g, p)) g.decision.options.add("DISMOUNT:" + p.id);   // Wars of the Roses; JB04
     for (Piece p : g.units(g.active)) if (Jaffa.canMount(g, p)) g.decision.options.add("MOUNT:" + p.id);   // JB04
     for (Piece p : g.pieces) if (!p.isLeader() && p.kind != null && p.kind.wagon() && Arsuf.campPartner(g, p) != null) g.decision.options.add("WAGONCAMP:" + p.id);   // JB01
@@ -42,6 +45,13 @@ final class Combat {
     // battle; after one the player pressed Finish combat. Mark, 31 Dec 2026: "if the combat phase is completely over,
     // don't ask to end it" (core combat.endsItself): the turn still waits for End turn, and Back goes to the last move
     if (g.decision.pieces.isEmpty() && g.decision.options.isEmpty() && (!anyBattled(g) || g.options.contains("COMBAT_ENDS"))) finish(g);
+  }
+  /** Darken the Sky: the pair's second shot given up (DECLINE in the combat phase). */
+  static void forgoSecond(Game g) {
+    Piece pair = darkenPending(g);
+    g.need(pair != null, "err.battleOrFinish");
+    pair.fires = 2; g.log("log.darkenForgoes", Msg.p(pair));
+    decision(g);
   }
   static boolean anyBattled(Game g) { for (Piece p : g.units(g.active)) if (p.battled || p.fires > 0) return true; return false; }
 
@@ -141,7 +151,10 @@ final class Combat {
   /** Why an ordered unit of the side in combat has no battle at all now ("rule.battled"), or null when it has one or is
    *  not ordered (core battle.whyNot, v0.206.0). Never speaks of what is hidden. */
   static String whyNoBattle(Game g, Piece p) {
-    if (p == null || p.isLeader() || p.gone || p.hex == null || !p.ordered || p.side != g.active || !targets(g, p).isEmpty()) return null;
+    if (p == null || p.isLeader() || p.gone || p.hex == null || !p.ordered || p.side != g.active) return null;
+    Piece pair = g.phase == Phase.COMBAT ? darkenPending(g) : null;
+    if (pair != null && pair != p && !targets(g, p).isEmpty()) return "rule.darkenSecond";   // Darken the Sky: the other unit's second shot first
+    if (!targets(g, p).isEmpty()) return null;
     if (p.battled && p.fires == 0) return "rule.battled";
     if (p.noBattle || p.moveOnly || p.passedThrough) return p.moved > 0 ? "rule.movedFar" : "rule.noBattle";
     if (p.kind.wagon()) return "rule.noBattle";
@@ -269,6 +282,8 @@ final class Combat {
   static void declare(Game g, Piece a, Hex t, List<String> extra) {
     g.need(a.side == g.active && !a.isLeader(), "err.notYours");
     g.need(targets(g, a).contains(t), "err.badTarget", Msg.p(a), t);
+    Piece pair = darkenPending(g);
+    if (pair != null && pair != a) throw g.err("err.darkenSecondFirst", Msg.p(pair));   // its second shot (or giving it up) comes first
     if (t.equals(a.hex)) { g.battleRollStart = g.rolls.size(); g.push(new CampStorm(a)); return; }   // MS05: Break the Siege
     boolean ranged = Board.distance(a.hex, t) > 1;
     int bonus = 0;
@@ -506,7 +521,7 @@ final class Combat {
           if (d.isLeader()) { strike = new Strike(seq, a, d, Strike.Type.CLOSE); strike.extra = attBonus; stage = 9; g.push(strike); return null; }
           if (Moves.wall(g, d.hex)) {   // London: a unit defending on a scalable wall strikes first
             g.log("log.wallStrikesFirst", Msg.p(d));
-            firstStrike = new Strike(seq, d, a, Strike.Type.FIRST_STRIKE);
+            firstStrike = new Strike(seq, d, a, Strike.Type.FIRST_STRIKE); fromWall = true;
             stage = 10; g.push(firstStrike);
             if (g.confirmRolls()) g.push(new Confirm(a.side, d.id, a.id, diceOf(g, firstStrike, d, a), "prompt.seeFirstStrike", "SEEN"));
             return null;
@@ -527,7 +542,7 @@ final class Combat {
           stage = 3; g.push(strike); return null;
         }
         case 10: {  // after the defender's First Strike: the attacker, if still in place, attacks as ordered
-          if (a.gone || !attHex.equals(a.hex)) { g.log("log.firstStrikeStops", Msg.p(a)); return null; }
+          if (a.gone || !attHex.equals(a.hex)) { g.log(fromWall ? "log.wallStrikeStops" : "log.firstStrikeStops", Msg.p(a)); return null; }   // the wall's strike is no First Strike card
           Piece d = g.piece(defId);
           if (d.gone || !target.equals(d.hex)) return null;
           stage = 2; return run(g);
@@ -625,6 +640,8 @@ final class Combat {
       }
     }
     Hex lastHex; int backExtra;
+    /** The strike first came from a defender on a scalable wall (London), not a First Strike card. */
+    boolean fromWall;
 
     /** Before the Battle Back roll the defender may spend a token for Battle Bonus. */
     private Decision backBonus(Game g, Piece d, Piece a) {
@@ -1497,6 +1514,16 @@ final class Combat {
   static final String AUTO_IGNORE = "AUTO_IGNORE";
   /** Games from 0.0.98: the fewest free flags that lose no more blocks than ignoring all (core FlagIgnore.fewest). */
   static final String FEWEST_IGNORE = "FEWEST_IGNORE";
+  /** Games from 0.0.174: Darken the Sky's two shots are a pair (Mark, issue 231: "each unit should do it's two combats
+   *  sequentially before moving to the next unit"), as Ancients' DS2: once a unit has fired its first, it fires its second
+   *  or gives it up (DECLINE) before any other unit battles. */
+  static final String DARKEN_PAIRS = "DARKEN_PAIRS";
+  /** The unit part-way through its Darken the Sky pair (fired once, may fire again), or null. */
+  static Piece darkenPending(Game g) {
+    if (!g.options.contains(DARKEN_PAIRS)) return null;
+    for (Piece p : g.units(g.active)) if (p.battled && p.fires == 1 && Modes.mode(g, p) == Mode.DARKEN && canBattle(g, p) && !targets(g, p).isEmpty()) return p;
+    return null;
+  }
   static boolean panics(Game g, Piece u) {
     Integer at = g.scenario.panicAt.get(u.side);   // JB02: Retreat & Panic once the enemy has that many banners
     return u.panicky || Jaffa.panicWhile(g, u) || g.scenario.option("PANIC", u.side) || (u.kind.foot && g.scenario.option("PANIC_FOOT", u.side)) || (at != null && g.banners(u.side.other()) >= at);

@@ -401,6 +401,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
 
   Action combat(Game g, Decision d) {
     Piece ba = null; Hex bt = null; double bv = -1e9;
+    Piece pend = g.darkenPending();   // Darken the Sky: a unit's second shot, taken if worth it, else given up
     for (int id : d.pieces) {
       Piece p = g.piece(id);
       boolean must = p.mustBattle && !p.battled;
@@ -415,6 +416,7 @@ public final class HeuristicBot implements ccue.ai.Bot<Game, Action> {
         if (v > bv) { bv = v; ba = p; bt = t; }
       }
     }
+    if (pend != null && (ba == null || bv < MIN_ATTACK)) { reason = label(pend) + " gives up its second shot"; return new Action(Action.Type.DECLINE); }
     if (ba == null || bv < MIN_ATTACK) { reason = "combat done"; return new Action(Action.Type.COMBAT_DONE); }
     Piece e = Combat.enemyAt(g, bt, ba.side);
     reason = e == null ? label(ba) + (g.wagonAt(bt) != null ? " fires on the baggage at " : " storms ") + bt : String.format(Locale.ROOT, "%s battles %s (worth %.1f)", label(ba), label(e), bv >= 50 ? bv - 100 : bv);

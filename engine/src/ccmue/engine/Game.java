@@ -268,6 +268,7 @@ public final class Game {
     o.add(END_DRAW);     // games from 0.0.74: End turn before the draw
     o.add("FS_SEEN");    // games from 0.0.149: the First Strike pause counts only the copies the defender can see (core standards, v0.202.3)
     o.add("BB_ASK");     // games from 0.0.155: every Battle Back is asked, with a Decline (Mark, 31 Dec 2026; rule book "may Battle Back")
+    o.add(Combat.DARKEN_PAIRS);   // games from 0.0.174: Darken the Sky's two shots one unit at a time (Mark, issue 231)
     o.add("COMBAT_ENDS");   // games from 0.0.156: a combat phase with nothing left ends without a Finish combat press (Mark, 31 Dec 2026; core combat.endsItself)
     o.add("AMB_PAUSE");  // games from 0.0.150: the Ambush pause whenever an Ambush could be held, not only when it is (core standards, v0.203.0)
     o.add(CatchUp.OPTION);   // games from 0.0.167: Catch-up in More… (provisional picks, CatchUp)
@@ -430,6 +431,18 @@ public final class Game {
   boolean playedOut;
   public Card effectiveCard() { return effective; }
   public int command(Side s) { return solo != null ? solo.level.get(s) : hands.get(s).size(); }
+  /** The side's Command, as the army bar's card icon shows it (Mark, issue 231): the cards in hand with the card in play
+   *  counted until the turn's draw (the card's "including this card"), and any First Strike or Ambush played out of turn
+   *  until its replacement is drawn. Solo: the system's level. */
+  public int commandSize(Side s) {
+    if (solo != null) return solo.level.get(s);
+    int n = hands.get(s).size();
+    if (s == active && played != null && phase != Phase.CARD && phase != Phase.OVER && !playedOut) n++;
+    for (Side f : firstStrikeDraws) if (f == s) n++;
+    return n;
+  }
+  /** The unit part-way through its Darken the Sky pair (its second shot comes next), or null. */
+  public Piece darkenPending() { return phase == Phase.COMBAT ? Combat.darkenPending(this) : null; }
   /** A reaction pause no card could answer (Combat.noReactionCard): the screen answers it at once. */
   public boolean noReactionCard(Decision d) { return Combat.noReactionCard(this, d); }
   public List<Card> hand(Side s) { return Collections.unmodifiableList(hh == null ? hands.get(s) : hh.seen(hands.get(s))); }   // (hidden hands: this computer's own cards as they are)
@@ -745,6 +758,7 @@ public final class Game {
         if (a.type == Action.Type.SPEND && "MOUNT".equals(a.arg(0))) { Jaffa.mount(this, piece(a.intArg(1))); Combat.decision(this); break; }   // JB04
         if (a.type == Action.Type.SPEND && "WAGONCAMP".equals(a.arg(0))) { Arsuf.formCamp(this, piece(a.intArg(1))); if (phase != Phase.OVER) Combat.decision(this); break; }   // JB01
         if (a.type == Action.Type.COMBAT_DONE) { Combat.finish(this); break; }
+        if (a.type == Action.Type.DECLINE && options.contains(Combat.DARKEN_PAIRS)) { Combat.forgoSecond(this); break; }   // Darken the Sky: the second shot given up
         if (a.type == Action.Type.UNORDER) { Orders.reopen(this, a); break; }
         need(a.type == Action.Type.ATTACK, "err.battleOrFinish");
         Combat.declare(this, piece(a.intArg(0)), Board.parse(a.arg(1)), a.args.subList(Math.min(2, a.args.size()), a.args.size()));
