@@ -1,6 +1,6 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
-0.0.172 (not built yet)
+0.0.172 (2 Jan 2027) - the hand in its own window by default
 - Hand: the hand now opens in its own window by default, once the cards are dealt, sized just right with the Command cards across its width (a six-card hand's window is one card wider than a five-card one). The battlefield takes the room the hand's column used. The window opens where it hides the fewest of your own units; a place or size you set is kept, and a hand you docked stays docked (core v0.248.0).
 - Hidden hands: opening a game while the dice site was busy could leave your own hand face down until the game was opened again, with an untrue line about another computer holding your cards. The module now simply asks again a few seconds later and your hand shows by itself (core v0.247.0).
 - Light graphics: the one-off speed check counts only the module's own drawing, so a computer busy with other work is no longer judged slow; every computer is checked once more at its next opening (core v0.247.0).
