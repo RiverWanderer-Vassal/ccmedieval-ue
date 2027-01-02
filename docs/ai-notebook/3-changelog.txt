@@ -2,6 +2,10 @@ Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-en
 
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.173 (2 Jan 2027) - fresh dice after Back, Reset or reopening a game
+- Dice: once a game had been rebuilt from its record (opening a saved game or log, Back, Reset, or a game state arriving), every roll made on this computer afterwards, yours and Varrobot's, came from the same fixed sequence, so games repeated the same dice. Each roll is now fresh. Varrobot's check of whether a step ends its turn (while its card still shows) also no longer leaves its trial dice on the step.
+- Opening games with an older module: five rules that every new game has played for some weeks (the First Strike pause, the Ambush pause, Battle Back or Decline, combat ending by itself, and each Command card's own "or order one unit" wording), and a few set-up choices (solo systems, Manual play, tournaments, Discord sign-in), now count when a game says which module it needs. Games made with this build ask anyone on an older module to update first, instead of playing those rules the old way (core v0.249.0).
+
 0.0.172 (2 Jan 2027) - the hand in its own window by default
 - Hand: the hand now opens in its own window by default, once the cards are dealt, sized just right with the Command cards across its width (a six-card hand's window is one card wider than a five-card one). The battlefield takes the room the hand's column used. The window opens where it hides the fewest of your own units; a place or size you set is kept, and a hand you docked stays docked (core v0.248.0).
 - Hidden hands: opening a game while the dice site was busy could leave your own hand face down until the game was opened again, with an untrue line about another computer holding your cards. The module now simply asks again a few seconds later and your hand shows by itself (core v0.247.0).
