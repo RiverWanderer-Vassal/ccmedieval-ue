@@ -160,21 +160,23 @@ public class CCMHarness {
       }
       SwingUtilities.invokeAndWait(() -> ccmue.ui.ViewOptions.setPieces(ccmue.ui.ViewOptions.Pieces.BLOCK_NUMBER, false));
     }
-    {   // the hand in its own window (test report 210): out, larger, its cards still hit; then back in its column
-      final Object[] res = new Object[3];
+    {   // the hand in its own window (test report 210): out by default (core v0.248.0); in to its column, then out again, its cards still hit
+      final Object[] res = new Object[4];
       SwingUtilities.invokeAndWait(() -> { try {
-        Component gp = findC(gm.getPlayerWindow(), "GamePanel");
-        gp.getClass().getMethod("toggleHandWindow").invoke(gp);
         Component hb = findC(gm.getPlayerWindow(), "HandBar");
-        res[0] = hb == null ? null : SwingUtilities.getWindowAncestor(hb);
-        res[1] = gp.getClass().getMethod("handWindow").invoke(gp);   // core HandWin's window
+        Component gp = findC(gm.getPlayerWindow(), "GamePanel");
+        Object hw = gp.getClass().getMethod("handWindow").invoke(gp);
+        res[3] = hb == null && hw instanceof Window && ((Window) hw).isVisible();   // out at the start
+        gp.getClass().getMethod("toggleHandWindow").invoke(gp);
+        res[0] = findC(gm.getPlayerWindow(), "HandBar");   // now in the battlefield window
       } catch (Exception ex) { res[2] = ex; } });
       idle(); Thread.sleep(600); idle();
-      if (res[1] instanceof Window) snapWindow((Window) res[1], out + "/3_hand_window.png");
-      boolean outOk = res[2] == null && res[1] != null && res[0] != gm.getPlayerWindow();
+      boolean backOk = Boolean.TRUE.equals(res[3]) && res[0] != null && res[2] == null;
       SwingUtilities.invokeAndWait(() -> { try { Component gp = findC(gm.getPlayerWindow(), "GamePanel"); gp.getClass().getMethod("toggleHandWindow").invoke(gp);
-        res[0] = findC(gm.getPlayerWindow(), "HandBar"); } catch (Exception ex) { res[2] = ex; } });
-      boolean backOk = res[0] != null && res[2] == null;
+        res[1] = gp.getClass().getMethod("handWindow").invoke(gp); res[0] = findC(gm.getPlayerWindow(), "HandBar"); } catch (Exception ex) { res[2] = ex; } });
+      idle(); Thread.sleep(600); idle();
+      if (res[1] instanceof Window) snapWindow((Window) res[1], out + "/3_hand_window.png");
+      boolean outOk = res[2] == null && res[1] instanceof Window && ((Window) res[1]).isVisible() && res[0] == null;
       log.println("HANDWINDOW " + (outOk && backOk ? "OK" : "FAIL out=" + outOk + " back=" + backOk + " " + res[2]));
       { JButton[] ob = { null };   // core OnlineButton on Vassal's server button, with its menu (v0.225.0)
         SwingUtilities.invokeAndWait(() -> { try { ob[0] = ccue.vassal.VassalHooks.chatLaunch(GameModule.getGameModule().getServerControls()); } catch (RuntimeException e) { } });

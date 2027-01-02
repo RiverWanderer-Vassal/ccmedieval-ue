@@ -1,14 +1,14 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal (CCM UE), the rules-enforced Vassal module. This file is a source for the "using the module" notebook: questions about the module itself (menus, buttons, options, online play, the computer player, films and reports). Questions about the game's rules belong to the rules notebook.
 
-# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.171: module description and reuse guide
+# Commands & Colors: Medieval - Ultimate Edition for Vassal 0.0.172: module description and reuse guide
 
-Generated from the source at packaging (1 Jan 2027, cc-ue-core v0.246.0 (eaf66ff)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
+Generated from the source at packaging (2 Jan 2027, cc-ue-core v0.248.0 (b254ccd)). It travels with the release: `CCMedievalUltimate.vmod`, its Guest/public builds, the version stub and the private source bundle. Part 1 says what the module is; Part 2 says how to reuse what it is made of.
 
 ## Part 1. The module
 
 - **Name:** Commands & Colors: Medieval - Ultimate Edition for Vassal (in the Vassal library; outside Vassal, "Commands & Colors: Medieval - Ultimate Edition for Vassal for Vassal")
-- **Version:** 0.0.171; **library description:** Taking Medieval fun to another level!
-- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.246.0 (eaf66ff))
+- **Version:** 0.0.172; **library description:** Taking Medieval fun to another level!
+- **Vassal:** written for 3.8.0 and later; package `ccmue` (game) on `ccue` (shared core, cc-ue-core v0.248.0 (b254ccd))
 
 "Taking Medieval fun to another level!" A fully rules-enforced Commands & Colors: Medieval module
 for VASSAL 3.8, on the shared UE rules engine (the CCN UE / CCA UE architecture; this repository was forked from
@@ -18,12 +18,13 @@ CCA UE, whose early history it keeps).
 - `tools/package.sh [version]`: (commit first: the bundle holds the committed history)
 - `tools/package.sh [version] --guest`: the Guest Module (as CCA, CCN and CCSB UE; Mark, 3 Dec 2026), build/CCMedievalUltimate-Guest.vmod: the same code, name and version WITHOUT the set-up code (ccmue/vassal/Setup), the computer player and the scenario library; it joins games and opens the games it is sent (they carry their scenario's text).
 
-### What is new in 0.0.171
+### What is new in 0.0.172
 
 ```
-0.0.171 (1 Jan 2027) - no more waits after dice; graphics checked once per computer
-- Speed: after a roll, choices and the computer's moves no longer wait about 9 seconds each when light graphics switch on while the dice are in the air, or when the dice are clicked away mid-throw. Dice count as in the air only until they land (core v0.245.0).
-- Light graphics: the computer's speed is checked only the first time a module is opened on it, never during a game, so graphics never change mid-game. A computer wrongly judged slow before gets full graphics back by itself. Your own Graphics choice is kept (core v0.246.0).
+0.0.172 (2 Jan 2027) - the hand in its own window by default
+- Hand: the hand now opens in its own window by default, once the cards are dealt, sized just right with the Command cards across its width (a six-card hand's window is one card wider than a five-card one). The battlefield takes the room the hand's column used. The window opens where it hides the fewest of your own units; a place or size you set is kept, and a hand you docked stays docked (core v0.248.0).
+- Hidden hands: opening a game while the dice site was busy could leave your own hand face down until the game was opened again, with an untrue line about another computer holding your cards. The module now simply asks again a few seconds later and your hand shows by itself (core v0.247.0).
+- Light graphics: the one-off speed check counts only the module's own drawing, so a computer busy with other work is no longer judged slow; every computer is checked once more at its next opening (core v0.247.0).
 ```
 
 ### Materials in the module
