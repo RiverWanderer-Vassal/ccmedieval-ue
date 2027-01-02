@@ -1,5 +1,9 @@
 Commands & Colors: Medieval - Ultimate Edition for Vassal - change log
 
+0.0.172 (not built yet)
+- Hidden hands: opening a game while the dice site was busy could leave your own hand face down until the game was opened again, with an untrue line about another computer holding your cards. The module now simply asks again a few seconds later and your hand shows by itself (core v0.247.0).
+- Light graphics: the one-off speed check counts only the module's own drawing, so a computer busy with other work is no longer judged slow; every computer is checked once more at its next opening (core v0.247.0).
+
 0.0.171 (1 Jan 2027) - no more waits after dice; graphics checked once per computer
 - Speed: after a roll, choices and the computer's moves no longer wait about 9 seconds each when light graphics switch on while the dice are in the air, or when the dice are clicked away mid-throw. Dice count as in the air only until they land (core v0.245.0).
 - Light graphics: the computer's speed is checked only the first time a module is opened on it, never during a game, so graphics never change mid-game. A computer wrongly judged slow before gets full graphics back by itself. Your own Graphics choice is kept (core v0.246.0).

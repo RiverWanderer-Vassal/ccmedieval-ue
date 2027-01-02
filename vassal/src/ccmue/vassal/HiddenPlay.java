@@ -84,8 +84,11 @@ final class HiddenPlay {
   private volatile boolean published, claiming, leaving, fetching, finishing, reseating;
   /** Why the seat could not be claimed (another computer has it), or null. */
   volatile String claimRefused;
+  /** Busy answers to the claim (429, 5xx, no answer) are asked again later, never taken as a refusal (core ClaimRetry,
+   *  v0.247.0). One per game opened. */
+  volatile ccue.vassal.ClaimRetry retry = new ccue.vassal.ClaimRetry();
   /** The seat is refused until this player signs in with Discord (docs/fair-play.md rule 14). */
-  private static final String SIGN_IN = "sign in";
+  static final String SIGN_IN = "sign in";
   /** Whether this computer was signed in when the seat was refused: a sign-in since then claims it again. */
   private volatile boolean refusedSignedIn;
   /** Refused for want of a sign-in: offered (once), and the seat claimed again when it is done. */
@@ -148,7 +151,7 @@ final class HiddenPlay {
   void starting(String game, Side me, Hands.SeatKey got) { switchTo(game, me); key = got; }
   /** Another game on this computer: nothing of the last one is kept. */
   private void switchTo(String game, Side me) {
-    gid = game; side = me; key = null; open.clear(); unusedSeen = -1; deckTold = false; published = false; claimRefused = null; lastDeal = 0; watcher = new ccue.vassal.HandWatch(); lastWatch = 0; watchedAt = -1;
+    gid = game; side = me; key = null; open.clear(); unusedSeen = -1; deckTold = false; published = false; claimRefused = null; retry = new ccue.vassal.ClaimRetry(); lastDeal = 0; watcher = new ccue.vassal.HandWatch(); lastWatch = 0; watchedAt = -1;
   }
 
   // ---------------------------------------------------------------- the game shown
@@ -162,7 +165,7 @@ final class HiddenPlay {
     if (!id.equals(gid) || me != side) switchTo(id, me);
     g.hiddenView(this::opener, me, published);
     if (SIGN_IN.equals(claimRefused) && !refusedSignedIn && ccue.vassal.AccountIdentity.get().signedIn()) claimRefused = null;
-    if (me != null && key == null && !claiming && !leaving && claimRefused == null) claim(g.hiddenModule(), id, me);
+    if (me != null && key == null && !claiming && !leaving && claimRefused == null && retry.due()) claim(g.hiddenModule(), id, me);
     unusedLook(g); watch(g);
     if (!published && g.hiddenPublished()) {   // the other computer recorded every card: they are in the game itself
       for (Map.Entry<Integer, String[]> e : g.hiddenShown().entrySet()) open.put(e.getKey(), e.getValue());
@@ -207,26 +210,49 @@ final class HiddenPlay {
 
   private static Hands.SeatKey keyOf(Identity id, String module, String game) { return Hands.seatKey(id.secret(Hands.VERSION), module, game); }
 
+  /** One claim of the seat's hand with each of the player's identities in turn: the key, a refusal, or busy. */
+  static final class Claimed {
+    Hands.SeatKey key; List<Hands.Slot> held = Collections.emptyList(); String refused; boolean busy;
+  }
+  /** One identity's claim: the service's answer, or its refusal / failure. */
+  interface Claimer { HandService.Claim claim(Hands.SeatKey sk) throws Exception; }
+  /** The claim loop (core ClaimRetry, v0.247.0): a busy site or a lost connection stops at once, with no other identity
+   *  tried and no refusal; a real refusal (403, 409, banned, other) tries the next identity and refuses only when none
+   *  holds the seat; 401 asks for a sign-in. */
+  static <I> Claimed claimWith(List<I> ids, java.util.function.Function<I, Hands.SeatKey> keyOf, Claimer claimer, java.util.function.Predicate<HandService.Claim> signed) {
+    Claimed r = new Claimed();
+    for (I id : ids) {   // the identity the seat was claimed with (signing in mid-game changes the current one)
+      Hands.SeatKey sk = keyOf.apply(id);
+      try {
+        HandService.Claim c = claimer.claim(sk);
+        if (!signed.test(c)) { r.refused = "the service's answer does not check out"; continue; }
+        r.key = sk; r.held = c.held; r.refused = null; return r;
+      } catch (Exception e) {
+        switch (ccue.vassal.ClaimRetry.of(e)) {
+          case TRY_AGAIN: r.busy = true; r.refused = null; LOG.info("CCMUE: hidden hands: claim not made now, asked again shortly (" + e + ")"); return r;
+          case SIGN_IN: r.refused = SIGN_IN; break;
+          default: r.refused = e instanceof ccue.vassal.DiceService.Refused && (((ccue.vassal.DiceService.Refused) e).status == 409 || ((ccue.vassal.DiceService.Refused) e).status == 403) ? "taken" : String.valueOf(e.getMessage()); break;
+        }
+      }
+    }
+    return r;
+  }
   private void claim(String module, String game, Side me) {
     claiming = true;
     new Thread(() -> {
-      String refused = null; Hands.SeatKey got = null; List<Hands.Slot> held = Collections.emptyList();
-      List<Identity> ids = m.identities();
-      for (Identity id : ids) {   // the identity the seat was claimed with (signing in mid-game changes the current one)
-        Hands.SeatKey sk = keyOf(id, module, game);
-        try {
-          HandService.Claim c = HandService.claim(game, Game.hiddenSeat(me), sk);
-          if (!Hands.claimSigned(module, game, c.seat, c.pub, c.sig)) { refused = "the service's answer does not check out"; continue; }
-          got = sk; held = c.held; refused = null; break;
-        } catch (ccue.vassal.DiceService.Refused e) { refused = e.signIn() ? SIGN_IN : e.status == 409 || e.status == 403 ? "taken" : e.getMessage(); }
-        catch (Exception e) { refused = null; LOG.info("CCMUE: hidden hands: claim not made now (" + e + ")"); break; }
-      }
-      final Hands.SeatKey k = got; final List<Hands.Slot> h = held; final String why = refused;
+      Claimed r = claimWith(m.identities(), id -> keyOf(id, module, game), sk -> HandService.claim(game, Game.hiddenSeat(me), sk), c -> Hands.claimSigned(module, game, c.seat, c.pub, c.sig));
       SwingUtilities.invokeLater(() -> {
         claiming = false;
         if (!game.equals(gid) || me != side) return;
-        if (k == null) { if (why != null) { claimRefused = why; if (SIGN_IN.equals(why)) { refusedSignedIn = ccue.vassal.AccountIdentity.get().signedIn(); signInFirst(game); } else m.flash(ccmue.ui.I18n.t("ui.hidden.claimRefused")); } return; }
-        key = k; openHeld(h); refresh();
+        if (r.busy) {   // the site was busy: no refusal, no message; asked again when the wait ends, the hand then shows by itself
+          ccue.vassal.ClaimRetry rt = retry; long wait = rt.tryAgainLater();
+          javax.swing.Timer t = new javax.swing.Timer((int) wait + 50, e -> { if (game.equals(gid) && me == side && retry == rt) refresh(); });
+          t.setRepeats(false); t.start();
+          return;
+        }
+        retry.answered();
+        if (r.key == null) { if (r.refused != null) { claimRefused = r.refused; if (SIGN_IN.equals(r.refused)) { refusedSignedIn = ccue.vassal.AccountIdentity.get().signedIn(); signInFirst(game); } else m.flash(ccmue.ui.I18n.t("ui.hidden.claimRefused")); } return; }
+        key = r.key; openHeld(r.held); refresh();
       });
     }, "ccmue-hands-claim").start();
   }
