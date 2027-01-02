@@ -20,6 +20,7 @@ ccmue.engine.Soak 2 engine/src/ccmue/scenarios/*.txt | timeout: 1500
 # not run: TestReportPromptCheck (harness: needs the packaged module, build/mod)
 # not run: ServerPlayCheck (harness: needs the packaged module and a local Vassal server)
 # not run: ccmue.ui.HandStripCheck (harness: needs the GMT art in ./art; see its header)
+# not run: ccmue.ui.HandWindowSheet (harness: needs the GMT art in ./art; the hand's own window by default, five and six cards, whole screens)
 # not run: ccmue.ui.OneBlockShot (harness: needs the GMT art in ./art; the One block view flat and tilted, see its header)
 # not run: ccmue.ui.FlatBlocksSheet (harness: needs the GMT art in ./art; Medieval's hex mixes in the flat Blocks view, see its header)
 # not run: ccmue.ui.OneBlockSheet (harness: needs the GMT art in ./art; Medieval's hex mixes in the One block view, flat and tilted, see its header)

@@ -53,6 +53,7 @@ public final class HandStripCheck {
     ViewOptions.setQuiet(ViewOptions.Opt.ANIMATION, true); ViewOptions.setQuiet(ViewOptions.Opt.MOVE_ANIM, true); ViewOptions.setQuiet(ViewOptions.Opt.SOUND, false);
     java.util.prefs.Preferences.userRoot().node("ccmue/handWindow").clear();
     java.util.prefs.Preferences.userRoot().node("ccmue/handColumn").clear();
+    java.util.prefs.Preferences.userRoot().node("ccmue/handWindow").putBoolean("hand.detached", false);   // the player docked the hand (the window is the default from core v0.248.0: HandWindowSheet)
     for (String mode : new String[] { "", "SOLO:CDG" }) {
       Game g = new Game(Scenario.parse(Scenarios.text("001")), new Random(11));
       if (mode.isEmpty()) g.start(); else g.start(new TreeSet<>(Collections.singleton(mode)));
