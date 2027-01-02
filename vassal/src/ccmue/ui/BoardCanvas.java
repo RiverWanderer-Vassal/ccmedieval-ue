@@ -2728,6 +2728,7 @@ public final class BoardCanvas extends JComponent {
         Piece wg = gm.wagonAt(h);   // 2C05: the baggage wagon, when the hex has nothing else that may take the order
         if (wg != null && (p == null || (!p.ordered && !p.detached && !d.pieces.contains(p.id))) && (wg.ordered || d.pieces.contains(wg.id))) p = wg;
         if (p == null) return;
+        if (orderSwap == null && (p.ordered || p.detached) && p.side == d.side) { orderedClick(gm, d, p); return; }   // core OrderedClick (v0.250.0): picked up to move, never its order taken back
         if ((orderSwap != null || ordersFull(gm, d)) && fullOrdersClick(gm, d, p)) return;   // every order given: on to movement, or a swap
         if (!p.ordered && !p.detached && !d.pieces.contains(p.id)) {
           if (p == u && l != null && d.pieces.contains(l.id)) p = l;   // only the leader can take an order
@@ -2952,6 +2953,32 @@ public final class BoardCanvas extends JComponent {
     return true;
   }
   /**
+   * A single click on a piece that has its order, while its side is ordering (core OrderedClick, v0.250.0; Mark, 2 Jan
+   * 2027, all five games): ordering ends, however many orders are left, and the piece is picked up to move, when ending
+   * the ordering rolls no dice and shows no card (so Back gives the orders back) and the piece can move next; otherwise the
+   * orders stay as they are and the game says how to take an order back. A click never takes an order back: that is
+   * right-click "Take back this order", or Back.
+   */
+  void orderedClick(Game gm, Decision d, Piece p) {
+    final class T implements ccue.ui.DoubleClick.Trial<Action> {
+      final Game copy = gm.trial();   // as this computer sees it (hidden hands)
+      public void apply(Action a) { copy.apply(a); }
+      public boolean lastRevealed() { return copy.lastStepRevealed(); }
+    }
+    int given = 0; for (Piece q : gm.pieces()) if (q.side == d.side && (q.ordered || q.detached)) given++;
+    int unused = ccue.ui.OrderedClick.unused(d.max < 0 ? given : given + d.max, given);
+    ccue.ui.OrderedClick.Verdict v = ccue.ui.OrderedClick.judge(Collections.singletonList(new Action(Action.Type.ORDERS_DONE)), T::new, t -> {
+      Decision nd = t.copy.decision();
+      return nd != null && nd.kind == Kind.MOVE && nd.side == d.side && nd.pieces.contains(p.id);
+    });
+    if (v == ccue.ui.OrderedClick.Verdict.STAY) { panel.note(I18n.t("ui.board.hasOrder", I18n.piece(gm, p))); repaint(); return; }
+    act(new Action(Action.Type.ORDERS_DONE));
+    Game ng = g(); Decision nd = ng == null ? null : ng.decision();
+    if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id)) selected = p.id;
+    if (unused > 0) panel.note(I18n.t("ui.board.pickedUp", unused));
+    repaint(); panel.refresh();
+  }
+  /**
    * Every order given (standard "Clicks move on to the next step", as CCN; option CLICK_THROUGH): a click on an ordered
    * piece ends the ordering and picks it up to move; on an unordered one, a swap (its order from the next ordered piece
    * clicked; the same piece again keeps the orders as they are).
@@ -2967,12 +2994,7 @@ public final class BoardCanvas extends JComponent {
       if (got != null && got.ordered) panel.note(I18n.t("ui.board.swapDone", I18n.piece(ng, ng.piece(p.id)), I18n.piece(ng, got)));
       repaint(); return true;
     }
-    if (p.ordered) {   // on to movement, this piece picked up
-      act(new Action(Action.Type.ORDERS_DONE));
-      Game ng = g(); Decision nd = ng == null ? null : ng.decision();
-      if (nd != null && nd.kind == Kind.MOVE && nd.pieces.contains(p.id)) selected = p.id;
-      repaint(); panel.refresh(); return true;
-    }
+    if (p.ordered || p.detached) { orderedClick(gm, d, p); return true; }   // on to movement, this piece picked up (core OrderedClick)
     // an unordered piece: could it take an order in place of one given? (tried on a copy)
     boolean ok = false;
     for (Piece q : gm.pieces()) {
@@ -3159,6 +3181,10 @@ public final class BoardCanvas extends JComponent {
     if (panel != null && au != null && dn != null && au.side == dn.side && c.canAct(dn.side) && (dn.kind == Kind.MOVE || dn.kind == Kind.COMBAT) && dn.pieces.contains(au.id)) {
       if (selected == null || selected != au.id) { selected = au.id; repaint(); panel.refresh(); }
       ccue.ui.UnitMenu.mirror(m, panel.promptButtons);
+    }
+    if (dn != null && dn.kind == Kind.ORDER && c.canAct(dn.side)) for (Piece p : new Piece[] { au, gm.leaderAt(h), gm.wagonAt(h) }) {   // core OrderedClick: an order is taken back here (or by Back), never by a click
+      if (p == null || p.side != dn.side || !(p.ordered || p.detached) || !gm.canUnorder(p)) continue;
+      m.add(item(I18n.t("ui.board.takeBackOrder", I18n.piece(gm, p)), () -> act(new Action(Action.Type.UNORDER, String.valueOf(p.id)))));
     }
     if (au != null) m.add(item(I18n.t(aids.contains(au.id) ? "ui.board.hideAid" : "ui.board.showAid"), () -> { if (!aids.remove(au.id)) aids.add(au.id); repaint(); }));
     // Manual: this army's pieces are changed at once, each a logged change, no reason asked and no agreement (CCA #32)

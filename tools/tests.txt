@@ -17,6 +17,7 @@ ccmue.engine.CopyCheck | timeout: 900
 ccmue.vassal.ClaimRetryCheck
 ccmue.vassal.VersionsCheck
 ccmue.vassal.FreshDiceCheck engine/src/ccmue/scenarios/001.txt
+ccmue.ui.OrderedClickCheck
 ccmue.engine.Soak 2 engine/src/ccmue/scenarios/*.txt | timeout: 1500
 # not run: ccmue.engine.NoiseCheck (a measurement of the bot's planner, no pass or fail)
 # not run: TestReportPromptCheck (harness: needs the packaged module, build/mod)
