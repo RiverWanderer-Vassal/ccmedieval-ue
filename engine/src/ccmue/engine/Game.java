@@ -183,7 +183,7 @@ public final class Game {
   /** Rolls made when the orders were given: an order can be taken back until anything more is rolled. */
   int rollsAtOrders;
 
-  private final Random rng;
+  private Random rng;   // not final: a game rebuilt from its record for play rolls afresh (liveDice)
   Action current;   // package: GameCopy reads it
   private Consumer<String> logListener;
 
@@ -296,6 +296,10 @@ public final class Game {
   public int lastServiceN() { int n = 0; for (Action a : history) n = Math.max(n, a.serviceN()); return n; }
   transient boolean serviceReroll;
 
+  /** This game, rolling from now on with fresh randomness (SecureRandom), never a replay's fixed new Random(0): for a game
+   *  rebuilt from its record to be played on (a save opened, Back, Reset, a state received) and for trial copies. Without
+   *  it every roll made here after a rebuild came from the same fixed sequence (Medieval up to 0.0.172). */
+  public Game liveDice() { rng = new SecureRandom(); return this; }
   public static Game replay(Scenario s, List<String> encoded) {
     java.util.function.IntFunction<String[]> pub = HiddenHands.publishedIn(encoded);   // hidden hands, published: every card shown
     if (pub == null) return replay(s, encoded, null);
@@ -652,7 +656,7 @@ public final class Game {
   /** A copy to try actions on, as this computer sees the game (hidden hands: its own cards known), else a replay so. */
   public Game trial() {
     Game c = copy(); if (c != null) return c;
-    return hh == null ? replay(scenario, encodedHistory()) : replayHidden(scenario, encodedHistory(), hh.opener, hh.viewer, hh.omniscient);
+    return (hh == null ? replay(scenario, encodedHistory()) : replayHidden(scenario, encodedHistory(), hh.opener, hh.viewer, hh.omniscient)).liveDice();
   }
   int rand(int n) { return rand(n, null, false); }
   int rand(int n, java.util.function.IntSupplier wish) { return rand(n, wish, false); }
