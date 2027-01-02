@@ -14,6 +14,7 @@ ccmue.engine.HiddenHandsTest 3 400 engine/src/ccmue/scenarios/001.txt engine/src
 ccmue.engine.CardTakeBackTest engine/src/ccmue/scenarios/*.txt | timeout: 600
 ccmue.engine.HiddenCardsCheck 3 400 engine/src/ccmue/scenarios/*.txt | timeout: 1200
 ccmue.engine.CopyCheck | timeout: 900
+ccmue.vassal.ClaimRetryCheck
 ccmue.engine.Soak 2 engine/src/ccmue/scenarios/*.txt | timeout: 1500
 # not run: ccmue.engine.NoiseCheck (a measurement of the bot's planner, no pass or fail)
 # not run: TestReportPromptCheck (harness: needs the packaged module, build/mod)
