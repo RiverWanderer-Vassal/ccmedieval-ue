@@ -296,7 +296,45 @@ public final class GamePanel extends JPanel {
     }
     @Override public Point firstPlace() { Window o = owner(); return o == null ? new Point(40, 80) : new Point(o.getX() + 20, o.getY() + 80); }
     @Override public Dimension firstSize() { return new Dimension(560, 220); }
+    // sized just right for the hand (core v0.248.0; Mark, 2 Jan 2027): the Command cards across the window's full width
+    @Override public int handSize() { return GamePanel.this.handSize(); }
+    @Override public Dimension cardShape() { return new Dimension(HandBar.CW, HandBar.CH); }
+    @Override public java.util.List<Rectangle> ownPieces() { return GamePanel.this.ownPieces(); }
+    @Override public JComponent board() { return board; }
   });
+  /** The Command hand this player is entitled to now (the card in play counted back in), 0 for the older fit (the solo
+   *  Card Display, no game): the hand window's width (core HandWin.Host.handSize). */
+  int handSize() {
+    Game g = c.game(); if (g == null) return 0;
+    if (g.solo != null && g.solo.mode == Solo.Mode.CDG) return 0;
+    Side s = hand.handSide(); List<Card> h = g.hand(s);
+    int n = h.size(); if (g.active() == s && g.played() != null && !h.contains(g.played())) n++;
+    return Math.max(1, n);
+  }
+  /** This player's own pieces on the screen (a window never placed opens where it hides the fewest; core HandWin.bestPlace). */
+  java.util.List<Rectangle> ownPieces() {
+    java.util.List<Rectangle> l = new ArrayList<>();
+    Game g = c.game(); if (g == null || !board.isShowing()) return l;
+    Side s = hand.handSide(); Point o = board.getLocationOnScreen();
+    boolean was = board.flipped;   // hot seat: where the pieces will be once the battlefield has turned for the side to play (scheduleFlip)
+    if (c.isHotSeat()) board.flipped = g.active() == Side.TOP;
+    try {
+    for (Piece p : g.pieces()) {
+      if (p.gone || p.hex == null || p.side != s) continue;
+      java.awt.geom.Point2D ce = board.centre(p.hex), a = board.toScreen(ce.getX() - BoardCanvas.R * 0.8, ce.getY() - BoardCanvas.R * 0.8), b = board.toScreen(ce.getX() + BoardCanvas.R * 0.8, ce.getY() + BoardCanvas.R * 0.8);
+      l.add(new Rectangle(o.x + (int) Math.min(a.getX(), b.getX()), o.y + (int) Math.min(a.getY(), b.getY()), (int) Math.abs(b.getX() - a.getX()), (int) Math.abs(b.getY() - a.getY())));
+    }
+    } finally { board.flipped = was; }
+    return l;
+  }
+  /** Whether the hand belongs in its window (the default; core v0.248.0): the battlefield takes the strip's room from the start. */
+  boolean handOut() { return handWin.out(ccue.ui.HandWin.DEFAULT_OUT); }
+  /** The hand's window is wanted: a game on and cards dealt (or the solo Card Display showing). */
+  boolean handWanted() {
+    Game g = c.game(); if (g == null) return false;
+    Side s = hand.handSide();
+    return !g.hand(s).isEmpty() || g.solo != null && g.solo.mode == Solo.Mode.CDG && g.solo.display.get(s) != null;
+  }
   static final java.util.prefs.Preferences HAND_PREFS = java.util.prefs.Preferences.userRoot().node("ccmue/handWindow");
   static {   // the window's place and whether it was out, from before the core window (keys x, y, w, h, detached): once
     try {
@@ -342,7 +380,7 @@ public final class GamePanel extends JPanel {
   /** The hand where its layout puts it (or in its window). */
   void placeHand() {
     if (left == null) return;
-    String lay = handWin.away() ? "WINDOW" : handLayout();   // closed by the player: still out, the strip left as it was (core HandWin.away, v0.230.0)
+    String lay = handOut() ? "WINDOW" : handLayout();   // in its window (the default, core v0.248.0), or closed by the player: no strip, the battlefield takes its room
     if (!"COLUMN".equals(lay) && left.getLeftComponent() == hand) leftDivider = Math.max(HandBar.W, left.getDividerLocation());
     if ("COLUMN".equals(lay)) {
       if (left.getLeftComponent() != hand) { Magnifier.hide(); left.setLeftComponent(hand); left.setDividerLocation(Math.max(HandBar.W, leftDivider)); }
@@ -660,10 +698,9 @@ public final class GamePanel extends JPanel {
     passPlaySeen = g.historySize();
     handOver().refresh();
     { String v = manifestViewer(); if (!v.equals(manifestViewerShown)) { manifestViewerShown = v; ccue.ui.CardManifest.refreshAll(); } }   // hand-over, side, Choose side
-    handWin.sync(true, false);   // left in its own window last time: out again (core HandWin)
+    handWin.sync(handWanted(), ccue.ui.HandWin.DEFAULT_OUT);   // its own window by default, once the cards are dealt (core v0.248.0); docked only if the player docked it
     handWin.cardNeeded(cardNeeded());   // a prompt that needs a card from the hand reopens a window the player closed (core v0.230.0)
-    if (!handWin.away() && !handLayout().equals(placedLayout)) placeHand();   // first placing, or the CDG display came or went
-    placedLayout = handWin.away() ? null : handLayout();
+    { String want = handOut() ? "WINDOW" : handLayout(); if (!want.equals(placedLayout)) placeHand(); placedLayout = want; }   // first placing, the CDG display came or went, or out/docked changed
     rulesOff.refresh();   // off / waiting / on (core RulesOffButton)
     if (!logWindow.out() && logWindow.wasOut() && isShowing()) SwingUtilities.invokeLater(() -> { if (!logWindow.out() && isShowing() && c.game() != null) logWindow.detach(); });   // left out last time   // left in its own window last time: out again (core HandWin)
     {   // a step taken: a hand card's enlargement goes, as the card may have left the hand under a pointer that has not
@@ -2004,6 +2041,7 @@ public final class GamePanel extends JPanel {
       int n = h.size();
       ccue.ui.HandStrip.Spec sp = new ccue.ui.HandStrip.Spec(ccue.ui.HandStrip.Kind.WINDOW, getWidth(), getHeight()).groups(n);
       sp.cw0 = CW; sp.ch0 = CH; sp.button = false;   // core HandStrip: the cards fitted both ways as a centred block; no button (the window is out)
+      sp.handSize = handSize();   // the entitled hand across the window's full width (core v0.248.0)
       ccue.ui.HandStrip.Layout L = ccue.ui.HandStrip.layout(sp);
       strip = L; winNeed = L.need; winR = null; detachRect = null;
       k = L.ch / (double) CH; off = 0;
